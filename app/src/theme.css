@@ -1020,8 +1020,8 @@ button {
 
 .splash-logo-image {
   display: block;
-  width: min(88vw, 520px);
-  max-height: min(66svh, 720px);
+  width: min(44vw, 260px);
+  max-height: min(33svh, 360px);
   height: auto;
   object-fit: contain;
   user-select: none;
