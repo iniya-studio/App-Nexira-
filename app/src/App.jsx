@@ -1143,7 +1143,7 @@ export default function App() {
         <div className="splash-logo-motion">
           <img
             className="splash-logo-image"
-            src="/assets/nexira-splash-logo.svg"
+            src="/assets/nexira-splash-logo.png"
             alt="NEXIRA — Play, Compete, Win"
             draggable="false"
           />
