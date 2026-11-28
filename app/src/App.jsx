@@ -1140,8 +1140,14 @@ export default function App() {
       <div className="splash-orbit splash-orbit--outer" />
       <div className="splash-orbit splash-orbit--inner" />
       <div className="splash-content">
-        <div className="splash-logo-motion"><Brand /></div>
-        <p>{text.splashTagline}</p>
+        <div className="splash-logo-motion">
+          <img
+            className="splash-logo-image"
+            src="/assets/nexira-splash-logo.svg"
+            alt="NEXIRA — Play, Compete, Win"
+            draggable="false"
+          />
+        </div>
         <span className="splash-loader" aria-hidden="true"><i /><i /><i /></span>
       </div>
     </div>}

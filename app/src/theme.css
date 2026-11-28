@@ -988,10 +988,9 @@ button {
   display: grid;
   overflow: hidden;
   place-items: center;
-  background:
-    radial-gradient(ellipse at 50% 48%, rgba(0, 197, 255, 0.13), transparent 24rem),
-    radial-gradient(ellipse at 50% 100%, rgba(106, 43, 226, 0.13), transparent 32rem),
-    #081523;
+  background: rgba(3, 8, 19, 0.24);
+  -webkit-backdrop-filter: blur(4px) saturate(0.86);
+  backdrop-filter: blur(4px) saturate(0.86);
   transition: opacity 0.48s ease, visibility 0.48s ease;
 }
 
@@ -1009,24 +1008,6 @@ button {
   animation: splash-arrive 0.72s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
-.splash-content .brand {
-  flex-direction: column;
-  gap: 18px;
-}
-
-.splash-content .brand-glyph {
-  width: 58px;
-  height: 58px;
-  border-width: 2px;
-  box-shadow: 0 0 34px rgba(0, 197, 255, 0.28);
-}
-
-.splash-content .brand-name {
-  font-size: clamp(30px, 8vw, 40px);
-  letter-spacing: 8px;
-  text-shadow: 0 0 28px rgba(0, 197, 255, 0.3);
-}
-
 /* Keep splash motion on a wrapper so the final brand asset can be swapped
    without changing the animation implementation. */
 .splash-logo-motion {
@@ -1035,6 +1016,17 @@ button {
   transform-origin: center;
   animation: splash-logo-float 1.5s ease-in-out 0s infinite;
   will-change: transform, filter;
+}
+
+.splash-logo-image {
+  display: block;
+  width: min(88vw, 520px);
+  max-height: min(66svh, 720px);
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 0 20px rgba(0, 197, 255, 0.22));
 }
 
 .nexira-splash--reduced-motion .splash-logo-motion,
