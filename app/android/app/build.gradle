@@ -17,7 +17,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // CI uses a stable private key when repository secrets are configured.
+        // Until then, Android's default debug signing remains available for local/PR builds.
+        if (System.getenv("NEXIRA_KEYSTORE_PATH")) {
+            nexiraDebug {
+                storeFile file(System.getenv("NEXIRA_KEYSTORE_PATH"))
+                storePassword System.getenv("NEXIRA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("NEXIRA_KEY_ALIAS")
+                keyPassword System.getenv("NEXIRA_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (System.getenv("NEXIRA_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.nexiraDebug
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

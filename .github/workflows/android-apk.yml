@@ -54,9 +54,21 @@ jobs:
       - name: Run frontend and match-engine tests
         run: npm test
 
+      - name: Prepare stable Android debug signing key
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/nexira-ci.keystore
+          test -s android/app/nexira-ci.keystore
+
       - name: Build web app and Android package
         env:
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          NEXIRA_KEYSTORE_PATH: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && 'nexira-ci.keystore' || '' }}
+          NEXIRA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          NEXIRA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          NEXIRA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VITE_API_BASE_URL: ${{ vars.API_BASE_URL }}
           APP_LINK_HOST: ${{ vars.APP_LINK_HOST }}
           VITE_APP_LINK_HOST: ${{ vars.APP_LINK_HOST }}
