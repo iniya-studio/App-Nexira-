@@ -2,8 +2,8 @@
 :root {
   color-scheme: dark;
   --ink: #101820;
-  --paper: #f2f5f6;
-  --muted: #aebbc3;
+  --paper: #f0f5ff;
+  --muted: #9fb4c9;
   --cyan: #78aebb;
   --purple: #8d91b8;
   --green: #62b99a;
@@ -17,9 +17,9 @@
   --nx-surface: #18232d;
   --nx-raised: #202e39;
   --nx-muted: #263642;
-  --nx-text: #f2f5f6;
-  --nx-text-secondary: #b5c1c8;
-  --nx-text-muted: #84939d;
+  --nx-text: #f0f5ff;
+  --nx-text-secondary: #b7c8d9;
+  --nx-text-muted: #9fb4c9;
   --nx-brand: #78aebb;
   --nx-brand-strong: #4e91a2;
   --nx-success: #62b99a;
@@ -783,10 +783,10 @@ input:focus-visible {
   --nx-overlay: rgba(7, 12, 17, 0.78);
 
   /* Semantic text */
-  --nx-text-primary: #f2f5f6;
-  --nx-text-body: #c5d0d6;
-  --nx-text-subtle: #aebbc3;
-  --nx-text-disabled: #71818b;
+  --nx-text-primary: #f0f5ff;
+  --nx-text-body: #c4d2e0;
+  --nx-text-subtle: #a9bed2;
+  --nx-text-disabled: #8294a6;
 
   /* Interaction */
   --nx-focus-ring: #a5d1da;
@@ -2258,4 +2258,65 @@ button.home-promo-card:active { filter:brightness(1.14); }
 .app-shell:not([data-screen="settings"]) button.is-active,
 .app-shell:not([data-screen="settings"]) button[aria-pressed="true"] {
   background: rgba(120, 174, 187, .15) !important;
+}
+
+
+/* --------------------------------------------------------------------------
+   NEXIRA typography palette — shared text hierarchy across all screens.
+   Preserve semantic success/error colors and all game-state styling.
+   -------------------------------------------------------------------------- */
+:root {
+  --nx-text-heading: #73ddf2;
+  --nx-text-label: #bca5ff;
+  --nx-text-highlight: #ffd36a;
+}
+
+.app-shell {
+  color: var(--nx-text-primary);
+}
+
+.app-shell :is(h1, h2, h3, h4) {
+  color: var(--nx-text-primary);
+}
+
+.app-shell p:not([class*="success"]):not([class*="error"]):not([class*="danger"]):not([class*="warning"]) {
+  color: var(--nx-text-body);
+}
+
+.app-shell small:not([class*="success"]):not([class*="error"]):not([class*="danger"]):not([class*="warning"]) {
+  color: var(--nx-text-subtle);
+}
+
+.app-shell :is(.eyebrow, .online-tag, .field-label) {
+  color: var(--nx-text-label);
+}
+
+.app-shell :is(
+  .settings-section-card > header p,
+  .settings-row-copy small,
+  .settings-link-row small,
+  .settings-status,
+  .settings-save-note,
+  .tile-subtitle,
+  .category-foot,
+  .sheet-description,
+  .sheet-status,
+  .hero-caption,
+  .welcome-line
+) {
+  color: var(--nx-text-subtle);
+}
+
+.app-shell :is(.challenge-head h1 > span:last-child) {
+  color: var(--nx-text-heading);
+}
+
+.app-shell :is(
+  .rank-progress-heading b,
+  .daily-copy strong span,
+  .stat-card strong,
+  .score-value,
+  .xp-value
+) {
+  color: var(--nx-text-highlight);
 }
