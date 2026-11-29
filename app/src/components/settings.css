@@ -337,3 +337,13 @@
     max-height: calc(100dvh - 100px - env(safe-area-inset-bottom));
   }
 }
+
+/* Keep the open language picker above following Settings cards (audio, motion, etc.). */
+.settings-hub--main .settings-display-card.is-language-menu-open {
+  position: relative;
+  z-index: 50;
+}
+
+.settings-hub--main .settings-language-menu {
+  z-index: 60;
+}
