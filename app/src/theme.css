@@ -3907,3 +3907,22 @@ body,
   object-position: left center;
 }
 .brand { display: inline-flex; align-items: center; min-width: 0; }
+
+
+/* Dropdown must escape the compact glass card instead of being clipped by it. */
+.info-screen .language-options.glass-panel {
+  position: relative;
+  z-index: 45;
+  overflow: visible;
+}
+.info-screen .language-picker-list {
+  z-index: 80;
+  max-height: min(54vh, 390px);
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.info-screen .language-picker-trigger {
+  min-height: 48px;
+  cursor: pointer;
+}
+.info-screen .language-picker-option { cursor: pointer; }
