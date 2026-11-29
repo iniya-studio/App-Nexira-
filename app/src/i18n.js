@@ -95,7 +95,7 @@ export const COPY = {
     },
     home: {"matchModes":"Match modes","duelDescription":"Challenge a player from around the world!","aiDescription":"Test your skills against AI!","quickBattle":"Quick Battle","quickBattleMode":"Speed Sprint","quickBattleNote":"10 rounds · server-run competition","yourStats":"Your Stats","matches":"Matches","bestScore":"Best Score","accuracy":"Accuracy","store":"Store"},
     navHome: 'HOME', navRanks: 'RANKINGS', navStore: 'STORE', navProfile: 'PROFILE', navSettings: 'SETTINGS',
-    exitConfirmation: { matchTitle: 'Leave this match?', challengeTitle: 'Leave this challenge?', description: 'Your current progress will not be saved.', stay: 'No, keep playing', leave: 'Yes, leave' },
+    exitConfirmation: { appTitle: 'Exit NEXIRA?', appDescription: 'Are you sure you want to exit the game?', matchTitle: 'Leave this match?', challengeTitle: 'Leave this challenge?', description: 'Your current progress will not be saved.', stay: 'No, keep playing', leave: 'Yes, leave' },
     welcome: 'YOUR MIND IS YOUR WEAPON', homeTitle: 'ENTER THE', homeAccent: 'ARENA',
     homeDescription: 'Your mind is your weapon. Your speed is your power. Every battle tells a story.',
     arenaStatus: 'ARENA SYSTEMS READY', arenaTitle: 'THE BATTLE', arenaAccent: 'STARTS HERE',
