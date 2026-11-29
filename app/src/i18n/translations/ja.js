@@ -85,7 +85,7 @@ const ja = {
     accuracy: '正答率', store: 'ストア',
   },
   navHome: 'ホーム', navRanks: 'ランキング', navStore: 'ストア', navProfile: 'プロフィール', navSettings: '設定',
-  exitConfirmation: { matchTitle: 'この対戦を終了しますか？', challengeTitle: 'このチャレンジを終了しますか？', description: '現在の進行状況は保存されません。', stay: 'いいえ、続ける', leave: 'はい、終了する' },
+  exitConfirmation: { "appTitle":"NEXIRAを終了しますか？","appDescription":"本当にゲームを終了しますか？",matchTitle: 'この対戦を終了しますか？', challengeTitle: 'このチャレンジを終了しますか？', description: '現在の進行状況は保存されません。', stay: 'いいえ、続ける', leave: 'はい、終了する' },
   welcome: '知性こそ、あなたの武器', homeTitle: 'アリーナへ', homeAccent: 'ようこそ',
   homeDescription: '知性は武器。スピードは力。すべての対戦に物語がある。',
   arenaStatus: 'アリーナシステム準備完了', arenaTitle: 'バトルは', arenaAccent: 'ここから始まる',

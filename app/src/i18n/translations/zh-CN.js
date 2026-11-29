@@ -54,7 +54,7 @@ const zhCN = {
     yourStats:'你的数据',matches:'对局',bestScore:'最高分',accuracy:'正确率',store:'商店',
   },
   navHome:'首页',navRanks:'排名',navStore:'商店',navProfile:'个人资料',navSettings:'设置',
-  exitConfirmation:{matchTitle:'要结束这场对局吗？',challengeTitle:'要结束这项挑战吗？',description:'当前进度不会被保存。',stay:'不，继续游戏',leave:'是，退出'},
+  exitConfirmation:{"appTitle":"退出 NEXIRA？","appDescription":"确定要退出游戏吗？",matchTitle:'要结束这场对局吗？',challengeTitle:'要结束这项挑战吗？',description:'当前进度不会被保存。',stay:'不，继续游戏',leave:'是，退出'},
   welcome:'智慧就是你的武器',homeTitle:'欢迎',homeAccent:'来到竞技场',
   homeDescription:'智慧是你的武器，速度是你的力量。每一场对决都有自己的故事。',
   arenaStatus:'竞技场系统已就绪',arenaTitle:'战斗',arenaAccent:'从这里开始',

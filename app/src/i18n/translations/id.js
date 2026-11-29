@@ -85,7 +85,7 @@ const id = {
     accuracy: 'Akurasi', store: 'Toko',
   },
   navHome: 'BERANDA', navRanks: 'PERINGKAT', navStore: 'TOKO', navProfile: 'PROFIL', navSettings: 'PENGATURAN',
-  exitConfirmation: { matchTitle: 'Keluar dari pertandingan ini?', challengeTitle: 'Keluar dari tantangan ini?', description: 'Progres Anda saat ini tidak akan disimpan.', stay: 'Tidak, lanjut bermain', leave: 'Ya, keluar' },
+  exitConfirmation: { "appTitle":"Keluar dari NEXIRA?","appDescription":"Yakin ingin keluar dari game?",matchTitle: 'Keluar dari pertandingan ini?', challengeTitle: 'Keluar dari tantangan ini?', description: 'Progres Anda saat ini tidak akan disimpan.', stay: 'Tidak, lanjut bermain', leave: 'Ya, keluar' },
   welcome: 'PIKIRAN ANDA ADALAH SENJATA', homeTitle: 'MASUK KE', homeAccent: 'ARENA',
   homeDescription: 'Pikiran Anda adalah senjata. Kecepatan Anda adalah kekuatan. Setiap pertempuran punya cerita.',
   arenaStatus: 'SISTEM ARENA SIAP', arenaTitle: 'PERTEMPURAN', arenaAccent: 'DIMULAI DI SINI',

@@ -85,7 +85,7 @@ const hi = {
     accuracy: 'सटीकता', store: 'स्टोर',
   },
   navHome: 'होम', navRanks: 'रैंकिंग', navStore: 'स्टोर', navProfile: 'प्रोफ़ाइल', navSettings: 'सेटिंग्स',
-  exitConfirmation: { matchTitle: 'क्या इस मैच से बाहर निकलना है?', challengeTitle: 'क्या इस चुनौती से बाहर निकलना है?', description: 'आपकी मौजूदा प्रगति सहेजी नहीं जाएगी।', stay: 'नहीं, खेल जारी रखें', leave: 'हाँ, बाहर निकलें' },
+  exitConfirmation: { "appTitle":"NEXIRA से बाहर निकलें?","appDescription":"क्या आप वाकई गेम से बाहर निकलना चाहते हैं?",matchTitle: 'क्या इस मैच से बाहर निकलना है?', challengeTitle: 'क्या इस चुनौती से बाहर निकलना है?', description: 'आपकी मौजूदा प्रगति सहेजी नहीं जाएगी।', stay: 'नहीं, खेल जारी रखें', leave: 'हाँ, बाहर निकलें' },
   welcome: 'आपका दिमाग़ ही आपका हथियार है', homeTitle: 'प्रवेश करें', homeAccent: 'अखाड़े में',
   homeDescription: 'आपका दिमाग़ आपका हथियार है। आपकी गति आपकी ताकत है। हर मुकाबला एक कहानी कहता है।',
   arenaStatus: 'अखाड़े के सिस्टम तैयार हैं', arenaTitle: 'मुकाबला', arenaAccent: 'यहीं शुरू होता है',

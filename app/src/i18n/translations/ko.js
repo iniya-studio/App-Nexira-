@@ -85,7 +85,7 @@ const ko = {
     accuracy: '정확도', store: '상점',
   },
   navHome: '홈', navRanks: '순위', navStore: '상점', navProfile: '프로필', navSettings: '설정',
-  exitConfirmation: { matchTitle: '이 매치에서 나가시겠습니까?', challengeTitle: '이 도전에서 나가시겠습니까?', description: '현재 진행 상황은 저장되지 않습니다.', stay: '아니요, 계속 플레이', leave: '예, 나가기' },
+  exitConfirmation: { "appTitle":"NEXIRA를 종료하시겠습니까?","appDescription":"정말 게임을 종료하시겠습니까?",matchTitle: '이 매치에서 나가시겠습니까?', challengeTitle: '이 도전에서 나가시겠습니까?', description: '현재 진행 상황은 저장되지 않습니다.', stay: '아니요, 계속 플레이', leave: '예, 나가기' },
   welcome: '당신의 지성이 곧 무기입니다', homeTitle: '아레나에', homeAccent: '입장하세요',
   homeDescription: '지성은 무기, 속도는 힘입니다. 모든 대결에는 이야기가 있습니다.',
   arenaStatus: '아레나 시스템 준비 완료', arenaTitle: '대결은', arenaAccent: '여기서 시작됩니다',

@@ -85,7 +85,7 @@ const ru = {
     accuracy: 'Точность', store: 'Магазин',
   },
   navHome: 'ГЛАВНАЯ', navRanks: 'РЕЙТИНГ', navStore: 'МАГАЗИН', navProfile: 'ПРОФИЛЬ', navSettings: 'НАСТРОЙКИ',
-  exitConfirmation: { matchTitle: 'Выйти из этого матча?', challengeTitle: 'Выйти из этого испытания?', description: 'Текущий прогресс не будет сохранён.', stay: 'Нет, продолжить игру', leave: 'Да, выйти' },
+  exitConfirmation: { "appTitle":"Выйти из NEXIRA?","appDescription":"Вы действительно хотите выйти из игры?",matchTitle: 'Выйти из этого матча?', challengeTitle: 'Выйти из этого испытания?', description: 'Текущий прогресс не будет сохранён.', stay: 'Нет, продолжить игру', leave: 'Да, выйти' },
   welcome: 'ВАШ РАЗУМ — ВАШЕ ОРУЖИЕ', homeTitle: 'ВОЙДИТЕ НА', homeAccent: 'АРЕНУ',
   homeDescription: 'Ваш разум — ваше оружие. Ваша скорость — ваша сила. Каждая битва рассказывает свою историю.',
   arenaStatus: 'СИСТЕМЫ АРЕНЫ ГОТОВЫ', arenaTitle: 'БИТВА', arenaAccent: 'НАЧИНАЕТСЯ ЗДЕСЬ',

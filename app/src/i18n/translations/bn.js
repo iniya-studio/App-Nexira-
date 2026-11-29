@@ -71,7 +71,7 @@ const bn = {
     yourStats:'আপনার পরিসংখ্যান',matches:'ম্যাচ',bestScore:'সেরা স্কোর',accuracy:'নির্ভুলতা',store:'স্টোর',
   },
   navHome:'হোম',navRanks:'র‍্যাঙ্কিং',navStore:'স্টোর',navProfile:'প্রোফাইল',navSettings:'সেটিংস',
-  exitConfirmation:{matchTitle:'এই ম্যাচটি ছেড়ে যাবেন?',challengeTitle:'এই চ্যালেঞ্জটি ছেড়ে যাবেন?',description:'আপনার বর্তমান অগ্রগতি সংরক্ষিত হবে না।',stay:'না, খেলতে থাকুন',leave:'হ্যাঁ, ছেড়ে যান'},
+  exitConfirmation:{"appTitle":"NEXIRA থেকে বের হবেন?","appDescription":"আপনি কি নিশ্চিত যে গেম থেকে বের হতে চান?",matchTitle:'এই ম্যাচটি ছেড়ে যাবেন?',challengeTitle:'এই চ্যালেঞ্জটি ছেড়ে যাবেন?',description:'আপনার বর্তমান অগ্রগতি সংরক্ষিত হবে না।',stay:'না, খেলতে থাকুন',leave:'হ্যাঁ, ছেড়ে যান'},
   welcome:'আপনার বুদ্ধিই আপনার অস্ত্র',homeTitle:'স্বাগতম',homeAccent:'অ্যারেনায়',
   homeDescription:'বুদ্ধি আপনার অস্ত্র। গতি আপনার শক্তি। প্রতিটি ম্যাচের নিজস্ব গল্প আছে।',
   arenaStatus:'অ্যারেনা সিস্টেম প্রস্তুত',arenaTitle:'লড়াই',arenaAccent:'এখানেই শুরু',

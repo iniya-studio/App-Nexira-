@@ -74,7 +74,7 @@ const it = {
     yourStats: 'Le tue statistiche', matches: 'Partite', bestScore: 'Miglior punteggio', accuracy: 'Precisione', store: 'Negozio',
   },
   navHome: 'HOME', navRanks: 'CLASSIFICHE', navStore: 'NEGOZIO', navProfile: 'PROFILO', navSettings: 'IMPOSTAZIONI',
-  exitConfirmation: { matchTitle: 'Vuoi lasciare questa partita?', challengeTitle: 'Vuoi lasciare questa sfida?', description: 'I progressi attuali non verranno salvati.', stay: 'No, continua a giocare', leave: 'Sì, esci' },
+  exitConfirmation: { "appTitle":"Uscire da NEXIRA?","appDescription":"Vuoi davvero uscire dal gioco?",matchTitle: 'Vuoi lasciare questa partita?', challengeTitle: 'Vuoi lasciare questa sfida?', description: 'I progressi attuali non verranno salvati.', stay: 'No, continua a giocare', leave: 'Sì, esci' },
   welcome: 'LA TUA MENTE È LA TUA ARMA', homeTitle: 'ENTRA NELL’', homeAccent: 'ARENA',
   homeDescription: 'La tua mente è la tua arma. La tua velocità è la tua forza. Ogni battaglia racconta una storia.',
   arenaStatus: 'SISTEMI DELL’ARENA PRONTI', arenaTitle: 'LA BATTAGLIA', arenaAccent: 'INIZIA QUI',

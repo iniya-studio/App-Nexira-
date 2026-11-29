@@ -90,7 +90,7 @@ const vi = {
   },
   navHome: 'TRANG CHỦ', navRanks: 'XẾP HẠNG', navStore: 'CỬA HÀNG', navProfile: 'HỒ SƠ', navSettings: 'CÀI ĐẶT',
   exitConfirmation: {
-    matchTitle: 'Rời khỏi trận đấu này?', challengeTitle: 'Rời khỏi thử thách này?',
+    "appTitle":"Thoát NEXIRA?","appDescription":"Bạn có chắc muốn thoát trò chơi không?",matchTitle: 'Rời khỏi trận đấu này?', challengeTitle: 'Rời khỏi thử thách này?',
     description: 'Tiến trình hiện tại sẽ không được lưu.', stay: 'Không, tiếp tục chơi', leave: 'Có, rời đi',
   },
   welcome: 'TRÍ TUỆ LÀ VŨ KHÍ CỦA BẠN', homeTitle: 'BƯỚC VÀO', homeAccent: 'ĐẤU TRƯỜNG',

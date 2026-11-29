@@ -85,7 +85,7 @@ const fr = {
     accuracy: 'Précision', store: 'Boutique',
   },
   navHome: 'ACCUEIL', navRanks: 'CLASSEMENT', navStore: 'BOUTIQUE', navProfile: 'PROFIL', navSettings: 'PARAMÈTRES',
-  exitConfirmation: { matchTitle: 'Quitter ce match ?', challengeTitle: 'Quitter ce défi ?', description: 'Votre progression actuelle ne sera pas enregistrée.', stay: 'Non, continuer à jouer', leave: 'Oui, quitter' },
+  exitConfirmation: { "appTitle":"Quitter NEXIRA ?","appDescription":"Voulez-vous vraiment quitter le jeu ?",matchTitle: 'Quitter ce match ?', challengeTitle: 'Quitter ce défi ?', description: 'Votre progression actuelle ne sera pas enregistrée.', stay: 'Non, continuer à jouer', leave: 'Oui, quitter' },
   welcome: 'VOTRE ESPRIT EST VOTRE ARME', homeTitle: 'ENTREZ DANS', homeAccent: 'L’ARÈNE',
   homeDescription: 'Votre esprit est votre arme. Votre vitesse est votre force. Chaque bataille raconte une histoire.',
   arenaStatus: 'SYSTÈMES DE L’ARÈNE PRÊTS', arenaTitle: 'LA BATAILLE', arenaAccent: 'COMMENCE ICI',

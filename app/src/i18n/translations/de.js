@@ -85,7 +85,7 @@ const de = {
     accuracy: 'Genauigkeit', store: 'Shop',
   },
   navHome: 'START', navRanks: 'RANGLISTE', navStore: 'SHOP', navProfile: 'PROFIL', navSettings: 'EINSTELLUNGEN',
-  exitConfirmation: { matchTitle: 'Dieses Spiel verlassen?', challengeTitle: 'Diese Herausforderung verlassen?', description: 'Dein aktueller Fortschritt wird nicht gespeichert.', stay: 'Nein, weiterspielen', leave: 'Ja, verlassen' },
+  exitConfirmation: { "appTitle":"NEXIRA verlassen?","appDescription":"Möchtest du das Spiel wirklich verlassen?",matchTitle: 'Dieses Spiel verlassen?', challengeTitle: 'Diese Herausforderung verlassen?', description: 'Dein aktueller Fortschritt wird nicht gespeichert.', stay: 'Nein, weiterspielen', leave: 'Ja, verlassen' },
   welcome: 'DEIN VERSTAND IST DEINE WAFFE', homeTitle: 'BETRITT DIE', homeAccent: 'ARENA',
   homeDescription: 'Dein Verstand ist deine Waffe. Deine Geschwindigkeit ist deine Stärke. Jeder Kampf erzählt eine Geschichte.',
   arenaStatus: 'ARENA-SYSTEME BEREIT', arenaTitle: 'DER KAMPF', arenaAccent: 'BEGINNT HIER',

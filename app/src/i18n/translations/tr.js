@@ -85,7 +85,7 @@ const tr = {
     accuracy: 'Doğruluk', store: 'Mağaza',
   },
   navHome: 'ANA SAYFA', navRanks: 'SIRALAMA', navStore: 'MAĞAZA', navProfile: 'PROFİL', navSettings: 'AYARLAR',
-  exitConfirmation: { matchTitle: 'Bu maçtan çıkılsın mı?', challengeTitle: 'Bu mücadeleden çıkılsın mı?', description: 'Mevcut ilerlemeniz kaydedilmeyecek.', stay: 'Hayır, oynamaya devam et', leave: 'Evet, çık' },
+  exitConfirmation: { "appTitle":"NEXIRA'dan çıkılsın mı?","appDescription":"Oyundan çıkmak istediğinizden emin misiniz?",matchTitle: 'Bu maçtan çıkılsın mı?', challengeTitle: 'Bu mücadeleden çıkılsın mı?', description: 'Mevcut ilerlemeniz kaydedilmeyecek.', stay: 'Hayır, oynamaya devam et', leave: 'Evet, çık' },
   welcome: 'ZİHNİN SİLAHINDIR', homeTitle: 'ARENAYA', homeAccent: 'GİR',
   homeDescription: 'Zihniniz silahınız, hızınız gücünüz. Her savaş kendi hikâyesini anlatır.',
   arenaStatus: 'ARENA SİSTEMLERİ HAZIR', arenaTitle: 'SAVAŞ', arenaAccent: 'BURADA BAŞLAR',

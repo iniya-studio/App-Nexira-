@@ -85,7 +85,7 @@ const pt = {
     accuracy: 'Precisão', store: 'Loja',
   },
   navHome: 'INÍCIO', navRanks: 'CLASSIFICAÇÃO', navStore: 'LOJA', navProfile: 'PERFIL', navSettings: 'CONFIGURAÇÕES',
-  exitConfirmation: { matchTitle: 'Sair desta partida?', challengeTitle: 'Sair deste desafio?', description: 'Seu progresso atual não será salvo.', stay: 'Não, continuar jogando', leave: 'Sim, sair' },
+  exitConfirmation: { "appTitle":"Sair do NEXIRA?","appDescription":"Tem certeza de que deseja sair do jogo?",matchTitle: 'Sair desta partida?', challengeTitle: 'Sair deste desafio?', description: 'Seu progresso atual não será salvo.', stay: 'Não, continuar jogando', leave: 'Sim, sair' },
   welcome: 'SUA MENTE É SUA ARMA', homeTitle: 'ENTRE NA', homeAccent: 'ARENA',
   homeDescription: 'Sua mente é sua arma. Sua velocidade é seu poder. Cada batalha conta uma história.',
   arenaStatus: 'SISTEMAS DA ARENA PRONTOS', arenaTitle: 'A BATALHA', arenaAccent: 'COMEÇA AQUI',
