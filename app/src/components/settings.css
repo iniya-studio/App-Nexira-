@@ -304,3 +304,36 @@
 @media (max-height: 700px) {
   .settings-hub--main { max-height: calc(100dvh - 112px - env(safe-area-inset-bottom)); }
 }
+
+
+/* Ensure the settings screen itself can scroll on short Android viewports. */
+.screen.settings-hub--main {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(calc(100% - 36px), 720px);
+  height: auto;
+  min-height: 0;
+  max-height: calc(100dvh - 112px - env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding-bottom: 18px;
+}
+.screen.settings-hub--main > .back-link,
+.screen.settings-hub--main > .section-heading,
+.screen.settings-hub--main > .settings-save-note {
+  flex: 0 0 auto;
+}
+.screen.settings-hub--main > .settings-section-card {
+  flex: 0 0 auto;
+  width: 100%;
+}
+@media (max-height: 700px) {
+  .screen.settings-hub--main {
+    max-height: calc(100dvh - 100px - env(safe-area-inset-bottom));
+  }
+}
