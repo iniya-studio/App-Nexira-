@@ -167,6 +167,7 @@ export default function App() {
   const [progressionLoading, setProgressionLoading] = useState(false);
   const [progressionError, setProgressionError] = useState('');
   const [splashExiting, setSplashExiting] = useState(false);
+  const [splashImageReady, setSplashImageReady] = useState(false);
   const profileRef = useRef(profile);
   const runRef = useRef(run);
   const timerStartedAt = useRef(Date.now());
@@ -361,16 +362,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (screen !== 'splash' || !fontReady) return undefined;
-    const fadeTimer = window.setTimeout(() => setSplashExiting(true), prefersReducedMotion ? 0 : 3250);
+    // Do not start the splash countdown until both the selected locale font
+    // and the actual brand image are ready. Reduced motion disables movement,
+    // not the minimum time the brand remains visible.
+    if (screen !== 'splash' || !fontReady || !splashImageReady) return undefined;
+    const fadeTimer = window.setTimeout(() => setSplashExiting(true), 3250);
     const finishTimer = window.setTimeout(() => {
       setScreen(hasCompletedLanguageSelection() ? 'home' : 'language');
-    }, prefersReducedMotion ? 80 : 3750);
+    }, 3750);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(finishTimer);
     };
-  }, [fontReady, prefersReducedMotion, screen]);
+  }, [fontReady, splashImageReady, screen]);
 
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return undefined;
@@ -1146,6 +1150,8 @@ export default function App() {
             src="/assets/nexira-splash-logo.png"
             alt="NEXIRA — Play, Compete, Win"
             draggable="false"
+            onLoad={() => setSplashImageReady(true)}
+            onError={() => setSplashImageReady(true)}
           />
         </div>
         <span className="splash-loader" aria-hidden="true"><i /><i /><i /></span>
