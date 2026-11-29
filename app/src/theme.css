@@ -1555,7 +1555,35 @@ button {
 }
 
 .language-options {
-  gap: 11px;
+  gap: 9px;
+}
+
+/* Keep the language picker compact and visibly translucent on the first-run
+   language screen without changing the sizing of other information panels. */
+.info-screen .language-options {
+  width: min(100%, 560px);
+  min-height: 0;
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 12px;
+  border: 1px solid rgba(155, 195, 222, 0.2);
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(106, 43, 226, 0.09), transparent 55%),
+    linear-gradient(145deg, rgba(23, 43, 65, 0.42), rgba(9, 21, 38, 0.38));
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.07), 0 14px 34px rgba(0, 0, 0, 0.16);
+}
+
+.info-screen .language-selector-label {
+  color: #b9cbdc;
+  font-size: 11px;
+}
+
+.info-screen .language-option {
+  min-height: 46px;
+  border-radius: 10px;
 }
 
 .language-option {
