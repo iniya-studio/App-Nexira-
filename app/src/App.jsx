@@ -413,7 +413,7 @@ export default function App() {
         return;
       }
       if (currentScreen === 'home') {
-        void CapacitorApp.exitApp().catch((error) => console.error('Unable to exit the app.', error));
+        setShowExitConfirm(true);
         return;
       }
       runRef.current = null;
@@ -1933,15 +1933,22 @@ export default function App() {
         <Icon className="nav-icon" size={17} /><span>{label}</span>
       </button>)}
     </nav>}
-    {(screen === 'game' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
-      <section className="confirm-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="exit-game-title">
+    {(screen === 'home' || screen === 'game' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
+      <section className="confirm-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
         <span className="confirm-icon"><Activity size={22} /></span>
-        <h2 id="exit-game-title">{screen === 'match-game' ? text.exitConfirmation.matchTitle : text.exitConfirmation.challengeTitle}</h2>
-        <p>{text.exitConfirmation.description}</p>
+        <h2 id="exit-confirm-title">{screen === 'home'
+          ? (text.exitConfirmation.appTitle ?? 'Exit NEXIRA?')
+          : screen === 'match-game' ? text.exitConfirmation.matchTitle : text.exitConfirmation.challengeTitle}</h2>
+        <p>{screen === 'home'
+          ? (text.exitConfirmation.appDescription ?? 'Are you sure you want to exit the game?')
+          : text.exitConfirmation.description}</p>
         <div className="confirm-actions">
           <button className="stay-button" onClick={() => setShowExitConfirm(false)}>{text.exitConfirmation.stay}</button>
           <button className="leave-button" onClick={() => {
-            if (screen === 'match-game') {
+            if (screen === 'home') {
+              setShowExitConfirm(false);
+              void CapacitorApp.exitApp().catch((error) => console.error('Unable to exit the app.', error));
+            } else if (screen === 'match-game') {
               leaveMatch();
             } else {
               setShowExitConfirm(false);
