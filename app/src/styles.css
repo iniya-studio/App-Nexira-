@@ -463,3 +463,115 @@
     flex-basis: 19px;
   }
 }
+
+
+/* Category grid correction: shorter landscape tiles, lighter glass, all 23 items visible. */
+.app-shell[data-screen="categories"] .categories-screen {
+  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.category-selection-panel {
+  min-height: 0;
+  height: auto;
+  flex: 1 1 0;
+  overflow: hidden;
+}
+
+.category-selection-panel .category-grid {
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.category-selection-panel .category-tile {
+  min-height: 0;
+  height: 100%;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border: 1px solid rgba(151, 211, 239, .82);
+  border-radius: 9px;
+  background: linear-gradient(135deg, rgba(75, 111, 143, .43), rgba(48, 76, 108, .38)) !important;
+  box-shadow: inset 0 1px 0 rgba(240, 250, 255, .16), 0 2px 7px rgba(0, 0, 0, .10);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  text-align: center;
+}
+
+.category-selection-panel .category-tile::after {
+  opacity: .2;
+}
+
+.category-selection-panel .category-tile .tile-icon {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+}
+
+.category-selection-panel .category-tile > strong {
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(9px, 2.7vw, 11px);
+  line-height: 1.2;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .category-selection-panel .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .category-selection-panel .category-tile {
+    gap: 5px;
+    padding: 4px 5px;
+    border-radius: 8px;
+  }
+
+  .category-selection-panel .category-tile .tile-icon {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+  }
+
+  .category-selection-panel .category-tile .tile-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .category-selection-panel .category-tile > strong {
+    font-size: clamp(8px, 2.45vw, 10px);
+  }
+}
+
+@media (max-height: 680px) {
+  .category-brand {
+    min-height: 20px;
+    flex-basis: 20px;
+  }
+
+  .category-page-header {
+    min-height: 30px;
+    flex-basis: 30px;
+  }
+
+  .category-selection-panel .category-grid {
+    gap: 4px;
+  }
+
+  .category-selection-panel .category-tile .tile-icon {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+  }
+}
