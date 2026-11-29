@@ -83,10 +83,9 @@ function makeRunId() {
 }
 
 function Brand() {
-  return <div className="brand" aria-label="NEXIRA">
-    <span className="brand-glyph"><span /><span /><span /></span>
-    <span className="brand-name">NEX<span>IRA</span></span>
-  </div>;
+  return <span className="brand" aria-label="NEXIRA">
+    <img className="brand-wordmark" src="/assets/nexiratext.png" alt="NEXIRA" draggable="false" />
+  </span>;
 }
 
 function ProgressBar({ profile, label }) {
@@ -130,6 +129,7 @@ export default function App() {
   const [screen, setScreen] = useState('splash');
   const [fontReady, setFontReady] = useState(false);
   const [languageChanging, setLanguageChanging] = useState(false);
+  const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [passwordResetToken, setPasswordResetToken] = useState(null);
   const [entryMatchMode, setEntryMatchMode] = useState(null);
   const [profileView, setProfileView] = useState('progress');
@@ -1877,21 +1877,43 @@ export default function App() {
       <button className="back-link" onClick={() => navigate('settings')}><ArrowLeft size={15} /> {text.settings}</button>
       <ScreenHeading eyebrow={text.languageEyebrow} title={text.languageTitle} accent={text.languageAccent} description={text.languageDescription} />
       <GlassPanel className="language-options">
-        <label className="language-selector-label" htmlFor="nexira-language-select">{text.language}</label>
-        <select
-          id="nexira-language-select"
-          className="language-option"
-          value={isInitialLanguageSelection ? '' : language}
-          aria-label={text.language}
-          disabled={languageChanging}
-          onChange={(event) => { void handleLanguageChange(event.target.value); }}
-          style={{ display: 'block', width: '100%', minHeight: 46, padding: '0 12px', color: '#e9f2fa', border: '1px solid rgba(145, 190, 220, 0.28)', borderRadius: 10, background: 'rgba(13, 27, 46, 0.42)', WebkitBackdropFilter: 'blur(14px) saturate(1.25)', backdropFilter: 'blur(14px) saturate(1.25)', font: 'inherit', fontSize: 13, textAlign: 'start', boxShadow: 'inset 0 1px rgba(255,255,255,0.07), 0 8px 24px rgba(0,0,0,0.14)' }}
-        >
-          {isInitialLanguageSelection && <option value="" disabled>{text.language}</option>}
-          {getSupportedLocales().map((locale) => (
-            <option key={locale.code} value={locale.code}>{locale.nativeName} · {locale.englishName}</option>
-          ))}
-        </select>
+        <label className="language-selector-label">{text.language}</label>
+        <div className="language-picker">
+          <button
+            type="button"
+            className="language-picker-trigger"
+            aria-haspopup="listbox"
+            aria-expanded={languagePickerOpen}
+            aria-label={text.language}
+            disabled={languageChanging}
+            onClick={() => setLanguagePickerOpen((open) => !open)}
+          >
+            <span>{isInitialLanguageSelection
+              ? text.language
+              : (() => { const selected = getLocaleConfig(language); return `${selected.nativeName} · ${selected.englishName}`; })()}</span>
+            <ChevronRight className={languagePickerOpen ? 'language-picker-chevron is-open' : 'language-picker-chevron'} size={17} />
+          </button>
+          {languagePickerOpen && <div className="language-picker-list" role="listbox" aria-label={text.language}>
+            {getSupportedLocales().map((locale) => (
+              <button
+                key={locale.code}
+                type="button"
+                role="option"
+                aria-selected={locale.code === language && !isInitialLanguageSelection}
+                className={`language-picker-option${locale.code === language && !isInitialLanguageSelection ? ' is-selected' : ''}`}
+                disabled={languageChanging}
+                onClick={() => {
+                  setLanguagePickerOpen(false);
+                  void handleLanguageChange(locale.code);
+                }}
+              >
+                <span>{locale.nativeName}</span>
+                <small>{locale.englishName}</small>
+                {locale.code === language && !isInitialLanguageSelection && <Check size={16} />}
+              </button>
+            ))}
+          </div>}
+        </div>
       </GlassPanel>
     </ScreenFrame>}
 
