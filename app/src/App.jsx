@@ -1130,7 +1130,7 @@ export default function App() {
   >
     <div className="ambient ambient--one" />
     <div className="ambient ambient--two" />
-    {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && screen !== 'home' && <header className="topbar">
+    {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && screen !== 'home' && screen !== 'categories' && <header className="topbar">
       <button className="brand-button" onClick={() => navigate('home')} aria-label={text.navHome}><Brand /></button>
       {screen === 'rankings'
         ? <button className="ranking-header-back" onClick={() => navigate('home')} aria-label={text.homeLabel}><ArrowLeft size={20} /></button>
@@ -1238,13 +1238,16 @@ export default function App() {
     </ScreenFrame>}
 
     {screen === 'categories' && <ScreenFrame className="categories-screen">
-      <button className="back-link" onClick={() => navigate('home')}><ArrowLeft size={15} /> {text.back}</button>
-      <ScreenHeading eyebrow={text.categoryEyebrow} title={text.categoryTitle} accent={text.categoryAccent} description={text.categoryDescription} />
+      <header className="category-page-header">
+        <h1>{text.categoryTitle} <span>{text.categoryAccent}</span></h1>
+        <button className="category-back-button" onClick={() => navigate('home')} aria-label={text.back}>
+          <ArrowLeft size={19} />
+        </button>
+      </header>
       <GlassPanel variant="feature" className="category-selection-panel">
         <div className="category-grid">
-        {CATEGORY_CATALOG.map((item, index) => {
+        {CATEGORY_CATALOG.map((item) => {
           const Icon = CATEGORY_ICONS[item.icon] ?? Activity;
-          const savedStats = profile.categoryStats[item.id];
           return <button key={item.id} className={`category-tile tone-${item.tone}`} onClick={() => {
             if (entryMatchMode) {
               const selectedMode = entryMatchMode;
@@ -1257,14 +1260,11 @@ export default function App() {
             setRun({ categoryId: item.id, category: item });
             setScreen('subcategories');
           }}>
-            <span className="tile-top"><span className="tile-icon"><Icon size={20} /></span><span className="tile-index">0{index + 1}</span></span>
-            <strong>{getCategoryTitle(language, item.id, item.id)}</strong><span className="tile-subtitle">{text.categorySubtitles[item.id] ?? ''}</span>
-            <span className="tile-arrow"><ChevronRight size={16} /></span>
-            {savedStats && <span className="tile-progress">{savedStats.battles} {text.battles.toLowerCase()} · {text.bestShort} {savedStats.bestScore}</span>}
+            <span className="tile-icon"><Icon size={19} /></span>
+            <strong>{getCategoryTitle(language, item.id, item.id)}</strong>
           </button>;
         })}
         </div>
-        <p className="category-foot"><Sparkles size={13} /> {text.categoryFoot} <span>·</span> {text.localArena}</p>
       </GlassPanel>
     </ScreenFrame>}
 
