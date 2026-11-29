@@ -14,6 +14,7 @@ function Toggle({ checked, label, onChange, disabled = false }) {
     role="switch"
     aria-checked={checked}
     aria-label={label}
+    data-state={checked ? "ON" : "OFF"}
     disabled={disabled}
     onClick={onChange}
   ><i /></button>;
