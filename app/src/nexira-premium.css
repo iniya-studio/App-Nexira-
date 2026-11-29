@@ -2320,3 +2320,104 @@ button.home-promo-card:active { filter:brightness(1.14); }
 ) {
   color: var(--nx-text-highlight);
 }
+
+
+/* Typography palette v2 — explicit contrast across every NEXIRA screen. */
+:root {
+  --nx-text-primary: #f0f5ff;
+  --nx-text-body: #c4d2e0;
+  --nx-text-subtle: #a9c1d8;
+  --nx-text-disabled: #8294a6;
+  --nx-text-heading: #73ddf2;
+  --nx-text-label: #bca5ff;
+  --nx-text-highlight: #ffd36a;
+}
+
+/* Headings and descriptive copy use the same hierarchy on all screens. */
+.app-shell :is(.section-heading h1, .screen h1, .screen h2, .settings-section-card > header h2) {
+  color: var(--nx-text-heading) !important;
+}
+
+.app-shell :is(.section-heading p, .settings-section-card > header p, .settings-row-copy small, .settings-link-row small, .settings-detail-text, .settings-faq-item p, .settings-save-note) {
+  color: var(--nx-text-body) !important;
+}
+
+.app-shell :is(.eyebrow, .field-label, .settings-status, .settings-about-meta span) {
+  color: var(--nx-text-label) !important;
+}
+
+.app-shell :is(.settings-row-copy strong, .settings-link-row strong, .settings-reset-confirm > strong) {
+  color: var(--nx-text-primary) !important;
+}
+
+/* Preserve semantic feedback colors; recolor only neutral metadata and scores. */
+.app-shell :is(.stat-card strong, .rank-progress-heading b, .score-value, .xp-value, .settings-about-meta strong) {
+  color: var(--nx-text-highlight) !important;
+}
+
+/* The language menu stays anchored to the Settings row; no intermediate page. */
+.settings-language-picker {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.settings-language-picker .settings-row-action svg {
+  transition: transform .18s ease;
+}
+
+.settings-language-picker .settings-row-action svg.is-open {
+  transform: rotate(90deg);
+}
+
+.settings-language-menu {
+  position: absolute;
+  z-index: 30;
+  inset-inline-end: 0;
+  top: calc(100% + 7px);
+  display: grid;
+  width: min(250px, 72vw);
+  max-height: min(300px, 48vh);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid rgba(115, 221, 242, .3);
+  border-radius: 12px;
+  background: rgba(10, 23, 39, .97);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .42);
+}
+
+.settings-language-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--nx-text-primary);
+  background: transparent;
+  text-align: start;
+}
+
+.settings-language-option > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--nx-text-primary);
+  font-size: 11px;
+}
+
+.settings-language-option > small {
+  color: var(--nx-text-subtle);
+  font-size: 9px;
+}
+
+.settings-language-option.is-selected {
+  background: rgba(115, 221, 242, .14);
+}
+
+.settings-language-option > svg {
+  flex: 0 0 auto;
+  color: var(--nx-text-heading);
+}
