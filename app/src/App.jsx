@@ -1885,7 +1885,7 @@ export default function App() {
           aria-label={text.language}
           disabled={languageChanging}
           onChange={(event) => { void handleLanguageChange(event.target.value); }}
-          style={{ display: 'block', width: '100%', minHeight: 58, padding: '0 14px', color: '#e9f2fa', border: '1px solid rgba(0, 197, 255, 0.42)', borderRadius: 9, background: 'rgba(9, 23, 38, 0.9)', font: 'inherit', textAlign: 'start' }}
+          style={{ display: 'block', width: '100%', minHeight: 46, padding: '0 12px', color: '#e9f2fa', border: '1px solid rgba(145, 190, 220, 0.28)', borderRadius: 10, background: 'rgba(13, 27, 46, 0.42)', WebkitBackdropFilter: 'blur(14px) saturate(1.25)', backdropFilter: 'blur(14px) saturate(1.25)', font: 'inherit', fontSize: 13, textAlign: 'start', boxShadow: 'inset 0 1px rgba(255,255,255,0.07), 0 8px 24px rgba(0,0,0,0.14)' }}
         >
           {isInitialLanguageSelection && <option value="" disabled>{text.language}</option>}
           {getSupportedLocales().map((locale) => (
