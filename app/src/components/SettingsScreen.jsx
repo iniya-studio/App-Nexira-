@@ -90,7 +90,7 @@ export function SettingsScreen({
     </div>
 
     {page === 'main' && <>
-      <SectionCard title={copy.display} description={copy.displayDescription}>
+      <SectionCard title={copy.display} description={copy.displayDescription} className={languageMenuOpen ? 'settings-display-card is-language-menu-open' : 'settings-display-card'}>
         <SettingRow icon={Globe2} title={copy.language} description={`${copy.languageDescription} · ${localeName}`}
           action={<div className="settings-language-picker">
             <button
