@@ -362,10 +362,10 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'splash' || !fontReady) return undefined;
-    const fadeTimer = window.setTimeout(() => setSplashExiting(true), prefersReducedMotion ? 0 : 2250);
+    const fadeTimer = window.setTimeout(() => setSplashExiting(true), prefersReducedMotion ? 0 : 3250);
     const finishTimer = window.setTimeout(() => {
       setScreen(hasCompletedLanguageSelection() ? 'home' : 'language');
-    }, prefersReducedMotion ? 80 : 2750);
+    }, prefersReducedMotion ? 80 : 3750);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(finishTimer);
