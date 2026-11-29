@@ -366,10 +366,10 @@ export default function App() {
     // and the actual brand image are ready. Reduced motion disables movement,
     // not the minimum time the brand remains visible.
     if (screen !== 'splash' || !fontReady || !splashImageReady) return undefined;
-    const fadeTimer = window.setTimeout(() => setSplashExiting(true), 3250);
+    const fadeTimer = window.setTimeout(() => setSplashExiting(true), 2250);
     const finishTimer = window.setTimeout(() => {
       setScreen(hasCompletedLanguageSelection() ? 'home' : 'language');
-    }, 3750);
+    }, 2750);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(finishTimer);
@@ -1870,7 +1870,7 @@ export default function App() {
       soundEffectsEnabled={profile.settings.sound}
       saved={!storageFailed}
       onBack={() => navigate('home')}
-      onLanguage={() => navigate('language')}
+      onLanguage={handleLanguageChange}
       onToggleReducedMotion={() => updateProfile((saved) => ({ ...saved, settings: { ...saved.settings, reducedMotion: !saved.settings.reducedMotion } }))}
       onToggleSoundEffects={() => updateProfile((saved) => ({ ...saved, settings: { ...saved.settings, sound: !saved.settings.sound } }))}
       onReset={() => updateProfile((saved) => ({ ...saved, settings: { language: 'en', reducedMotion: false, sound: false } }))}
