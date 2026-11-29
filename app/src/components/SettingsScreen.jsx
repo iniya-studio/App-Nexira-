@@ -73,8 +73,6 @@ export function SettingsScreen({
     'Platform: Android / Web',
   ].join('\n'), [language]);
 
-  const goBack = () => page === 'main' ? onBack() : setPage('main');
-
   useLayoutEffect(() => {
     onRegisterSystemBack?.(systemBackHandlerRef.current);
     return () => onRegisterSystemBack?.(null);
@@ -82,7 +80,6 @@ export function SettingsScreen({
   const pageTitle = page === 'faq' ? copy.faq : page === 'contact' ? copy.contact : page === 'about' ? copy.about : copy.title;
 
   return <main className={`screen screen-frame info-screen settings-hub settings-hub--${page} screen-enter`}>
-    <button className="back-link" onClick={goBack}><ArrowLeft size={15} /> {page === 'main' ? copy.home : copy.back}</button>
     <div className="section-heading">
       <span className="eyebrow"><span className="live-dot" /> {page === 'main' ? copy.eyebrow : copy.title}</span>
       <h1>{pageTitle} {page === 'main' && <span>{copy.accent}</span>}</h1>

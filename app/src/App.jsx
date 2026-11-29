@@ -1134,10 +1134,12 @@ export default function App() {
       <button className="brand-button" onClick={() => navigate('home')} aria-label={text.navHome}><Brand /></button>
       {screen === 'rankings'
         ? <button className="ranking-header-back" onClick={() => navigate('home')} aria-label={text.homeLabel}><ArrowLeft size={20} /></button>
-        : <button className="top-profile" onClick={() => navigate('profile')} aria-label={text.profile}>
-            <span className="top-profile-avatar"><UserRound size={17} /></span>
-            <span className="top-profile-copy"><span>{text.levelAbbr} {displayLevel}</span><i className="mini-xp"><i style={{ width: `${displayProgressPercent}%` }} /></i></span>
-          </button>}
+        : screen === 'settings'
+          ? <button className="settings-topbar-back" onClick={() => settingsSystemBackRef.current?.()} aria-label={text.back}><ArrowLeft size={20} /></button>
+          : <button className="top-profile" onClick={() => navigate('profile')} aria-label={text.profile}>
+              <span className="top-profile-avatar"><UserRound size={17} /></span>
+              <span className="top-profile-copy"><span>{text.levelAbbr} {displayLevel}</span><i className="mini-xp"><i style={{ width: `${displayProgressPercent}%` }} /></i></span>
+            </button>}
     </header>}
 
     {screen === 'splash' && <div className={`nexira-splash${splashExiting ? ' nexira-splash--exiting' : ''}${prefersReducedMotion ? ' nexira-splash--reduced-motion' : ''}`} role="status" aria-label="NEXIRA">
