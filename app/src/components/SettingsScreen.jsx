@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import packageJson from '../../package.json';
 import { SETTINGS_COPY } from './settingsCopy.js';
+import { getSupportedLocales } from '../locales.js';
 import './settings.css';
 
 function Toggle({ checked, label, onChange, disabled = false }) {
@@ -44,6 +45,7 @@ export function SettingsScreen({
   const [page, setPage] = useState('main');
   const [showReset, setShowReset] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const pageRef = useRef(page);
   const showResetRef = useRef(showReset);
   const onBackRef = useRef(onBack);
@@ -90,7 +92,34 @@ export function SettingsScreen({
     {page === 'main' && <>
       <SectionCard title={copy.display} description={copy.displayDescription}>
         <SettingRow icon={Globe2} title={copy.language} description={`${copy.languageDescription} · ${localeName}`}
-          action={<button className="settings-row-action" onClick={onLanguage}>{localeName}<ChevronRight size={16} /></button>} />
+          action={<div className="settings-language-picker">
+            <button
+              type="button"
+              className="settings-row-action"
+              aria-haspopup="listbox"
+              aria-expanded={languageMenuOpen}
+              onClick={() => setLanguageMenuOpen((open) => !open)}
+            >{localeName}<ChevronRight className={languageMenuOpen ? 'is-open' : ''} size={16} /></button>
+            {languageMenuOpen && <div className="settings-language-menu" role="listbox" aria-label={copy.language}>
+              {getSupportedLocales().map((locale) => (
+                <button
+                  key={locale.code}
+                  type="button"
+                  role="option"
+                  aria-selected={locale.nativeName === localeName}
+                  className={`settings-language-option${locale.nativeName === localeName ? ' is-selected' : ''}`}
+                  onClick={() => {
+                    setLanguageMenuOpen(false);
+                    onLanguage?.(locale.code);
+                  }}
+                >
+                  <span>{locale.nativeName}</span>
+                  <small>{locale.englishName}</small>
+                  {locale.nativeName === localeName && <Check size={15} />}
+                </button>
+              ))}
+            </div>}
+          </div>} />
         <SettingRow icon={Sparkles} title={copy.reducedMotion} description={copy.reducedMotionDescription}
           action={<Toggle checked={reducedMotion} label={copy.reducedMotion} onChange={onToggleReducedMotion} />} />
       </SectionCard>
