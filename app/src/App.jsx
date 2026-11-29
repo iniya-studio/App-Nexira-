@@ -1238,6 +1238,7 @@ export default function App() {
     </ScreenFrame>}
 
     {screen === 'categories' && <ScreenFrame className="categories-screen">
+      <div className="category-brand"><Brand /></div>
       <header className="category-page-header">
         <h1>{text.categoryTitle} <span>{text.categoryAccent}</span></h1>
         <button className="category-back-button" onClick={() => navigate('home')} aria-label={text.back}>
