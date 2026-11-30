@@ -18,14 +18,16 @@ export function createOfflineQuestionSet({
     return { available: false, reason: OFFLINE_QUESTION_BANK_UNAVAILABLE.MISSING_BANK, categoryId, subcategoryId, questions: [] };
   }
 
-  const selectedLocale = resolveLocale(language);
-  if (bank.locale !== selectedLocale) {
+  const requestedLocale = resolveLocale(language);
+  const hasExactLocale = bank.locale === requestedLocale;
+  const canUseEnglishFallback = bank.locale === 'en';
+  if (!hasExactLocale && !canUseEnglishFallback) {
     return {
       available: false,
       reason: OFFLINE_QUESTION_BANK_UNAVAILABLE.LANGUAGE_MISMATCH,
       categoryId,
       subcategoryId,
-      requestedLocale: selectedLocale,
+      requestedLocale,
       availableLocale: bank.locale,
       questions: [],
     };
@@ -43,5 +45,14 @@ export function createOfflineQuestionSet({
       source: question.source,
     }));
 
-  return { available: true, categoryId, subcategoryId, locale: bank.locale, bankVersion: bank.bankVersion, questions };
+  return {
+    available: true,
+    categoryId,
+    subcategoryId,
+    locale: bank.locale,
+    requestedLocale,
+    usedFallback: !hasExactLocale,
+    bankVersion: bank.bankVersion,
+    questions,
+  };
 }
