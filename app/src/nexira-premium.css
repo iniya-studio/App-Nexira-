@@ -2440,3 +2440,244 @@ button.home-promo-card:active { filter:brightness(1.14); }
   background: linear-gradient(145deg, rgba(24, 62, 91, .98), rgba(13, 29, 53, .98)) !important;
   box-shadow: 0 3px 12px rgba(0, 0, 0, .24) !important;
 }
+
+
+/* Category catalog — isolated viewport layout, aligned with the NEXIRA home visual system.
+   Keep every rule scoped to the categories route; subcategory cards retain their own design. */
+#root .app-shell[data-screen="categories"] {
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#root .app-shell[data-screen="categories"] > .categories-screen {
+  box-sizing: border-box;
+  width: min(100% - 28px, 1080px);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 0;
+  gap: clamp(5px, 1vh, 9px);
+  overflow: hidden;
+  padding: max(env(safe-area-inset-top), 7px) 0 calc(70px + env(safe-area-inset-bottom));
+}
+
+#root .app-shell[data-screen="categories"] .category-brand {
+  width: 100%;
+  min-height: 25px;
+  flex: 0 0 25px;
+  justify-content: flex-start;
+  padding-inline: 3px;
+}
+
+#root .app-shell[data-screen="categories"] .category-brand .brand {
+  justify-content: flex-start;
+}
+
+#root .app-shell[data-screen="categories"] .category-brand .brand-wordmark {
+  width: clamp(104px, 28vw, 124px);
+  max-height: 23px;
+  object-position: left center;
+}
+
+#root .app-shell[data-screen="categories"] .category-page-header {
+  min-height: 34px;
+  flex: 0 0 34px;
+}
+
+#root .app-shell[data-screen="categories"] .category-page-header h1 {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 4.8vw, 25px);
+  letter-spacing: .15px;
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 0;
+  overflow: hidden;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-grid {
+  box-sizing: border-box;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-auto-flow: row;
+  align-content: stretch;
+  gap: clamp(5px, .8vw, 9px);
+  overflow: hidden;
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(5px, .8vw, 9px);
+  padding: clamp(4px, .8vh, 8px);
+  border: 1px solid rgba(139, 202, 232, .78) !important;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone) 11%, transparent), transparent 72%),
+    linear-gradient(145deg, rgba(48, 76, 103, .56), rgba(24, 43, 66, .48)) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 248, 255, .13), 0 3px 10px rgba(0, 0, 0, .13) !important;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  text-align: start;
+  animation: none;
+  transform: none;
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile::after {
+  width: 40px;
+  height: 40px;
+  opacity: .24;
+  filter: blur(13px);
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile .tile-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: clamp(22px, 2.7vw, 30px);
+  height: clamp(22px, 2.7vw, 30px);
+  flex: 0 0 clamp(22px, 2.7vw, 30px);
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--tone) 48%, rgba(225, 242, 255, .35));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 16%, rgba(255, 255, 255, .07));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile .tile-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile > strong {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: #edf6ff;
+  font-family: var(--font-body);
+  font-size: clamp(8px, 1.05vw, 11px);
+  font-weight: 650;
+  line-height: 1.22;
+  letter-spacing: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile:hover,
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile:focus-visible {
+  border-color: rgba(130, 226, 250, .98) !important;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 72%),
+    linear-gradient(145deg, rgba(59, 94, 123, .68), rgba(30, 54, 81, .6)) !important;
+}
+
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile:active {
+  transform: scale(.985);
+}
+
+@media (max-width: 760px) {
+  #root .app-shell[data-screen="categories"] > .categories-screen {
+    width: calc(100% - 20px);
+    gap: 5px;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-tile {
+    gap: 4px;
+    padding: 4px 5px;
+    border-radius: 8px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-tile .tile-icon {
+    width: clamp(19px, 5vw, 23px);
+    height: clamp(19px, 5vw, 23px);
+    flex-basis: clamp(19px, 5vw, 23px);
+    border-radius: 6px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-tile .tile-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-tile > strong {
+    font-size: clamp(7.5px, 2.35vw, 9.5px);
+    line-height: 1.16;
+  }
+}
+
+@media (max-height: 680px) {
+  #root .app-shell[data-screen="categories"] > .categories-screen {
+    gap: 4px;
+    padding-top: max(env(safe-area-inset-top), 4px);
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  #root .app-shell[data-screen="categories"] .category-brand {
+    min-height: 20px;
+    flex-basis: 20px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-brand .brand-wordmark {
+    width: 100px;
+    max-height: 19px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-page-header {
+    min-height: 29px;
+    flex-basis: 29px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-tile {
+    gap: 3px;
+    padding: 3px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-tile .tile-icon {
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
+  }
+
+  #root .app-shell[data-screen="categories"] .category-selection-panel .category-tile .tile-icon svg {
+    width: 12px;
+    height: 12px;
+  }
+}
