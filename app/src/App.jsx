@@ -1149,8 +1149,25 @@ export default function App() {
     data-session-state={sessionState.status}
     dir={localeConfig.direction}
     onClickCapture={(event) => {
-      if (!profileRef.current.settings.sound || !isUiClickTarget(event.target)) return;
-      playUiClick(uiClickAudioRef.current);
+      if (profileRef.current.settings.sound && isUiClickTarget(event.target)) {
+        playUiClick(uiClickAudioRef.current);
+      }
+
+      // Delegate offline subcategory selection at the app shell. This keeps
+      // the match-entry action reliable on Android WebView touch interactions.
+      const subcategoryButton = event.target.closest?.('[data-nexira-subcategory]');
+      if (!subcategoryButton) return;
+      const selectedCategory = run?.category
+        ?? CATEGORY_CATALOG.find((item) => item.id === run?.categoryId)
+        ?? null;
+      if (!selectedCategory) return;
+
+      const subcategoryId = subcategoryButton.dataset.nexiraSubcategory;
+      const selected = { ...selectedCategory, subcategoryId };
+      const pendingMode = run?.pendingMode;
+      runRef.current = { ...run, categoryId: selectedCategory.id, category: selected, subcategoryId };
+      setRun(runRef.current);
+      void beginMatch(selected, pendingMode ?? '1vAI');
     }}
     style={{ '--page-background-image': `var(--background-${screen}, var(--nexira-background-image))` }}
   >
@@ -1310,15 +1327,12 @@ export default function App() {
           </div>
           <div className="category-grid subcategory-grid">
             {selectedCategory.subcategories.map((subcategoryId, index) => (
-              <button key={subcategoryId} className={`category-tile tone-${selectedCategory.tone}`} onClick={() => {
-                const selected = { ...selectedCategory, subcategoryId };
-                const pendingMode = run?.pendingMode;
-                runRef.current = { ...run, categoryId: selectedCategory.id, category: selected, subcategoryId };
-                setRun(runRef.current);
-                // The selected mode was chosen on Home. Never insert the legacy
-                // challenge/mode picker between category selection and the match.
-                void beginMatch(selected, pendingMode ?? '1vAI');
-              }}>
+              <button
+                key={subcategoryId}
+                type="button"
+                data-nexira-subcategory={subcategoryId}
+                className={`category-tile tone-${selectedCategory.tone}`}
+              >
                 <span className="tile-top"><span className="tile-index">0{index + 1}</span><span className="tile-arrow"><ChevronRight size={16} /></span></span>
                 <strong>{text.categorySubcategories[selectedCategory.id]?.[subcategoryId] ?? subcategoryId}</strong>
               </button>
