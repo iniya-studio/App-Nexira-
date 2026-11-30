@@ -3,10 +3,20 @@ import {
   validateQuestionBankPilot,
 } from './offlineQuestionBankPilot.js';
 import { OFFLINE_QUESTION_BANK_MOVIES } from './offlineQuestionBankMovies.js';
+import { OFFLINE_QUESTION_BANK_FAMOUS_GAMES } from './offlineQuestionBankFamousGames.js';
+import { OFFLINE_QUESTION_BANK_GAME_CHARACTERS } from './offlineQuestionBankGameCharacters.js';
+import { OFFLINE_QUESTION_BANK_ESPORTS } from './offlineQuestionBankEsports.js';
+import { OFFLINE_QUESTION_BANK_STUDIOS } from './offlineQuestionBankStudios.js';
+import { OFFLINE_QUESTION_BANK_GAMING_HISTORY } from './offlineQuestionBankGamingHistory.js';
 
 const BANKS = new Map([
   ['space/solar-system', OFFLINE_QUESTION_BANK_PILOT],
   ['movies-tv/movies', OFFLINE_QUESTION_BANK_MOVIES],
+  ['gaming/famous-games', OFFLINE_QUESTION_BANK_FAMOUS_GAMES],
+  ['gaming/game-characters', OFFLINE_QUESTION_BANK_GAME_CHARACTERS],
+  ['gaming/esports', OFFLINE_QUESTION_BANK_ESPORTS],
+  ['gaming/studios', OFFLINE_QUESTION_BANK_STUDIOS],
+  ['gaming/gaming-history', OFFLINE_QUESTION_BANK_GAMING_HISTORY],
 ]);
 
 function bankKey(categoryId, subcategoryId) {
