@@ -1437,7 +1437,7 @@ export default function App() {
 
     {screen === 'match-game' && <ScreenFrame className="challenge-screen">
       {!matchView ? <GlassPanel variant="feature" role="alert">
-        <p>{matchError ? getLocalizedApiError(matchError, text.account) : text.match.unavailable}</p>
+        <p>{matchError?.code === 'OFFLINE_BANK_UNAVAILABLE' ? text.match.unavailable : matchError ? getLocalizedApiError(matchError, text.account) : text.match.unavailable}</p>
         <button className="secondary-action" onClick={() => {
           const selectedCategory = run?.category ?? CATEGORY_CATALOG.find((item) => item.id === run?.categoryId) ?? categoryById(run?.categoryId);
           if (selectedCategory) void beginMatch({ ...selectedCategory, subcategoryId: run?.subcategoryId }, '1vAI');
