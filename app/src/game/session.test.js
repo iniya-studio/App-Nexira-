@@ -5,6 +5,7 @@ import {QUESTION_FIXTURES} from './questionFixtures.js';
 const PREVIEW_CATEGORY={id:'quick-battle-preview',title:'Quick Battle',modes:['Speed Sprint','Precision'],questions:QUESTION_FIXTURES.slice(0,3)};
 import { awardRun } from './scoring.js';
 import { advanceChallenge, createChallenge, isPlayableChallenge, recordAnswer } from './session.js';
+import { createOfflineQuestionSet } from './offlineQuestionSetAdapter.js';
 
 test('all challenge questions have four valid answer choices', () => {
   for (const category of [PREVIEW_CATEGORY]) {
@@ -118,4 +119,28 @@ test('duplicate run rewards stay blocked after recent history is trimmed', () =>
     recentRuns: Array.from({ length: 20 }, (_, index) => ({ runId: `newer-${index}` })),
   };
   assert.strictEqual(awardRun(profile, run), profile);
+});
+
+test('offline question bank runs as a true single-player 1vAI challenge without an opponent', () => {
+  const offlineSet = createOfflineQuestionSet({
+    categoryId: 'space',
+    subcategoryId: 'solar-system',
+    count: 10,
+    language: 'en',
+  });
+  assert.equal(offlineSet.available, true);
+  const run = createChallenge({
+    id: 'space',
+    title: 'Space',
+    questions: offlineSet.questions,
+  }, '1vAI', 0, 'offline-solo-run');
+
+  assert.equal(isPlayableChallenge(run), true);
+  assert.equal(run.total, 10);
+  assert.equal(run.mode, '1vAI');
+  assert.equal(run.questionSource, undefined);
+  assert.equal('participants' in run, false);
+  assert.equal(run.questions.filter((question) => question.mediaType === 'image').length, 3);
+  assert.ok(run.questions.some((question) => question.imageAsset));
+  assert.ok(run.questions.every((question) => question.options.length === 4));
 });
