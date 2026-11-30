@@ -2,9 +2,11 @@ import {
   OFFLINE_QUESTION_BANK_PILOT,
   validateQuestionBankPilot,
 } from './offlineQuestionBankPilot.js';
+import { OFFLINE_QUESTION_BANK_MOVIES } from './offlineQuestionBankMovies.js';
 
 const BANKS = new Map([
   ['space/solar-system', OFFLINE_QUESTION_BANK_PILOT],
+  ['movies-tv/movies', OFFLINE_QUESTION_BANK_MOVIES],
 ]);
 
 function bankKey(categoryId, subcategoryId) {
