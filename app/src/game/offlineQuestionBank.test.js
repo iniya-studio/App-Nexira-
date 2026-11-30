@@ -36,7 +36,7 @@ test('question selection returns unique stable questions without mutating the ba
   });
   assert.equal(selected.length, 10);
   assert.equal(new Set(selected.map(({ id }) => id)).size, 10);
-  assert.ok(selected.every(({ id }) => /^space\\.solar-system\\.pilot\\.\\d{4}$/.test(id)));
+  assert.ok(selected.every(({ id }) => /^space\.solar-system\.pilot\.\d{4}$/.test(id)));
   assert.equal(getOfflineQuestionBank('space', 'solar-system').questions.length, 20);
 });
 
