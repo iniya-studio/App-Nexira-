@@ -34,9 +34,9 @@ export const OFFLINE_QUESTION_BANK_PILOT = Object.freeze({
 export function validateQuestionBankPilot(bank = OFFLINE_QUESTION_BANK_PILOT) {
   const errors = [];
   if (bank.schemaVersion !== 1) errors.push("Unsupported schemaVersion.");
-  if (bank.categoryId !== "space" || bank.subcategoryId !== "solar-system") errors.push("Pilot taxonomy mapping is invalid.");
+  if (!bank.categoryId?.trim() || !bank.subcategoryId?.trim()) errors.push("Bank taxonomy mapping is required.");
   if (!Array.isArray(bank.questions)) return ["questions must be an array."];
-  if (bank.questions.length !== 20) errors.push("Pilot must contain exactly 20 questions.");
+  if (!Number.isInteger(bank.questionCount) || bank.questions.length !== bank.questionCount) errors.push("Question count does not match the bank manifest.");
   const ids = new Set();
   const counts = { standard: 0, image: 0 };
   for (const question of bank.questions) {
@@ -51,6 +51,6 @@ export function validateQuestionBankPilot(bank = OFFLINE_QUESTION_BANK_PILOT) {
     if (question.mediaType === "image" && !question.imageAsset) errors.push(`${question.id}: imageAsset is required for image questions.`);
     if (question.mediaType === "standard" && question.imageAsset) errors.push(`${question.id}: standard questions must not carry imageAsset.`);
   }
-  if (counts.standard !== 15 || counts.image !== 5) errors.push("Pilot must contain 15 standard and 5 image questions.");
+  if (!bank.mediaCounts || counts.standard !== bank.mediaCounts.standard || counts.image !== bank.mediaCounts.image) errors.push("Question media counts do not match the bank manifest.");
   return errors;
 }
