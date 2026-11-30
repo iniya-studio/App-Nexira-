@@ -9,7 +9,7 @@ const RECOVERABLE_HTTP_STATUS_MAX = 599;
  */
 export function isOfflineQuestionBankFallbackAllowed({ mode, error } = {}) {
   if (!OFFLINE_FALLBACK_MODES.has(mode) || !error) return false;
-  if (error.code === 'NETWORK_ERROR' || error.code === 'REQUEST_TIMEOUT') return true;
+  if (error.code === 'NETWORK_ERROR') return true;
   return Number.isInteger(error.status)
     && error.status >= RECOVERABLE_HTTP_STATUS_MIN
     && error.status <= RECOVERABLE_HTTP_STATUS_MAX;
