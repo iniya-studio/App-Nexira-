@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OFFLINE_QUESTION_BANK_PILOT, validateQuestionBankPilot } from './offlineQuestionBankPilot.js';
 
-test('offline question bank pilot has the approved 15+5 composition', () => {
+test('offline question bank pilot has the expanded 30+5 composition', () => {
   assert.deepEqual(validateQuestionBankPilot(), []);
-  assert.equal(OFFLINE_QUESTION_BANK_PILOT.questions.length, 20);
-  assert.equal(OFFLINE_QUESTION_BANK_PILOT.questions.filter((question) => question.mediaType === 'standard').length, 15);
+  assert.equal(OFFLINE_QUESTION_BANK_PILOT.questions.length, 35);
+  assert.equal(OFFLINE_QUESTION_BANK_PILOT.questions.filter((question) => question.mediaType === 'standard').length, 30);
   assert.equal(OFFLINE_QUESTION_BANK_PILOT.questions.filter((question) => question.mediaType === 'image').length, 5);
 });
 
