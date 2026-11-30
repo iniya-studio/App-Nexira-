@@ -98,7 +98,11 @@ export function createHttpClient({
       if (authenticated && token) requestHeaders.set('Authorization', `Bearer ${token}`);
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(new Error('Request timed out.')), timeoutMs);
+      let timedOut = false;
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort(new Error('Request timed out.'));
+      }, timeoutMs);
       const abortFromCaller = () => controller.abort(signal.reason);
       if (signal) {
         if (signal.aborted) abortFromCaller();
@@ -135,9 +139,10 @@ export function createHttpClient({
         if (error instanceof ApiError) return { error };
         if (controller.signal.aborted) {
           return {
-            error: new ApiError('The API request was aborted or timed out.', {
-              code: 'REQUEST_ABORTED',
-            }),
+            error: new ApiError(
+              timedOut ? 'The API request timed out.' : 'The API request was aborted.',
+              { code: timedOut ? 'REQUEST_TIMEOUT' : 'REQUEST_ABORTED' },
+            ),
           };
         }
         return {
