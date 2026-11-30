@@ -1,21 +1,5 @@
 apply plugin: 'com.android.application'
 
-def nexiraKeystorePath = System.getenv("NEXIRA_KEYSTORE_PATH")
-def nexiraKeystoreFile = nexiraKeystorePath ? new File(project.projectDir, nexiraKeystorePath) : null
-def nexiraStableSigningEnabled = nexiraKeystoreFile != null && nexiraKeystoreFile.isFile()
-
-if (nexiraKeystorePath && !nexiraStableSigningEnabled) {
-    throw new GradleException("NEXIRA_KEYSTORE_PATH was set, but the keystore file was not found: ${nexiraKeystoreFile}")
-}
-
-if (nexiraStableSigningEnabled) {
-    ["NEXIRA_KEYSTORE_PASSWORD", "NEXIRA_KEY_ALIAS", "NEXIRA_KEY_PASSWORD"].each { variableName ->
-        if (!System.getenv(variableName)) {
-            throw new GradleException("${variableName} must be set when stable NEXIRA signing is enabled")
-        }
-    }
-}
-
 android {
     namespace "com.nexira.prototype"
     compileSdk rootProject.ext.compileSdkVersion
@@ -33,22 +17,7 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        if (nexiraStableSigningEnabled) {
-            nexiraDebug {
-                storeFile nexiraKeystoreFile
-                storePassword System.getenv("NEXIRA_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("NEXIRA_KEY_ALIAS")
-                keyPassword System.getenv("NEXIRA_KEY_PASSWORD")
-            }
-        }
-    }
     buildTypes {
-        debug {
-            if (nexiraStableSigningEnabled) {
-                signingConfig signingConfigs.nexiraDebug
-            }
-        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
