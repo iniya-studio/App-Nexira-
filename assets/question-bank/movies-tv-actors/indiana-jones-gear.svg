@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#17243b"/><stop offset="1" stop-color="#694b2e"/></linearGradient><linearGradient id="leather" x2="0" y2="1"><stop stop-color="#a66b32"/><stop offset="1" stop-color="#59351e"/></linearGradient></defs>
+<rect width="640" height="420" rx="28" fill="url(#bg)"/><circle cx="320" cy="205" r="155" fill="#d5a35b" opacity=".09"/>
+<path d="M190 177 Q320 115 450 177 L425 198 Q320 174 215 198Z" fill="#30251f"/><path d="M230 170 Q240 78 320 73 Q400 78 410 170 Q320 196 230 170Z" fill="url(#leather)" stroke="#d39a54" stroke-width="7"/><path d="M238 160 Q320 178 402 160" fill="none" stroke="#e1b16e" stroke-width="8"/><path d="M255 157 Q320 139 385 157" fill="none" stroke="#4b2d1b" stroke-width="14"/>
+<path d="M460 250 C520 282 510 324 450 338 C385 353 300 310 235 327 C183 341 150 370 105 352" fill="none" stroke="#c58b4e" stroke-width="13" stroke-linecap="round"/><path d="M460 250 l26 -24 15 18 -23 25" fill="#5a3924" stroke="#d5a35b" stroke-width="5"/>
+<text x="320" y="390" fill="#f3dfbf" font-family="Arial,sans-serif" font-size="18" text-anchor="middle" letter-spacing="4">ADVENTURE GEAR</text></svg>

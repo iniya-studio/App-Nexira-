@@ -7,7 +7,7 @@ import {
   validateOfflineQuestionBanks,
 } from './offlineQuestionBank.js';
 
-test('offline bank registry exposes the existing pilots and first complete Gaming category', () => {
+test('offline bank registry exposes existing pilots, the Actors bank and complete Gaming category', () => {
   assert.deepEqual(validateOfflineQuestionBanks(), []);
   assert.deepEqual(listOfflineQuestionBanks(), [{
     categoryId: 'space',
@@ -25,6 +25,8 @@ test('offline bank registry exposes the existing pilots and first complete Gamin
     mediaCounts: { standard: 20, image: 0 },
   }, {
     categoryId: 'movies-tv', subcategoryId: 'tv-series', bankVersion: '1.0.0', locale: 'en', questionCount: 20, mediaCounts: { standard: 18, image: 2 },
+  }, {
+    categoryId: 'movies-tv', subcategoryId: 'actors', bankVersion: '1.0.0', locale: 'en', questionCount: 20, mediaCounts: { standard: 16, image: 4 },
   }, ...['famous-games', 'game-characters', 'esports', 'studios', 'gaming-history'].map((subcategoryId) => ({
     categoryId: 'gaming',
     subcategoryId,
@@ -74,7 +76,6 @@ test('selection rejects unknown banks, invalid counts and invalid random sources
   assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 2, random: () => 1 }), RangeError);
 });
 
-
 test('Movies bank contains 20 valid four-option questions and can be selected offline', () => {
   const bank = getOfflineQuestionBank('movies-tv', 'movies');
   assert.ok(bank);
@@ -98,6 +99,34 @@ test('Movies bank contains 20 valid four-option questions and can be selected of
   assert.equal(new Set(selected.map(({ id }) => id)).size, 20);
 });
 
+test('Actors bank contains 20 valid questions with four original local image assets', () => {
+  const bank = getOfflineQuestionBank('movies-tv', 'actors');
+  assert.ok(bank);
+  assert.equal(bank.questions.length, 20);
+  assert.equal(bank.mediaCounts.standard, 16);
+  assert.equal(bank.mediaCounts.image, 4);
+  assert.equal(new Set(bank.questions.map(({ id }) => id)).size, 20);
+  assert.ok(bank.questions.every((question) =>
+    question.options.length === 4 &&
+    Number.isInteger(question.correctOptionIndex) &&
+    question.correctOptionIndex >= 0 &&
+    question.correctOptionIndex <= 3 &&
+    question.explanation &&
+    question.source
+  ));
+  const imageQuestions = bank.questions.filter(({ mediaType }) => mediaType === 'image');
+  assert.equal(imageQuestions.length, 4);
+  assert.equal(new Set(imageQuestions.map(({ imageAsset }) => imageAsset)).size, 4);
+  assert.ok(imageQuestions.every(({ imageAsset }) =>
+    /^assets\/question-bank\/movies-tv-actors\/[a-z0-9-]+\.svg$/.test(imageAsset)
+  ));
+  assert.equal(selectOfflineQuestions({
+    categoryId: 'movies-tv',
+    subcategoryId: 'actors',
+    count: 20,
+    random: () => 0.5,
+  }).length, 20);
+});
 
 test('all five Gaming subcategories contain 20 valid selectable questions', () => {
   const subcategories = ['famous-games', 'game-characters', 'esports', 'studios', 'gaming-history'];

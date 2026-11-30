@@ -4,6 +4,7 @@ import {
 } from './offlineQuestionBankPilot.js';
 import { OFFLINE_QUESTION_BANK_MOVIES } from './offlineQuestionBankMovies.js';
 import { OFFLINE_QUESTION_BANK_TV_SERIES } from './offlineQuestionBankTvSeries.js';
+import { OFFLINE_QUESTION_BANK_ACTORS } from './offlineQuestionBankActors.js';
 import { OFFLINE_QUESTION_BANK_FAMOUS_GAMES } from './offlineQuestionBankFamousGames.js';
 import { OFFLINE_QUESTION_BANK_GAME_CHARACTERS } from './offlineQuestionBankGameCharacters.js';
 import { OFFLINE_QUESTION_BANK_ESPORTS } from './offlineQuestionBankEsports.js';
@@ -14,6 +15,7 @@ const BANKS = new Map([
   ['space/solar-system', OFFLINE_QUESTION_BANK_PILOT],
   ['movies-tv/movies', OFFLINE_QUESTION_BANK_MOVIES],
   ['movies-tv/tv-series', OFFLINE_QUESTION_BANK_TV_SERIES],
+  ['movies-tv/actors', OFFLINE_QUESTION_BANK_ACTORS],
   ['gaming/famous-games', OFFLINE_QUESTION_BANK_FAMOUS_GAMES],
   ['gaming/game-characters', OFFLINE_QUESTION_BANK_GAME_CHARACTERS],
   ['gaming/esports', OFFLINE_QUESTION_BANK_ESPORTS],
