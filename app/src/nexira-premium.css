@@ -2681,3 +2681,79 @@ button.home-promo-card:active { filter:brightness(1.14); }
     height: 12px;
   }
 }
+
+
+/* Category cards: intentionally translucent glass, not opaque filled tiles. */
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile {
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone) 7%, transparent), transparent 72%),
+    linear-gradient(145deg, rgba(41, 68, 94, .22), rgba(16, 31, 49, .18)) !important;
+  border-color: rgba(166, 218, 241, .88) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 248, 255, .12), 0 3px 10px rgba(0, 0, 0, .10) !important;
+}
+
+/* Five-destination navigation: fixed left-to-right order with a premium icon treatment. */
+#root .app-shell .bottom-nav {
+  direction: ltr;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+#root .app-shell .bottom-nav .nav-item {
+  position: relative;
+  min-width: 0;
+  gap: 3px;
+  color: #8e9db2;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+
+#root .app-shell .bottom-nav .nav-icon-frame {
+  display: grid;
+  width: 31px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid rgba(160, 185, 215, .14);
+  border-radius: 9px;
+  color: #aebed2;
+  background: linear-gradient(145deg, rgba(35, 54, 78, .68), rgba(17, 29, 48, .56));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 3px 8px rgba(0,0,0,.12);
+}
+
+#root .app-shell .bottom-nav .nav-label {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 7px;
+  line-height: 1.2;
+  letter-spacing: .35px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#root .app-shell .bottom-nav .nav-item--active {
+  color: #f1f6ff;
+  background: linear-gradient(180deg, rgba(105, 72, 184, .15), rgba(0, 197, 255, .045));
+}
+
+#root .app-shell .bottom-nav .nav-item--active .nav-icon-frame {
+  border-color: rgba(157, 142, 255, .58);
+  color: #d8caff;
+  background: linear-gradient(145deg, rgba(101, 71, 174, .38), rgba(25, 46, 76, .82));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 13px rgba(116, 91, 221, .19);
+}
+
+#root .app-shell .bottom-nav .nav-item--rankings .nav-icon-frame {
+  color: #f0d58a;
+}
+
+@media (min-width: 900px) {
+  #root .app-shell .bottom-nav .nav-item {
+    flex-direction: row;
+    gap: 7px;
+  }
+  #root .app-shell .bottom-nav .nav-icon-frame {
+    width: 34px;
+    height: 32px;
+  }
+  #root .app-shell .bottom-nav .nav-label {
+    font-size: 8px;
+  }
+}
