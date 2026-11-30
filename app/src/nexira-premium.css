@@ -2781,7 +2781,7 @@ button.home-promo-card:active { filter:brightness(1.14); }
 #root .app-shell:not([data-screen="home"]):not([data-screen="categories"]) :is(
   [class*="card"],
   [class*="panel"],
-  [class*="tile"]
+  .category-tile
 ):not([class*="icon"]):not([class*="art"]) {
   border: 1px solid rgba(166, 218, 241, .88) !important;
   background:
