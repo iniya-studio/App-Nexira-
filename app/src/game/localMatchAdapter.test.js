@@ -146,6 +146,7 @@ test('preserves offline image-question metadata in the player-facing question', 
     category: {
       id: 'space',
       title: 'Space',
+      locale: 'en',
       questions: [{
         id: 'space.solar-system.pilot.0016',
         prompt: 'Which planet is shown?',

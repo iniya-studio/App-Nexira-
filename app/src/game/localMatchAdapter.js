@@ -12,8 +12,12 @@ function createQuestionPackages(category, matchId) {
     throw new TypeError('A competitive match requires a category with questions.');
   }
 
+  const contentLocales = category.locale
+    ? [{ code: category.locale }]
+    : getSupportedLocales();
+
   return category.questions.map((question, roundIndex) => {
-    const localized = Object.fromEntries(getSupportedLocales().map(({ code }) => {
+    const localized = Object.fromEntries(contentLocales.map(({ code }) => {
       const copy = getQuestionCopy(code, question);
       return [code, {
         prompt: copy.prompt,
@@ -24,7 +28,7 @@ function createQuestionPackages(category, matchId) {
       questionId: `${matchId}-question-${roundIndex + 1}`,
       matchId,
       roundIndex,
-      canonicalLanguage: 'en',
+      canonicalLanguage: category.locale ?? 'en',
       canonicalPrompt: question.prompt,
       canonicalOptions: question.options.map((option, index) => ({
         id: `option-${index}`,

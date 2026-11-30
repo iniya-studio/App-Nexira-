@@ -676,6 +676,7 @@ export default function App() {
             category: {
               ...category,
               id: category?.id ?? 'general',
+              locale: offlineSet.locale,
               questions: offlineSet.questions,
             },
             mode: '1vAI',
