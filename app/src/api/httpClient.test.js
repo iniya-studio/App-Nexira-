@@ -91,6 +91,24 @@ test('HTTP client does not retain raw network or abort diagnostics', async () =>
   );
 });
 
+test('HTTP client classifies its own timeout separately from caller cancellation', async () => {
+  const client = createHttpClient({
+    baseUrl: 'https://api.example.test/api/v1',
+    authenticated: false,
+    timeoutMs: 5,
+    fetchImpl: async (_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }),
+  });
+
+  await assert.rejects(
+    client.get('/matches/ai', { authenticated: false }),
+    (error) => error instanceof ApiError
+      && error.code === 'REQUEST_TIMEOUT'
+      && error.message === 'The API request timed out.',
+  );
+});
+
 test('HTTP client rejects malformed API paths before making a request', async () => {
   const client = createHttpClient({
     baseUrl: 'https://api.example.test/api/v1',
