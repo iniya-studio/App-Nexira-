@@ -44,5 +44,5 @@ test('adapter reports a missing bank without unrelated fallback questions', () =
 });
 
 test('adapter delegates invalid selection counts to the bank selector', () => {
-  assert.throws(() => createOfflineQuestionSet({ categoryId: 'space', subcategoryId: 'solar-system', count: 21, language: 'en' }), RangeError);
+  assert.throws(() => createOfflineQuestionSet({ categoryId: 'space', subcategoryId: 'solar-system', count: 36, language: 'en' }), RangeError);
 });
