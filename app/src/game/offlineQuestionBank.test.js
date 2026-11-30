@@ -7,7 +7,7 @@ import {
   validateOfflineQuestionBanks,
 } from './offlineQuestionBank.js';
 
-test('offline bank registry exposes the approved Solar System pilot only', () => {
+test('offline bank registry exposes the approved Solar System and Movies pilots', () => {
   assert.deepEqual(validateOfflineQuestionBanks(), []);
   assert.deepEqual(listOfflineQuestionBanks(), [{
     categoryId: 'space',
@@ -16,6 +16,13 @@ test('offline bank registry exposes the approved Solar System pilot only', () =>
     locale: 'en',
     questionCount: 20,
     mediaCounts: { standard: 15, image: 5 },
+  }, {
+    categoryId: 'movies-tv',
+    subcategoryId: 'movies',
+    bankVersion: '0.1.0-pilot',
+    locale: 'en',
+    questionCount: 20,
+    mediaCounts: { standard: 20, image: 0 },
   }]);
 });
 
@@ -56,4 +63,28 @@ test('selection rejects unknown banks, invalid counts and invalid random sources
   assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 0 }), RangeError);
   assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 21 }), RangeError);
   assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 2, random: () => 1 }), RangeError);
+});
+
+
+test('Movies bank contains 20 valid four-option questions and can be selected offline', () => {
+  const bank = getOfflineQuestionBank('movies-tv', 'movies');
+  assert.ok(bank);
+  assert.equal(bank.questions.length, 20);
+  assert.deepEqual(validateOfflineQuestionBanks(), []);
+  assert.ok(bank.questions.every((question) =>
+    question.options.length === 4 &&
+    Number.isInteger(question.correctOptionIndex) &&
+    question.correctOptionIndex >= 0 &&
+    question.correctOptionIndex <= 3 &&
+    question.explanation &&
+    question.source
+  ));
+  const selected = selectOfflineQuestions({
+    categoryId: 'movies-tv',
+    subcategoryId: 'movies',
+    count: 20,
+    random: () => 0.5,
+  });
+  assert.equal(selected.length, 20);
+  assert.equal(new Set(selected.map(({ id }) => id)).size, 20);
 });
