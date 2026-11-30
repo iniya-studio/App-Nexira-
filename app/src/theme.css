@@ -405,42 +405,6 @@ button {
   color: #657f96;
 }
 
-.categories-screen,
-.info-screen {
-  padding-top: 26px;
-  padding-bottom: 118px;
-}
-
-/* The full 23-category catalog must remain in the document flow on compact
-   Android screens; never clip the lower rows inside the glass panel. */
-.categories-screen {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-
-.categories-screen .category-selection-panel {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-
-.categories-screen .category-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
-}
-
-.categories-screen .category-tile {
-  min-width: 0;
-  min-height: 112px;
-  overflow: visible;
-}
-
-.categories-screen .category-tile > strong,
-.categories-screen .tile-subtitle {
-  overflow-wrap: anywhere;
-}
 
 .back-link {
   min-height: 40px;
@@ -479,71 +443,6 @@ button {
   box-shadow: 0 0 11px rgba(0, 255, 184, 0.75);
 }
 
-.category-grid {
-  gap: 13px;
-}
-
-.category-tile {
-  min-height: 166px;
-  gap: 10px;
-  padding: 16px;
-  border-color: rgba(139, 179, 209, 0.17);
-  border-radius: 11px;
-  background:
-    radial-gradient(ellipse at 100% 0%, var(--tone-wash), transparent 58%),
-    linear-gradient(145deg, rgba(20, 40, 59, 0.72), rgba(11, 24, 39, 0.8));
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.035), 0 12px 28px rgba(0, 0, 0, 0.13);
-}
-
-.category-tile::after {
-  position: absolute;
-  inset-inline-end: -25px;
-  bottom: -34px;
-  width: 105px;
-  height: 105px;
-  border: 1px solid color-mix(in srgb, var(--tone) 23%, transparent);
-  border-radius: 50%;
-  content: "";
-  opacity: 0.46;
-  pointer-events: none;
-}
-
-.category-tile:hover,
-.category-tile:focus-visible {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--tone) 58%, transparent);
-  background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone) 13%, transparent), transparent 58%),
-    linear-gradient(145deg, rgba(23, 48, 69, 0.78), rgba(12, 27, 44, 0.85));
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.06), 0 12px 34px rgba(0, 0, 0, 0.2), 0 0 23px color-mix(in srgb, var(--tone) 11%, transparent);
-}
-
-.category-tile:active {
-  border-color: color-mix(in srgb, var(--tone) 72%, transparent);
-  background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone) 18%, transparent), transparent 58%),
-    linear-gradient(145deg, rgba(17, 40, 59, 0.8), rgba(9, 22, 38, 0.86));
-  transform: scale(0.985);
-}
-
-.tile-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
-  background: color-mix(in srgb, currentColor 9%, transparent);
-  box-shadow: 0 0 21px color-mix(in srgb, currentColor 12%, transparent);
-}
-
-.category-tile > strong {
-  font-family: var(--font-display);
-  font-size: 11px;
-  letter-spacing: 0.35px;
-}
-
-.tile-subtitle {
-  color: #a4b7c8;
-  font-size: 10px;
-}
 
 .category-foot {
   color: #859bb0;
@@ -2545,60 +2444,6 @@ body,
   line-height: 1.4;
 }
 
-.category-selection-panel,
-.mode-selection-panel,
-.info-panel,
-.results-panel,
-.ranking-panel,
-.settings-panel,
-.language-options,
-.profile-panel {
-  min-width: 0;
-  min-height: 0;
-  flex: 1 1 0;
-  overflow: hidden;
-}
-
-.category-selection-panel {
-  display: flex;
-  flex-direction: column;
-  padding: 8px;
-}
-
-.category-grid {
-  min-height: 0;
-  flex: 1 1 auto;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.category-tile {
-  min-height: 0;
-  gap: 4px;
-  padding: 7px;
-}
-
-.category-tile .tile-icon {
-  width: 28px;
-  height: 28px;
-}
-
-.category-tile > strong,
-.tile-subtitle {
-  overflow-wrap: anywhere;
-  font-size: 9px;
-  line-height: 1.3;
-}
-
-.tile-progress,
-.category-foot {
-  font-size: 7px;
-  line-height: 1.25;
-}
-
-.category-foot {
-  margin: 6px 0 0;
-}
 
 .mode-selection-panel {
   padding: 9px;
@@ -3789,27 +3634,6 @@ body,
   .ranking-screen .podium-card--1 .podium-cup { width: 25px; height: 25px; }
   .ranking-screen .leader-table th,
   .ranking-screen .leader-table td { padding-block: 3px; }
-}
-
-/* Categories catalog layout: all 23 cards must flow vertically on every viewport. */
-.categories-screen .category-selection-panel {
-  flex: 0 0 auto;
-  height: auto;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-}
-
-.categories-screen .category-grid {
-  flex: 0 0 auto;
-  min-height: 0;
-  grid-template-rows: none;
-  grid-auto-rows: auto;
-  align-content: start;
-}
-
-.categories-screen .category-tile {
-  min-height: 112px;
 }
 
 
