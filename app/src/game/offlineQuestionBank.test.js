@@ -14,8 +14,8 @@ test('offline bank registry exposes the approved Solar System and Movies pilots'
     subcategoryId: 'solar-system',
     bankVersion: '0.1.0-pilot',
     locale: 'en',
-    questionCount: 20,
-    mediaCounts: { standard: 15, image: 5 },
+    questionCount: 35,
+    mediaCounts: { standard: 30, image: 5 },
   }, {
     categoryId: 'movies-tv',
     subcategoryId: 'movies',
@@ -28,9 +28,9 @@ test('offline bank registry exposes the approved Solar System and Movies pilots'
 
 test('bank lookup returns an isolated copy and safely reports missing banks', () => {
   const bank = getOfflineQuestionBank('space', 'solar-system');
-  assert.equal(bank.questions.length, 20);
+  assert.equal(bank.questions.length, 35);
   bank.questions.pop();
-  assert.equal(getOfflineQuestionBank('space', 'solar-system').questions.length, 20);
+  assert.equal(getOfflineQuestionBank('space', 'solar-system').questions.length, 35);
   assert.equal(getOfflineQuestionBank('space', 'planets'), null);
 });
 
@@ -47,21 +47,21 @@ test('question selection returns unique stable questions without mutating the ba
   assert.equal(getOfflineQuestionBank('space', 'solar-system').questions.length, 20);
 });
 
-test('full pilot selection preserves all 15 standard and 5 image questions', () => {
+test('full pilot selection preserves all 30 standard and 5 image questions', () => {
   const selected = selectOfflineQuestions({
     categoryId: 'space',
     subcategoryId: 'solar-system',
-    count: 20,
+    count: 35,
     random: () => 0.5,
   });
-  assert.equal(selected.filter(({ mediaType }) => mediaType === 'standard').length, 15);
+  assert.equal(selected.filter(({ mediaType }) => mediaType === 'standard').length, 30);
   assert.equal(selected.filter(({ mediaType }) => mediaType === 'image').length, 5);
 });
 
 test('selection rejects unknown banks, invalid counts and invalid random sources', () => {
   assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'planets', count: 5 }), RangeError);
   assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 0 }), RangeError);
-  assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 21 }), RangeError);
+  assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 36 }), RangeError);
   assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 2, random: () => 1 }), RangeError);
 });
 
