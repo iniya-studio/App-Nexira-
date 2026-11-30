@@ -31,16 +31,20 @@ test('1vAI reports a missing bank instead of silently falling through to online 
   assert.equal(result.reason, 'missing-bank');
 });
 
-test('1vAI reports the pilot language mismatch instead of silently requesting an online match', () => {
+test('1vAI uses the English question bank as an offline fallback for an untranslated app language', () => {
   const result = createOfflineOneVsAiChallenge({
     category: { id: 'space', title: 'Space', subcategoryId: 'solar-system' },
     language: 'fa',
-    runId: 'language-mismatch-test',
+    runId: 'english-fallback-test',
+    random: () => 0.5,
   });
 
-  assert.equal(result.available, false);
-  assert.equal(result.reason, 'language-mismatch');
-  assert.equal(result.availableLocale, 'en');
+  assert.equal(result.available, true);
+  assert.equal(result.challenge.mode, '1vAI');
+  assert.equal(result.challenge.status, 'active');
+  assert.equal(result.challenge.total, 20);
+  assert.equal(result.challenge.questionSource, 'offline-bank');
+  assert.equal(result.challenge.contentLocale, 'en');
 });
 
 
