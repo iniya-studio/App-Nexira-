@@ -2778,11 +2778,11 @@ button.home-promo-card:active { filter:brightness(1.14); }
 
 /* Shared card treatment — exclude Home and the main category catalog.
    Subcategory tiles are intentionally included in this shared surface pass. */
-#root .app-shell:not([data-screen="home"]):not([data-screen="categories"]):not([data-screen="settings"]) :is(
+#root .app-shell:not([data-screen="home"]):not([data-screen="categories"]) :is(
   [class*="card"],
   [class*="panel"],
   [class*="tile"]
-):not([class*="icon"]):not([class*="art"]):not([class*="settings"]) {
+):not([class*="icon"]):not([class*="art"]) {
   border: 1px solid rgba(166, 218, 241, .88) !important;
   background:
     radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone, #73ddf2) 7%, transparent), transparent 72%),
