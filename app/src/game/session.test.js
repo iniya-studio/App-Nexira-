@@ -125,7 +125,7 @@ test('offline question bank runs as a true single-player 1vAI challenge without 
   const offlineSet = createOfflineQuestionSet({
     categoryId: 'space',
     subcategoryId: 'solar-system',
-    count: 10,
+    count: 20,
     language: 'en',
   });
   assert.equal(offlineSet.available, true);
@@ -136,11 +136,11 @@ test('offline question bank runs as a true single-player 1vAI challenge without 
   }, '1vAI', 0, 'offline-solo-run');
 
   assert.equal(isPlayableChallenge(run), true);
-  assert.equal(run.total, 10);
+  assert.equal(run.total, 20);
   assert.equal(run.mode, '1vAI');
   assert.equal(run.questionSource, undefined);
   assert.equal('participants' in run, false);
-  assert.equal(run.questions.filter((question) => question.mediaType === 'image').length, 3);
+  assert.equal(run.questions.filter((question) => question.mediaType === 'image').length, 5);
   assert.ok(run.questions.some((question) => question.imageAsset));
   assert.ok(run.questions.every((question) => question.options.length === 4));
 });
