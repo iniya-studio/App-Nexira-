@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
   Activity, ArrowLeft, ArrowRight, BarChart3, Bell, Brain, Check, Cpu,
   ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play,
-  RotateCcw, Scan, Settings, ShoppingCart, Sigma, Sparkles, Target, Timer,
-  Trophy, UserRound, Zap, Atom,
+  RotateCcw, Scan, Settings2, ShoppingCart, Sigma, Sparkles, Target, Timer,
+  Trophy, UserRound, Zap, Atom, House, Store,
 } from 'lucide-react';
 import {
   MODE_TIMES, completeLanguageSelection, hasCompletedLanguageSelection, loadProfile, saveProfile,
@@ -1178,7 +1178,6 @@ export default function App() {
           <span className="reference-tagline">{text.brandTagline}</span>
         </button>
         <div className="reference-header-actions">
-          <button className="reference-icon-button" onClick={() => navigate('settings')} aria-label={text.settings}><Settings size={22} /></button>
           <button className="reference-icon-button" onClick={() => navigate('profile')} aria-label={text.profile}><UserRound size={22} /></button>
         </div>
       </header>
@@ -1193,7 +1192,6 @@ export default function App() {
             <small>{displayXp.toLocaleString(localeConfig.intlLocale)} / {threshold.toLocaleString(localeConfig.intlLocale)} XP</small>
           </div>
         </div>
-        <button className="reference-settings-button" onClick={() => navigate('settings')} aria-label={text.settings}><Settings size={25} /></button>
       </section>
 
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
@@ -1602,7 +1600,6 @@ export default function App() {
     {screen === 'profile' && <ScreenFrame className="info-screen profile-screen">
       <div className="profile-screen-actions">
         <button className="back-link" onClick={() => navigate('home')}><ArrowLeft size={15} /> {text.homeLabel}</button>
-        <button className="profile-settings-link" onClick={() => navigate('settings')}><Settings size={15} /> {text.settings}</button>
       </div>
       <ScreenHeading eyebrow={text.operatorDossierEyebrow} title={text.profileTitle} accent={text.profileAccent} />
       <GlassPanel className="profile-panel" data-view={profileView}>
@@ -1928,12 +1925,13 @@ export default function App() {
 
     {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
       {[
-        ['home', text.navHome, Home],
-        ['rankings', text.navRanks, Trophy],
-        ['store', text.navStore, ShoppingCart],
+        ['settings', text.settings, Settings2],
         ['profile', text.navProfile, UserRound],
+        ['home', text.navHome, House],
+        ['store', text.navStore, Store],
+        ['rankings', text.navRanks, Medal],
       ].map(([destination, label, Icon]) => <button key={destination} className={`nav-item${screen === destination ? ' nav-item--active' : ''}`} onClick={() => navigate(destination)}>
-        <Icon className="nav-icon" size={17} /><span>{label}</span>
+        <Icon className="nav-icon" size={19} strokeWidth={1.8} /><span>{label}</span>
       </button>)}
     </nav>}
     {(screen === 'home' || screen === 'game' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
