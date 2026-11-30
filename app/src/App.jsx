@@ -13,6 +13,8 @@ import { CATEGORY_CATALOG } from './game/categoryCatalog.js';
 import { QUESTION_FIXTURES } from './game/questionFixtures.js';
 import { advanceChallenge, createChallenge, isPlayableChallenge, recordAnswer } from './game/session.js';
 import { createLocalMatchAdapter } from './game/localMatchAdapter.js';
+import { createOfflineQuestionSet } from './game/offlineQuestionSetAdapter.js';
+import { isOfflineQuestionBankFallbackAllowed } from './game/offlineMatchFallbackPolicy.js';
 import { createOnlineMatchAdapter } from './game/onlineMatchAdapter.js';
 import { createMatchApi } from './api/matchApi.js';
 import { QuickBattleScreen } from './components/QuickBattleScreen.jsx';
@@ -655,6 +657,53 @@ export default function App() {
       setShowExitConfirm(false);
       setScreen('match-game');
     } catch (error) {
+      // The bundled offline bank is an exclusive 1vAI recovery path.
+      // Never allow 1v1 or Quick Battle to consume offline questions.
+      if (isOfflineQuestionBankFallbackAllowed({ mode, error })) {
+        try {
+          const offlineSet = createOfflineQuestionSet({
+            categoryId: category?.id ?? 'general',
+            subcategoryId: category?.subcategoryId,
+            count: 10,
+            language: profileRef.current.settings.language,
+          });
+          if (!offlineSet.available) {
+            throw new Error('Offline questions are not available for this category or selected language.');
+          }
+          onlineMatchAdapterRef.current?.reset();
+          onlineMatchAdapterRef.current = null;
+          const next = matchAdapterRef.current.start({
+            category: {
+              ...category,
+              id: category?.id ?? 'general',
+              questions: offlineSet.questions,
+            },
+            mode: '1vAI',
+            matchId: makeRunId(),
+            language: offlineSet.locale,
+          });
+          const offlineView = {
+            ...next,
+            categoryId: category?.id ?? 'general',
+            categoryTitle: category?.title ?? 'General',
+            questionSource: 'offline-bank',
+            bankVersion: offlineSet.bankVersion,
+          };
+          setMatchView(offlineView);
+          setMatchError('');
+          matchTimerKeyRef.current = `${next.matchId}:${next.roundIndex}:${next.activeParticipantId}`;
+          matchTimerRemainingRef.current = next.timeLimit;
+          setMatchRemaining(next.timeLimit);
+          setShowExitConfirm(false);
+          setScreen('match-game');
+          return;
+        } catch (offlineError) {
+          setMatchError(offlineError);
+          setMatchView(null);
+          setScreen('match-game');
+          return;
+        }
+      }
       if (mode === '1v1' && publicOneVsOneEnabled && onlineMatchmakingAdapterRef.current) {
         try {
           const recovered = await onlineMatchmakingAdapterRef.current.refresh();
@@ -1493,6 +1542,13 @@ export default function App() {
           </div>
           <GlassPanel variant="feature" className="question-panel">
             <div className="question-panel-top"><span><span className="live-dot" /> {text.round} <i>{String(matchView.roundIndex + 1).padStart(2, '0')} / {String(matchView.totalRounds).padStart(2, '0')}</i></span></div>
+            {matchView.question.imageAsset && <img
+              className="question-media"
+              src={`/${matchView.question.imageAsset}`}
+              alt={matchView.question.prompt}
+              loading="eager"
+              style={{ display: 'block', width: '100%', maxHeight: 230, objectFit: 'contain', margin: '0 auto 18px', borderRadius: 14 }}
+            />}
             <div className="question-copy"><span className="question-kicker"><Sparkles size={13} /> {text.chooseAnswer}</span><h2>{matchView.question.prompt}</h2></div>
             {matchView.question.answerType === 'FREE_TEXT' ? <div className="answer-list online-answer-form">
               <input

@@ -138,3 +138,32 @@ test('rejects invalid local adapter transitions and option IDs', () => {
   });
   assert.throws(() => adapter.submitOption('unknown-option', 1000), RangeError);
 });
+
+
+test('preserves offline image-question metadata in the player-facing question', () => {
+  const adapter = createLocalMatchAdapter();
+  const view = adapter.start({
+    category: {
+      id: 'space',
+      title: 'Space',
+      questions: [{
+        id: 'space.solar-system.pilot.0016',
+        prompt: 'Which planet is shown?',
+        options: ['Mercury', 'Venus', 'Earth', 'Mars'],
+        answer: 3,
+        mediaType: 'image',
+        imageAsset: 'assets/question-bank/space-solar-system/neptune.svg',
+        explanation: 'A visual identification question.',
+        source: 'NEXIRA original vector illustration.',
+      }],
+    },
+    mode: '1vAI',
+    matchId: 'local-image-question',
+    language: 'en',
+  });
+  assert.equal(view.question.mediaType, 'image');
+  assert.equal(view.question.imageAsset, 'assets/question-bank/space-solar-system/neptune.svg');
+  assert.equal(view.question.explanation, 'A visual identification question.');
+  assert.equal(view.question.source, 'NEXIRA original vector illustration.');
+  assert.equal('answerKey' in view.question, false);
+});

@@ -164,6 +164,10 @@ export function getPublicQuestion(match, participantId, language) {
     answerType: question.answerType,
     prompt: localized.prompt,
     options: localized.options.map(({ id, text }) => ({ id, text })),
+    ...(question.mediaType ? { mediaType: question.mediaType } : {}),
+    ...(question.imageAsset ? { imageAsset: question.imageAsset } : {}),
+    ...(question.explanation ? { explanation: question.explanation } : {}),
+    ...(question.source ? { source: question.source } : {}),
     timeLimit: question.timeLimit,
     language: requestedLanguage,
   };
