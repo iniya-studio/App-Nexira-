@@ -7,7 +7,7 @@ import {
   validateOfflineQuestionBanks,
 } from './offlineQuestionBank.js';
 
-test('offline bank registry exposes the approved Solar System and Movies pilots', () => {
+test('offline bank registry exposes the existing pilots and first complete Gaming category', () => {
   assert.deepEqual(validateOfflineQuestionBanks(), []);
   assert.deepEqual(listOfflineQuestionBanks(), [{
     categoryId: 'space',
@@ -23,7 +23,14 @@ test('offline bank registry exposes the approved Solar System and Movies pilots'
     locale: 'en',
     questionCount: 20,
     mediaCounts: { standard: 20, image: 0 },
-  }]);
+  }, ...['famous-games', 'game-characters', 'esports', 'studios', 'gaming-history'].map((subcategoryId) => ({
+    categoryId: 'gaming',
+    subcategoryId,
+    bankVersion: '1.0.0',
+    locale: 'en',
+    questionCount: 20,
+    mediaCounts: { standard: 20, image: 0 },
+  }))]);
 });
 
 test('bank lookup returns an isolated copy and safely reports missing banks', () => {
@@ -87,4 +94,31 @@ test('Movies bank contains 20 valid four-option questions and can be selected of
   });
   assert.equal(selected.length, 20);
   assert.equal(new Set(selected.map(({ id }) => id)).size, 20);
+});
+
+
+test('all five Gaming subcategories contain 20 valid selectable questions', () => {
+  const subcategories = ['famous-games', 'game-characters', 'esports', 'studios', 'gaming-history'];
+  for (const subcategoryId of subcategories) {
+    const bank = getOfflineQuestionBank('gaming', subcategoryId);
+    assert.ok(bank, `Missing Gaming bank: ${subcategoryId}`);
+    assert.equal(bank.questions.length, 20);
+    assert.deepEqual(validateOfflineQuestionBanks(), []);
+    assert.equal(new Set(bank.questions.map(({ id }) => id)).size, 20);
+    assert.ok(bank.questions.every((question) =>
+      question.options.length === 4 &&
+      Number.isInteger(question.correctOptionIndex) &&
+      question.correctOptionIndex >= 0 &&
+      question.correctOptionIndex <= 3 &&
+      question.explanation &&
+      question.source
+    ));
+    const selected = selectOfflineQuestions({
+      categoryId: 'gaming',
+      subcategoryId,
+      count: 20,
+      random: () => 0.5,
+    });
+    assert.equal(selected.length, 20);
+  }
 });
