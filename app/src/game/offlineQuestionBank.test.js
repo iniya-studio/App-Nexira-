@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  getOfflineQuestionBank,
+  listOfflineQuestionBanks,
+  selectOfflineQuestions,
+  validateOfflineQuestionBanks,
+} from './offlineQuestionBank.js';
+
+test('offline bank registry exposes the approved Solar System pilot only', () => {
+  assert.deepEqual(validateOfflineQuestionBanks(), []);
+  assert.deepEqual(listOfflineQuestionBanks(), [{
+    categoryId: 'space',
+    subcategoryId: 'solar-system',
+    bankVersion: '0.1.0-pilot',
+    locale: 'en',
+    questionCount: 20,
+    mediaCounts: { standard: 15, image: 5 },
+  }]);
+});
+
+test('bank lookup returns an isolated copy and safely reports missing banks', () => {
+  const bank = getOfflineQuestionBank('space', 'solar-system');
+  assert.equal(bank.questions.length, 20);
+  bank.questions.pop();
+  assert.equal(getOfflineQuestionBank('space', 'solar-system').questions.length, 20);
+  assert.equal(getOfflineQuestionBank('space', 'planets'), null);
+});
+
+test('question selection returns unique stable questions without mutating the bank', () => {
+  const selected = selectOfflineQuestions({
+    categoryId: 'space',
+    subcategoryId: 'solar-system',
+    count: 10,
+    random: () => 0.25,
+  });
+  assert.equal(selected.length, 10);
+  assert.equal(new Set(selected.map(({ id }) => id)).size, 10);
+  assert.ok(selected.every(({ id }) => /^space\\.solar-system\\.pilot\\.\\d{4}$/.test(id)));
+  assert.equal(getOfflineQuestionBank('space', 'solar-system').questions.length, 20);
+});
+
+test('full pilot selection preserves all 15 standard and 5 image questions', () => {
+  const selected = selectOfflineQuestions({
+    categoryId: 'space',
+    subcategoryId: 'solar-system',
+    count: 20,
+    random: () => 0.5,
+  });
+  assert.equal(selected.filter(({ mediaType }) => mediaType === 'standard').length, 15);
+  assert.equal(selected.filter(({ mediaType }) => mediaType === 'image').length, 5);
+});
+
+test('selection rejects unknown banks, invalid counts and invalid random sources', () => {
+  assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'planets', count: 5 }), RangeError);
+  assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 0 }), RangeError);
+  assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 21 }), RangeError);
+  assert.throws(() => selectOfflineQuestions({ categoryId: 'space', subcategoryId: 'solar-system', count: 2, random: () => 1 }), RangeError);
+});
