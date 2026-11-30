@@ -672,31 +672,31 @@ export default function App() {
           }
           onlineMatchAdapterRef.current?.reset();
           onlineMatchAdapterRef.current = null;
-          const next = matchAdapterRef.current.start({
-            category: {
-              ...category,
-              id: category?.id ?? 'general',
-              locale: offlineSet.locale,
-              questions: offlineSet.questions,
-            },
-            mode: '1vAI',
-            matchId: makeRunId(),
-            language: offlineSet.locale,
-          });
-          const offlineView = {
-            ...next,
-            categoryId: category?.id ?? 'general',
-            categoryTitle: category?.title ?? 'General',
+          matchAdapterRef.current.reset();
+          onlineMatchAdapterRef.current?.reset();
+          onlineMatchAdapterRef.current = null;
+          const offlineCategory = {
+            id: category?.id ?? 'general',
+            title: category?.title ?? 'General',
+            questions: offlineSet.questions,
+          };
+          const next = {
+            ...createChallenge(offlineCategory, '1vAI', 0, makeRunId()),
+            subcategoryId: category?.subcategoryId ?? null,
             questionSource: 'offline-bank',
             bankVersion: offlineSet.bankVersion,
+            contentLocale: offlineSet.locale,
           };
-          setMatchView(offlineView);
+          runRef.current = next;
+          setRun(next);
+          setMatchView(null);
           setMatchError('');
-          matchTimerKeyRef.current = `${next.matchId}:${next.roundIndex}:${next.activeParticipantId}`;
-          matchTimerRemainingRef.current = next.timeLimit;
-          setMatchRemaining(next.timeLimit);
+          setRemaining(next.timeLimit);
+          timerRemainingRef.current = next.timeLimit;
+          timerQuestionIndexRef.current = 0;
+          timerStartedAt.current = Date.now();
           setShowExitConfirm(false);
-          setScreen('match-game');
+          setScreen('game');
           return;
         } catch (offlineError) {
           setMatchError(offlineError);
@@ -1408,11 +1408,13 @@ export default function App() {
             <span className="combatant-copy"><small>{text.navProfile}</small><strong>{playerName}</strong><i>{text.level} {profile.level}</i></span>
             <span className="combatant-score"><small>{text.score}</small><strong>{run.score}</strong><i>{text.correctAnswers}: {run.correct} · {text.incorrect}: {run.answers.filter((answer) => !answer.correct).length}</i></span>
           </GlassPanel>
-          <span className="combatant-divider" aria-hidden="true">{text.versus}</span>
-          <GlassPanel variant="feature" className="combatant-card combatant-card--solo">
-            <span className="combatant-avatar"><Activity size={18} /></span>
-            <span className="combatant-copy"><small>{text.localSession}</small><strong>{text.soloTraining}</strong><i>{text.localOnly}</i></span>
-          </GlassPanel>
+          {run.questionSource !== 'offline-bank' && <>
+            <span className="combatant-divider" aria-hidden="true">{text.versus}</span>
+            <GlassPanel variant="feature" className="combatant-card combatant-card--solo">
+              <span className="combatant-avatar"><Activity size={18} /></span>
+              <span className="combatant-copy"><small>{text.localSession}</small><strong>{text.soloTraining}</strong><i>{text.localOnly}</i></span>
+            </GlassPanel>
+          </>}
         </div>
       </div>
       <GlassPanel variant="feature" className="question-panel">
@@ -1422,6 +1424,13 @@ export default function App() {
         <div className="round-track" aria-label={formatCopy(text.answeredProgress, { answered: run.answers.length, total: run.total }, language)}>
           {run.questions.map((_, index) => <i key={index} className={index < run.answers.length ? (run.answers[index].correct ? 'round-correct' : 'round-wrong') : ''} />)}
         </div>
+        {run.questions[run.questionIndex].imageAsset && <img
+          className="question-media"
+          src={`/${run.questions[run.questionIndex].imageAsset}`}
+          alt={question.prompt}
+          loading="eager"
+          style={{ display: 'block', width: '100%', maxHeight: 230, objectFit: 'contain', margin: '0 auto 18px', borderRadius: 14 }}
+        />}
         <div className="question-copy">
           <span className="question-kicker"><Sparkles size={13} /> {text.chooseAnswer} <i>·</i> {text.answerHelp}</span>
           <h2>{question.prompt}</h2><p>{activeMode.toUpperCase()}</p>
@@ -1444,6 +1453,7 @@ export default function App() {
           {!currentAnswer.correct && <span>{text.correct}: {question.options[currentAnswer.correctIndex]}</span>}
           <span>{currentAnswer.points > 0 ? `+${currentAnswer.points}` : currentAnswer.points} {text.score.toLowerCase()}{currentAnswer.speedBonus > 0 && ` · +${currentAnswer.speedBonus} ${text.speedBonus.toUpperCase()}`}</span>
         </div>}
+        {currentAnswer && run.questions[run.questionIndex].explanation && <p className="challenge-note">{run.questions[run.questionIndex].explanation}</p>}
         {currentAnswer && <p className="challenge-note" role="status">{text.continue}…</p>}
       </GlassPanel>
       </>}
