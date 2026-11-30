@@ -4,6 +4,7 @@ import { isOfflineQuestionBankFallbackAllowed } from './offlineMatchFallbackPoli
 
 test('allows offline question fallback only for 1vAI after network failure', () => {
   assert.equal(isOfflineQuestionBankFallbackAllowed({ mode: '1vAI', error: { code: 'NETWORK_ERROR' } }), true);
+  assert.equal(isOfflineQuestionBankFallbackAllowed({ mode: '1vAI', error: { code: 'REQUEST_TIMEOUT' } }), true);
   assert.equal(isOfflineQuestionBankFallbackAllowed({ mode: '1vAI', error: { status: 503 } }), true);
   assert.equal(isOfflineQuestionBankFallbackAllowed({ mode: '1vAI', error: { status: 500 } }), true);
 });
