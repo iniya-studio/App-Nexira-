@@ -23,6 +23,8 @@ test('offline bank registry exposes the existing pilots and first complete Gamin
     locale: 'en',
     questionCount: 20,
     mediaCounts: { standard: 20, image: 0 },
+  }, {
+    categoryId: 'movies-tv', subcategoryId: 'tv-series', bankVersion: '1.0.0', locale: 'en', questionCount: 20, mediaCounts: { standard: 18, image: 2 },
   }, ...['famous-games', 'game-characters', 'esports', 'studios', 'gaming-history'].map((subcategoryId) => ({
     categoryId: 'gaming',
     subcategoryId,

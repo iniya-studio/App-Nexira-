@@ -19,7 +19,7 @@ test('adapter maps the approved bank schema to the local challenge question cont
 });
 
 test('adapter preserves image metadata and safe app-relative public asset paths', () => {
-  const result = createOfflineQuestionSet({ categoryId: 'space', subcategoryId: 'solar-system', count: 20, language: 'en', random: () => 0.5 });
+  const result = createOfflineQuestionSet({ categoryId: 'space', subcategoryId: 'solar-system', count: 35, language: 'en', random: () => 0.5 });
   const imageQuestions = result.questions.filter(({ mediaType }) => mediaType === 'image');
   assert.equal(imageQuestions.length, 5);
   assert.ok(imageQuestions.every(({ imageAsset }) => typeof imageAsset === 'string'

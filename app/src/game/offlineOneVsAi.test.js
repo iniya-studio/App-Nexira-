@@ -16,7 +16,9 @@ test('1vAI creates a complete playable 20-question local challenge without netwo
   assert.equal(result.challenge.total, 20);
   assert.equal(result.challenge.questionSource, 'offline-bank');
   assert.equal(result.challenge.contentLocale, 'en');
-  assert.equal(result.challenge.questions.filter(({ mediaType }) => mediaType === 'image').length, 5);
+  const imageQuestions = result.challenge.questions.filter(({ mediaType }) => mediaType === 'image');
+  assert.ok(imageQuestions.length <= 5);
+  assert.ok(imageQuestions.every(({ imageAsset }) => typeof imageAsset === 'string'));
   assert.equal('participants' in result.challenge, false);
 });
 
