@@ -6,6 +6,8 @@ test('adapter maps the approved bank schema to the local challenge question cont
   const result = createOfflineQuestionSet({ categoryId: 'space', subcategoryId: 'solar-system', count: 20, language: 'en', random: () => 0.5 });
   assert.equal(result.available, true);
   assert.equal(result.locale, 'en');
+  assert.equal(result.requestedLocale, 'en');
+  assert.equal(result.usedFallback, false);
   assert.equal(result.questions.length, 20);
   for (const question of result.questions) {
     assert.equal(question.options.length, 4);
@@ -25,13 +27,13 @@ test('adapter preserves image metadata and safe app-relative public asset paths'
     && imageAsset.endsWith('.svg') && !imageAsset.startsWith('/') && !imageAsset.includes('..')));
 });
 
-test('adapter withholds English questions when selected app language differs', () => {
-  const result = createOfflineQuestionSet({ categoryId: 'space', subcategoryId: 'solar-system', count: 5, language: 'fa' });
-  assert.equal(result.available, false);
-  assert.equal(result.reason, OFFLINE_QUESTION_BANK_UNAVAILABLE.LANGUAGE_MISMATCH);
+test('adapter uses the English source bank as a temporary fallback until translation exists', () => {
+  const result = createOfflineQuestionSet({ categoryId: 'space', subcategoryId: 'solar-system', count: 5, language: 'fa', random: () => 0.5 });
+  assert.equal(result.available, true);
+  assert.equal(result.locale, 'en');
   assert.equal(result.requestedLocale, 'fa');
-  assert.equal(result.availableLocale, 'en');
-  assert.deepEqual(result.questions, []);
+  assert.equal(result.usedFallback, true);
+  assert.equal(result.questions.length, 5);
 });
 
 test('adapter reports a missing bank without unrelated fallback questions', () => {
