@@ -13,7 +13,7 @@ import { CATEGORY_CATALOG } from './game/categoryCatalog.js';
 import { QUESTION_FIXTURES } from './game/questionFixtures.js';
 import { advanceChallenge, createChallenge, isPlayableChallenge, recordAnswer } from './game/session.js';
 import { createLocalMatchAdapter } from './game/localMatchAdapter.js';
-import { createOfflineQuestionSet } from './game/offlineQuestionSetAdapter.js';
+import { createOfflineOneVsAiChallenge } from './game/offlineOneVsAi.js';
 import { createOnlineMatchAdapter } from './game/onlineMatchAdapter.js';
 import { createMatchApi } from './api/matchApi.js';
 import { QuickBattleScreen } from './components/QuickBattleScreen.jsx';
@@ -587,34 +587,19 @@ export default function App() {
     onlineMatchAdapterRef.current = null;
     try {
       if (mode === '1vAI') {
-        const offlineSet = createOfflineQuestionSet({
-          categoryId: category?.id ?? 'general',
-          subcategoryId: category?.subcategoryId,
-          count: 20,
+        const result = createOfflineOneVsAiChallenge({
+          category,
           language: profileRef.current.settings.language,
+          runId: makeRunId(),
         });
-        if (!offlineSet.available) {
+        if (!result.available) {
           setMatchError({ code: 'OFFLINE_BANK_UNAVAILABLE' });
           setScreen('match-game');
           return;
         }
 
         matchAdapterRef.current.reset();
-        const offlineCategory = {
-          id: category?.id ?? 'general',
-          title: category?.title ?? 'General',
-          questions: offlineSet.questions,
-        };
-        const next = {
-          ...createChallenge(offlineCategory, '1vAI', 0, makeRunId()),
-          subcategoryId: category?.subcategoryId ?? null,
-          questionSource: 'offline-bank',
-          bankVersion: offlineSet.bankVersion,
-          contentLocale: offlineSet.locale,
-        };
-        if (!isPlayableChallenge(next)) {
-          throw new Error('The local question bank produced an invalid challenge.');
-        }
+        const next = result.challenge;
         runRef.current = next;
         setRun(next);
         setMatchView(null);
