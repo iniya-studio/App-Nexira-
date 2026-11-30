@@ -2665,15 +2665,6 @@ button.home-promo-card:active { filter:brightness(1.14); }
 }
 
 
-/* Category cards: intentionally translucent glass, not opaque filled tiles. */
-#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile {
-  background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone) 7%, transparent), transparent 72%),
-    linear-gradient(145deg, rgba(41, 68, 94, .22), rgba(16, 31, 49, .18)) !important;
-  border-color: rgba(166, 218, 241, .88) !important;
-  box-shadow: inset 0 1px 0 rgba(235, 248, 255, .12), 0 3px 10px rgba(0, 0, 0, .10) !important;
-}
-
 /* Five-destination navigation: fixed left-to-right order with a premium icon treatment. */
 #root .app-shell .bottom-nav {
   direction: ltr;
@@ -2771,7 +2762,7 @@ button.home-promo-card:active { filter:brightness(1.14); }
   letter-spacing: normal;
   word-spacing: normal;
   text-align: start;
-  direction: auto;
+  direction: inherit;
   unicode-bidi: plaintext;
   writing-mode: horizontal-tb;
   word-break: normal;
