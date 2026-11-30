@@ -42,3 +42,22 @@ test('1vAI reports the pilot language mismatch instead of silently requesting an
   assert.equal(result.reason, 'language-mismatch');
   assert.equal(result.availableLocale, 'en');
 });
+
+
+test('1vAI starts an offline Movies challenge from the registered Movies bank', () => {
+  const result = createOfflineOneVsAiChallenge({
+    category: { id: 'movies-tv', title: 'Movies & TV', subcategoryId: 'movies' },
+    language: 'en',
+    runId: 'local-movies-test',
+    random: () => 0.5,
+  });
+
+  assert.equal(result.available, true);
+  assert.equal(result.challenge.mode, '1vAI');
+  assert.equal(result.challenge.status, 'active');
+  assert.equal(result.challenge.total, 20);
+  assert.equal(result.challenge.questionSource, 'offline-bank');
+  assert.equal(result.challenge.categoryId, 'movies-tv');
+  assert.equal(result.challenge.subcategoryId, 'movies');
+  assert.equal(result.challenge.contentLocale, 'en');
+});
