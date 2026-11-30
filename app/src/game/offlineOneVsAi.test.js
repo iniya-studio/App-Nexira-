@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createOfflineOneVsAiChallenge } from './offlineOneVsAi.js';
+
+test('1vAI creates a complete playable 20-question local challenge without network dependencies', () => {
+  const result = createOfflineOneVsAiChallenge({
+    category: { id: 'space', title: 'Space', subcategoryId: 'solar-system' },
+    language: 'en',
+    runId: 'local-solar-system-test',
+    random: () => 0.5,
+  });
+
+  assert.equal(result.available, true);
+  assert.equal(result.challenge.mode, '1vAI');
+  assert.equal(result.challenge.status, 'active');
+  assert.equal(result.challenge.total, 20);
+  assert.equal(result.challenge.questionSource, 'offline-bank');
+  assert.equal(result.challenge.contentLocale, 'en');
+  assert.equal(result.challenge.questions.filter(({ mediaType }) => mediaType === 'image').length, 5);
+  assert.equal('participants' in result.challenge, false);
+});
+
+test('1vAI reports a missing bank instead of silently falling through to online matchmaking', () => {
+  const result = createOfflineOneVsAiChallenge({
+    category: { id: 'space', title: 'Space', subcategoryId: 'planets' },
+    language: 'en',
+    runId: 'missing-bank-test',
+  });
+
+  assert.equal(result.available, false);
+  assert.equal(result.reason, 'missing-bank');
+});
+
+test('1vAI reports the pilot language mismatch instead of silently requesting an online match', () => {
+  const result = createOfflineOneVsAiChallenge({
+    category: { id: 'space', title: 'Space', subcategoryId: 'solar-system' },
+    language: 'fa',
+    runId: 'language-mismatch-test',
+  });
+
+  assert.equal(result.available, false);
+  assert.equal(result.reason, 'language-mismatch');
+  assert.equal(result.availableLocale, 'en');
+});
