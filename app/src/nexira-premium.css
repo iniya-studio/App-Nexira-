@@ -2423,24 +2423,6 @@ button.home-promo-card:active { filter:brightness(1.14); }
 }
 
 
-/* Category screen cards must retain their own visible surfaces above shared button resets. */
-#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile:not(.nav-item):not(.back-link):not(.secondary-action):not(.home-promo-dot):not(.reference-brand-button):not(.reference-quick-battle):not(.is-correct):not(.is-wrong):not([data-result="correct"]):not([data-result="incorrect"]) {
-  border: 1px solid rgba(108, 190, 224, .58) !important;
-  background: linear-gradient(145deg, rgba(25, 54, 79, .98), rgba(13, 29, 49, .98)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 3px 9px rgba(0, 0, 0, .2) !important;
-}
-
-#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile:not(.nav-item):not(.back-link):not(.secondary-action):not(.home-promo-dot):not(.reference-brand-button):not(.reference-quick-battle):not(:disabled):hover {
-  border-color: rgba(103, 218, 246, .95) !important;
-  background: linear-gradient(145deg, rgba(36, 78, 108, .99), rgba(17, 42, 67, .99)) !important;
-}
-
-#root .app-shell[data-screen="categories"] .category-page-header .category-back-button {
-  border: 1px solid rgba(92, 204, 239, .68) !important;
-  background: linear-gradient(145deg, rgba(24, 62, 91, .98), rgba(13, 29, 53, .98)) !important;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .24) !important;
-}
-
 
 /* Category catalog — isolated viewport layout, aligned with the NEXIRA home visual system.
    Keep every rule scoped to the categories route; subcategory cards retain their own design. */
@@ -2756,4 +2738,49 @@ button.home-promo-card:active { filter:brightness(1.14); }
   #root .app-shell .bottom-nav .nav-label {
     font-size: 8px;
   }
+}
+
+
+/* Category and subcategory screens: single source of truth.
+   Legacy category overrides were removed from styles.css and theme.css. */
+#root .app-shell[data-screen="categories"] .category-selection-panel .category-tile {
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--tone) 7%, transparent), transparent 72%),
+    linear-gradient(145deg, rgba(41, 68, 94, .22), rgba(16, 31, 49, .18)) !important;
+  border: 1px solid rgba(166, 218, 241, .88) !important;
+  box-shadow: inset 0 1px 0 rgba(235, 248, 255, .12), 0 3px 10px rgba(0, 0, 0, .10) !important;
+}
+
+/* Subcategory labels must preserve natural word shaping in every script. */
+#root .app-shell[data-screen="subcategories"] .subcategory-grid .category-tile {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+  direction: inherit;
+}
+#root .app-shell[data-screen="subcategories"] .subcategory-grid .category-tile > strong {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  font-family: var(--font-body);
+  font-size: clamp(12px, 2.8vw, 15px);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  direction: auto;
+  unicode-bidi: plaintext;
+  writing-mode: horizontal-tb;
+  word-break: normal;
+  overflow-wrap: break-word;
+  white-space: normal;
+  text-orientation: mixed;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+}
+#root .app-shell[data-screen="subcategories"] .subcategory-grid .tile-top {
+  direction: inherit;
 }
