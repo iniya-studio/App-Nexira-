@@ -12,7 +12,7 @@ test('offline bank registry exposes the approved Solar System and Movies pilots'
   assert.deepEqual(listOfflineQuestionBanks(), [{
     categoryId: 'space',
     subcategoryId: 'solar-system',
-    bankVersion: '0.1.0-pilot',
+    bankVersion: '0.2.0-pilot',
     locale: 'en',
     questionCount: 35,
     mediaCounts: { standard: 30, image: 5 },
