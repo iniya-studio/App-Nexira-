@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
   Activity, ArrowLeft, ArrowRight, BarChart3, Bell, Brain, Check, Cpu,
   ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play,
-  RotateCcw, Scan, Settings2, ShoppingCart, Sigma, Sparkles, Target, Timer,
+  RotateCcw, Scan, SlidersHorizontal, ShoppingCart, Sigma, Sparkles, Target, Timer,
   Trophy, UserRound, Zap, Atom, House, Store,
 } from 'lucide-react';
 import {
@@ -1925,13 +1925,13 @@ export default function App() {
 
     {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
       {[
-        ['settings', text.settings, Settings2],
-        ['profile', text.navProfile, UserRound],
+        ['rankings', text.navRanks, Trophy],
+        ['store', text.navStore, ShoppingCart],
         ['home', text.navHome, House],
-        ['store', text.navStore, Store],
-        ['rankings', text.navRanks, Medal],
-      ].map(([destination, label, Icon]) => <button key={destination} className={`nav-item${screen === destination ? ' nav-item--active' : ''}`} onClick={() => navigate(destination)}>
-        <Icon className="nav-icon" size={19} strokeWidth={1.8} /><span>{label}</span>
+        ['profile', text.navProfile, UserRound],
+        ['settings', text.settings, SlidersHorizontal],
+      ].map(([destination, label, Icon]) => <button key={destination} className={`nav-item nav-item--${destination}${screen === destination ? ' nav-item--active' : ''}`} onClick={() => navigate(destination)}>
+        <span className="nav-icon-frame"><Icon className="nav-icon" size={21} strokeWidth={1.9} /></span><span className="nav-label">{label}</span>
       </button>)}
     </nav>}
     {(screen === 'home' || screen === 'game' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
