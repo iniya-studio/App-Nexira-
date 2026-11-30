@@ -14,7 +14,6 @@ import { QUESTION_FIXTURES } from './game/questionFixtures.js';
 import { advanceChallenge, createChallenge, isPlayableChallenge, recordAnswer } from './game/session.js';
 import { createLocalMatchAdapter } from './game/localMatchAdapter.js';
 import { createOfflineQuestionSet } from './game/offlineQuestionSetAdapter.js';
-import { isOfflineQuestionBankFallbackAllowed } from './game/offlineMatchFallbackPolicy.js';
 import { createOnlineMatchAdapter } from './game/onlineMatchAdapter.js';
 import { createMatchApi } from './api/matchApi.js';
 import { QuickBattleScreen } from './components/QuickBattleScreen.jsx';
@@ -195,8 +194,6 @@ export default function App() {
   const playerName = profile.playerName === 'OPERATOR' ? text.operatorDefault : profile.playerName;
   const prefersReducedMotion = profile.settings.reducedMotion;
   const publicOneVsOneEnabled = import.meta.env.VITE_ENABLE_PUBLIC_1V1 === 'true';
-  // Explicit opt-in for APK-level UI testing with bundled fixtures; never enabled by default.
-  const localOneVsAiPreviewEnabled = import.meta.env.VITE_ENABLE_LOCAL_1VAI_PREVIEW === 'true';
   const displayLevel = serverProgress?.level ?? profile.level;
   const displayXp = serverProgress?.currentLevelXp ?? profile.xp;
   const displayTotalXp = serverProgress?.totalXp ?? String(profile.totalXp);
@@ -589,6 +586,48 @@ export default function App() {
     onlineMatchAdapterRef.current?.reset();
     onlineMatchAdapterRef.current = null;
     try {
+      if (mode === '1vAI') {
+        const offlineSet = createOfflineQuestionSet({
+          categoryId: category?.id ?? 'general',
+          subcategoryId: category?.subcategoryId,
+          count: 20,
+          language: profileRef.current.settings.language,
+        });
+        if (!offlineSet.available) {
+          setMatchError({ code: 'OFFLINE_BANK_UNAVAILABLE' });
+          setScreen('match-game');
+          return;
+        }
+
+        matchAdapterRef.current.reset();
+        const offlineCategory = {
+          id: category?.id ?? 'general',
+          title: category?.title ?? 'General',
+          questions: offlineSet.questions,
+        };
+        const next = {
+          ...createChallenge(offlineCategory, '1vAI', 0, makeRunId()),
+          subcategoryId: category?.subcategoryId ?? null,
+          questionSource: 'offline-bank',
+          bankVersion: offlineSet.bankVersion,
+          contentLocale: offlineSet.locale,
+        };
+        if (!isPlayableChallenge(next)) {
+          throw new Error('The local question bank produced an invalid challenge.');
+        }
+        runRef.current = next;
+        setRun(next);
+        setMatchView(null);
+        setMatchError('');
+        setRemaining(next.timeLimit);
+        timerRemainingRef.current = next.timeLimit;
+        timerQuestionIndexRef.current = 0;
+        timerStartedAt.current = Date.now();
+        setShowExitConfirm(false);
+        setScreen('game');
+        return;
+      }
+
       if (mode === '1v1' && publicOneVsOneEnabled) {
         const adapter = createOnlineMatchmakingAdapter(
           createMatchmakingApi(appSessionLifecycle.getHttpClient()),
@@ -613,7 +652,7 @@ export default function App() {
         }
         return;
       }
-      if (import.meta.env.PROD && !(mode === '1vAI' && localOneVsAiPreviewEnabled)) {
+      if (import.meta.env.PROD) {
         if (mode !== '1vAI') {
           throw new Error('Public 1v1 remains disabled until automated and two-device acceptance gates pass.');
         }
@@ -657,54 +696,6 @@ export default function App() {
       setShowExitConfirm(false);
       setScreen('match-game');
     } catch (error) {
-      // The bundled offline bank is an exclusive 1vAI recovery path.
-      // Never allow 1v1 or Quick Battle to consume offline questions.
-      if (isOfflineQuestionBankFallbackAllowed({ mode, error })) {
-        try {
-          const offlineSet = createOfflineQuestionSet({
-            categoryId: category?.id ?? 'general',
-            subcategoryId: category?.subcategoryId,
-            count: 10,
-            language: profileRef.current.settings.language,
-          });
-          if (!offlineSet.available) {
-            throw new Error('Offline questions are not available for this category or selected language.');
-          }
-          onlineMatchAdapterRef.current?.reset();
-          onlineMatchAdapterRef.current = null;
-          matchAdapterRef.current.reset();
-          onlineMatchAdapterRef.current?.reset();
-          onlineMatchAdapterRef.current = null;
-          const offlineCategory = {
-            id: category?.id ?? 'general',
-            title: category?.title ?? 'General',
-            questions: offlineSet.questions,
-          };
-          const next = {
-            ...createChallenge(offlineCategory, '1vAI', 0, makeRunId()),
-            subcategoryId: category?.subcategoryId ?? null,
-            questionSource: 'offline-bank',
-            bankVersion: offlineSet.bankVersion,
-            contentLocale: offlineSet.locale,
-          };
-          runRef.current = next;
-          setRun(next);
-          setMatchView(null);
-          setMatchError('');
-          setRemaining(next.timeLimit);
-          timerRemainingRef.current = next.timeLimit;
-          timerQuestionIndexRef.current = 0;
-          timerStartedAt.current = Date.now();
-          setShowExitConfirm(false);
-          setScreen('game');
-          return;
-        } catch (offlineError) {
-          setMatchError(offlineError);
-          setMatchView(null);
-          setScreen('match-game');
-          return;
-        }
-      }
       if (mode === '1v1' && publicOneVsOneEnabled && onlineMatchmakingAdapterRef.current) {
         try {
           const recovered = await onlineMatchmakingAdapterRef.current.refresh();
