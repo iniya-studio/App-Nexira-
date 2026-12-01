@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Activity, ArrowLeft, ArrowRight, BarChart3, Bell, Brain, Check, Cpu,
-  ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play,
+  Activity, ArrowLeft, ArrowRight, BarChart3, Bell, Brain, Check, Cpu, Coins, Gem,
+  ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play, Plus, Settings,
   RotateCcw, Scan, SlidersHorizontal, ShoppingCart, Sigma, Sparkles, Target, Timer,
   Trophy, UserRound, Zap, Atom, House, Store,
 } from 'lucide-react';
@@ -1221,7 +1221,13 @@ export default function App() {
           <span className="reference-tagline">{text.brandTagline}</span>
         </button>
         <div className="reference-header-actions">
-          <button className="reference-icon-button" onClick={() => navigate('profile')} aria-label={text.profile}><UserRound size={22} /></button>
+          <button className="reference-resource-pill reference-resource-pill--coins" onClick={() => navigate('store')} aria-label={text.navStore}>
+            <span className="reference-resource-icon"><Coins size={19} /></span><strong>0</strong><span className="reference-resource-add"><Plus size={17} /></span>
+          </button>
+          <button className="reference-resource-pill reference-resource-pill--gems" onClick={() => navigate('store')} aria-label={text.navStore}>
+            <span className="reference-resource-icon"><Gem size={19} /></span><strong>0</strong><span className="reference-resource-add"><Plus size={17} /></span>
+          </button>
+          <button className="reference-icon-button reference-notification-button" onClick={() => navigate('profile')} aria-label={text.profile}><Bell size={22} /></button>
         </div>
       </header>
 
@@ -1235,17 +1241,29 @@ export default function App() {
             <small>{displayXp.toLocaleString(localeConfig.intlLocale)} / {threshold.toLocaleString(localeConfig.intlLocale)} XP</small>
           </div>
         </div>
+        <button className="reference-settings-button" onClick={() => navigate('profile')} aria-label={text.profile}><Settings size={21} /></button>
       </section>
 
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
         <button className="reference-mode-card reference-mode-card--duel" onClick={() => { setEntryMatchMode('1v1'); navigate('categories'); }}>
-          <span className="reference-mode-art reference-mode-art--duel"><UserRound size={54} /><UserRound size={36} /></span>
+          <span className="reference-mode-art reference-mode-art--duel" aria-hidden="true">
+            <span className="reference-globe-art"><i /><i /><i /></span>
+            <span className="reference-duel-players"><UserRound size={54} fill="currentColor" /><UserRound size={43} fill="currentColor" /></span>
+          </span>
           <strong>1vs1</strong>
           <span>{text.home.duelDescription}</span>
           <i aria-hidden="true">»»»</i>
         </button>
         <button className="reference-mode-card reference-mode-card--ai" onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}>
-          <span className="reference-ai-art" aria-hidden="true"><span className="reference-ai-face"><i /><i /></span><Cpu size={24} /></span>
+          <span className="reference-ai-art" aria-hidden="true">
+            <span className="reference-ai-robot">
+              <span className="reference-ai-antenna" />
+              <span className="reference-ai-face"><i /><i /></span>
+              <span className="reference-ai-neck" />
+              <span className="reference-ai-body"><i /><i /></span>
+            </span>
+            <Cpu size={24} />
+          </span>
           <strong>1vsAI</strong>
           <span>{text.home.aiDescription}</span>
           <i aria-hidden="true">»»»</i>
