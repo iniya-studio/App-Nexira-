@@ -3131,3 +3131,39 @@ button.home-promo-card:active { filter:brightness(1.14); }
 @media (prefers-reduced-motion: reduce) {
   .reference-mode-card,.reference-quick-battle,.home-promo-card { transition:none !important; }
 }
+
+
+/* Four-item Home navigation: luminous top rail and beveled active state. */
+.app-shell[data-screen="home"] .bottom-nav {
+  position:relative;
+  border:1px solid rgba(0,164,255,.34);
+  border-top:0;
+  border-radius:20px 20px 0 0;
+  background:linear-gradient(180deg,rgba(8,16,43,.96),rgba(3,8,27,.99));
+  box-shadow:0 -10px 28px rgba(0,0,0,.40),0 0 20px rgba(0,125,255,.15);
+}
+.app-shell[data-screen="home"] .bottom-nav::before {
+  content:"";
+  position:absolute;
+  top:0;
+  left:4%;
+  right:4%;
+  height:2px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,#9d2cff 16%,#00dfff 50%,#9d2cff 84%,transparent);
+  box-shadow:0 0 9px rgba(0,207,255,.85),0 0 17px rgba(141,35,255,.42);
+}
+.app-shell[data-screen="home"] .nav-item {
+  position:relative;
+  min-width:0;
+  color:#d5e4fb;
+  background:transparent;
+}
+.app-shell[data-screen="home"] .nav-item--active {
+  color:#ffe21c;
+  background:linear-gradient(180deg,rgba(113,28,255,.16),rgba(255,195,0,.075));
+  box-shadow:inset 0 -3px #ffd51b,0 0 15px rgba(255,192,0,.12);
+}
+.app-shell[data-screen="home"] .nav-item--active .nav-icon {
+  filter:drop-shadow(0 0 7px rgba(255,216,0,.72));
+}
