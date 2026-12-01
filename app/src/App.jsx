@@ -1222,10 +1222,10 @@ export default function App() {
         </button>
         <div className="reference-header-actions">
           <button className="reference-resource-pill reference-resource-pill--coins" onClick={() => navigate('store')} aria-label={text.navStore}>
-            <span className="reference-resource-icon"><Coins size={19} /></span><strong>0</strong><span className="reference-resource-add"><Plus size={17} /></span>
+            <span className="reference-resource-icon"><Coins size={19} /></span><strong>{profile.coins.toLocaleString(localeConfig.intlLocale)}</strong><span className="reference-resource-add"><Plus size={17} /></span>
           </button>
           <button className="reference-resource-pill reference-resource-pill--gems" onClick={() => navigate('store')} aria-label={text.navStore}>
-            <span className="reference-resource-icon"><Gem size={19} /></span><strong>0</strong><span className="reference-resource-add"><Plus size={17} /></span>
+            <span className="reference-resource-icon"><Gem size={19} /></span><strong>{profile.diamonds.toLocaleString(localeConfig.intlLocale)}</strong><span className="reference-resource-add"><Plus size={17} /></span>
           </button>
           <button className="reference-icon-button reference-notification-button" onClick={() => navigate('profile')} aria-label={text.profile}><Bell size={22} /></button>
         </div>
