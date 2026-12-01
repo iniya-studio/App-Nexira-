@@ -1,38 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 390" fill="none">
 <defs>
- <linearGradient id="shell" x1="116" y1="64" x2="318" y2="340" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".24" stop-color="#c5e8ff"/><stop offset=".53" stop-color="#688fc9"/><stop offset=".78" stop-color="#1b3268"/><stop offset="1" stop-color="#081532"/></linearGradient>
- <linearGradient id="edge" x1="120" y1="50" x2="318" y2="185" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".5" stop-color="#a8efff"/><stop offset="1" stop-color="#00aaff"/></linearGradient>
- <linearGradient id="glass" x1="170" y1="98" x2="272" y2="190" gradientUnits="userSpaceOnUse"><stop stop-color="#152a59"/><stop offset=".5" stop-color="#02091f"/><stop offset="1" stop-color="#071e49"/></linearGradient>
- <linearGradient id="torso" x1="143" y1="226" x2="302" y2="369" gradientUnits="userSpaceOnUse"><stop stop-color="#effaff"/><stop offset=".28" stop-color="#7ea8db"/><stop offset=".65" stop-color="#243f7a"/><stop offset="1" stop-color="#091632"/></linearGradient>
- <radialGradient id="eye" cx="0" cy="0" r="1" gradientTransform="matrix(0 20 -22 0 0 0)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".35" stop-color="#00f6ff"/><stop offset="1" stop-color="#008bff"/></radialGradient>
- <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
- <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+ <linearGradient id="armor" x1="108" y1="35" x2="337" y2="360" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".18" stop-color="#d8efff"/><stop offset=".4" stop-color="#789acb"/><stop offset=".68" stop-color="#263d72"/><stop offset="1" stop-color="#08152f"/></linearGradient>
+ <linearGradient id="edge" x1="100" y1="40" x2="340" y2="300" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".38" stop-color="#a8eaff"/><stop offset=".72" stop-color="#16cfff"/><stop offset="1" stop-color="#0876d9"/></linearGradient>
+ <linearGradient id="visor" x1="146" y1="90" x2="294" y2="214" gradientUnits="userSpaceOnUse"><stop stop-color="#102c5d"/><stop offset=".48" stop-color="#020a21"/><stop offset="1" stop-color="#0b2450"/></linearGradient>
+ <linearGradient id="plate" x1="148" y1="220" x2="290" y2="370" gradientUnits="userSpaceOnUse"><stop stop-color="#dff7ff"/><stop offset=".22" stop-color="#759bd1"/><stop offset=".58" stop-color="#1b356c"/><stop offset="1" stop-color="#07142d"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8ffff"/><stop offset=".45" stop-color="#00eaff"/><stop offset="1" stop-color="#0084ff"/></linearGradient>
+ <radialGradient id="core"><stop stop-color="#fff"/><stop offset=".3" stop-color="#8ffaff"/><stop offset="1" stop-color="#00aaff"/></radialGradient>
+ <filter id="glow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
 </defs>
-<ellipse cx="220" cy="354" rx="118" ry="18" fill="#00cfff" opacity=".25" filter="url(#glow)"/>
-<!-- rear shoulder arms -->
-<path d="M147 245c-32 8-53 34-65 76l33 18c22-26 39-42 68-47M293 245c32 8 53 34 65 76l-33 18c-22-26-39-42-68-47" fill="url(#shell)" stroke="#a9efff" stroke-width="4"/>
-<circle cx="93" cy="316" r="22" fill="url(#shell)" stroke="#7be8ff" stroke-width="4"/><circle cx="347" cy="316" r="22" fill="url(#shell)" stroke="#7be8ff" stroke-width="4"/>
+<ellipse cx="220" cy="365" rx="125" ry="15" fill="#00bfff" opacity=".3" filter="url(#shadow)"/>
+<!-- rear chassis and shoulder armor -->
+<path d="M142 237 105 258 72 319l27 21 55-42 31-23M298 237l37 21 33 61-27 21-55-42-31-23" fill="#142b57" stroke="#6deaff" stroke-width="4"/>
+<path d="m105 270 35-18 25 25-35 42-32-12zM335 270l-35-18-25 25 35 42 32-12z" fill="url(#armor)" stroke="#d7f7ff" stroke-width="3"/>
+<circle cx="92" cy="323" r="18" fill="#162e5c" stroke="#13dfff" stroke-width="4"/><circle cx="348" cy="323" r="18" fill="#162e5c" stroke="#13dfff" stroke-width="4"/>
 <!-- torso -->
-<path d="M146 229c20-17 47-24 74-24s54 7 74 24l23 105c-27 25-62 38-97 38s-70-13-97-38l23-105z" fill="url(#torso)" stroke="#b8efff" stroke-width="5"/>
-<path d="M163 244c17-11 37-16 57-16s40 5 57 16l-12 74c-15 12-29 17-45 17s-30-5-45-17l-12-74z" fill="#101d46" stroke="#6de6ff" stroke-opacity=".72" stroke-width="3"/>
-<path d="M183 263h74M190 282h60" stroke="#70edff" stroke-opacity=".62" stroke-width="3" stroke-linecap="round"/>
-<circle cx="220" cy="300" r="11" fill="#00dfff" opacity=".9" filter="url(#glow)"/><circle cx="220" cy="300" r="5" fill="#dfffff"/>
+<path d="m153 222 29-19h76l29 19 25 119-36 24H164l-36-24 25-119z" fill="url(#plate)" stroke="#c5f4ff" stroke-width="4"/>
+<path d="m171 241 49-13 49 13 13 82-34 25h-56l-34-25 13-82z" fill="#0b1c42" stroke="#4ddfff" stroke-width="2.5"/>
+<path d="m185 252 35-9 35 9-7 45h-56l-7-45z" fill="#102c59" stroke="#8beaff" stroke-opacity=".65" stroke-width="2"/>
+<path d="M190 267h60M195 279h50" stroke="#7eeeff" stroke-opacity=".58" stroke-width="2.5" stroke-linecap="round"/>
+<path d="m179 322 41 16 41-16" stroke="#8beaff" stroke-opacity=".72" stroke-width="3"/>
+<circle cx="220" cy="307" r="13" fill="#00cfff" opacity=".45" filter="url(#glow)"/><circle cx="220" cy="307" r="6" fill="url(#core)"/>
+<path d="M170 348h100" stroke="#bcefff" stroke-opacity=".55" stroke-width="2"/>
+<circle cx="185" cy="350" r="3" fill="#00eaff"/><circle cx="255" cy="350" r="3" fill="#00eaff"/>
 <!-- neck -->
-<path d="M193 202h54v32h-54z" fill="url(#shell)" stroke="#a8eaff" stroke-width="3"/>
-<!-- head shell -->
-<path d="M119 91c0-34 28-61 62-61h78c34 0 62 27 62 61v81c0 47-38 85-85 85h-32c-47 0-85-38-85-85V91z" fill="url(#shell)" stroke="url(#edge)" stroke-width="7"/>
-<path d="M132 100c0-26 21-47 47-47h82c26 0 47 21 47 47v65c0 37-30 67-67 67h-42c-37 0-67-30-67-67v-65z" fill="url(#glass)" stroke="#d7f8ff" stroke-opacity=".7" stroke-width="3"/>
-<!-- ear pods -->
-<path d="M104 111c-17 4-28 20-28 39v20c0 19 11 35 28 39l17-16v-66l-17-16zM336 111c17 4 28 20 28 39v20c0 19-11 35-28 39l-17-16v-66l17-16z" fill="url(#shell)" stroke="#b4f1ff" stroke-width="4"/>
-<circle cx="94" cy="160" r="15" fill="#09265c" stroke="#00e5ff" stroke-width="4"/><circle cx="346" cy="160" r="15" fill="#09265c" stroke="#00e5ff" stroke-width="4"/>
-<!-- eyes -->
-<path d="M161 157c9-22 24-22 33 0M246 157c9-22 24-22 33 0" stroke="#00dfff" stroke-width="11" stroke-linecap="round" filter="url(#glow)"/>
-<path d="M161 157c9-22 24-22 33 0M246 157c9-22 24-22 33 0" stroke="url(#eye)" stroke-width="8" stroke-linecap="round"/>
-<path d="M196 187c14 8 34 8 48 0" stroke="#7cefff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-<!-- forehead details -->
-<path d="M202 72h36M214 83h12" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
-<circle cx="220" cy="43" r="6" fill="#00eaff" stroke="#fff" stroke-width="2" filter="url(#glow)"/>
-<path d="M152 95h12M276 95h12" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
-<!-- chest lights -->
-<circle cx="177" cy="351" r="4" fill="#00eaff"/><circle cx="220" cy="360" r="4" fill="#00eaff"/><circle cx="263" cy="351" r="4" fill="#00eaff"/>
+<path d="M190 194h60l-6 34h-48z" fill="#152d59" stroke="#8eeaff" stroke-width="3"/>
+<!-- head outer shell: angular, engineered silhouette -->
+<path d="m135 81 30-42 55-13 55 13 30 42-5 105-28 39-52 17-52-17-28-39-5-105z" fill="url(#armor)" stroke="url(#edge)" stroke-width="6"/>
+<path d="m151 88 23-31 46-11 46 11 23 31-4 91-23 29-42 13-42-13-23-29-4-91z" fill="#0b1a3b" stroke="#d6f7ff" stroke-opacity=".75" stroke-width="2.5"/>
+<!-- faceplate / optical visor -->
+<path d="m160 103 20-20h80l20 20v58l-22 26h-76l-22-26v-58z" fill="url(#visor)" stroke="#3b9dd5" stroke-width="2"/>
+<path d="m174 126 22-12h48l22 12v26l-18 19h-56l-18-19z" fill="#06132e" stroke="#1b9dd8" stroke-opacity=".65" stroke-width="1.5"/>
+<!-- optical eyes -->
+<path d="m183 142 24-10 10 5-10 12-24 2zM233 137l10-5 24 10v9l-24-2z" fill="url(#cyan)"/>
+<path d="m183 142 24-10 10 5-10 12-24 2zM233 137l10-5 24 10v9l-24-2z" fill="#b9ffff" opacity=".35" filter="url(#glow)"/>
+<path d="M207 159h26" stroke="#50dfff" stroke-opacity=".48" stroke-width="2" stroke-linecap="round"/>
+<!-- side sensor modules -->
+<path d="m130 111-22 15-7 35 11 36 27 9 8-24v-52zM310 111l22 15 7 35-11 36-27 9-8-24v-52z" fill="url(#armor)" stroke="#bcefff" stroke-width="3"/>
+<circle cx="117" cy="160" r="12" fill="#09244f" stroke="#00dfff" stroke-width="4"/><circle cx="323" cy="160" r="12" fill="#09244f" stroke="#00dfff" stroke-width="4"/>
+<!-- crown sensors and panel seams -->
+<path d="m184 63 36-8 36 8M194 72h52M151 94h10M279 94h10" stroke="#f4ffff" stroke-opacity=".72" stroke-width="2.5" stroke-linecap="round"/>
+<path d="m151 190 17 17M289 190l-17 17M164 232l-9 15M276 232l9 15" stroke="#c4f6ff" stroke-opacity=".58" stroke-width="2"/>
+<circle cx="220" cy="34" r="7" fill="#00dfff" opacity=".6" filter="url(#glow)"/><circle cx="220" cy="34" r="3" fill="#eaffff"/>
+<!-- subtle cyan edge light -->
+<path d="m135 81 30-42 55-13 55 13 30 42M153 224l-25 117M287 224l25 117" stroke="#00dfff" stroke-opacity=".48" stroke-width="2" filter="url(#glow)"/>
 </svg>
