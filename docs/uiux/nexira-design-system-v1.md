@@ -1,7 +1,7 @@
 # NEXIRA Design System — Reference-Led V1
 
-**Status:** Visual direction reset to the user-approved NEXIRA Home reference. Implementation has not started.  
-**Branch:** `feature/nexira-uiux-home-prototype`  
+**Status:** Approved Home reference is the visual source of truth; Home implementation is in progress on `main`.  
+**Branch:** `main`  
 **Scope:** Product-wide visual and interaction system for the NEXIRA mobile-first game.  
 **Source of visual truth:** The custom NEXIRA Home reference image supplied and approved by the product owner.  
 **Companion technical document:** `docs/uiux/uiux-audit-v1.md`
@@ -138,11 +138,12 @@ Implement the following regions in the order and relative arrangement shown in t
    - A wide, dominant gold/yellow button below the mode cards.
    - Lightning symbol, exact title **Quick Battle**, supporting line **Jump in instantly!**, and the stopwatch visual at the right.
    - Preserve its high visual priority, luminous gold treatment and central placement.
-5. **Player statistics and Store feature**
-   - A wide statistics panel with trophy artwork and the heading **Your Stats**.
-   - Three visible metric columns in the reference: **Total Wins**, **Win Streak**, and **Play Time**, each with its own icon and value.
-   - A separate Store feature tile to the right, with shopping-cart icon and the notification indicator shown in the reference.
-   - Do not insert a Daily Challenge card into this reference layout. Daily Challenge is not present in this supplied image and must not be added to Home under this reference specification unless the product owner separately approves it.
+5. **Featured promotion / announcement slot**
+   - A wide, horizontally composed feature card directly below Quick Battle, matching the same premium NEXIRA visual language as the rest of Home.
+   - Use a deep translucent navy surface, layered blue/violet edge lighting, precise bevels, a contained feature icon/artwork, concise copy and a directional affordance.
+   - Include compact pagination indicators when the slot contains multiple feature cards; preserve swipe interaction and reduced-motion behavior.
+   - The supplied screenshot's current card content is a placement reference only. The product owner explicitly clarified that this area is a reserved promotional/feature slot and that the previous UI fragment shown there is not part of the target design.
+   - Do not introduce external ad-network behavior or imply an implemented advertising service. The slot is a visual and product-feature presentation area until its content source is separately approved.
 6. **Fixed bottom navigation**
    - Exactly four destinations, in this order: **Home**, **Ranking**, **Store**, **Profile**.
    - Use the matching home, trophy/ranking, storefront and profile icon treatments.
