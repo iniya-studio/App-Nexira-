@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 330" fill="none">
+<defs>
+ <radialGradient id="space" cx="0" cy="0" r="1" gradientTransform="matrix(0 180 -180 0 220 155)" gradientUnits="userSpaceOnUse"><stop stop-color="#5a16d7" stop-opacity=".34"/><stop offset=".7" stop-color="#120b48" stop-opacity=".2"/><stop offset="1" stop-color="#070b2b" stop-opacity="0"/></radialGradient>
+ <linearGradient id="orb" x1="108" y1="50" x2="328" y2="265" gradientUnits="userSpaceOnUse"><stop stop-color="#9d39ff"/><stop offset=".45" stop-color="#2510a1"/><stop offset="1" stop-color="#030b34"/></linearGradient>
+ <linearGradient id="gold" x1="130" y1="190" x2="260" y2="300" gradientUnits="userSpaceOnUse"><stop stop-color="#fff35a"/><stop offset=".38" stop-color="#ffc400"/><stop offset="1" stop-color="#e88a00"/></linearGradient>
+ <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="2" fill="#b33cff" opacity=".82"/></pattern>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+ <clipPath id="globe"><circle cx="220" cy="145" r="112"/></clipPath>
+</defs>
+<ellipse cx="220" cy="165" rx="190" ry="155" fill="url(#space)"/>
+<circle cx="220" cy="145" r="119" fill="#7e1cff" opacity=".22" filter="url(#glow)"/>
+<circle cx="220" cy="145" r="112" fill="url(#orb)" stroke="#9e35ff" stroke-width="2"/>
+<g clip-path="url(#globe)">
+ <ellipse cx="220" cy="145" rx="49" ry="112" stroke="#b34bff" stroke-opacity=".52" stroke-width="1.5"/>
+ <ellipse cx="220" cy="145" rx="85" ry="112" stroke="#8e37ff" stroke-opacity=".4" stroke-width="1.5"/>
+ <ellipse cx="220" cy="145" rx="112" ry="38" stroke="#a73cff" stroke-opacity=".5" stroke-width="1.5"/>
+ <ellipse cx="220" cy="145" rx="112" ry="75" stroke="#a73cff" stroke-opacity=".35" stroke-width="1.5"/>
+ <path d="m104 92 25-27 28 8 8 23-19 18-6 28-28-5-17-24zM190 61l24-12 28 10 3 19-17 13-7 29-19 10-19-23-14-23zM264 100l23-17 27 16 17 35-19 17-28-8-12-19zM150 177l25-13 22 17-8 30-22 13-23-22zM245 190l21-18 25 13 14 29-24 19-30-10z" fill="url(#dots)"/>
+ <path d="M106 145h228M220 33v224" stroke="#a742ff" stroke-opacity=".35" stroke-dasharray="3 7"/>
+ <path d="M124 92c53-47 132-60 191-18" stroke="#e8b7ff" stroke-opacity=".5" stroke-width="2"/>
+</g>
+<ellipse cx="220" cy="145" rx="112" ry="112" stroke="#d23cff" stroke-opacity=".8" stroke-width="2"/>
+<ellipse cx="220" cy="145" rx="119" ry="119" stroke="#8e31ff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="4 8"/>
+<!-- player silhouettes -->
+<g fill="url(#gold)" stroke="#ffe75a" stroke-width="2">
+ <circle cx="153" cy="207" r="29"/><path d="M92 302c2-42 26-67 61-67s59 25 61 67H92z"/>
+ <circle cx="247" cy="216" r="24"/><path d="M203 302c2-34 18-56 44-56s43 22 45 56h-89z"/>
+</g>
+<g stroke="#fff4a0" stroke-width="3" opacity=".8"><path d="M114 276c11-20 23-28 39-28M225 278c8-13 15-18 25-18"/></g>
+<path d="M58 288 98 264M342 275l40 24" stroke="#a92bff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+</svg>
