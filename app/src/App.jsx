@@ -1241,7 +1241,7 @@ export default function App() {
             <small>{displayXp.toLocaleString(localeConfig.intlLocale)} / {threshold.toLocaleString(localeConfig.intlLocale)} XP</small>
           </div>
         </div>
-        <button className="reference-settings-button" onClick={() => navigate('profile')} aria-label={text.profile}><Settings size={21} /></button>
+        <button className="reference-settings-button" onClick={() => navigate('settings')} aria-label={text.profile}><Settings size={21} /></button>
       </section>
 
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
