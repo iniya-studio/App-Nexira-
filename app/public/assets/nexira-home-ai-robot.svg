@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 390" fill="none">
+<defs>
+ <linearGradient id="shell" x1="116" y1="64" x2="318" y2="340" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".24" stop-color="#c5e8ff"/><stop offset=".53" stop-color="#688fc9"/><stop offset=".78" stop-color="#1b3268"/><stop offset="1" stop-color="#081532"/></linearGradient>
+ <linearGradient id="edge" x1="120" y1="50" x2="318" y2="185" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".5" stop-color="#a8efff"/><stop offset="1" stop-color="#00aaff"/></linearGradient>
+ <linearGradient id="glass" x1="170" y1="98" x2="272" y2="190" gradientUnits="userSpaceOnUse"><stop stop-color="#152a59"/><stop offset=".5" stop-color="#02091f"/><stop offset="1" stop-color="#071e49"/></linearGradient>
+ <linearGradient id="torso" x1="143" y1="226" x2="302" y2="369" gradientUnits="userSpaceOnUse"><stop stop-color="#effaff"/><stop offset=".28" stop-color="#7ea8db"/><stop offset=".65" stop-color="#243f7a"/><stop offset="1" stop-color="#091632"/></linearGradient>
+ <radialGradient id="eye" cx="0" cy="0" r="1" gradientTransform="matrix(0 20 -22 0 0 0)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset=".35" stop-color="#00f6ff"/><stop offset="1" stop-color="#008bff"/></radialGradient>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<ellipse cx="220" cy="354" rx="118" ry="18" fill="#00cfff" opacity=".25" filter="url(#glow)"/>
+<!-- rear shoulder arms -->
+<path d="M147 245c-32 8-53 34-65 76l33 18c22-26 39-42 68-47M293 245c32 8 53 34 65 76l-33 18c-22-26-39-42-68-47" fill="url(#shell)" stroke="#a9efff" stroke-width="4"/>
+<circle cx="93" cy="316" r="22" fill="url(#shell)" stroke="#7be8ff" stroke-width="4"/><circle cx="347" cy="316" r="22" fill="url(#shell)" stroke="#7be8ff" stroke-width="4"/>
+<!-- torso -->
+<path d="M146 229c20-17 47-24 74-24s54 7 74 24l23 105c-27 25-62 38-97 38s-70-13-97-38l23-105z" fill="url(#torso)" stroke="#b8efff" stroke-width="5"/>
+<path d="M163 244c17-11 37-16 57-16s40 5 57 16l-12 74c-15 12-29 17-45 17s-30-5-45-17l-12-74z" fill="#101d46" stroke="#6de6ff" stroke-opacity=".72" stroke-width="3"/>
+<path d="M183 263h74M190 282h60" stroke="#70edff" stroke-opacity=".62" stroke-width="3" stroke-linecap="round"/>
+<circle cx="220" cy="300" r="11" fill="#00dfff" opacity=".9" filter="url(#glow)"/><circle cx="220" cy="300" r="5" fill="#dfffff"/>
+<!-- neck -->
+<path d="M193 202h54v32h-54z" fill="url(#shell)" stroke="#a8eaff" stroke-width="3"/>
+<!-- head shell -->
+<path d="M119 91c0-34 28-61 62-61h78c34 0 62 27 62 61v81c0 47-38 85-85 85h-32c-47 0-85-38-85-85V91z" fill="url(#shell)" stroke="url(#edge)" stroke-width="7"/>
+<path d="M132 100c0-26 21-47 47-47h82c26 0 47 21 47 47v65c0 37-30 67-67 67h-42c-37 0-67-30-67-67v-65z" fill="url(#glass)" stroke="#d7f8ff" stroke-opacity=".7" stroke-width="3"/>
+<!-- ear pods -->
+<path d="M104 111c-17 4-28 20-28 39v20c0 19 11 35 28 39l17-16v-66l-17-16zM336 111c17 4 28 20 28 39v20c0 19-11 35-28 39l-17-16v-66l17-16z" fill="url(#shell)" stroke="#b4f1ff" stroke-width="4"/>
+<circle cx="94" cy="160" r="15" fill="#09265c" stroke="#00e5ff" stroke-width="4"/><circle cx="346" cy="160" r="15" fill="#09265c" stroke="#00e5ff" stroke-width="4"/>
+<!-- eyes -->
+<path d="M161 157c9-22 24-22 33 0M246 157c9-22 24-22 33 0" stroke="#00dfff" stroke-width="11" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M161 157c9-22 24-22 33 0M246 157c9-22 24-22 33 0" stroke="url(#eye)" stroke-width="8" stroke-linecap="round"/>
+<path d="M196 187c14 8 34 8 48 0" stroke="#7cefff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+<!-- forehead details -->
+<path d="M202 72h36M214 83h12" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+<circle cx="220" cy="43" r="6" fill="#00eaff" stroke="#fff" stroke-width="2" filter="url(#glow)"/>
+<path d="M152 95h12M276 95h12" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
+<!-- chest lights -->
+<circle cx="177" cy="351" r="4" fill="#00eaff"/><circle cx="220" cy="360" r="4" fill="#00eaff"/><circle cx="263" cy="351" r="4" fill="#00eaff"/>
+</svg>
