@@ -2000,11 +2000,10 @@ export default function App() {
 
     {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
       {[
-        ['rankings', text.navRanks, Trophy],
-        ['store', text.navStore, ShoppingCart],
         ['home', text.navHome, House],
+        ['rankings', text.navRanks, Trophy],
+        ['store', text.navStore, Store],
         ['profile', text.navProfile, UserRound],
-        ['settings', text.settings, SlidersHorizontal],
       ].map(([destination, label, Icon]) => <button key={destination} className={`nav-item nav-item--${destination}${screen === destination ? ' nav-item--active' : ''}`} onClick={() => navigate(destination)}>
         <span className="nav-icon-frame"><Icon className="nav-icon" size={21} strokeWidth={1.9} /></span><span className="nav-label">{label}</span>
       </button>)}
