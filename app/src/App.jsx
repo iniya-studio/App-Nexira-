@@ -1247,8 +1247,7 @@ export default function App() {
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
         <button className="reference-mode-card reference-mode-card--duel" onClick={() => { setEntryMatchMode('1v1'); navigate('categories'); }}>
           <span className="reference-mode-art reference-mode-art--duel" aria-hidden="true">
-            <span className="reference-globe-art"><i /><i /><i /></span>
-            <span className="reference-duel-players"><UserRound size={54} fill="currentColor" /><UserRound size={43} fill="currentColor" /></span>
+            <img className="reference-mode-illustration" src="/assets/nexira-home-duel.svg" alt="" draggable="false" />
           </span>
           <strong>1vs1</strong>
           <span>{text.home.duelDescription}</span>
@@ -1256,12 +1255,7 @@ export default function App() {
         </button>
         <button className="reference-mode-card reference-mode-card--ai" onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}>
           <span className="reference-ai-art" aria-hidden="true">
-            <span className="reference-ai-robot">
-              <span className="reference-ai-antenna" />
-              <span className="reference-ai-face"><i /><i /></span>
-              <span className="reference-ai-neck" />
-              <span className="reference-ai-body"><i /><i /></span>
-            </span>
+            <img className="reference-mode-illustration reference-mode-illustration--ai" src="/assets/nexira-home-ai-robot.svg" alt="" draggable="false" />
             <Cpu size={24} />
           </span>
           <strong>1vsAI</strong>
