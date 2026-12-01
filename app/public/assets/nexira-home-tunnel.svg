@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" fill="none">
+<defs>
+ <linearGradient id="bg" x1="450" y1="0" x2="450" y2="1600" gradientUnits="userSpaceOnUse"><stop stop-color="#030718"/><stop offset=".48" stop-color="#07102d"/><stop offset="1" stop-color="#020718"/></linearGradient>
+ <linearGradient id="violet" x1="0" y1="0" x2="430" y2="1100" gradientUnits="userSpaceOnUse"><stop stop-color="#e500ff"/><stop offset=".5" stop-color="#7427ff"/><stop offset="1" stop-color="#142d9c" stop-opacity="0"/></linearGradient>
+ <linearGradient id="cyan" x1="900" y1="0" x2="450" y2="1100" gradientUnits="userSpaceOnUse"><stop stop-color="#00eaff"/><stop offset=".5" stop-color="#007dff"/><stop offset="1" stop-color="#142d9c" stop-opacity="0"/></linearGradient>
+ <linearGradient id="floor" x1="450" y1="760" x2="450" y2="1600" gradientUnits="userSpaceOnUse"><stop stop-color="#101c4b" stop-opacity=".2"/><stop offset="1" stop-color="#020611"/></linearGradient>
+ <radialGradient id="horizon" cx="0" cy="0" r="1" gradientTransform="matrix(0 520 -410 0 450 810)" gradientUnits="userSpaceOnUse"><stop stop-color="#123a9d" stop-opacity=".65"/><stop offset="1" stop-color="#06102b" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+ <pattern id="windows" width="22" height="32" patternUnits="userSpaceOnUse"><path d="M5 6h7v13H5z" fill="#1e9fff" opacity=".48"/><path d="M15 6h3v13h-3z" fill="#b02dff" opacity=".3"/></pattern>
+</defs>
+<path fill="url(#bg)" d="M0 0h900v1600H0z"/>
+<path fill="url(#horizon)" d="M0 0h900v1600H0z"/>
+<!-- distant skyline -->
+<g opacity=".8" fill="#07132f">
+ <path d="M0 580h60V430h46v150h34V350h58v230h38V470h40v110h37V390h49v190H0z"/>
+ <path d="M900 580h-64V410h-48v170h-40V335h-56v245h-38V460h-46v120h-34V390h-50v190z"/>
+</g>
+<g opacity=".7"><path fill="url(#windows)" d="M0 350h318v250H0z"/><path fill="url(#windows)" d="M582 330h318v270H582z"/></g>
+<!-- tunnel ribs -->
+<g stroke-linecap="round">
+ <path d="M0 0 450 760 900 0" stroke="#1b4dba" stroke-width="2" opacity=".36"/>
+ <path d="M0 170 450 760 900 170" stroke="#1b5bca" stroke-width="3" opacity=".34"/>
+ <path d="M0 360 450 760 900 360" stroke="#2a51c0" stroke-width="4" opacity=".26"/>
+ <path d="M0 560 450 760 900 560" stroke="#2766df" stroke-width="5" opacity=".2"/>
+ <path d="M0 0 160 800 0 1170" stroke="url(#violet)" stroke-width="20" opacity=".28" filter="url(#glow)"/>
+ <path d="M900 0 740 800 900 1170" stroke="url(#cyan)" stroke-width="20" opacity=".3" filter="url(#glow)"/>
+ <path d="M0 0 190 790 0 1080" stroke="#b629ff" stroke-width="4" opacity=".85"/>
+ <path d="M900 0 710 790 900 1080" stroke="#00dfff" stroke-width="4" opacity=".9"/>
+ <path d="M0 170 250 800" stroke="#7d31ff" stroke-width="2" opacity=".6"/>
+ <path d="M900 170 650 800" stroke="#00aaff" stroke-width="2" opacity=".7"/>
+</g>
+<!-- side towers -->
+<g>
+ <path d="M0 650 220 790 180 1190 0 1320z" fill="#091638" stroke="#6331ff" stroke-opacity=".7" stroke-width="3"/>
+ <path d="M900 650 680 790 720 1190 900 1320z" fill="#071a3b" stroke="#00baff" stroke-opacity=".7" stroke-width="3"/>
+ <path d="M18 710 194 818 165 1148 18 1250z" fill="url(#windows)" opacity=".55"/>
+ <path d="M882 710 706 818 735 1148 882 1250z" fill="url(#windows)" opacity=".55"/>
+</g>
+<!-- floor and perspective lanes -->
+<path fill="url(#floor)" d="M0 760h900v840H0z"/>
+<g stroke-linecap="round">
+ <path d="M450 760 0 1600M450 760 180 1600M450 760 360 1600M450 760 540 1600M450 760 720 1600M450 760 900 1600" stroke="#1657bd" stroke-width="2" opacity=".34"/>
+ <path d="M0 900h900M0 1030h900M0 1190h900M0 1390h900" stroke="#1768d8" stroke-width="2" opacity=".22"/>
+ <path d="M0 1120 450 850 900 1120" stroke="#7d24ff" stroke-width="5" opacity=".4" filter="url(#glow)"/>
+ <path d="M0 1120 450 850 900 1120" stroke="#00cfff" stroke-width="2" opacity=".55"/>
+ <path d="M0 1380 450 1030 900 1380" stroke="#0c91ff" stroke-width="3" opacity=".3"/>
+ <path d="M0 1480h900" stroke="#00cfff" stroke-width="3" opacity=".28" filter="url(#glow)"/>
+</g>
+<!-- accent light panels -->
+<g opacity=".9">
+ <path d="M0 780h18v130H0z" fill="#b72cff"/><path d="M882 760h18v150h-18z" fill="#00dfff"/>
+ <path d="M24 960h12v64H24z" fill="#00cfff"/><path d="M864 960h12v64h-12z" fill="#a52cff"/>
+ <path d="M80 700h3v150h-3zM817 700h3v150h-3z" fill="#fff" opacity=".55"/>
+</g>
+<rect width="900" height="1600" fill="#020617" opacity=".22"/>
+</svg>
