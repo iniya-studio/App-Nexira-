@@ -3596,3 +3596,14 @@ button.home-promo-card:active { filter:brightness(1.14); }
   .app-shell[data-screen="home"] .reference-quick-battle,
   .app-shell[data-screen="home"] .reference-quick-battle::after { animation:none!important; }
 }
+
+
+/* Home 1vs1 artwork: give the portrait asset enough vertical room. */
+.app-shell[data-screen="home"] .reference-mode-art--duel {
+  width:100%;
+  height:clamp(142px,38vw,166px);
+  flex:0 0 auto;
+}
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .reference-mode-art--duel { height:132px; }
+}
