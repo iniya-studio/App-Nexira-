@@ -3567,3 +3567,85 @@ button.home-promo-card:active { filter:brightness(1.14); }
   .app-shell[data-screen="home"] .reference-quick-battle,
   .app-shell[data-screen="home"] .home-promo-card { animation:none!important; transition:none!important; }
 }
+
+
+/* NEXIRA Home visual effects — clipped neon mode cards and featured Quick Battle. */
+.app-shell[data-screen="home"] .reference-mode-card {
+  position:relative;
+  isolation:isolate;
+  border:0;
+  background:
+    radial-gradient(ellipse at 50% 24%, color-mix(in srgb, var(--card-edge) 22%, transparent), transparent 62%),
+    linear-gradient(145deg, rgba(18,24,55,.96), rgba(7,12,39,.94) 62%, rgba(12,14,48,.96));
+  filter:
+    drop-shadow(0 0 7px color-mix(in srgb, var(--card-edge) 48%, transparent))
+    drop-shadow(0 0 19px color-mix(in srgb, var(--card-edge) 24%, transparent))
+    drop-shadow(0 13px 22px rgba(0,0,0,.38));
+  transition:filter .2s ease, transform .2s ease;
+}
+.app-shell[data-screen="home"] .reference-mode-card::before {
+  inset:0;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.92), var(--card-edge) 20%, rgba(18,35,83,.92) 48%, var(--card-edge) 82%, rgba(255,255,255,.82));
+  filter:drop-shadow(0 0 9px var(--card-edge));
+}
+.app-shell[data-screen="home"] .reference-mode-card::after {
+  inset:2px;
+}
+.app-shell[data-screen="home"] .reference-mode-card--duel {
+  --card-edge:#d92bff;
+  filter:
+    drop-shadow(0 0 8px rgba(217,43,255,.48))
+    drop-shadow(0 0 22px rgba(157,77,255,.28))
+    drop-shadow(0 13px 22px rgba(0,0,0,.4));
+}
+.app-shell[data-screen="home"] .reference-mode-card--ai {
+  --card-edge:#00e5ff;
+  filter:
+    drop-shadow(0 0 8px rgba(0,229,255,.48))
+    drop-shadow(0 0 22px rgba(0,145,255,.27))
+    drop-shadow(0 13px 22px rgba(0,0,0,.4));
+}
+.app-shell[data-screen="home"] .reference-mode-card:active {
+  filter:brightness(1.12)
+    drop-shadow(0 0 12px var(--card-edge))
+    drop-shadow(0 0 25px color-mix(in srgb, var(--card-edge) 35%, transparent))
+    drop-shadow(0 13px 22px rgba(0,0,0,.4));
+}
+.app-shell[data-screen="home"] .reference-quick-battle {
+  background:linear-gradient(90deg,#fff200 0%,#ffc107 50%,#ff9800 100%);
+  filter:
+    drop-shadow(0 0 12px rgba(255,214,0,.62))
+    drop-shadow(0 0 32px rgba(255,214,0,.40))
+    drop-shadow(0 0 58px rgba(255,214,0,.23))
+    drop-shadow(0 10px 12px rgba(0,0,0,.34));
+  animation:nexiraQuickBattlePulse 2.6s ease-in-out infinite;
+  transform-origin:center;
+  will-change:transform;
+}
+.app-shell[data-screen="home"] .reference-quick-battle::after {
+  background:
+    linear-gradient(90deg,#fff200 0%,#ffc107 50%,#ff9800 100%);
+  box-shadow:inset 0 0 16px rgba(255,255,255,.55), 0 0 18px rgba(255,214,0,.28);
+}
+.app-shell[data-screen="home"] .reference-quick-battle:active {
+  animation-play-state:paused;
+  transform:scale(.985);
+  filter:brightness(1.1)
+    drop-shadow(0 0 15px rgba(255,214,0,.72))
+    drop-shadow(0 0 34px rgba(255,214,0,.42))
+    drop-shadow(0 10px 12px rgba(0,0,0,.34));
+}
+@keyframes nexiraQuickBattlePulse {
+  0%,100% { transform:scale(1); }
+  50% { transform:scale(1.02); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell[data-screen="home"] .reference-quick-battle {
+    animation:none!important;
+    will-change:auto;
+  }
+  .app-shell[data-screen="home"] .reference-mode-card {
+    transition:none!important;
+  }
+}
