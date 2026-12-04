@@ -1247,7 +1247,7 @@ export default function App() {
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
         <button className="reference-mode-card reference-mode-card--duel" onClick={() => { setEntryMatchMode('1v1'); navigate('categories'); }}>
           <span className="reference-mode-art reference-mode-art--duel" aria-hidden="true">
-            <img className="reference-mode-illustration" src="/assets/nexira-home-duel.svg" alt="" draggable="false" />
+            <img className="reference-mode-illustration" src="/1vs1.png" alt="" draggable="false" />
           </span>
           <strong>1vs1</strong>
           <span>{text.home.duelDescription}</span>
