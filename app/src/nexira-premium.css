@@ -3331,10 +3331,6 @@ button.home-promo-card:active { filter:brightness(1.14); }
   letter-spacing:1px;
   text-shadow:0 0 13px var(--card-edge);
 }
-  color:#6b3b00;
-  font-size:clamp(9px,2.5vw,12px);
-  font-weight:800;
-}
 .app-shell[data-screen="home"] .home-promotion-viewport {
   border:1px solid rgba(0,189,255,.56);
   border-radius:22px 8px 22px 8px;
