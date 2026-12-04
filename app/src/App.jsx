@@ -1250,7 +1250,7 @@ export default function App() {
           onClick={() => { setEntryMatchMode('1v1'); navigate('categories'); }}
           aria-label="1vs1"
         >
-          <img className="reference-mode-full-image" src="/new%201vs1.png" alt="1vs1" draggable="false" />
+          <img className="reference-mode-full-image" src="/new-1vs1.png" alt="1vs1" draggable="false" />
         </button>
         <button className="reference-mode-card reference-mode-card--ai" onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}>
           <span className="reference-ai-art" aria-hidden="true">
