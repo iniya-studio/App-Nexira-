@@ -3612,8 +3612,10 @@ button.home-promo-card:active { filter:brightness(1.14); }
 /* 1vs1 is a single supplied artwork: remove all former card layers and overlays. */
 .app-shell[data-screen="home"] .reference-mode-card--image-only {
   display:block;
+  align-self:center;
   min-height:0;
-  height:clamp(252px,66vw,340px);
+  height:auto;
+  aspect-ratio:1 / 1;
   padding:0;
   gap:0;
   overflow:hidden;
@@ -3651,7 +3653,8 @@ button.home-promo-card:active { filter:brightness(1.14); }
 }
 @media (max-width:380px) {
   .app-shell[data-screen="home"] .reference-mode-card--image-only {
-    height:244px;
-    min-height:244px;
+    height:auto;
+    min-height:0;
+    aspect-ratio:1 / 1;
   }
 }
