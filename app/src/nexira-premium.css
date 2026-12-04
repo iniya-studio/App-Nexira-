@@ -3649,3 +3649,143 @@ button.home-promo-card:active { filter:brightness(1.14); }
     transition:none!important;
   }
 }
+
+
+/* NEXIRA Home — high-visibility neon and gold treatment (v2). */
+.app-shell[data-screen="home"] .reference-mode-card {
+  --card-edge:#00e5ff;
+  position:relative;
+  isolation:isolate;
+  overflow:visible;
+  border:0!important;
+  border-radius:0!important;
+  clip-path:polygon(10% 0,87% 0,100% 13%,92% 91%,83% 100%,9% 100%,0 88%,5% 13%);
+  background:transparent!important;
+  box-shadow:none!important;
+  filter:
+    drop-shadow(0 0 7px var(--card-edge))
+    drop-shadow(0 0 17px var(--card-edge))
+    drop-shadow(0 0 34px color-mix(in srgb,var(--card-edge) 48%,transparent))
+    drop-shadow(0 14px 20px rgba(0,0,0,.52));
+  transition:filter .22s ease,transform .22s ease;
+}
+.app-shell[data-screen="home"] .reference-mode-card--duel { --card-edge:#e02bff; }
+.app-shell[data-screen="home"] .reference-mode-card--ai { --card-edge:#00eaff; }
+.app-shell[data-screen="home"] .reference-mode-card::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  pointer-events:none;
+  clip-path:inherit;
+  background:
+    linear-gradient(135deg,#fff 0%,var(--card-edge) 13%,rgba(16,26,72,.98) 37%,var(--card-edge) 76%,#fff 100%);
+  filter:drop-shadow(0 0 11px var(--card-edge));
+}
+.app-shell[data-screen="home"] .reference-mode-card::after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:2px;
+  pointer-events:none;
+  clip-path:inherit;
+  background:
+    radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--card-edge) 36%,transparent),transparent 66%),
+    linear-gradient(145deg,rgba(13,18,53,.98),rgba(5,9,31,.97) 60%,rgba(15,10,43,.98));
+}
+.app-shell[data-screen="home"] .reference-mode-card > * {
+  position:relative;
+  z-index:1;
+}
+.app-shell[data-screen="home"] .reference-mode-card--duel .reference-mode-illustration {
+  filter:drop-shadow(0 0 10px rgba(224,43,255,.9)) drop-shadow(0 0 23px rgba(174,30,255,.68)) saturate(1.3);
+}
+.app-shell[data-screen="home"] .reference-mode-card--ai .reference-mode-illustration {
+  filter:drop-shadow(0 0 10px rgba(0,234,255,.95)) drop-shadow(0 0 24px rgba(0,155,255,.72)) saturate(1.28);
+}
+.app-shell[data-screen="home"] .reference-mode-card > strong {
+  text-shadow:0 2px 3px #020617,0 0 10px var(--card-edge),0 0 22px var(--card-edge);
+}
+.app-shell[data-screen="home"] .reference-mode-card:active {
+  transform:scale(.985);
+  filter:brightness(1.16) drop-shadow(0 0 12px var(--card-edge)) drop-shadow(0 0 30px var(--card-edge));
+}
+
+.app-shell[data-screen="home"] .reference-quick-battle {
+  position:relative;
+  isolation:isolate;
+  overflow:visible;
+  border:0!important;
+  border-radius:0!important;
+  clip-path:polygon(9% 0,84% 0,91% 12%,100% 50%,91% 88%,84% 100%,9% 100%,0 50%);
+  background:linear-gradient(180deg,#fffbd0 0%,#ffe600 15%,#ffc400 52%,#ff9800 100%)!important;
+  color:#291700!important;
+  filter:
+    drop-shadow(0 0 9px rgba(255,230,0,.95))
+    drop-shadow(0 0 22px rgba(255,190,0,.78))
+    drop-shadow(0 0 46px rgba(255,150,0,.48))
+    drop-shadow(0 12px 13px rgba(0,0,0,.48));
+  animation:nexiraQuickBattlePulseV2 2.4s ease-in-out infinite;
+  transform-origin:center;
+  will-change:transform,filter;
+}
+.app-shell[data-screen="home"] .reference-quick-battle::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:3px;
+  width:auto;
+  height:auto;
+  top:3px;
+  left:3px;
+  pointer-events:none;
+  clip-path:polygon(9% 0,84% 0,91% 12%,100% 50%,91% 88%,84% 100%,9% 100%,0 50%);
+  border:1px solid rgba(255,255,255,.95);
+  background:transparent;
+  box-shadow:inset 0 0 13px rgba(255,255,255,.65);
+}
+.app-shell[data-screen="home"] .reference-quick-battle::after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:5px;
+  top:5px;
+  left:5px;
+  width:auto;
+  height:auto;
+  pointer-events:none;
+  clip-path:polygon(9% 0,84% 0,91% 12%,100% 50%,91% 88%,84% 100%,9% 100%,0 50%);
+  background:
+    linear-gradient(110deg,transparent 0%,rgba(255,255,255,.10) 28%,rgba(255,255,255,.72) 48%,rgba(255,255,255,.08) 57%,transparent 100%),
+    linear-gradient(90deg,#fff000 0%,#ffc400 52%,#ff9b00 100%);
+  background-size:220% 100%,100% 100%;
+  background-position:120% 0,0 0;
+  box-shadow:inset 0 0 18px rgba(255,255,255,.72),inset 0 -5px 12px rgba(168,76,0,.22);
+  animation:nexiraGoldSweep 3.8s ease-in-out infinite;
+}
+.app-shell[data-screen="home"] .reference-quick-battle > * {
+  position:relative;
+  z-index:1;
+}
+.app-shell[data-screen="home"] .reference-quick-battle strong {
+  color:#291700!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.55),0 0 9px rgba(255,255,255,.45);
+}
+.app-shell[data-screen="home"] .reference-quick-battle:active {
+  animation-play-state:paused;
+  transform:scale(.975);
+  filter:brightness(1.14) drop-shadow(0 0 15px #ffe600) drop-shadow(0 0 35px rgba(255,174,0,.9));
+}
+@keyframes nexiraQuickBattlePulseV2 {
+  0%,100% { transform:scale(1); filter:drop-shadow(0 0 9px rgba(255,230,0,.88)) drop-shadow(0 0 22px rgba(255,190,0,.7)) drop-shadow(0 0 42px rgba(255,150,0,.42)) drop-shadow(0 12px 13px rgba(0,0,0,.48)); }
+  50% { transform:scale(1.018); filter:drop-shadow(0 0 13px rgba(255,245,80,1)) drop-shadow(0 0 29px rgba(255,190,0,.88)) drop-shadow(0 0 54px rgba(255,150,0,.58)) drop-shadow(0 12px 13px rgba(0,0,0,.48)); }
+}
+@keyframes nexiraGoldSweep {
+  0%,18% { background-position:120% 0,0 0; }
+  72%,100% { background-position:-120% 0,0 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell[data-screen="home"] .reference-quick-battle { animation:none!important; }
+  .app-shell[data-screen="home"] .reference-quick-battle::after { animation:none!important; }
+  .app-shell[data-screen="home"] .reference-mode-card { transition:none!important; }
+}
