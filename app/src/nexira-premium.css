@@ -3294,10 +3294,6 @@ button.home-promo-card:active { filter:brightness(1.14); }
   gap:clamp(10px,2.6vw,17px);
   margin-bottom:clamp(17px,2.5vh,26px);
 }
-  background:
-    radial-gradient(ellipse at 50% 35%,rgba(0,172,255,.38),transparent 62%),
-    linear-gradient(145deg,rgba(4,35,83,.76),rgba(4,10,38,.66) 62%,rgba(0,42,78,.75));
-}
 .app-shell[data-screen="home"] .reference-mode-art--duel,
 .app-shell[data-screen="home"] .reference-ai-art {
   width:100%;
