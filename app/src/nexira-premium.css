@@ -3789,3 +3789,20 @@ button.home-promo-card:active { filter:brightness(1.14); }
   .app-shell[data-screen="home"] .reference-quick-battle::after { animation:none!important; }
   .app-shell[data-screen="home"] .reference-mode-card { transition:none!important; }
 }
+
+
+/* Let polygon artwork cast its glow outside the clipped silhouette. */
+.app-shell[data-screen="home"] .reference-mode-card {
+  clip-path:none!important;
+  overflow:visible!important;
+  background:transparent!important;
+}
+.app-shell[data-screen="home"] .reference-mode-card::before,
+.app-shell[data-screen="home"] .reference-mode-card::after {
+  clip-path:polygon(10% 0,87% 0,100% 13%,92% 91%,83% 100%,9% 100%,0 88%,5% 13%);
+}
+.app-shell[data-screen="home"] .reference-quick-battle {
+  clip-path:none!important;
+  overflow:visible!important;
+  background:transparent!important;
+}
