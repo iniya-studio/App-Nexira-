@@ -1245,13 +1245,12 @@ export default function App() {
       </section>
 
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
-        <button className="reference-mode-card reference-mode-card--duel" onClick={() => { setEntryMatchMode('1v1'); navigate('categories'); }}>
-          <span className="reference-mode-art reference-mode-art--duel" aria-hidden="true">
-            <img className="reference-mode-illustration" src="/1vs1.png" alt="" draggable="false" />
-          </span>
-          <strong>1vs1</strong>
-          <span>{text.home.duelDescription}</span>
-          <i aria-hidden="true">»»»</i>
+        <button
+          className="reference-mode-card reference-mode-card--duel reference-mode-card--image-only"
+          onClick={() => { setEntryMatchMode('1v1'); navigate('categories'); }}
+          aria-label="1vs1"
+        >
+          <img className="reference-mode-full-image" src="/new%201vs1.png" alt="1vs1" draggable="false" />
         </button>
         <button className="reference-mode-card reference-mode-card--ai" onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}>
           <span className="reference-ai-art" aria-hidden="true">
