@@ -1263,12 +1263,10 @@ export default function App() {
         </button>
       </section>
 
-      <button className="reference-quick-battle" onClick={() => {
+      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
         setScreen('quick-battle');
-      }}>
-        <Zap size={34} fill="currentColor" />
-        <span><strong>{text.home.quickBattle}</strong><small>{text.home.quickBattleNote}</small></span>
-        <Clock3 size={30} />
+      }} aria-label={text.home.quickBattle}>
+        <img className="reference-quick-battle-full-image" src="/quick-battle.png" alt={text.home.quickBattle} draggable="false" />
       </button>
 
       <HomePromotionCarousel
