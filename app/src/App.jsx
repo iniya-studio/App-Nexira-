@@ -1263,7 +1263,7 @@ export default function App() {
           onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}
           aria-label="1vsAI"
         >
-          <img className="reference-mode-full-image" src="/one-vs-ai.png" alt="1vsAI" draggable="false" />
+          <img className="reference-mode-full-image" src="/1vsAi.png" alt="1vsAI" draggable="false" />
         </button>
       </section>
 
