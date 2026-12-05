@@ -1270,7 +1270,7 @@ export default function App() {
       <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
         setScreen('quick-battle');
       }} aria-label={text.home.quickBattle}>
-        <img className="reference-quick-battle-full-image" src="/quick-battle.png" alt={text.home.quickBattle} draggable="false" />
+        <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
       </button>
 
       <HomePromotionCarousel
