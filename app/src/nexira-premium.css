@@ -3941,7 +3941,7 @@ button.home-promo-card:active { filter:brightness(1.14); }
   background-color:#020616;
   background-image:
     linear-gradient(180deg,rgba(2,5,20,.12),rgba(3,8,27,.20) 48%,rgba(2,6,21,.58)),
-    url("/assets/Background/nexira_tunnel.png");
+    url('../../Background.png');
   background-position:center top;
   background-size:cover;
   background-repeat:no-repeat;
