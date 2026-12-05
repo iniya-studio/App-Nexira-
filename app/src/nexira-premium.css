@@ -3863,3 +3863,74 @@ button.home-promo-card:active { filter:brightness(1.14); }
     padding-inline:5px;
   }
 }
+
+
+/* Home polish — align supplied artwork and remove artificial carousel spacing. */
+.app-shell[data-screen="home"] .reference-player-panel {
+  background: none !important;
+}
+.app-shell[data-screen="home"] .reference-player-frame {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+.app-shell[data-screen="home"] .reference-avatar,
+.app-shell[data-screen="home"] .reference-player-info > strong,
+.app-shell[data-screen="home"] .reference-player-info .reference-xp-row {
+  z-index: 1;
+}
+.app-shell[data-screen="home"] .reference-mode-grid {
+  gap: clamp(8px, 2vw, 12px);
+  width: calc(100% + 6px);
+  margin-inline: -3px;
+  margin-bottom: clamp(12px, 2vh, 20px);
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only {
+  aspect-ratio: .96 / 1;
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only > .reference-mode-full-image {
+  object-fit: cover;
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only {
+  height: clamp(122px, 32vw, 158px);
+  margin-top: 6px;
+}
+.app-shell[data-screen="home"] .home-reference-screen .home-promotion-section {
+  flex: 0 0 auto;
+  margin: 3px 0 0;
+}
+.app-shell[data-screen="home"] .home-promotion-viewport {
+  aspect-ratio: 2.7 / 1;
+  background-size: cover;
+  background-position: center;
+}
+.app-shell[data-screen="home"] .home-promo-pagination {
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  bottom: 7%;
+  transform: translateX(-50%);
+}
+@media (max-width: 380px) {
+  .app-shell[data-screen="home"] .reference-player-panel { height: 76px; }
+  .app-shell[data-screen="home"] .reference-mode-grid {
+    width: calc(100% + 4px);
+    margin-inline: -2px;
+    gap: 7px;
+  }
+  .app-shell[data-screen="home"] .reference-mode-card--image-only {
+    aspect-ratio: .96 / 1;
+  }
+  .app-shell[data-screen="home"] .reference-quick-battle--image-only {
+    height: 122px;
+    margin-top: 5px;
+  }
+  .app-shell[data-screen="home"] .home-promotion-viewport {
+    aspect-ratio: 2.65 / 1;
+  }
+}
