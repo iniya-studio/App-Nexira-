@@ -1238,11 +1238,14 @@ export default function App() {
         </button>
         <button className="reference-player-info" type="button" onClick={() => navigate('rankings')} aria-label={text.navRanks}>
           <strong>{playerName}</strong>
-          <span className="reference-level">{text.navRanks}</span>
+          <span className="reference-level">Level {displayLevel}</span>
           <div className="reference-xp-row">
-            <small>{currentUserEntry?.position
-              ? `#${currentUserEntry.position} · ${Number(currentUserEntry.rankingPoints ?? 0).toLocaleString(localeConfig.intlLocale)} RP`
-              : text.navRanks}</small>
+            <span className="reference-xp-track" role="progressbar" aria-label="Level progress"
+              aria-valuemin={0} aria-valuemax={100}
+              aria-valuenow={Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}>
+              <i style={{ width: `${Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}%` }} />
+            </span>
+            <small>{Number(displayXp ?? 0).toLocaleString(localeConfig.intlLocale)} / {Number(threshold ?? 0).toLocaleString(localeConfig.intlLocale)} XP</small>
           </div>
         </button>
       </section>
