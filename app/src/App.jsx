@@ -1231,17 +1231,19 @@ export default function App() {
         </div>
       </header>
 
-      <section className="reference-player-panel" aria-label={text.profile}>
-        <button className="reference-avatar" onClick={() => navigate('profile')} aria-label={text.profile}><UserRound size={34} /></button>
-        <div className="reference-player-info">
+      <section className="reference-player-panel" aria-label={text.navRanks}>
+        <button className="reference-avatar" onClick={() => navigate('profile')} aria-label={text.profile}>
+          <UserRound size={34} />
+        </button>
+        <button className="reference-player-info" type="button" onClick={() => navigate('rankings')} aria-label={text.navRanks}>
           <strong>{playerName}</strong>
-          <span className="reference-level">{text.level} {displayLevel}</span>
+          <span className="reference-level">{text.navRanks}</span>
           <div className="reference-xp-row">
-            <span className="reference-xp-track"><i style={{ width: `${displayProgressPercent}%` }} /></span>
-            <small>{displayXp.toLocaleString(localeConfig.intlLocale)} / {threshold.toLocaleString(localeConfig.intlLocale)} XP</small>
+            <small>{currentUserEntry?.position
+              ? `#${currentUserEntry.position} · ${Number(currentUserEntry.rankingPoints ?? 0).toLocaleString(localeConfig.intlLocale)} RP`
+              : text.navRanks}</small>
           </div>
-        </div>
-        <button className="reference-settings-button" onClick={() => navigate('settings')} aria-label={text.profile}><Settings size={21} /></button>
+        </button>
       </section>
 
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
@@ -1252,14 +1254,12 @@ export default function App() {
         >
           <img className="reference-mode-full-image" src="/new-1vs1.png" alt="1vs1" draggable="false" />
         </button>
-        <button className="reference-mode-card reference-mode-card--ai" onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}>
-          <span className="reference-ai-art" aria-hidden="true">
-            <img className="reference-mode-illustration reference-mode-illustration--ai" src="/assets/nexira-home-ai-robot.svg" alt="" draggable="false" />
-            <Cpu size={24} />
-          </span>
-          <strong>1vsAI</strong>
-          <span>{text.home.aiDescription}</span>
-          <i aria-hidden="true">»»»</i>
+        <button
+          className="reference-mode-card reference-mode-card--ai reference-mode-card--image-only"
+          onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}
+          aria-label="1vsAI"
+        >
+          <img className="reference-mode-full-image" src="/one-vs-ai.png" alt="1vsAI" draggable="false" />
         </button>
       </section>
 
@@ -1991,8 +1991,9 @@ export default function App() {
 
     {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
       {[
-        ['home', text.navHome, House],
+        ['settings', text.navSettings, Settings],
         ['rankings', text.navRanks, Trophy],
+        ['home', text.navHome, House],
         ['store', text.navStore, Store],
         ['profile', text.navProfile, UserRound],
       ].map(([destination, label, Icon]) => <button key={destination} className={`nav-item nav-item--${destination}${screen === destination ? ' nav-item--active' : ''}`} onClick={() => navigate(destination)}>
