@@ -1232,6 +1232,7 @@ export default function App() {
       </header>
 
       <section className="reference-player-panel" aria-label={text.navRanks}>
+        <img className="reference-player-frame" src="/ranking-card.png" alt="" aria-hidden="true" draggable="false" />
         <button className="reference-avatar" onClick={() => navigate('profile')} aria-label={text.profile}>
           <UserRound size={34} />
         </button>
