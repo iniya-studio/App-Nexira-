@@ -10,38 +10,55 @@ const PROMOTION_CARDS = [
 ];
 
 const SWIPE_THRESHOLD = 42;
+const SLIDE_DURATION = 520;
 
 export function HomePromotionCarousel({
-  modesLabel,
-  modesNote,
-  quickBattleLabel,
-  quickBattleNote,
-  rankingsLabel,
-  rankingsNote,
-  storeLabel,
-  storeNote,
-  profileLabel,
-  profileNote,
-  onModes,
-  onQuickBattle,
-  onRankings,
-  onStore,
-  onProfile,
-  reducedMotion = false,
+  modesLabel, modesNote, quickBattleLabel, quickBattleNote,
+  rankingsLabel, rankingsNote, storeLabel, storeNote, profileLabel, profileNote,
+  onModes, onQuickBattle, onRankings, onStore, onProfile, reducedMotion = false,
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [transition, setTransition] = useState(null);
   const pointerStartRef = useRef(null);
   const suppressClickRef = useRef(false);
+  const transitionTimerRef = useRef(null);
+  const frameRef = useRef(null);
+
+  const goTo = (requestedIndex, directionHint) => {
+    const nextIndex = (requestedIndex + PROMOTION_CARDS.length) % PROMOTION_CARDS.length;
+    if (nextIndex === activeIndex || transition) return;
+    if (reducedMotion) {
+      setActiveIndex(nextIndex);
+      return;
+    }
+
+    const direction = directionHint ?? (nextIndex > activeIndex ? 1 : -1);
+    setTransition({ from: activeIndex, to: nextIndex, direction, phase: 'preparing' });
+    if (frameRef.current) cancelAnimationFrame(frameRef.current);
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = requestAnimationFrame(() => {
+        setTransition((current) => current ? { ...current, phase: 'moving' } : current);
+      });
+    });
+    transitionTimerRef.current = window.setTimeout(() => {
+      setActiveIndex(nextIndex);
+      setTransition(null);
+      transitionTimerRef.current = null;
+    }, SLIDE_DURATION + 40);
+  };
 
   useEffect(() => {
     if (reducedMotion) return undefined;
     const rotation = window.setInterval(() => {
-      if (!document.hidden) {
-        setActiveIndex((current) => (current + 1) % PROMOTION_CARDS.length);
-      }
+      if (!document.hidden) goTo((activeIndex + 1) % PROMOTION_CARDS.length, 1);
     }, 4000);
     return () => window.clearInterval(rotation);
-  }, [reducedMotion]);
+  }, [activeIndex, reducedMotion, transition]);
+
+  useEffect(() => () => {
+    if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
+    if (frameRef.current) cancelAnimationFrame(frameRef.current);
+  }, []);
 
   const handlePointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -54,14 +71,9 @@ export function HomePromotionCarousel({
     const deltaY = event.clientY - pointerStartRef.current.y;
     pointerStartRef.current = null;
     if (Math.abs(deltaX) < SWIPE_THRESHOLD || Math.abs(deltaX) <= Math.abs(deltaY)) return;
-
-    setActiveIndex((current) => (
-      deltaX < 0
-        ? (current + 1) % PROMOTION_CARDS.length
-        : (current - 1 + PROMOTION_CARDS.length) % PROMOTION_CARDS.length
-    ));
+    goTo(activeIndex + (deltaX < 0 ? 1 : -1), deltaX < 0 ? 1 : -1);
     suppressClickRef.current = true;
-    window.setTimeout(() => { suppressClickRef.current = false; }, 450);
+    window.setTimeout(() => { suppressClickRef.current = false; }, SLIDE_DURATION);
   };
 
   const handleClickCapture = (event) => {
@@ -69,6 +81,22 @@ export function HomePromotionCarousel({
     event.preventDefault();
     event.stopPropagation();
     suppressClickRef.current = false;
+  };
+
+  const getCardClass = (index) => {
+    if (!transition) return index === activeIndex ? 'is-active' : '';
+    if (index === transition.from) {
+      return transition.phase === 'moving'
+        ? (transition.direction > 0 ? 'is-exiting-to-left' : 'is-exiting-to-right')
+        : 'is-active';
+    }
+    if (index === transition.to) {
+      if (transition.phase === 'preparing') {
+        return transition.direction > 0 ? 'is-entering-from-right' : 'is-entering-from-left';
+      }
+      return 'is-active';
+    }
+    return '';
   };
 
   return (
@@ -81,30 +109,21 @@ export function HomePromotionCarousel({
         onClickCapture={handleClickCapture}
       >
         {PROMOTION_CARDS.map((card, index) => {
-          const active = index === activeIndex;
           const Icon = card.icon;
-          const title = ({
-            modesLabel, quickBattleLabel, rankingsLabel, storeLabel, profileLabel,
-          })[card.titleKey];
-          const note = ({
-            modesNote, quickBattleNote, rankingsNote, storeNote, profileNote,
-          })[card.noteKey];
-          const action = ({
-            onModes, onQuickBattle, onRankings, onStore, onProfile,
-          })[card.actionKey];
+          const title = ({ modesLabel, quickBattleLabel, rankingsLabel, storeLabel, profileLabel })[card.titleKey];
+          const note = ({ modesNote, quickBattleNote, rankingsNote, storeNote, profileNote })[card.noteKey];
+          const action = ({ onModes, onQuickBattle, onRankings, onStore, onProfile })[card.actionKey];
+          const cardClass = getCardClass(index);
+          const isVisible = Boolean(cardClass);
 
           return (
             <button
               key={card.id}
               type="button"
-              className={[
-                'home-promo-card',
-                `home-promo-card--${card.id}`,
-                active ? 'is-active' : '',
-              ].filter(Boolean).join(' ')}
+              className={['home-promo-card', `home-promo-card--${card.id}`, cardClass].filter(Boolean).join(' ')}
               onClick={action}
-              aria-hidden={!active}
-              tabIndex={active ? 0 : -1}
+              aria-hidden={!isVisible || (transition && index === transition.from && transition.phase === 'moving')}
+              tabIndex={index === activeIndex && !transition ? 0 : -1}
               aria-label={title}
             >
               <span className="home-promo-art" aria-hidden="true"><Icon size={34} strokeWidth={1.8} /></span>
@@ -123,9 +142,10 @@ export function HomePromotionCarousel({
               key={card.id}
               type="button"
               className={`home-promo-dot${index === activeIndex ? ' is-active' : ''}`}
-              onClick={() => setActiveIndex(index)}
+              onClick={() => goTo(index, index > activeIndex ? 1 : -1)}
               aria-label={`Show promotion ${index + 1}`}
               aria-current={index === activeIndex ? 'true' : undefined}
+              disabled={Boolean(transition)}
             />
           ))}
         </div>
