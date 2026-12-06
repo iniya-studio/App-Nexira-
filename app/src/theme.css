@@ -13,6 +13,7 @@
   --font-display: "Orbitron Variable", sans-serif;
   --font-body: "Inter Variable", sans-serif;
   --nexira-background-image: url('../../Background%20Nexira.png');
+  --background-home: url('../../Background.png');
   --nexira-background-overlay: rgba(5, 13, 25, 0.35);
 }
 
