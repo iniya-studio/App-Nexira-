@@ -81,9 +81,9 @@
   top:-40px;
   display:block;
   flex:0 0 auto;
-  width:100%;
+  width:calc(100% + 24px);
   min-width:0;
-  margin:4px 0 -40px;
+  margin:4px -12px -40px;
 }
 .app-shell[data-screen="home"] .home-promotion-viewport {
   position:relative;
