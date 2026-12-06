@@ -1,0 +1,316 @@
+/* NEXIRA Home — single source of truth for Home layout and navigation. */
+.app-shell[data-screen="home"] {
+  height:100dvh;
+  min-height:100dvh;
+  overflow-x:clip;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+}
+.app-shell[data-screen="home"] .home-reference-screen {
+  display:flex;
+  flex:0 0 auto;
+  flex-direction:column;
+  justify-content:flex-start;
+  width:min(calc(100% - 28px),720px);
+  padding-top:clamp(8px,1.4vh,14px);
+  padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
+  overflow:visible;
+}
+
+/* Mode cards enlarge on both axes while retaining the artwork's square ratio. */
+.app-shell[data-screen="home"] .reference-mode-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  width:calc(100% + 24px);
+  margin:0 -12px clamp(12px,1.8vh,18px);
+  gap:clamp(7px,1.7vw,12px);
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only {
+  display:block;
+  width:100%;
+  height:auto;
+  min-width:0;
+  min-height:0;
+  aspect-ratio:1 / 1;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  transform:scale(1.045);
+  clip-path:none;
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only > .reference-mode-full-image {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+  transform:none;
+}
+
+/* Quick Battle uses the source artwork's native 1.75:1 ratio — no squeezing. */
+.app-shell[data-screen="home"] .reference-quick-battle--image-only {
+  display:block;
+  width:100%;
+  height:auto;
+  min-height:0;
+  aspect-ratio:4291 / 2449;
+  margin:2px 0 clamp(12px,1.8vh,18px);
+  padding:0;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  transform:none;
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only > .reference-quick-battle-full-image {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+}
+
+/* The complete promotion card is the moving element, not just its text. */
+.app-shell[data-screen="home"] .home-promotion-section {
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  min-width:0;
+  margin:4px 0 0;
+}
+.app-shell[data-screen="home"] .home-promotion-viewport {
+  position:relative;
+  width:100%;
+  height:clamp(164px,22vw,204px);
+  min-height:164px;
+  overflow:hidden;
+  isolation:isolate;
+  border:1px solid rgba(36,189,255,.55);
+  border-radius:18px;
+  background:linear-gradient(135deg,rgba(8,20,48,.97),rgba(13,15,49,.97) 58%,rgba(29,12,62,.96));
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 16px rgba(0,154,255,.16),0 9px 20px rgba(0,0,0,.26);
+  touch-action:pan-y;
+}
+.app-shell[data-screen="home"] .home-promo-card {
+  position:absolute;
+  inset:0;
+  z-index:1;
+  display:flex;
+  width:100%;
+  min-width:0;
+  height:100%;
+  align-items:center;
+  gap:clamp(12px,2.4vw,20px);
+  padding:18px 48px 28px 18px;
+  border:0;
+  border-radius:inherit;
+  color:#fff;
+  text-align:start;
+  opacity:1;
+  pointer-events:auto;
+  transform:translateX(0);
+  transition:transform 560ms cubic-bezier(.22,.72,.18,1);
+  will-change:transform;
+  background:linear-gradient(115deg,rgba(8,30,59,.74),rgba(13,15,49,.2));
+  user-select:none;
+  -webkit-user-select:none;
+}
+.app-shell[data-screen="home"] .home-promo-card--quick-battle {
+  background:radial-gradient(ellipse at 15% 50%,rgba(255,190,0,.25),transparent 42%),linear-gradient(110deg,rgba(63,35,5,.82),rgba(14,22,52,.42) 70%);
+}
+.app-shell[data-screen="home"] .home-promo-card--store {
+  background:radial-gradient(ellipse at 15% 50%,rgba(153,65,255,.28),transparent 44%),linear-gradient(110deg,rgba(49,18,91,.82),rgba(14,22,52,.38) 70%);
+}
+.app-shell[data-screen="home"] .home-promo-card--profile {
+  background:radial-gradient(ellipse at 82% 40%,rgba(0,255,184,.16),transparent 48%),linear-gradient(115deg,rgba(8,42,46,.72),rgba(13,15,49,.2));
+}
+.app-shell[data-screen="home"] .home-promo-card.is-entering-right,
+.app-shell[data-screen="home"] .home-promo-card.is-entering-left {
+  transition:none;
+}
+.app-shell[data-screen="home"] .home-promo-card.is-entering-right { transform:translateX(105%); }
+.app-shell[data-screen="home"] .home-promo-card.is-entering-left { transform:translateX(-105%); }
+.app-shell[data-screen="home"] .home-promo-card.is-entering-current { transform:translateX(0); }
+.app-shell[data-screen="home"] .home-promo-card.is-exiting-left { transform:translateX(-105%); }
+.app-shell[data-screen="home"] .home-promo-card.is-exiting-right { transform:translateX(105%); }
+.app-shell[data-screen="home"] .home-promo-art {
+  display:grid;
+  width:clamp(66px,9vw,88px);
+  height:clamp(66px,9vw,88px);
+  flex:0 0 clamp(66px,9vw,88px);
+  place-items:center;
+  border:1px solid rgba(91,190,255,.4);
+  border-radius:17px 10px 17px 10px;
+  color:#b6dfff;
+  background:linear-gradient(145deg,rgba(91,190,255,.15),rgba(91,190,255,.035));
+  box-shadow:0 0 18px rgba(0,154,255,.14),inset 0 1px rgba(255,255,255,.12);
+}
+.app-shell[data-screen="home"] .home-promo-card--quick-battle .home-promo-art {
+  border-color:rgba(255,211,63,.58);
+  color:#ffd52e;
+  background:linear-gradient(145deg,rgba(255,193,0,.16),rgba(255,193,0,.035));
+}
+.app-shell[data-screen="home"] .home-promo-card--store .home-promo-art { color:#c49aff; border-color:rgba(178,112,255,.55); }
+.app-shell[data-screen="home"] .home-promo-card--profile .home-promo-art { color:#8ef5d6; border-color:rgba(0,255,184,.32); }
+.app-shell[data-screen="home"] .home-promo-card--rankings .home-promo-art { color:#ff9ac0; border-color:rgba(255,110,160,.35); }
+.app-shell[data-screen="home"] .home-promo-copy {
+  display:grid;
+  min-width:0;
+  flex:1;
+  gap:8px;
+}
+.app-shell[data-screen="home"] .home-promo-copy > small {
+  color:#a9c7e7;
+  font:700 8px/1.2 var(--font-display);
+  letter-spacing:1.15px;
+}
+.app-shell[data-screen="home"] .home-promo-copy > strong {
+  overflow:hidden;
+  color:#fff;
+  font:800 clamp(18px,4.7vw,25px)/1.15 var(--font-display);
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.app-shell[data-screen="home"] .home-promo-copy > em {
+  overflow:hidden;
+  color:#c2d4e8;
+  font:600 clamp(10px,2.5vw,13px)/1.4 var(--font-body);
+  font-style:normal;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.app-shell[data-screen="home"] .home-promo-arrow { flex:0 0 auto; color:#ffe05a; }
+.app-shell[data-screen="home"] .home-promo-pagination {
+  position:absolute;
+  z-index:5;
+  left:50%;
+  right:auto;
+  bottom:9px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  transform:translateX(-50%);
+}
+.app-shell[data-screen="home"] .home-promo-dot {
+  width:7px;
+  height:7px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:rgba(210,229,247,.38);
+  cursor:pointer;
+  transition:width .2s ease,background .2s ease;
+}
+.app-shell[data-screen="home"] .home-promo-dot.is-active {
+  width:20px;
+  border-radius:99px;
+  background:#ffd52e;
+  box-shadow:0 0 8px rgba(255,213,46,.45);
+}
+
+/* Navigation artwork is a separate visible image layer above the five icons. */
+.app-shell .bottom-nav {
+  position:fixed;
+  z-index:1000;
+  inset-inline:0;
+  bottom:0;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:center;
+  width:100%;
+  min-height:calc(82px + env(safe-area-inset-bottom,0px));
+  padding:7px 10px calc(5px + env(safe-area-inset-bottom,0px));
+  overflow:visible;
+  border:0;
+  border-top:1px solid rgba(0,174,255,.3);
+  border-radius:0;
+  background:linear-gradient(180deg,rgba(7,15,43,.96),rgba(2,6,22,.99));
+  box-shadow:0 -8px 26px rgba(0,0,0,.35);
+  isolation:isolate;
+}
+.app-shell .bottom-nav-art {
+  position:absolute;
+  z-index:0;
+  left:0;
+  right:0;
+  bottom:calc(100% - 1px);
+  display:block;
+  width:100%;
+  height:clamp(78px,14vw,116px);
+  object-fit:fill;
+  object-position:center bottom;
+  pointer-events:none;
+  user-select:none;
+}
+.app-shell .bottom-nav .nav-item {
+  position:relative;
+  z-index:1;
+  display:flex;
+  min-width:0;
+  min-height:60px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:3px 1px;
+  border:0;
+  border-radius:0;
+  color:#dce9ff;
+  background:transparent;
+  box-shadow:none;
+}
+.app-shell .bottom-nav .nav-item--active {
+  color:#ffe35b;
+  background:transparent;
+}
+.app-shell .bottom-nav .nav-icon-frame {
+  display:grid;
+  width:34px;
+  height:32px;
+  min-width:34px;
+  min-height:32px;
+  place-items:center;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.app-shell .bottom-nav .nav-icon {
+  width:25px;
+  height:25px;
+  stroke-width:2.1;
+  filter:drop-shadow(0 1px 5px rgba(0,0,0,.8));
+}
+.app-shell .bottom-nav .nav-label {
+  display:block;
+  max-width:100%;
+  color:inherit;
+  font-size:clamp(8px,2.1vw,10px);
+  line-height:1.2;
+  text-shadow:0 1px 4px #020616;
+  white-space:nowrap;
+}
+
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .reference-mode-grid {
+    width:calc(100% + 18px);
+    margin-inline:-9px;
+    gap:6px;
+  }
+  .app-shell[data-screen="home"] .reference-mode-card--image-only { transform:scale(1.035); }
+  .app-shell[data-screen="home"] .home-promotion-viewport { height:164px; }
+  .app-shell[data-screen="home"] .home-promo-card { gap:9px; padding:16px 38px 26px 12px; }
+  .app-shell[data-screen="home"] .home-promo-art {
+    width:58px;height:58px;flex-basis:58px;
+  }
+  .app-shell .bottom-nav-art { height:78px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  /* Explicitly requested Home card transitions remain enabled. */
+  .app-shell[data-screen="home"] .home-promo-card { transition-duration:560ms; }
+}
