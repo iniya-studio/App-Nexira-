@@ -4089,3 +4089,106 @@ button.home-promo-card:active { filter:brightness(1.14); }
   }
   .app-shell[data-screen="home"] .reference-player-info .reference-xp-row { gap:4px; }
 }
+
+
+/* Home composition correction: restore visual weight to the game modes and
+   let Quick Battle + the promotion panel use the remaining vertical space. */
+.app-shell[data-screen="home"] .home-reference-screen {
+  display:flex;
+  min-height:calc(100dvh - env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px));
+  gap:0;
+}
+.app-shell[data-screen="home"] .reference-mode-grid {
+  width:calc(100% + 10px);
+  margin-inline:-5px;
+  margin-bottom:clamp(10px, 1.6vh, 16px);
+  gap:clamp(8px, 2.2vw, 13px);
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only {
+  aspect-ratio:.88 / 1;
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only {
+  height:clamp(142px, 39vw, 174px);
+  margin-top:4px;
+  margin-bottom:clamp(12px, 2vh, 20px);
+}
+.app-shell[data-screen="home"] .home-reference-screen .home-promotion-section {
+  flex:0 0 auto;
+  width:100%;
+  margin-top:auto;
+  margin-bottom:0;
+}
+.app-shell[data-screen="home"] .home-promotion-viewport {
+  width:100%;
+  height:clamp(142px, 39vw, 176px);
+  min-height:142px;
+  aspect-ratio:auto;
+  overflow:hidden;
+  position:relative;
+}
+.app-shell[data-screen="home"] .home-promo-card,
+.app-shell[data-screen="home"] .home-promo-card.is-active {
+  inset:0;
+  opacity:0;
+  pointer-events:none;
+  transform:translateX(110%);
+  transition:transform 520ms cubic-bezier(.22,.72,.18,1), opacity 520ms ease;
+  will-change:transform,opacity;
+}
+.app-shell[data-screen="home"] .home-promo-card.is-active {
+  z-index:2;
+  opacity:1;
+  pointer-events:auto;
+  transform:translateX(0);
+}
+.app-shell[data-screen="home"] .home-promo-card.is-entering-from-right {
+  z-index:2;
+  opacity:1;
+  transform:translateX(110%);
+}
+.app-shell[data-screen="home"] .home-promo-card.is-entering-from-left {
+  z-index:2;
+  opacity:1;
+  transform:translateX(-110%);
+}
+.app-shell[data-screen="home"] .home-promo-card.is-exiting-to-left {
+  z-index:1;
+  opacity:1;
+  transform:translateX(-110%);
+}
+.app-shell[data-screen="home"] .home-promo-card.is-exiting-to-right {
+  z-index:1;
+  opacity:1;
+  transform:translateX(110%);
+}
+.app-shell[data-screen="home"] .home-promo-card:not(.is-active):not(.is-entering-from-right):not(.is-entering-from-left):not(.is-exiting-to-left):not(.is-exiting-to-right) {
+  display:none;
+}
+.app-shell[data-screen="home"] .home-promo-copy {
+  gap:9px;
+}
+.app-shell[data-screen="home"] .home-promo-copy strong {
+  font-size:clamp(16px, 4.5vw, 22px);
+}
+.app-shell[data-screen="home"] .home-promo-pagination {
+  bottom:7%;
+}
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .reference-mode-card--image-only {
+    aspect-ratio:.88 / 1;
+  }
+  .app-shell[data-screen="home"] .reference-quick-battle--image-only {
+    height:142px;
+    margin-bottom:12px;
+  }
+  .app-shell[data-screen="home"] .home-promotion-viewport {
+    height:142px;
+    min-height:142px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell[data-screen="home"] .home-promo-card {
+    transition:none!important;
+  }
+}
