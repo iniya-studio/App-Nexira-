@@ -237,7 +237,7 @@
   z-index:0;
   left:0;
   right:0;
-  bottom:calc(100% - 1px);
+  bottom:calc(100% - 37px);
   display:block;
   width:100%;
   height:clamp(78px,14vw,116px);
