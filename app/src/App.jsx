@@ -1994,6 +1994,7 @@ export default function App() {
     </ScreenFrame>}
 
     {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
+      <img className="bottom-nav-art" src="/navigation-bar-design.png" alt="" aria-hidden="true" draggable="false" />
       {[
         ['settings', text.navSettings, Settings],
         ['rankings', text.navRanks, Trophy],
