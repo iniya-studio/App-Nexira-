@@ -1273,7 +1273,7 @@ export default function App() {
         <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
       </button>
 
-      <HomePromotionCarousel />
+      <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
     </ScreenFrame>}
 
     {screen === 'categories' && <ScreenFrame className="categories-screen">
