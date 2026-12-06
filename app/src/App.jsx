@@ -1289,7 +1289,6 @@ export default function App() {
         onRankings={() => navigate('rankings')}
         onStore={() => navigate('store')}
         onProfile={() => navigate('profile')}
-        reducedMotion={prefersReducedMotion}
       />
     </ScreenFrame>}
 
