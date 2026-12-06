@@ -4192,3 +4192,127 @@ button.home-promo-card:active { filter:brightness(1.14); }
     transition:none!important;
   }
 }
+
+
+/* Home correction v2 — use the supplied navigation artwork and restore the
+   intended scale of the three primary play surfaces and promo banner. */
+.app-shell[data-screen="home"] .home-reference-screen {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));
+}
+.app-shell[data-screen="home"] .reference-mode-grid {
+  width:calc(100% + 20px);
+  margin-inline:-10px;
+  gap:clamp(7px,1.8vw,11px);
+  margin-bottom:clamp(12px,1.8vh,18px);
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only {
+  aspect-ratio:.82 / 1;
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only > .reference-mode-full-image {
+  width:100%;
+  height:100%;
+  object-fit:fill;
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only {
+  width:100%;
+  height:clamp(190px,52vw,224px);
+  min-height:190px;
+  margin:4px 0 clamp(14px,2vh,20px);
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only > .reference-quick-battle-full-image {
+  width:100%;
+  height:100%;
+  object-fit:fill;
+}
+.app-shell[data-screen="home"] .home-reference-screen .home-promotion-section {
+  width:calc(100% + 8px);
+  margin:0 -4px;
+  flex:0 0 auto;
+}
+.app-shell[data-screen="home"] .home-promotion-viewport {
+  width:100%;
+  height:clamp(210px,60vw,246px);
+  min-height:210px;
+  aspect-ratio:auto;
+  border-radius:18px;
+  overflow:hidden;
+}
+.app-shell[data-screen="home"] .home-promo-card,
+.app-shell[data-screen="home"] .home-promo-card.is-active {
+  width:100%;
+  height:100%;
+  border-radius:inherit;
+  padding:12% 9% 14%;
+}
+.app-shell[data-screen="home"] .home-promo-copy {
+  width:94%;
+}
+.app-shell[data-screen="home"] .home-promo-copy strong {
+  font-size:clamp(18px,5vw,25px);
+}
+.app-shell[data-screen="home"] .home-promo-copy em {
+  font-size:clamp(11px,3vw,14px);
+}
+.app-shell .bottom-nav {
+  position:fixed;
+  z-index:100;
+  inset-inline:0;
+  bottom:0;
+  width:100%;
+  min-height:calc(82px + env(safe-area-inset-bottom,0px));
+  padding:7px 10px calc(5px + env(safe-area-inset-bottom,0px));
+  background-image:url("/navigation-bar-design.png");
+  background-position:center;
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+  pointer-events:auto;
+}
+.app-shell .bottom-nav .nav-item {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  min-height:58px;
+  padding:3px 1px;
+}
+.app-shell .bottom-nav .nav-icon-frame {
+  display:grid;
+  min-width:32px;
+  min-height:30px;
+  place-items:center;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.app-shell .bottom-nav .nav-icon {
+  width:25px;
+  height:25px;
+}
+.app-shell .bottom-nav .nav-label {
+  display:block;
+  color:#e7edff;
+  font-size:clamp(8px,2.1vw,10px);
+  line-height:1.2;
+  text-shadow:0 1px 4px #020616;
+}
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .reference-mode-grid {
+    width:calc(100% + 16px);
+    margin-inline:-8px;
+    gap:7px;
+  }
+  .app-shell[data-screen="home"] .reference-mode-card--image-only {
+    aspect-ratio:.82 / 1;
+  }
+  .app-shell[data-screen="home"] .reference-quick-battle--image-only {
+    height:190px;
+    min-height:190px;
+  }
+  .app-shell[data-screen="home"] .home-promotion-viewport {
+    height:210px;
+    min-height:210px;
+  }
+}
