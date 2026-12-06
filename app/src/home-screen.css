@@ -81,15 +81,15 @@
   top:-40px;
   display:block;
   flex:0 0 auto;
-  width:calc(100% + 24px);
+  width:100%;
   min-width:0;
-  margin:4px -12px -40px;
+  margin:4px 0 -40px;
 }
 .app-shell[data-screen="home"] .home-promotion-viewport {
   position:relative;
   width:100%;
-  height:clamp(164px,22vw,204px);
-  min-height:164px;
+  height:clamp(200px,27vw,240px);
+  min-height:200px;
   overflow:hidden;
   isolation:isolate;
   border:1px solid rgba(36,189,255,.55);
