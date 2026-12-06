@@ -1,10 +1,8 @@
 /* NEXIRA Home — single source of truth for Home layout and navigation. */
 .app-shell[data-screen="home"] {
-  height:100dvh;
+  height:auto;
   min-height:100dvh;
-  overflow-x:clip;
-  overflow-y:auto;
-  overscroll-behavior-y:contain;
+  overflow:visible;
 }
 .app-shell[data-screen="home"] .home-reference-screen {
   display:flex;
