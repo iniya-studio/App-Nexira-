@@ -76,11 +76,13 @@
 
 /* The complete promotion card is the moving element, not just its text. */
 .app-shell[data-screen="home"] .home-promotion-section {
+  position:relative;
+  top:-40px;
   display:block;
   flex:0 0 auto;
   width:100%;
   min-width:0;
-  margin:4px 0 0;
+  margin:4px 0 -40px;
 }
 .app-shell[data-screen="home"] .home-promotion-viewport {
   position:relative;
