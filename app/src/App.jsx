@@ -1273,23 +1273,7 @@ export default function App() {
         <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
       </button>
 
-      <HomePromotionCarousel
-        modesLabel={text.home.matchModes}
-        modesNote={text.home.duelDescription}
-        quickBattleLabel={text.home.quickBattle}
-        quickBattleNote={text.home.quickBattleNote}
-        rankingsLabel={text.navRanks}
-        rankingsNote={text.ranking.pointsPolicy}
-        storeLabel={text.navStore}
-        storeNote={text.store.description}
-        profileLabel={text.navProfile}
-        profileNote={text.progress}
-        onModes={() => { setEntryMatchMode('1v1'); navigate('categories'); }}
-        onQuickBattle={() => setScreen('quick-battle')}
-        onRankings={() => navigate('rankings')}
-        onStore={() => navigate('store')}
-        onProfile={() => navigate('profile')}
-      />
+      <HomePromotionCarousel />
     </ScreenFrame>}
 
     {screen === 'categories' && <ScreenFrame className="categories-screen">
