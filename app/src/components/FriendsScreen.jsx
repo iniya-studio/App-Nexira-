@@ -10,6 +10,7 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
   const [friends, setFriends] = useState([]);
   const [incoming, setIncoming] = useState([]);
   const [outgoing, setOutgoing] = useState([]);
+  const [blocked, setBlocked] = useState([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searched, setSearched] = useState(false);
@@ -22,10 +23,11 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
     setLoading(true);
     setError('');
     try {
-      const [friendData, requestData] = await Promise.all([http.get('/friends'), http.get('/friends/requests')]);
+      const [friendData, requestData, blockData] = await Promise.all([http.get('/friends'), http.get('/friends/requests'), http.get('/friends/blocks')]);
       setFriends(Array.isArray(friendData?.friends) ? friendData.friends : []);
       setIncoming(Array.isArray(requestData?.incoming) ? requestData.incoming : []);
       setOutgoing(Array.isArray(requestData?.outgoing) ? requestData.outgoing : []);
+      setBlocked(Array.isArray(blockData?.blocked) ? blockData.blocked : []);
     } catch { setError(copy.error); }
     finally { setLoading(false); }
   }, [http, isGuest, copy.error]);
@@ -67,6 +69,16 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
     finally { setBusyId(''); }
   };
 
+  const unblock = async (userId) => {
+    if (!http) return;
+    setBusyId(userId);
+    try {
+      await http.delete(`/friends/blocks/${userId}`);
+      await load();
+    } catch { setError(copy.error); }
+    finally { setBusyId(''); }
+  };
+
   const block = async (userId) => {
     if (!http) return;
     setBusyId(userId);
@@ -95,6 +107,7 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
         ['friends', copy.friends, friends.length],
         ['incoming', copy.incoming, incoming.length],
         ['outgoing', copy.outgoing, outgoing.length],
+        ['blocked', copy.blocked, blocked.length],
         ['find', copy.find, null],
       ].map(([id, label, count]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>{label}{count > 0 && <b>{count}</b>}</button>)}
     </div>
@@ -125,6 +138,13 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
           <span className="social-person-avatar"><UserPlus size={18} /></span><span className="social-person-copy"><strong>{request.user.displayName}</strong><small>@{request.user.username}</small></span>
           <button type="button" className="social-icon-action social-icon-action--success" disabled={busyId === request.id} onClick={() => void act(request.id, 'accept')} aria-label={copy.accept}><Check size={17} /></button>
           <button type="button" className="social-icon-action social-icon-action--danger" disabled={busyId === request.id} onClick={() => void act(request.id, 'decline')} aria-label={copy.decline}><X size={17} /></button>
+        </article>)}
+      </section>}
+
+      {tab === 'blocked' && <section className="social-people-list">
+        {blocked.length === 0 ? <p className="social-list-empty">{copy.noRequests}</p> : blocked.map((user) => <article className="social-person-card" key={user.id}>
+          <span className="social-person-avatar"><ShieldBan size={18} /></span><span className="social-person-copy"><strong>{user.displayName}</strong><small>@{user.username}</small></span>
+          <button type="button" className="social-icon-action social-icon-action--success" disabled={busyId === user.id} onClick={() => void unblock(user.id)} aria-label={copy.unblock}><Check size={17} /></button>
         </article>)}
       </section>}
 

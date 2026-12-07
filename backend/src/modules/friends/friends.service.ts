@@ -54,6 +54,16 @@ export class FriendsService {
     return { users: users.filter((user) => !excluded.has(user.id)).slice(0, 20) };
   }
 
+  async listBlocks(principal: AuthenticatedPrincipal) {
+    const blockerId = this.requireUser(principal);
+    const rows = await this.prisma.friendBlock.findMany({
+      where: { blockerId },
+      orderBy: { createdAt: 'desc' },
+      include: { blocked: { select: USER_CARD } },
+    });
+    return { blocked: rows.map(({ blocked, createdAt }) => ({ ...blocked, since: createdAt })) };
+  }
+
   async requests(principal: AuthenticatedPrincipal) {
     const userId = this.requireUser(principal);
     const [incoming, outgoing] = await Promise.all([

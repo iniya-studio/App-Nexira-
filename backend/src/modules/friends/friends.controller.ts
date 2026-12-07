@@ -21,6 +21,11 @@ export class FriendsController {
     return this.friends.search(request.principal, query ?? '');
   }
 
+  @Get('blocks')
+  blocks(@Req() request: PrincipalRequest) {
+    return this.friends.listBlocks(request.principal);
+  }
+
   @Get('requests')
   requests(@Req() request: PrincipalRequest) {
     return this.friends.requests(request.principal);
