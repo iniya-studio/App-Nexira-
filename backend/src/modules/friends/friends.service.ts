@@ -122,8 +122,15 @@ export class FriendsService {
       if (pendingCount >= 20) throw new ConflictException('Too many pending friend requests');
       const existing = await tx.friendRequest.findUnique({
         where: { senderId_recipientId: { senderId, recipientId: recipient.id } },
-        select: { id: true },
+        select: { id: true, status: true },
       });
+      if (existing?.status === FriendRequestStatus.PENDING) {
+        return { status: 'ALREADY_PENDING' as const, requestId: existing.id };
+      }
+      const incomingPendingCount = await tx.friendRequest.count({
+        where: { recipientId: recipient.id, status: FriendRequestStatus.PENDING },
+      });
+      if (incomingPendingCount >= 100) throw new ConflictException('This player has too many pending friend requests');
       const request = existing
         ? await tx.friendRequest.update({
             where: { id: existing.id },
@@ -195,34 +202,59 @@ export class FriendsService {
 
   async declineRequest(principal: AuthenticatedPrincipal, requestId: string) {
     const userId = this.requireUser(principal);
-    const result = await this.prisma.friendRequest.updateMany({
-      where: { id: requestId, recipientId: userId, status: FriendRequestStatus.PENDING },
-      data: { status: FriendRequestStatus.DECLINED, respondedAt: new Date() },
+    return this.prisma.$transaction(async (tx) => {
+      const request = await tx.friendRequest.findFirst({
+        where: { id: requestId, recipientId: userId, status: FriendRequestStatus.PENDING },
+        select: { senderId: true },
+      });
+      if (!request) throw new NotFoundException('Incoming friend request not found');
+      const pair = [userId, request.senderId].sort();
+      const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
+      const result = await tx.friendRequest.updateMany({
+        where: { id: requestId, recipientId: userId, status: FriendRequestStatus.PENDING },
+        data: { status: FriendRequestStatus.DECLINED, respondedAt: new Date() },
+      });
+      if (result.count !== 1) throw new ConflictException('Friend request has already been handled');
+      return { status: 'DECLINED' as const };
     });
-    if (result.count !== 1) throw new NotFoundException('Incoming friend request not found');
-    return { status: 'DECLINED' as const };
   }
 
   async cancelRequest(principal: AuthenticatedPrincipal, requestId: string) {
     const userId = this.requireUser(principal);
-    const result = await this.prisma.friendRequest.updateMany({
-      where: { id: requestId, senderId: userId, status: FriendRequestStatus.PENDING },
-      data: { status: FriendRequestStatus.CANCELED, respondedAt: new Date() },
+    return this.prisma.$transaction(async (tx) => {
+      const request = await tx.friendRequest.findFirst({
+        where: { id: requestId, senderId: userId, status: FriendRequestStatus.PENDING },
+        select: { recipientId: true },
+      });
+      if (!request) throw new NotFoundException('Outgoing friend request not found');
+      const pair = [userId, request.recipientId].sort();
+      const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
+      const result = await tx.friendRequest.updateMany({
+        where: { id: requestId, senderId: userId, status: FriendRequestStatus.PENDING },
+        data: { status: FriendRequestStatus.CANCELED, respondedAt: new Date() },
+      });
+      if (result.count !== 1) throw new ConflictException('Friend request has already been handled');
+      return { status: 'CANCELED' as const };
     });
-    if (result.count !== 1) throw new NotFoundException('Outgoing friend request not found');
-    return { status: 'CANCELED' as const };
   }
 
   async removeFriend(principal: AuthenticatedPrincipal, friendId: string) {
     const userId = this.requireUser(principal);
     if (userId === friendId) throw new BadRequestException('Invalid friend');
-    const deleted = await this.prisma.friendship.deleteMany({
-      where: { OR: [
-        { userId, friendUserId: friendId },
-        { userId: friendId, friendUserId: userId },
-      ] },
+    await this.prisma.$transaction(async (tx) => {
+      const pair = [userId, friendId].sort();
+      const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
+      const deleted = await tx.friendship.deleteMany({
+        where: { OR: [
+          { userId, friendUserId: friendId },
+          { userId: friendId, friendUserId: userId },
+        ] },
+      });
+      if (deleted.count === 0) throw new NotFoundException('Friend not found');
     });
-    if (deleted.count === 0) throw new NotFoundException('Friend not found');
     return { removed: true };
   }
 
