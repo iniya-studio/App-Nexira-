@@ -1,28 +1,275 @@
-/* NEXIRA Home — single source of truth for Home layout and navigation. */
+/* NEXIRA Home — consolidated responsive layout.
+   Home owns its own vertical rhythm; no positional offsets or negative margins. */
 .app-shell[data-screen="home"] {
-  height:auto;
+  height:100dvh;
   min-height:100dvh;
-  overflow:visible;
+  overflow:hidden;
+  background-color:#020616;
+  background-image:
+    linear-gradient(180deg,rgba(2,5,20,.10),rgba(3,8,27,.18) 48%,rgba(2,6,21,.52)),
+    url('../../Background.png');
+  background-position:center top;
+  background-size:cover;
+  background-repeat:no-repeat;
 }
+.app-shell[data-screen="home"] .ambient { display:none; }
 .app-shell[data-screen="home"] .home-reference-screen {
   display:flex;
-  flex:0 0 auto;
+  flex:1 1 auto;
   flex-direction:column;
   justify-content:flex-start;
+  gap:0;
   width:min(calc(100% - 28px),720px);
-  padding-top:clamp(8px,1.4vh,14px);
-  padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
-  overflow:visible;
+  min-height:0;
+  height:100%;
+  padding:clamp(7px,1.2vh,13px) 0 calc(96px + env(safe-area-inset-bottom,0px));
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior-y:contain;
+  scrollbar-width:none;
+}
+.app-shell[data-screen="home"] .home-reference-screen::-webkit-scrollbar { display:none; }
+
+/* Header: compact, aligned resource controls and a stable wordmark. */
+.app-shell[data-screen="home"] .reference-header {
+  direction:ltr;
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:clamp(54px,14vw,68px);
+  margin:0 0 clamp(7px,1.2vh,12px);
+  padding:0 2px;
+}
+.app-shell[data-screen="home"] .reference-brand-button {
+  direction:ltr;
+  display:flex;
+  flex:0 1 auto;
+  min-width:0;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:3px;
+  padding:0;
+}
+.app-shell[data-screen="home"] .reference-brand-button .brand-wordmark {
+  display:block;
+  width:clamp(108px,31vw,174px);
+  max-width:100%;
+  height:auto;
+  filter:drop-shadow(0 0 9px rgba(0,164,255,.28));
+}
+.app-shell[data-screen="home"] .reference-tagline {
+  direction:ltr;
+  margin-inline-start:clamp(18px,9vw,42px);
+  color:#d7e7ff;
+  font:700 clamp(7px,1.8vw,10px)/1.2 var(--font-display);
+  letter-spacing:1.35px;
+  text-align:left;
+}
+.app-shell[data-screen="home"] .reference-header-actions {
+  direction:ltr;
+  display:flex;
+  flex:1 1 auto;
+  min-width:0;
+  align-items:center;
+  justify-content:flex-end;
+  gap:clamp(4px,1.2vw,9px);
+}
+.app-shell[data-screen="home"] .reference-resource-pill {
+  display:flex;
+  min-width:0;
+  height:clamp(35px,8.5vw,46px);
+  align-items:center;
+  gap:clamp(3px,1vw,6px);
+  padding:3px clamp(4px,1.2vw,8px);
+  border:1px solid rgba(0,183,255,.58);
+  border-radius:999px;
+  background:linear-gradient(180deg,rgba(9,24,58,.94),rgba(3,10,31,.96));
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 12px rgba(0,132,255,.16);
+}
+.app-shell[data-screen="home"] .reference-resource-pill--coins {
+  border-color:rgba(255,190,20,.58);
+  box-shadow:inset 0 1px rgba(255,255,255,.13),0 0 11px rgba(255,174,0,.13);
+}
+.app-shell[data-screen="home"] .reference-resource-icon {
+  display:grid;
+  width:clamp(24px,6.4vw,35px);
+  height:clamp(24px,6.4vw,35px);
+  flex:0 0 clamp(24px,6.4vw,35px);
+  place-items:center;
+  border-radius:50%;
+  box-shadow:0 0 10px currentColor;
+}
+.app-shell[data-screen="home"] .reference-resource-pill strong {
+  min-width:12px;
+  color:#fff;
+  font-size:clamp(10px,2.6vw,14px);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.app-shell[data-screen="home"] .reference-resource-add {
+  display:grid;
+  width:clamp(19px,5.2vw,27px);
+  height:clamp(19px,5.2vw,27px);
+  flex:0 0 clamp(19px,5.2vw,27px);
+  place-items:center;
+}
+.app-shell[data-screen="home"] .reference-notification-button {
+  display:grid;
+  flex:0 0 clamp(36px,9vw,46px);
+  width:clamp(36px,9vw,46px);
+  height:clamp(36px,9vw,46px);
+  place-items:center;
+  border:1px solid rgba(80,158,255,.55);
+  border-radius:14px;
+  color:#f3f8ff;
+  background:linear-gradient(145deg,rgba(20,40,87,.95),rgba(4,12,35,.96));
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 0 12px rgba(0,125,255,.18);
 }
 
-/* Mode cards enlarge on both axes while retaining the artwork's square ratio. */
+/* Player identity panel keeps the supplied frame and live profile data. */
+.app-shell[data-screen="home"] .reference-player-panel {
+  position:relative;
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  height:clamp(76px,22vw,94px);
+  min-height:0;
+  margin:0 0 clamp(9px,1.6vh,15px);
+  padding:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+}
+.app-shell[data-screen="home"] .reference-player-frame {
+  position:absolute;
+  z-index:0;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:fill;
+  pointer-events:none;
+  user-select:none;
+}
+.app-shell[data-screen="home"] .reference-avatar,
+.app-shell[data-screen="home"] .reference-player-info > strong,
+.app-shell[data-screen="home"] .reference-player-info .reference-level,
+.app-shell[data-screen="home"] .reference-player-info .reference-xp-row { z-index:1; }
+.app-shell[data-screen="home"] .reference-avatar {
+  position:absolute;
+  left:3.1%;
+  top:50%;
+  display:grid;
+  width:clamp(48px,14.8vw,68px);
+  height:clamp(48px,14.8vw,68px);
+  min-width:0;
+  place-items:center;
+  padding:0;
+  transform:translateY(-50%);
+  border:0;
+  border-radius:50%;
+  color:#e8f4ff;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.app-shell[data-screen="home"] .reference-avatar svg {
+  width:46%;
+  height:46%;
+  filter:drop-shadow(0 1px 5px rgba(0,0,0,.7));
+}
+.app-shell[data-screen="home"] .reference-player-info { display:contents; }
+.app-shell[data-screen="home"] .reference-player-info > strong {
+  position:absolute;
+  left:25.2%;
+  top:21%;
+  display:flex;
+  width:29.2%;
+  height:34%;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  padding:0 5px;
+  color:#fff;
+  font:800 clamp(9px,2.8vw,13px)/1.1 var(--font-body);
+  text-align:center;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  text-shadow:0 1px 4px rgba(0,0,0,.8);
+}
+.app-shell[data-screen="home"] .reference-player-info .reference-level {
+  position:absolute;
+  left:25.2%;
+  top:46%;
+  display:flex;
+  width:29.2%;
+  height:19%;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  color:#ffe22b;
+  font:900 clamp(9px,2.65vw,13px)/1 var(--font-body);
+  text-align:center;
+  text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 8px rgba(255,208,25,.35);
+  white-space:nowrap;
+}
+.app-shell[data-screen="home"] .reference-player-info .reference-xp-row {
+  position:absolute;
+  left:25.2%;
+  top:66%;
+  display:flex;
+  width:64.2%;
+  height:17%;
+  align-items:center;
+  justify-content:flex-start;
+  gap:clamp(4px,1.4vw,8px);
+  margin:0;
+  padding:0;
+}
+.app-shell[data-screen="home"] .reference-player-info .reference-xp-track {
+  display:block;
+  flex:1 1 56%;
+  min-width:0;
+  height:clamp(6px,1.7vw,9px);
+  overflow:hidden;
+  border:1px solid rgba(0,7,28,.9);
+  border-radius:99px;
+  background:rgba(0,5,22,.94);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 0 5px rgba(0,183,255,.25);
+}
+.app-shell[data-screen="home"] .reference-player-info .reference-xp-track i {
+  display:block;
+  height:100%;
+  max-width:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#ffbd13,#ffe84a);
+  box-shadow:0 0 9px rgba(255,197,25,.7);
+}
+.app-shell[data-screen="home"] .reference-player-info .reference-xp-row small {
+  flex:0 1 42%;
+  width:auto;
+  min-width:0;
+  overflow:hidden;
+  color:#f4f7ff;
+  font:800 clamp(7px,1.95vw,10px)/1 var(--font-body);
+  text-align:center;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* Two primary modes retain their original square artwork and equal visual weight. */
 .app-shell[data-screen="home"] .reference-mode-grid {
   display:grid;
+  flex:0 0 auto;
   grid-template-columns:repeat(2,minmax(0,1fr));
   align-items:stretch;
-  width:calc(100% + 24px);
-  margin:0 -12px clamp(12px,1.8vh,18px);
-  gap:clamp(7px,1.7vw,12px);
+  width:calc(100% + 16px);
+  margin:0 -8px clamp(8px,1.4vh,13px);
+  gap:clamp(6px,1.6vw,11px);
 }
 .app-shell[data-screen="home"] .reference-mode-card--image-only {
   display:block;
@@ -38,8 +285,7 @@
   border-radius:0;
   background:transparent;
   box-shadow:none;
-  transform:scale(1.045);
-  clip-path:none;
+  transform:none;
 }
 .app-shell[data-screen="home"] .reference-mode-card--image-only > .reference-mode-full-image {
   display:block;
@@ -47,51 +293,24 @@
   height:100%;
   object-fit:contain;
   object-position:center;
-  transform:none;
 }
 
-/* Quick Battle uses the source artwork's native 1.75:1 ratio — no squeezing. */
-.app-shell[data-screen="home"] .reference-quick-battle--image-only {
-  display:block;
-  width:100%;
-  height:auto;
-  min-height:0;
-  aspect-ratio:4291 / 2449;
-  margin:2px 0 clamp(12px,1.8vh,18px);
-  padding:0;
-  overflow:hidden;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  box-shadow:none;
-  transform:none;
-}
-.app-shell[data-screen="home"] .reference-quick-battle--image-only > .reference-quick-battle-full-image {
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  object-position:center;
-}
-
-/* Advertisement artwork is the only visible surface.
-   The former nested viewport/frame layer has been removed; this section now
-   clips the moving slides directly without adding a border or panel. */
+/* The supplied ad frame belongs between the mode cards and Quick Battle. */
 .app-shell[data-screen="home"] .home-promotion-section {
   position:relative;
-  top:-108px;
+  top:auto;
   display:block;
   flex:0 0 auto;
   width:100%;
   min-width:0;
-  height:clamp(268px,calc(31vw + 38px),308px);
-  min-height:268px;
-  margin:4px 0 -56px;
+  height:clamp(126px,38vw,164px);
+  min-height:0;
+  margin:0 0 clamp(4px,1vh,9px);
   overflow:hidden;
   border:0;
-  border-radius:0;
-  background:transparent;
-  box-shadow:none;
+  border-radius:clamp(14px,4vw,22px);
+  background:linear-gradient(145deg,rgba(5,14,40,.62),rgba(3,8,27,.42));
+  box-shadow:0 10px 24px rgba(0,0,0,.24),0 0 18px rgba(0,174,255,.08);
 }
 .app-shell[data-screen="home"] .home-promotion-track {
   display:flex;
@@ -113,12 +332,39 @@
   display:block;
   width:100%;
   height:100%;
-  object-fit:fill;
+  object-fit:cover;
   object-position:center;
   border:0;
-  border-radius:0;
+  border-radius:inherit;
 }
-/* Navigation artwork is a separate visible image layer above the five icons. */
+
+/* Quick Battle artwork has transparent margins: crop into a controlled banner
+   viewport instead of letting its source aspect ratio create a false 300px gap. */
+.app-shell[data-screen="home"] .reference-quick-battle--image-only {
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  height:clamp(96px,27vw,126px);
+  min-height:0;
+  aspect-ratio:auto;
+  margin:0 0 clamp(8px,1.4vh,13px);
+  padding:0;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  transform:none;
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only > .reference-quick-battle-full-image {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+
+/* Bottom navigation stays fixed and visually independent from scroll content. */
 .app-shell .bottom-nav {
   position:fixed;
   z-index:1000;
@@ -201,11 +447,35 @@
 }
 
 @media (max-width:380px) {
-  .app-shell[data-screen="home"] .reference-mode-grid {
-    width:calc(100% + 18px);
-    margin-inline:-9px;
-    gap:6px;
+  .app-shell[data-screen="home"] .home-reference-screen {
+    width:calc(100% - 18px);
+    padding-top:7px;
   }
-  .app-shell[data-screen="home"] .reference-mode-card--image-only { transform:scale(1.035); }
+  .app-shell[data-screen="home"] .reference-header { gap:4px; }
+  .app-shell[data-screen="home"] .reference-brand-button .brand-wordmark { width:98px; }
+  .app-shell[data-screen="home"] .reference-header-actions { gap:3px; }
+  .app-shell[data-screen="home"] .reference-resource-pill { padding:3px; }
+  .app-shell[data-screen="home"] .reference-resource-icon {
+    width:23px;
+    height:23px;
+    flex-basis:23px;
+  }
+  .app-shell[data-screen="home"] .reference-resource-pill strong { font-size:9px; }
+  .app-shell[data-screen="home"] .reference-resource-add {
+    width:18px;
+    height:18px;
+    flex-basis:18px;
+  }
+  .app-shell[data-screen="home"] .reference-player-panel { height:76px; }
+  .app-shell[data-screen="home"] .reference-mode-grid {
+    width:calc(100% + 12px);
+    margin-inline:-6px;
+    gap:5px;
+  }
+  .app-shell[data-screen="home"] .home-promotion-section { height:clamp(118px,37vw,142px); }
+  .app-shell[data-screen="home"] .reference-quick-battle--image-only { height:clamp(88px,26vw,108px); }
   .app-shell .bottom-nav-art { height:78px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell[data-screen="home"] .home-promotion-track { transition:none; }
 }
