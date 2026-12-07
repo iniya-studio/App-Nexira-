@@ -9,10 +9,6 @@ function copyFor(language) {
 const FILTERS = ['ALL', 'MATCH', 'FRIENDS', 'REWARDS', 'SYSTEM'];
 const CATEGORY_LABEL = { MATCH: 'matches', FRIENDS: 'friends', REWARDS: 'rewards', SYSTEM: 'system' };
 
-function copyFor(language) {
-  return COPY[language] ?? COPY.en;
-}
-
 function notificationCopy(item, copy) {
   const payload = item.payload && typeof item.payload === 'object' ? item.payload : {};
   if (item.type === 'MATCH_COMPLETED') {

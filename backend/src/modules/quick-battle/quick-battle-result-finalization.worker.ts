@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service';
 import { QuickBattleStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -21,7 +22,7 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
   private timer?: ReturnType<typeof setInterval>;
   private polling = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
 
   onModuleInit(): void {
     void this.poll();
@@ -176,6 +177,18 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
           finalizedAt: match.completedAt ?? new Date(),
         },
       });
+      const principalId = match.userId ?? match.guestIdentityId;
+      if (principalId) {
+        const principalType = match.userId ? 'USER' : 'GUEST';
+        await this.notifications?.createForPrincipal(tx, principalType, principalId, {
+          category: 'MATCH',
+          type: 'QUICK_BATTLE_COMPLETED',
+          titleKey: 'match.quickBattle.title',
+          bodyKey: 'match.quickBattle.body',
+          payload: { matchId: match.id, totalPoints, correctAnswers, incorrectAnswers, noResponseCount },
+          dedupeKey: `quick-battle:${match.id}:principal:${principalType}:${principalId}:completed:v1`,
+        });
+      }
       return true;
     });
   }
