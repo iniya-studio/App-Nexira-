@@ -1267,13 +1267,13 @@ export default function App() {
         </button>
       </section>
 
+      <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
+
       <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
         setScreen('quick-battle');
       }} aria-label={text.home.quickBattle}>
         <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
       </button>
-
-      <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
     </ScreenFrame>}
 
     {screen === 'categories' && <ScreenFrame className="categories-screen">
