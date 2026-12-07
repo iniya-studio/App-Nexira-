@@ -295,7 +295,7 @@
   object-position:center;
 }
 
-/* The supplied ad frame belongs between the mode cards and Quick Battle. */
+/* Promotion is secondary content: keep it after Quick Battle, modes and Ranking. */
 .app-shell[data-screen="home"] .home-promotion-section {
   position:relative;
   top:auto;
@@ -303,7 +303,7 @@
   flex:0 0 auto;
   width:100%;
   min-width:0;
-  height:clamp(126px,38vw,164px);
+  height:clamp(100px,29vw,136px);
   min-height:0;
   margin:0 0 clamp(4px,1vh,9px);
   overflow:hidden;
@@ -344,7 +344,7 @@
   display:block;
   flex:0 0 auto;
   width:100%;
-  height:clamp(96px,27vw,126px);
+  height:clamp(118px,34vw,148px);
   min-height:0;
   aspect-ratio:auto;
   margin:0 0 clamp(8px,1.4vh,13px);
@@ -472,10 +472,60 @@
     margin-inline:-6px;
     gap:5px;
   }
-  .app-shell[data-screen="home"] .home-promotion-section { height:clamp(118px,37vw,142px); }
-  .app-shell[data-screen="home"] .reference-quick-battle--image-only { height:clamp(88px,26vw,108px); }
+  .app-shell[data-screen="home"] .home-promotion-section { height:clamp(94px,28vw,118px); }
+  .app-shell[data-screen="home"] .reference-quick-battle--image-only { height:clamp(112px,32vw,132px); }
   .app-shell .bottom-nav-art { height:78px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .app-shell[data-screen="home"] .home-promotion-track { transition:none; }
+}
+
+
+/* Dedicated Ranking destination sits below the primary play modes. */
+.app-shell[data-screen="home"] .reference-ranking-card {
+  display:flex;
+  flex:0 0 auto;
+  width:100%;
+  min-height:66px;
+  align-items:center;
+  gap:12px;
+  margin:0 0 clamp(8px,1.3vh,12px);
+  padding:10px 15px;
+  border:1px solid rgba(0,181,255,.48);
+  border-radius:15px;
+  color:#f4f8ff;
+  background:linear-gradient(110deg,rgba(8,27,62,.94),rgba(5,13,38,.9));
+  box-shadow:inset 0 1px rgba(255,255,255,.10),0 6px 18px rgba(0,0,0,.24),0 0 13px rgba(0,157,255,.10);
+  text-align:left;
+}
+.app-shell[data-screen="home"] .reference-ranking-icon {
+  display:grid;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  place-items:center;
+  border:1px solid rgba(255,211,67,.48);
+  border-radius:12px;
+  color:#ffdc58;
+  background:linear-gradient(145deg,rgba(106,77,15,.55),rgba(31,28,24,.72));
+}
+.app-shell[data-screen="home"] .reference-ranking-copy {
+  display:flex;
+  min-width:0;
+  flex:1 1 auto;
+  flex-direction:column;
+  gap:3px;
+}
+.app-shell[data-screen="home"] .reference-ranking-copy strong {
+  color:#fff;
+  font:800 14px/1.2 var(--font-body);
+}
+.app-shell[data-screen="home"] .reference-ranking-copy small {
+  color:#a9c7e9;
+  font:700 9px/1.2 var(--font-display);
+  letter-spacing:1.1px;
+}
+.app-shell[data-screen="home"] .reference-ranking-arrow {
+  flex:0 0 auto;
+  color:#8bcfff;
 }

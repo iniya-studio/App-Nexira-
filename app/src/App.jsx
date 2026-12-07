@@ -1250,6 +1250,12 @@ export default function App() {
         </button>
       </section>
 
+      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
+        setScreen('quick-battle');
+      }} aria-label={text.home.quickBattle}>
+        <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
+      </button>
+
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
         <button
           className="reference-mode-card reference-mode-card--duel reference-mode-card--image-only"
@@ -1267,13 +1273,16 @@ export default function App() {
         </button>
       </section>
 
-      <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
-
-      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
-        setScreen('quick-battle');
-      }} aria-label={text.home.quickBattle}>
-        <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
+      <button className="reference-ranking-card" onClick={() => navigate('rankings')} aria-label={text.navRanks}>
+        <span className="reference-ranking-icon"><Trophy size={23} /></span>
+        <span className="reference-ranking-copy">
+          <strong>{text.navRanks}</strong>
+          <small>GLOBAL LEADERBOARD</small>
+        </span>
+        <ChevronRight className="reference-ranking-arrow" size={19} />
       </button>
+
+      <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
     </ScreenFrame>}
 
     {screen === 'categories' && <ScreenFrame className="categories-screen">
