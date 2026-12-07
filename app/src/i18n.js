@@ -835,6 +835,135 @@ export function getQuestionCopy(language, question) {
   return { ...question, ...translated, answer: question.answer };
 }
 
+
+const SOCIAL_COPY_EN = Object.freeze({
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Important updates from your NEXIRA arena",
+    "all": "All",
+    "matches": "Matches",
+    "friends": "Friends",
+    "rewards": "Rewards",
+    "system": "System",
+    "unread": "Unread",
+    "readAll": "Mark all read",
+    "loading": "Loading notifications…",
+    "empty": "You’re all caught up",
+    "emptyHint": "Important match and account updates will appear here.",
+    "loadError": "Could not load notifications.",
+    "retry": "Try again",
+    "markRead": "Mark read",
+    "remove": "Delete",
+    "unreadCount": "unread notifications",
+    "matchTitle": "Match result",
+    "matchWin": "You won the match.",
+    "matchLoss": "The match has ended.",
+    "matchDraw": "The match ended in a draw.",
+    "quickBattle": "Quick Battle is complete.",
+    "friendRequest": "New friend request",
+    "friendAccepted": "Friend request accepted",
+    "xpTitle": "XP reward",
+    "xpBody": "You earned {amount} XP.",
+    "systemTitle": "NEXIRA update",
+    "unknown": "A new event was recorded on your account.",
+    "back": "Back",
+    "justNow": "Just now"
+  },
+  "friends": {
+    "title": "Friends",
+    "subtitle": "Find players and build your NEXIRA circle.",
+    "friends": "My friends",
+    "incoming": "Received",
+    "outgoing": "Sent",
+    "find": "Find players",
+    "searchPlaceholder": "Player username…",
+    "search": "Search",
+    "add": "Add friend",
+    "sent": "Request sent",
+    "accept": "Accept",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "block": "Block",
+    "noFriends": "Your friend list is empty.",
+    "noRequests": "No pending requests.",
+    "noResults": "No players found.",
+    "accountRequired": "Create a NEXIRA account to use Friends.",
+    "accountAction": "Open profile",
+    "loading": "Loading…",
+    "error": "The action could not be completed.",
+    "retry": "Try again",
+    "back": "Back"
+  }
+});
+const SOCIAL_COPY_FA = Object.freeze({
+  "notifications": {
+    "title": "مرکز اعلان‌ها",
+    "subtitle": "رویدادهای مهم حساب و مسابقه‌های تو",
+    "all": "همه",
+    "matches": "مسابقات",
+    "friends": "دوستان",
+    "rewards": "پاداش‌ها",
+    "system": "سیستم",
+    "unread": "خوانده‌نشده",
+    "readAll": "خواندن همه",
+    "loading": "در حال دریافت اعلان‌ها…",
+    "empty": "فعلاً اعلانی نداری",
+    "emptyHint": "وقتی اتفاق مهمی در نکسیرا رخ بده، اینجا می‌بینیش.",
+    "loadError": "دریافت اعلان‌ها ناموفق بود.",
+    "retry": "تلاش دوباره",
+    "markRead": "خوانده شد",
+    "remove": "حذف",
+    "unreadCount": "اعلان خوانده‌نشده",
+    "matchTitle": "نتیجه مسابقه",
+    "matchWin": "مسابقه را بردی.",
+    "matchLoss": "مسابقه به پایان رسید.",
+    "matchDraw": "مسابقه مساوی شد.",
+    "quickBattle": "نبرد سریع به پایان رسید.",
+    "friendRequest": "درخواست دوستی جدید",
+    "friendAccepted": "درخواست دوستی پذیرفته شد",
+    "xpTitle": "پاداش تجربه",
+    "xpBody": "{amount} امتیاز XP دریافت کردی.",
+    "systemTitle": "اطلاعیه نکسیرا",
+    "unknown": "یک رویداد جدید در حساب تو ثبت شد.",
+    "back": "بازگشت",
+    "justNow": "همین الان"
+  },
+  "friends": {
+    "title": "دوستان",
+    "subtitle": "بازیکن‌ها را پیدا کن و به جمع دوستانت اضافه کن.",
+    "friends": "دوستان من",
+    "incoming": "درخواست‌های دریافتی",
+    "outgoing": "ارسالی‌ها",
+    "find": "پیدا کردن بازیکن",
+    "searchPlaceholder": "نام کاربری بازیکن…",
+    "search": "جست‌وجو",
+    "add": "افزودن",
+    "sent": "درخواست ارسال شد",
+    "accept": "پذیرفتن",
+    "decline": "رد کردن",
+    "cancel": "لغو",
+    "remove": "حذف دوست",
+    "block": "مسدود کردن",
+    "noFriends": "هنوز دوستی اضافه نکرده‌ای.",
+    "noRequests": "درخواستی وجود ندارد.",
+    "noResults": "بازیکنی پیدا نشد.",
+    "accountRequired": "برای استفاده از دوستان، حساب نکسیرا بساز.",
+    "accountAction": "رفتن به پروفایل",
+    "loading": "در حال بارگذاری…",
+    "error": "عملیات انجام نشد.",
+    "retry": "تلاش دوباره",
+    "back": "بازگشت"
+  }
+});
+
+COPY.en = Object.freeze({ ...COPY.en, social: SOCIAL_COPY_EN });
+COPY.fa = Object.freeze({ ...COPY.fa, social: SOCIAL_COPY_FA });
+for (const locale of Object.keys(COPY)) {
+  if (locale === 'en' || locale === 'fa') continue;
+  COPY[locale] = Object.freeze({ ...COPY[locale], social: SOCIAL_COPY_EN });
+}
+
 const LOCALIZED_COPY = Object.freeze(Object.fromEntries(Object.keys(COPY).map((locale) => {
   const base = COPY[locale];
   const categories = CATEGORY_TRANSLATIONS[locale];

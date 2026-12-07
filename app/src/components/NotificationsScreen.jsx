@@ -1,36 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Bell, Check, CheckCheck, Clock3, Swords, UserRound, Gift, ShieldCheck, Trash2 } from 'lucide-react';
+import { getCopy } from '../i18n.js';
 
-const COPY = {
-  fa: {
-    title: 'مرکز اعلان‌ها', subtitle: 'رویدادهای مهم حساب و مسابقه‌های تو',
-    all: 'همه', matches: 'مسابقات', friends: 'دوستان', rewards: 'پاداش‌ها', system: 'سیستم',
-    unread: 'خوانده‌نشده', readAll: 'خواندن همه', loading: 'در حال دریافت اعلان‌ها…',
-    empty: 'فعلاً اعلانی نداری', emptyHint: 'وقتی اتفاق مهمی در نکسیرا رخ بده، اینجا می‌بینیش.',
-    loadError: 'دریافت اعلان‌ها ناموفق بود.', retry: 'تلاش دوباره', markRead: 'خوانده شد',
-    remove: 'حذف', openFriends: 'مشاهده دوستان', unreadCount: 'اعلان خوانده‌نشده',
-    matchTitle: 'نتیجه مسابقه', matchWin: 'مسابقه را بردی.', matchLoss: 'مسابقه به پایان رسید.',
-    matchDraw: 'مسابقه مساوی شد.', quickBattle: 'نبرد سریع به پایان رسید.',
-    friendRequest: 'درخواست دوستی جدید', friendAccepted: 'درخواست دوستی پذیرفته شد',
-    xpTitle: 'پاداش تجربه', xpBody: '{amount} امتیاز XP دریافت کردی.',
-    systemTitle: 'اطلاعیه نکسیرا', unknown: 'یک رویداد جدید در حساب تو ثبت شد.',
-    back: 'بازگشت', justNow: 'همین الان',
-  },
-  en: {
-    title: 'Notifications', subtitle: 'Important updates from your NEXIRA arena',
-    all: 'All', matches: 'Matches', friends: 'Friends', rewards: 'Rewards', system: 'System',
-    unread: 'Unread', readAll: 'Mark all read', loading: 'Loading notifications…',
-    empty: 'You’re all caught up', emptyHint: 'Important match and account updates will appear here.',
-    loadError: 'Could not load notifications.', retry: 'Try again', markRead: 'Mark read',
-    remove: 'Delete', openFriends: 'Open friends', unreadCount: 'unread notifications',
-    matchTitle: 'Match result', matchWin: 'You won the match.', matchLoss: 'The match has ended.',
-    matchDraw: 'The match ended in a draw.', quickBattle: 'Quick Battle is complete.',
-    friendRequest: 'New friend request', friendAccepted: 'Friend request accepted',
-    xpTitle: 'XP reward', xpBody: 'You earned {amount} XP.',
-    systemTitle: 'NEXIRA update', unknown: 'A new event was recorded on your account.',
-    back: 'Back', justNow: 'Just now',
-  },
-};
+function copyFor(language) {
+  return getCopy(language).social.notifications;
+}
 
 const FILTERS = ['ALL', 'MATCH', 'FRIENDS', 'REWARDS', 'SYSTEM'];
 const CATEGORY_LABEL = { MATCH: 'matches', FRIENDS: 'friends', REWARDS: 'rewards', SYSTEM: 'system' };
@@ -144,9 +118,8 @@ export function NotificationsScreen({ http, language = 'en', onBack, onNavigate,
 
   const openItem = async (item) => {
     await markRead(item);
-    if (item.category === 'FRIENDS') onNavigate?.('friends');
+    if (item.category === 'FRIENDS') onNavigate?.('friends', item.type === 'FRIEND_REQUEST_RECEIVED' ? 'incoming' : 'friends');
     else if (item.category === 'REWARDS') onNavigate?.('profile');
-    else if (item.category === 'MATCH') onNavigate?.('home');
   };
 
   return <main className="screen screen-frame social-screen notifications-screen">

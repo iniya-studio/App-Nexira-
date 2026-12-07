@@ -1,33 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Search, UserPlus, Users, Check, X, UserMinus, ShieldBan, RefreshCw } from 'lucide-react';
+import { getCopy } from '../i18n.js';
 
-const COPY = {
-  fa: {
-    title: 'دوستان', subtitle: 'بازیکن‌ها را پیدا کن و به جمع دوستانت اضافه کن.',
-    friends: 'دوستان من', incoming: 'درخواست‌های دریافتی', outgoing: 'ارسالی‌ها', find: 'پیدا کردن بازیکن',
-    searchPlaceholder: 'نام کاربری بازیکن…', search: 'جست‌وجو', add: 'افزودن', sent: 'درخواست ارسال شد',
-    accept: 'پذیرفتن', decline: 'رد کردن', cancel: 'لغو', remove: 'حذف دوست', block: 'مسدود کردن',
-    noFriends: 'هنوز دوستی اضافه نکرده‌ای.', noRequests: 'درخواستی وجود ندارد.',
-    noResults: 'بازیکنی پیدا نشد.', accountRequired: 'برای استفاده از دوستان، حساب نکسیرا بساز.',
-    accountAction: 'رفتن به پروفایل', loading: 'در حال بارگذاری…', error: 'عملیات انجام نشد.',
-    retry: 'تلاش دوباره', back: 'بازگشت', username: 'شناسه بازیکن',
-  },
-  en: {
-    title: 'Friends', subtitle: 'Find players and build your NEXIRA circle.',
-    friends: 'My friends', incoming: 'Received', outgoing: 'Sent', find: 'Find players',
-    searchPlaceholder: 'Player username…', search: 'Search', add: 'Add friend', sent: 'Request sent',
-    accept: 'Accept', decline: 'Decline', cancel: 'Cancel', remove: 'Remove', block: 'Block',
-    noFriends: 'Your friend list is empty.', noRequests: 'No pending requests.',
-    noResults: 'No players found.', accountRequired: 'Create a NEXIRA account to use Friends.',
-    accountAction: 'Open profile', loading: 'Loading…', error: 'The action could not be completed.',
-    retry: 'Try again', back: 'Back', username: 'PLAYER ID',
-  },
-};
-
-export function FriendsScreen({ http, language = 'en', sessionState, onBack, onNavigateProfile }) {
-  const copy = COPY[language] ?? COPY.en;
+export function FriendsScreen({ http, language = 'en', sessionState, initialTab = 'friends', onBack, onNavigateProfile }) {
+  const copy = getCopy(language).social.friends;
   const isGuest = sessionState?.principal?.principalType === 'GUEST';
-  const [tab, setTab] = useState('friends');
+  const [tab, setTab] = useState(initialTab);
+  useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [friends, setFriends] = useState([]);
   const [incoming, setIncoming] = useState([]);
   const [outgoing, setOutgoing] = useState([]);

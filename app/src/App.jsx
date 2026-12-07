@@ -132,6 +132,7 @@ export default function App() {
   const [isInitialLanguageSelection, setIsInitialLanguageSelection] = useState(() => !hasCompletedLanguageSelection());
   const [screen, setScreen] = useState('splash');
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const [friendsInitialTab, setFriendsInitialTab] = useState('friends');
   const [fontReady, setFontReady] = useState(false);
   const [languageChanging, setLanguageChanging] = useState(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
@@ -1247,7 +1248,7 @@ export default function App() {
           <span className="reference-tagline">{text.brandTagline}</span>
         </div>
         <div className="reference-header-actions">
-          <button className="reference-icon-button reference-notification-button" onClick={() => navigate('notifications')} aria-label={language === 'fa' ? 'اعلان‌ها' : 'Notifications'}>
+          <button className="reference-icon-button reference-notification-button" onClick={() => navigate('notifications')} aria-label="Notifications">
             <Bell size={22} />
             {unreadNotificationCount > 0 && <span className="reference-notification-badge">{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>}
           </button>
@@ -1285,7 +1286,14 @@ export default function App() {
       http={socialHttp}
       language={language}
       onBack={() => navigate('home')}
-      onNavigate={navigate}
+      onNavigate={(destination, view) => {
+        if (destination === 'friends') {
+          setFriendsInitialTab(view ?? 'friends');
+          navigate('friends');
+        } else {
+          navigate(destination);
+        }
+      }}
       onUnreadCountChange={setUnreadNotificationCount}
     />}
 
@@ -1293,6 +1301,7 @@ export default function App() {
       http={socialHttp}
       language={language}
       sessionState={sessionState}
+      initialTab={friendsInitialTab}
       onBack={() => navigate('profile')}
       onNavigateProfile={() => navigate('profile')}
     />}
@@ -1674,7 +1683,7 @@ export default function App() {
     {screen === 'profile' && <ScreenFrame className="info-screen profile-screen">
       <div className="profile-screen-actions">
         <button className="back-link" onClick={() => navigate('home')}><ArrowLeft size={15} /> {text.homeLabel}</button>
-        <button className="secondary-action" onClick={() => navigate('friends')}><Users size={15} /> {language === 'fa' ? 'دوستان' : 'Friends'}</button>
+        <button className="secondary-action" onClick={() => navigate('friends')}><Users size={15} /> {text.social.friends.title}</button>
       </div>
       <ScreenHeading eyebrow={text.operatorDossierEyebrow} title={text.profileTitle} accent={text.profileAccent} />
       <GlassPanel className="profile-panel" data-view={profileView}>

@@ -219,11 +219,11 @@ model User {
   companionProfile        CompanionProfile?
   matchmakingEntries      MatchmakingEntry[]
   sentFriendRequests      FriendRequest[]          @relation("FriendRequestSender")
-  receivedFriendRequests  FriendRequest[]       @relation("FriendRequestRecipient")
+  receivedFriendRequests  FriendRequest[]          @relation("FriendRequestRecipient")
   friendships             Friendship[]             @relation("FriendshipOwner")
-  friendOf                Friendship[]          @relation("FriendshipFriend")
+  friendOf                Friendship[]             @relation("FriendshipFriend")
   sentFriendBlocks        FriendBlock[]            @relation("FriendBlockOwner")
-  receivedFriendBlocks    FriendBlock[]         @relation("FriendBlockTarget")
+  receivedFriendBlocks    FriendBlock[]            @relation("FriendBlockTarget")
   notifications           Notification[]
 
   @@index([status, createdAt])
