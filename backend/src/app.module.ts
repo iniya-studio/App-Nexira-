@@ -11,6 +11,8 @@ import { QuickBattleModule } from './modules/quick-battle/quick-battle.module';
 import { MatchmakingModule } from './modules/matchmaking/matchmaking.module';
 import { ProgressionModule } from './modules/progression/progression.module';
 import { ProfileModule } from './modules/profile/profile.module';
+import { FriendsModule } from './modules/friends/friends.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SessionModule } from './modules/session/session.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -32,6 +34,8 @@ import { PrismaModule } from './prisma/prisma.module';
     MatchmakingModule,
     ProgressionModule,
     ProfileModule,
+    FriendsModule,
+    NotificationsModule,
     HealthModule,
   ],
 })

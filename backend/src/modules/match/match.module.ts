@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { AnswerController } from './answer.controller';
 import { AI_OPPONENT_ANSWER } from './ai-opponent-answer.port';
 import { OpenAiResponsesAiOpponentAdapter } from './openai-responses-ai-opponent.adapter';
@@ -26,6 +27,7 @@ import {
 import { RoundService } from './round.service';
 
 @Module({
+  imports: [NotificationsModule],
   controllers: [
     MatchController,
     RoundController,

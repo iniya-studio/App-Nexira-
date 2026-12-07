@@ -248,6 +248,11 @@ export class GuestIdentityService {
           throw new Error('Guest XP ledger exists without its progress snapshot');
         }
 
+        await tx.notification.updateMany({
+          where: { guestIdentityId: guest.id },
+          data: { guestIdentityId: null, userId: user.id },
+        });
+
         // Move the existing profile row, preserving its stable ID and appearance.
         // If the guest never created a Companion profile, keep the user's profile lazy.
         const profileTransfer = await tx.companionProfile.updateMany({

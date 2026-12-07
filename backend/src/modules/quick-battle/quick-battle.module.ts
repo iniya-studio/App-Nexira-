@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { QUESTION_GENERATOR } from '../match/question-generator.port';
 import { OpenAiResponsesQuestionGeneratorAdapter } from '../match/openai-responses-question-generator.adapter';
 import { FREE_TEXT_ANSWER_JUDGE } from '../match/answer-judge.port';
@@ -12,6 +13,7 @@ import { QuickBattleRoundFinalizationWorker } from './quick-battle-round-finaliz
 import { QuickBattleResultFinalizationWorker } from './quick-battle-result-finalization.worker';
 
 @Module({
+  imports: [NotificationsModule],
   controllers: [QuickBattleController],
   providers: [
     QuickBattleService,

@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { QuickBattleStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {

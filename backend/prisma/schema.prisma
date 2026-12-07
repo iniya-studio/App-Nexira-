@@ -177,6 +177,13 @@ enum PurchaseStatus {
   REFUNDED
 }
 
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELED
+}
+
 // Account deletion is a controlled soft-delete/anonymization workflow, not routine row deletion.
 // Preserve competitive and purchase history; revoke active sessions and restrict account access.
 // Personal-data retention and anonymization details are handled by an explicit application policy.
@@ -211,6 +218,13 @@ model User {
   inventoryItems          UserInventory[]
   companionProfile        CompanionProfile?
   matchmakingEntries      MatchmakingEntry[]
+  sentFriendRequests      FriendRequest[]       @relation("FriendRequestSender")
+  receivedFriendRequests  FriendRequest[]       @relation("FriendRequestRecipient")
+  friendships             Friendship[]          @relation("FriendshipOwner")
+  friendOf                Friendship[]          @relation("FriendshipFriend")
+  sentFriendBlocks        FriendBlock[]         @relation("FriendBlockOwner")
+  receivedFriendBlocks    FriendBlock[]         @relation("FriendBlockTarget")
+  notifications           Notification[]
 
   @@index([status, createdAt])
 }
@@ -279,6 +293,7 @@ model GuestIdentity {
   progress                GuestProgress?
   xpTransactions          GuestXPTransaction[]
   matchmakingEntries      MatchmakingEntry[]
+  notifications           Notification[]
 
   @@index([status, updatedAt])
   @@index([convertedToUserId])
@@ -1049,4 +1064,67 @@ model GuestConversionRateLimit {
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([updatedAt])
+}
+
+
+model FriendRequest {
+  id          String              @id @default(uuid()) @db.Uuid
+  senderId    String              @db.Uuid
+  recipientId String              @db.Uuid
+  status      FriendRequestStatus @default(PENDING)
+  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
+  respondedAt DateTime?           @db.Timestamptz(3)
+
+  sender    User @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("FriendRequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, recipientId])
+  @@index([recipientId, status, createdAt])
+  @@index([senderId, status, createdAt])
+}
+
+model Friendship {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  friendUserId String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  user   User @relation("FriendshipOwner", fields: [userId], references: [id], onDelete: Cascade)
+  friend User @relation("FriendshipFriend", fields: [friendUserId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendUserId])
+  @@index([friendUserId])
+}
+
+model FriendBlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  blocker User @relation("FriendBlockOwner", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("FriendBlockTarget", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model Notification {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String?  @db.Uuid
+  guestIdentityId String?  @db.Uuid
+  category        String   @db.VarChar(24)
+  type            String   @db.VarChar(64)
+  titleKey        String   @db.VarChar(96)
+  bodyKey         String   @db.VarChar(96)
+  payload         Json?
+  dedupeKey       String?  @unique @db.VarChar(180)
+  readAt          DateTime? @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestIdentity GuestIdentity? @relation(fields: [guestIdentityId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([guestIdentityId, readAt, createdAt])
 }

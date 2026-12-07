@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   AnswerStatus,
   JudgeDecision,
@@ -24,6 +25,8 @@ type Transaction = Prisma.TransactionClient;
 
 @Injectable()
 export class MatchSettlementService {
+  constructor(@Optional() private readonly notifications?: NotificationsService) {}
+
   async settleCompletedMatch(tx: Transaction, matchId: string): Promise<void> {
     const match = await tx.match.findUnique({
       where: { id: matchId },
@@ -53,6 +56,29 @@ export class MatchSettlementService {
     if (humanParticipants.length === 0) return;
 
     const resolved = await this.resolveOwners(tx, humanParticipants);
+
+    for (const owner of resolved) {
+      const outcome = owner.participant.id === result.winnerParticipantId
+        ? 'WIN'
+        : result.winnerParticipantId === null ? 'DRAW' : 'LOSS';
+      const principalType = owner.userId ? 'USER' : 'GUEST';
+      const principalId = owner.userId ?? owner.guestIdentityId;
+      if (principalId) {
+        await this.notifications?.createForPrincipal(tx, principalType, principalId, {
+          category: 'MATCH',
+          type: 'MATCH_COMPLETED',
+          titleKey: 'match.completed.title',
+          bodyKey: `match.completed.${outcome.toLowerCase()}`,
+          payload: {
+            matchId,
+            mode: match.mode,
+            outcome,
+            ownScore: owner.participant.score,
+          },
+          dedupeKey: `match:${matchId}:principal:${principalType}:${principalId}:completed:v1`,
+        });
+      }
+    }
 
     const userParticipantCounts = new Map<string, number>();
     for (const owner of resolved) {
@@ -246,6 +272,14 @@ export class MatchSettlementService {
         data: { userId, totalXp, ...snapshot },
       });
     }
+    await this.notifications?.createForPrincipal(tx, 'USER', userId, {
+      category: 'REWARDS',
+      type: 'XP_EARNED',
+      titleKey: 'rewards.xp.title',
+      bodyKey: 'rewards.xp.body',
+      payload: { matchId, amount },
+      dedupeKey: `xp:match:${matchId}:user:${userId}:v1`,
+    });
   }
 
   private async awardGuestXp(
@@ -291,6 +325,14 @@ export class MatchSettlementService {
         data: { guestIdentityId, totalXp, ...snapshot },
       });
     }
+    await this.notifications?.createForPrincipal(tx, 'GUEST', guestIdentityId, {
+      category: 'REWARDS',
+      type: 'XP_EARNED',
+      titleKey: 'rewards.xp.title',
+      bodyKey: 'rewards.xp.body',
+      payload: { matchId, amount },
+      dedupeKey: `xp:match:${matchId}:guest:${guestIdentityId}:v1`,
+    });
   }
 
   private async awardRanking(
