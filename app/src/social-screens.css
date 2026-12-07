@@ -1,0 +1,221 @@
+.social-screen {
+  width:min(calc(100% - 28px),720px);
+  min-height:0;
+  height:100%;
+  margin:0 auto;
+  padding:clamp(16px,3vw,24px) 0 calc(104px + env(safe-area-inset-bottom,0px));
+  overflow-y:auto;
+  scrollbar-width:none;
+}
+.social-screen::-webkit-scrollbar { display:none; }
+.social-screen-header {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:0 0 20px;
+  padding:4px 0 15px;
+  border-bottom:1px solid rgba(115,173,255,.16);
+}
+.social-screen-header > div { flex:1; min-width:0; }
+.social-screen-header h1 { margin:2px 0 3px; color:#f4f8ff; font-size:clamp(22px,5.6vw,30px); font-weight:900; }
+.social-screen-header p { margin:0; color:#9fb3d3; font-size:12px; line-height:1.6; }
+.social-eyebrow { color:#35caff; font:800 9px/1.2 var(--font-display); letter-spacing:1.5px; }
+.social-back-button,.social-header-icon {
+  display:grid;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  place-items:center;
+  border:1px solid rgba(83,165,255,.34);
+  border-radius:13px;
+  color:#d8edff;
+  background:linear-gradient(145deg,rgba(15,35,76,.94),rgba(4,13,37,.96));
+}
+.social-toolbar { display:grid; gap:11px; margin-bottom:14px; }
+.social-filter-row { display:flex; gap:6px; overflow-x:auto; padding:2px 0 5px; scrollbar-width:none; }
+.social-filter-row::-webkit-scrollbar { display:none; }
+.social-filter-row button,.social-notification-actions button {
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:34px;
+  padding:0 12px;
+  border:1px solid rgba(104,157,226,.2);
+  border-radius:999px;
+  color:#aebfd9;
+  background:rgba(8,19,45,.78);
+  font-size:11px;
+  font-weight:800;
+}
+.social-filter-row button.is-active,.social-notification-actions button.is-active {
+  border-color:rgba(0,193,255,.7);
+  color:#effaff;
+  background:linear-gradient(135deg,rgba(0,153,215,.3),rgba(24,62,125,.62));
+  box-shadow:0 0 13px rgba(0,177,255,.1);
+}
+.social-filter-row b,.social-notification-actions b {
+  display:grid;
+  min-width:18px;
+  height:18px;
+  place-items:center;
+  border-radius:99px;
+  color:#07182f;
+  background:#4bd9ff;
+  font-size:10px;
+}
+.social-notification-actions { display:flex; justify-content:space-between; gap:8px; }
+.social-notification-actions button { min-height:30px; padding:0 10px; font-size:10px; }
+.social-notification-actions button:disabled { opacity:.4; }
+.social-notification-list,.social-people-list,.social-friend-search { display:grid; gap:9px; }
+.social-notification-card,.social-person-card {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  padding:12px;
+  border:1px solid rgba(99,153,225,.18);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(9,23,52,.94),rgba(4,12,32,.96));
+  box-shadow:0 8px 20px rgba(0,0,0,.15);
+}
+.social-notification-card.is-unread { border-color:rgba(0,189,255,.4); background:linear-gradient(145deg,rgba(9,39,72,.96),rgba(4,14,37,.98)); }
+.social-notification-open {
+  display:flex;
+  flex:1;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  padding:0;
+  border:0;
+  color:inherit;
+  background:transparent;
+  text-align:start;
+}
+.social-notification-icon,.social-person-avatar {
+  display:grid;
+  flex:0 0 42px;
+  width:42px;
+  height:42px;
+  place-items:center;
+  border:1px solid rgba(90,177,255,.26);
+  border-radius:14px;
+  color:#61d9ff;
+  background:rgba(0,144,218,.12);
+}
+.social-notification-icon--friends { color:#9bb9ff; background:rgba(91,115,255,.13); }
+.social-notification-icon--rewards { color:#ffcf62; background:rgba(255,185,45,.12); }
+.social-notification-icon--system { color:#8ce6c2; background:rgba(56,201,153,.1); }
+.social-notification-copy,.social-person-copy { display:grid; flex:1; min-width:0; gap:4px; }
+.social-notification-copy strong,.social-person-copy strong { color:#f2f7ff; font-size:13px; font-weight:850; }
+.social-notification-copy > span,.social-person-copy small { color:#a8bad5; font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+.social-notification-copy small { display:flex; align-items:center; gap:5px; color:#7188a9; font-size:9px; }
+.social-unread-dot { flex:0 0 8px; width:8px; height:8px; border-radius:50%; background:#36d5ff; box-shadow:0 0 9px #36d5ff; }
+.social-notification-controls { display:flex; align-items:center; gap:4px; }
+.social-notification-controls button {
+  display:grid;
+  width:30px;
+  height:30px;
+  place-items:center;
+  border:0;
+  border-radius:9px;
+  color:#8ca5c6;
+  background:rgba(113,149,195,.1);
+  font-size:0;
+}
+.social-notification-controls button:hover { color:#e8f5ff; }
+.social-notification-controls .social-delete-button { color:#9e8797; }
+.social-empty-state {
+  display:grid;
+  min-height:220px;
+  align-content:center;
+  justify-items:center;
+  gap:10px;
+  padding:28px 18px;
+  border:1px dashed rgba(93,158,222,.25);
+  border-radius:20px;
+  background:rgba(5,17,42,.55);
+  text-align:center;
+}
+.social-empty-icon,.social-loading-orbit {
+  display:grid;
+  width:54px;
+  height:54px;
+  place-items:center;
+  border:1px solid rgba(0,185,255,.32);
+  border-radius:18px;
+  color:#4dd6ff;
+  background:rgba(0,144,218,.1);
+}
+.social-empty-state h2 { margin:2px 0 0; color:#edf6ff; font-size:16px; }
+.social-empty-state p { max-width:280px; margin:0; color:#91a7c8; font-size:12px; line-height:1.7; }
+.social-loading-orbit { border-radius:50%; border-top-color:transparent; animation:social-spin .8s linear infinite; }
+@keyframes social-spin { to { transform:rotate(360deg); } }
+.social-inline-error {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:0 0 12px;
+  padding:10px 12px;
+  border:1px solid rgba(255,109,133,.32);
+  border-radius:12px;
+  color:#ffb3c1;
+  background:rgba(104,20,43,.24);
+  font-size:11px;
+}
+.social-inline-error button { border:0; color:#fff; background:transparent; font-weight:800; }
+.social-footer-count { padding:14px 4px; color:#7289aa; font-size:10px; text-align:center; }
+.social-friends-tabs { margin-bottom:15px; }
+.social-person-card { min-height:64px; }
+.social-person-avatar { color:#a6caff; }
+.social-icon-action {
+  display:grid;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  place-items:center;
+  border:1px solid rgba(0,190,255,.25);
+  border-radius:11px;
+  color:#68ddff;
+  background:rgba(0,151,215,.12);
+}
+.social-icon-action--success { color:#7ce5b8; border-color:rgba(84,222,167,.28); background:rgba(31,160,112,.13); }
+.social-icon-action--danger { color:#ff9eae; border-color:rgba(255,108,139,.2); background:rgba(190,53,84,.1); }
+.social-icon-action:disabled { opacity:.4; }
+.social-friend-search { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.social-search-field {
+  display:flex;
+  min-width:0;
+  height:44px;
+  align-items:center;
+  gap:8px;
+  padding:0 12px;
+  border:1px solid rgba(100,159,225,.24);
+  border-radius:13px;
+  color:#7ebcfa;
+  background:rgba(4,14,36,.85);
+}
+.social-search-field input { width:100%; min-width:0; border:0; outline:0; color:#f1f7ff; background:transparent; font:inherit; font-size:12px; }
+.social-primary-action {
+  min-height:42px;
+  padding:0 14px;
+  border:1px solid rgba(0,205,255,.5);
+  border-radius:13px;
+  color:#06182e;
+  background:linear-gradient(135deg,#53e2ff,#4aaeff);
+  font-size:11px;
+  font-weight:900;
+}
+.social-primary-action:disabled { opacity:.45; }
+.social-list-empty { grid-column:1/-1; margin:12px 0; padding:18px; border:1px dashed rgba(99,153,225,.2); border-radius:14px; color:#91a7c8; font-size:12px; text-align:center; }
+.social-refresh-button { display:flex; align-items:center; justify-content:center; gap:7px; margin:16px auto 0; padding:9px 13px; border:1px solid rgba(103,157,222,.2); border-radius:99px; color:#8fa9cc; background:rgba(5,16,40,.7); font-size:10px; }
+@media (max-width:380px) {
+  .social-screen { width:calc(100% - 20px); }
+  .social-screen-header { gap:8px; }
+  .social-notification-card,.social-person-card { gap:8px; padding:10px; }
+  .social-notification-icon,.social-person-avatar { flex-basis:36px; width:36px; height:36px; }
+  .social-notification-controls button { width:27px; }
+}

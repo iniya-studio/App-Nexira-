@@ -39,6 +39,18 @@ export class NotificationsService {
     });
   }
 
+  async createSystemNotification(
+    tx: Prisma.TransactionClient,
+    principalType: NotificationOwnerType,
+    principalId: string,
+    input: Omit<NotificationInput, 'category'>,
+  ): Promise<void> {
+    await this.createForPrincipal(tx, principalType, principalId, {
+      ...input,
+      category: 'SYSTEM',
+    });
+  }
+
   async list(
     principal: AuthenticatedPrincipal,
     options: { unreadOnly?: boolean; limit?: number; cursor?: string } = {},

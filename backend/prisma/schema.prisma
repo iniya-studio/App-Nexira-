@@ -218,11 +218,11 @@ model User {
   inventoryItems          UserInventory[]
   companionProfile        CompanionProfile?
   matchmakingEntries      MatchmakingEntry[]
-  sentFriendRequests      FriendRequest[]       @relation("FriendRequestSender")
+  sentFriendRequests      FriendRequest[]          @relation("FriendRequestSender")
   receivedFriendRequests  FriendRequest[]       @relation("FriendRequestRecipient")
-  friendships             Friendship[]          @relation("FriendshipOwner")
+  friendships             Friendship[]             @relation("FriendshipOwner")
   friendOf                Friendship[]          @relation("FriendshipFriend")
-  sentFriendBlocks        FriendBlock[]         @relation("FriendBlockOwner")
+  sentFriendBlocks        FriendBlock[]            @relation("FriendBlockOwner")
   receivedFriendBlocks    FriendBlock[]         @relation("FriendBlockTarget")
   notifications           Notification[]
 
@@ -1066,7 +1066,6 @@ model GuestConversionRateLimit {
   @@index([updatedAt])
 }
 
-
 model FriendRequest {
   id          String              @id @default(uuid()) @db.Uuid
   senderId    String              @db.Uuid
@@ -1110,17 +1109,17 @@ model FriendBlock {
 }
 
 model Notification {
-  id              String   @id @default(uuid()) @db.Uuid
-  userId          String?  @db.Uuid
-  guestIdentityId String?  @db.Uuid
-  category        String   @db.VarChar(24)
-  type            String   @db.VarChar(64)
-  titleKey        String   @db.VarChar(96)
-  bodyKey         String   @db.VarChar(96)
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String?   @db.Uuid
+  guestIdentityId String?   @db.Uuid
+  category        String    @db.VarChar(24)
+  type            String    @db.VarChar(64)
+  titleKey        String    @db.VarChar(96)
+  bodyKey         String    @db.VarChar(96)
   payload         Json?
-  dedupeKey       String?  @unique @db.VarChar(180)
+  dedupeKey       String?   @unique @db.VarChar(180)
   readAt          DateTime? @db.Timestamptz(3)
-  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
 
   user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
   guestIdentity GuestIdentity? @relation(fields: [guestIdentityId], references: [id], onDelete: Cascade)

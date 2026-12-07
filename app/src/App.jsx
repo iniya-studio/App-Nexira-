@@ -3,7 +3,7 @@ import {
   Activity, ArrowLeft, ArrowRight, BarChart3, Bell, Brain, Check, Cpu, Coins, Gem,
   ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play, Plus, Settings,
   RotateCcw, Scan, SlidersHorizontal, ShoppingCart, Sigma, Sparkles, Target, Timer,
-  Trophy, UserRound, Zap, Atom, House, Store,
+  Trophy, UserRound, Users, Zap, Atom, House, Store,
 } from 'lucide-react';
 import {
   MODE_TIMES, completeLanguageSelection, hasCompletedLanguageSelection, loadProfile, saveProfile,
@@ -32,6 +32,9 @@ import { appSessionLifecycle } from './api/sessionLifecycle.js';
 import { AccountSessionPanel } from './components/AccountSessionPanel.jsx';
 import { SettingsScreen } from './components/SettingsScreen.jsx';
 import { HomePromotionCarousel } from './components/HomePromotionCarousel.jsx';
+import { NotificationsScreen } from './components/NotificationsScreen.jsx';
+import { FriendsScreen } from './components/FriendsScreen.jsx';
+import './social-screens.css';
 
 const CATEGORY_ICONS = {
   brain: Brain,
@@ -128,6 +131,7 @@ export default function App() {
   const [profile, setProfile] = useState(() => loadProfile());
   const [isInitialLanguageSelection, setIsInitialLanguageSelection] = useState(() => !hasCompletedLanguageSelection());
   const [screen, setScreen] = useState('splash');
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [fontReady, setFontReady] = useState(false);
   const [languageChanging, setLanguageChanging] = useState(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
@@ -157,6 +161,9 @@ export default function App() {
   const sessionIdentityKey = sessionState.principal
     ? `${sessionState.principal.principalType}:${sessionState.principal.principalId}`
     : 'none';
+  const socialHttp = ['guest', 'authenticated'].includes(sessionState.status)
+    ? appSessionLifecycle.getHttpClient()
+    : null;
   const sessionIdentityRef = useRef(sessionIdentityKey);
   const [serverProgress, setServerProgress] = useState(null);
   const [rankingByMode, setRankingByMode] = useState({});
@@ -274,6 +281,25 @@ export default function App() {
     void appSessionLifecycle.initialize();
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!socialHttp) {
+      setUnreadNotificationCount(0);
+      return undefined;
+    }
+    let active = true;
+    const refreshUnreadCount = async () => {
+      try {
+        const response = await socialHttp.get('/notifications/unread-count');
+        if (active) setUnreadNotificationCount(Number(response?.unreadCount ?? 0));
+      } catch {
+        // Preserve the last known badge count during transient network failures.
+      }
+    };
+    void refreshUnreadCount();
+    const timer = window.setInterval(refreshUnreadCount, 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [socialHttp, sessionIdentityKey]);
 
   useEffect(() => {
     if (sessionIdentityRef.current === sessionIdentityKey) return;
@@ -1173,7 +1199,7 @@ export default function App() {
   >
     <div className="ambient ambient--one" />
     <div className="ambient ambient--two" />
-    {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && screen !== 'home' && screen !== 'categories' && <header className="topbar">
+    {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && screen !== 'home' && screen !== 'categories' && screen !== 'notifications' && screen !== 'friends' && <header className="topbar">
       <button className="brand-button" onClick={() => navigate('home')} aria-label={text.navHome}><Brand /></button>
       {screen === 'rankings'
         ? <button className="ranking-header-back" onClick={() => navigate('home')} aria-label={text.homeLabel}><ArrowLeft size={20} /></button>
@@ -1216,39 +1242,18 @@ export default function App() {
 
     {screen === 'home' && <ScreenFrame className="home-screen home-reference-screen">
       <header className="reference-header">
-        <button className="reference-brand-button" onClick={() => navigate('home')} aria-label={`${text.navHome} · NEXIRA`}>
+        <div className="reference-brand-button" aria-label={`${text.navHome} · NEXIRA`}>
           <Brand />
           <span className="reference-tagline">{text.brandTagline}</span>
-        </button>
+        </div>
         <div className="reference-header-actions">
-          <button className="reference-resource-pill reference-resource-pill--coins" onClick={() => navigate('store')} aria-label={text.navStore}>
-            <span className="reference-resource-icon"><Coins size={19} /></span><strong>{profile.coins.toLocaleString(localeConfig.intlLocale)}</strong><span className="reference-resource-add"><Plus size={17} /></span>
+          <button className="reference-icon-button reference-notification-button" onClick={() => navigate('notifications')} aria-label={language === 'fa' ? 'اعلان‌ها' : 'Notifications'}>
+            <Bell size={22} />
+            {unreadNotificationCount > 0 && <span className="reference-notification-badge">{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>}
           </button>
-          <button className="reference-resource-pill reference-resource-pill--gems" onClick={() => navigate('store')} aria-label={text.navStore}>
-            <span className="reference-resource-icon"><Gem size={19} /></span><strong>{profile.diamonds.toLocaleString(localeConfig.intlLocale)}</strong><span className="reference-resource-add"><Plus size={17} /></span>
-          </button>
-          <button className="reference-icon-button reference-notification-button" onClick={() => navigate('profile')} aria-label={text.profile}><Bell size={22} /></button>
+          <button className="reference-icon-button reference-settings-button" onClick={() => navigate('settings')} aria-label={text.navSettings}><Settings size={21} /></button>
         </div>
       </header>
-
-      <section className="reference-player-panel" aria-label={text.navRanks}>
-        <img className="reference-player-frame" src="/ranking-card.png" alt="" aria-hidden="true" draggable="false" />
-        <button className="reference-avatar" onClick={() => navigate('profile')} aria-label={text.profile}>
-          <UserRound size={34} />
-        </button>
-        <button className="reference-player-info" type="button" onClick={() => navigate('rankings')} aria-label={text.navRanks}>
-          <strong>{playerName}</strong>
-          <span className="reference-level">Level {displayLevel}</span>
-          <div className="reference-xp-row">
-            <span className="reference-xp-track" role="progressbar" aria-label="Level progress"
-              aria-valuemin={0} aria-valuemax={100}
-              aria-valuenow={Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}>
-              <i style={{ width: `${Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}%` }} />
-            </span>
-            <small>{Number(displayXp ?? 0).toLocaleString(localeConfig.intlLocale)} / {Number(threshold ?? 0).toLocaleString(localeConfig.intlLocale)} XP</small>
-          </div>
-        </button>
-      </section>
 
       <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
         setScreen('quick-battle');
@@ -1273,17 +1278,24 @@ export default function App() {
         </button>
       </section>
 
-      <button className="reference-ranking-card" onClick={() => navigate('rankings')} aria-label={text.navRanks}>
-        <span className="reference-ranking-icon"><Trophy size={23} /></span>
-        <span className="reference-ranking-copy">
-          <strong>{text.navRanks}</strong>
-          <small>GLOBAL LEADERBOARD</small>
-        </span>
-        <ChevronRight className="reference-ranking-arrow" size={19} />
-      </button>
-
       <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
     </ScreenFrame>}
+
+    {screen === 'notifications' && <NotificationsScreen
+      http={socialHttp}
+      language={language}
+      onBack={() => navigate('home')}
+      onNavigate={navigate}
+      onUnreadCountChange={setUnreadNotificationCount}
+    />}
+
+    {screen === 'friends' && <FriendsScreen
+      http={socialHttp}
+      language={language}
+      sessionState={sessionState}
+      onBack={() => navigate('profile')}
+      onNavigateProfile={() => navigate('profile')}
+    />}
 
     {screen === 'categories' && <ScreenFrame className="categories-screen">
       <div className="category-brand"><Brand /></div>
@@ -1662,6 +1674,7 @@ export default function App() {
     {screen === 'profile' && <ScreenFrame className="info-screen profile-screen">
       <div className="profile-screen-actions">
         <button className="back-link" onClick={() => navigate('home')}><ArrowLeft size={15} /> {text.homeLabel}</button>
+        <button className="secondary-action" onClick={() => navigate('friends')}><Users size={15} /> {language === 'fa' ? 'دوستان' : 'Friends'}</button>
       </div>
       <ScreenHeading eyebrow={text.operatorDossierEyebrow} title={text.profileTitle} accent={text.profileAccent} />
       <GlassPanel className="profile-panel" data-view={profileView}>

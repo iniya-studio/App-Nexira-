@@ -141,6 +141,14 @@ export class FriendsService {
   async acceptRequest(principal: AuthenticatedPrincipal, requestId: string) {
     const recipientId = this.requireUser(principal);
     return this.prisma.$transaction(async (tx) => {
+      const initial = await tx.friendRequest.findFirst({
+        where: { id: requestId, recipientId, status: FriendRequestStatus.PENDING },
+        select: { senderId: true },
+      });
+      if (!initial) throw new NotFoundException('Friend request not found');
+      const pair = [recipientId, initial.senderId].sort();
+      const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
       const request = await tx.friendRequest.findFirst({
         where: { id: requestId, recipientId, status: FriendRequestStatus.PENDING },
         include: { sender: { select: USER_CARD } },
@@ -212,6 +220,9 @@ export class FriendsService {
     const blockerId = this.requireUser(principal);
     if (blockerId === blockedId) throw new BadRequestException('You cannot block yourself');
     await this.prisma.$transaction(async (tx) => {
+      const pair = [blockerId, blockedId].sort();
+      const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
       const target = await tx.user.findFirst({
         where: { id: blockedId, status: UserStatus.ACTIVE }, select: { id: true },
       });

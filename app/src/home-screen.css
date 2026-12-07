@@ -481,51 +481,43 @@
 }
 
 
-/* Dedicated Ranking destination sits below the primary play modes. */
-.app-shell[data-screen="home"] .reference-ranking-card {
-  display:flex;
-  flex:0 0 auto;
-  width:100%;
-  min-height:66px;
-  align-items:center;
-  gap:12px;
-  margin:0 0 clamp(8px,1.3vh,12px);
-  padding:10px 15px;
-  border:1px solid rgba(0,181,255,.48);
-  border-radius:15px;
-  color:#f4f8ff;
-  background:linear-gradient(110deg,rgba(8,27,62,.94),rgba(5,13,38,.9));
-  box-shadow:inset 0 1px rgba(255,255,255,.10),0 6px 18px rgba(0,0,0,.24),0 0 13px rgba(0,157,255,.10);
-  text-align:left;
-}
-.app-shell[data-screen="home"] .reference-ranking-icon {
+
+/* Home header contains identity, notifications and settings only. */
+.app-shell[data-screen="home"] .reference-brand-button { cursor:default; }
+.app-shell[data-screen="home"] .reference-header-actions { flex:0 0 auto; gap:8px; }
+.app-shell[data-screen="home"] .reference-notification-button,
+.app-shell[data-screen="home"] .reference-settings-button {
+  position:relative;
   display:grid;
+  flex:0 0 42px;
   width:42px;
   height:42px;
-  flex:0 0 42px;
   place-items:center;
-  border:1px solid rgba(255,211,67,.48);
-  border-radius:12px;
-  color:#ffdc58;
-  background:linear-gradient(145deg,rgba(106,77,15,.55),rgba(31,28,24,.72));
+  border:1px solid rgba(80,158,255,.48);
+  border-radius:13px;
+  color:#f3f8ff;
+  background:linear-gradient(145deg,rgba(20,40,87,.95),rgba(4,12,35,.96));
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 0 12px rgba(0,125,255,.16);
 }
-.app-shell[data-screen="home"] .reference-ranking-copy {
-  display:flex;
-  min-width:0;
-  flex:1 1 auto;
-  flex-direction:column;
-  gap:3px;
+.app-shell[data-screen="home"] .reference-notification-badge {
+  position:absolute;
+  top:-6px;
+  right:-6px;
+  display:grid;
+  min-width:18px;
+  height:18px;
+  place-items:center;
+  padding:0 4px;
+  border:2px solid #06112c;
+  border-radius:99px;
+  color:#04152b;
+  background:#4fe0ff;
+  box-shadow:0 0 9px rgba(46,210,255,.55);
+  font:900 9px/1 var(--font-body);
 }
-.app-shell[data-screen="home"] .reference-ranking-copy strong {
-  color:#fff;
-  font:800 14px/1.2 var(--font-body);
-}
-.app-shell[data-screen="home"] .reference-ranking-copy small {
-  color:#a9c7e9;
-  font:700 9px/1.2 var(--font-display);
-  letter-spacing:1.1px;
-}
-.app-shell[data-screen="home"] .reference-ranking-arrow {
-  flex:0 0 auto;
-  color:#8bcfff;
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .reference-brand-button .brand-wordmark { width:108px; }
+  .app-shell[data-screen="home"] .reference-header-actions { gap:6px; }
+  .app-shell[data-screen="home"] .reference-notification-button,
+  .app-shell[data-screen="home"] .reference-settings-button { width:38px; height:38px; flex-basis:38px; }
 }
