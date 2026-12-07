@@ -79,7 +79,7 @@
    clips the moving slides directly without adding a border or panel. */
 .app-shell[data-screen="home"] .home-promotion-section {
   position:relative;
-  top:-160px;
+  top:-108px;
   display:block;
   flex:0 0 auto;
   width:100%;
