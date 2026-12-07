@@ -142,7 +142,7 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
       </section>}
 
       {tab === 'blocked' && <section className="social-people-list">
-        {blocked.length === 0 ? <p className="social-list-empty">{copy.noRequests}</p> : blocked.map((user) => <article className="social-person-card" key={user.id}>
+        {blocked.length === 0 ? <p className="social-list-empty">{copy.noBlocked}</p> : blocked.map((user) => <article className="social-person-card" key={user.id}>
           <span className="social-person-avatar"><ShieldBan size={18} /></span><span className="social-person-copy"><strong>{user.displayName}</strong><small>@{user.username}</small></span>
           <button type="button" className="social-icon-action social-icon-action--success" disabled={busyId === user.id} onClick={() => void unblock(user.id)} aria-label={copy.unblock}><Check size={17} /></button>
         </article>)}

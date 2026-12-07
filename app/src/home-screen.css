@@ -521,3 +521,5 @@
   .app-shell[data-screen="home"] .reference-notification-button,
   .app-shell[data-screen="home"] .reference-settings-button { width:38px; height:38px; flex-basis:38px; }
 }
+
+.app-shell[data-screen="home"] .reference-header { direction:ltr; }
