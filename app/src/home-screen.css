@@ -523,3 +523,41 @@
 }
 
 .app-shell[data-screen="home"] .reference-header { direction:ltr; }
+
+
+/* Home layout recovery — keep the approved visual assets, restore hierarchy,
+   and use one consistent responsive rhythm across all four content sections. */
+.app-shell[data-screen="home"] .home-reference-screen {
+  justify-content:flex-start;
+  gap:clamp(9px,1.6vh,14px);
+}
+.app-shell[data-screen="home"] .reference-header {
+  margin:0;
+}
+.app-shell[data-screen="home"] .reference-mode-grid {
+  margin:0;
+  width:100%;
+  gap:clamp(7px,1.8vw,11px);
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only {
+  aspect-ratio:1 / 1;
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only {
+  height:clamp(112px,31vw,138px);
+  margin:0;
+}
+.app-shell[data-screen="home"] .home-promotion-section {
+  height:clamp(104px,29vw,132px);
+  margin:0;
+}
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .home-reference-screen {
+    gap:clamp(8px,1.4vh,12px);
+  }
+  .app-shell[data-screen="home"] .reference-quick-battle--image-only {
+    height:clamp(106px,30vw,124px);
+  }
+  .app-shell[data-screen="home"] .home-promotion-section {
+    height:clamp(96px,27vw,112px);
+  }
+}
