@@ -306,31 +306,30 @@ test('profile locale migration preserves supported locales and safely resets unk
   assert.equal(normalizeProfile({ settings: { language: '__proto__' } }).settings.language, DEFAULT_LOCALE);
 });
 
-test('ranking screen copy is centralized and complete for every active locale', async () => {
-  const keys = [
-    'description', 'scopeLabel', 'global', 'seasonal', 'globalLeaderboard',
-    'seasonLeaderboard', 'top9', 'demoLabel', 'loading', 'loadError', 'retry',
-    'connectAccount', 'guestEligibility', 'noActiveSeason', 'yourPosition',
-    'rankingPoints', 'wins', 'pointsAbbr', 'losses', 'noResults', 'pointsPolicy',
-  ];
-  for (const locale of ['en', 'fa']) {
-    for (const key of keys) {
-      assert.ok(COPY[locale].ranking[key]?.trim(), `Missing ${locale} ranking copy: ${key}`);
-    }
-  }
-
+test('ranking screen is a visual-only composition of the approved independent assets', async () => {
   const appSource = await readFile(new URL('./App.jsx', import.meta.url), 'utf8');
-  const rankingsStart = appSource.indexOf("{screen === 'rankings'");
+  const previewStart = appSource.indexOf("{screen === 'rankings'");
   const storeStart = appSource.indexOf("{screen === 'store'");
-  const rankingsUi = appSource.slice(rankingsStart, storeStart);
-  assert.ok(rankingsStart >= 0 && storeStart > rankingsStart, 'Ranking screen boundaries must exist');
-  assert.equal(rankingsUi.includes("language === 'fa'"), false, 'Ranking UI must use the centralized locale dictionary.');
-  assert.match(rankingsUi, /podium-card--\$\{position\}/, 'Podium cards must retain their authoritative rank styling.');
-  assert.match(rankingsUi, /podium-card--you/, 'The current user must receive a distinct podium treatment when present.');
-  assert.match(rankingsUi, /leader-table-row--you/, 'The current user must be highlighted in the ranking table.');
-  assert.match(appSource, /sessionState\.principal\?\.principalId/, 'The current registered user identity must be available to the ranking screen.');
-  assert.match(rankingsUi, /aria-controls="ranking-panel-content"/, 'Ranking tabs must be connected to their tab panel.');
+  const preview = appSource.slice(previewStart, storeStart);
+  assert.ok(previewStart >= 0 && storeStart > previewStart, 'Ranking preview boundaries must exist');
+  for (const asset of [
+    'rankingTab1v1Image', 'rankingTab1vAiImage', 'rankingTabQuickBattleImage',
+    'rankingPodiumImage', 'rankingTableImage', 'rankingPersonalImage',
+  ]) assert.ok(preview.includes(asset), `Ranking preview is missing ${asset}`);
+  assert.equal(appSource.includes('RANKING_DEMO_DATA'), false, 'Fabricated leaderboard data must not remain.');
+  assert.equal(appSource.includes('refreshModeRanking'), false, 'The visual preview must not call ranking APIs.');
+  assert.equal(preview.includes('onClick'), false, 'Preview tabs must remain visual-only.');
+  const cssSource = await readFile(new URL('./theme.css', import.meta.url), 'utf8');
+  assert.match(cssSource, /\.ranking-screen[\s\S]*?background:\s*transparent/, 'Ranking must reveal the shared Background.png.');
+  for (const file of [
+    '../../Leaderboard 1.png', '../../Leaderboard 2.png', '../../Leaderboard 3.png',
+    '../../Tab 1vs1.png', '../../Tab 1vsAi.png', '../../Tab Quick Battle.png',
+  ]) {
+    assert.ok(appSource.includes(file), `Missing imported Ranking asset: ${file}`);
+    await readFile(new URL(file, import.meta.url));
+  }
 });
+
 
 
 
@@ -449,7 +448,6 @@ test('server-originated API errors always resolve to safe localized copy', () =>
 
 test('progression and online-match UI never render raw API error messages', async () => {
   const appSource = await readFile(new URL('./App.jsx', import.meta.url), 'utf8');
-  assert.match(appSource, /\{text\.ranking\.loadError\}/);
   assert.match(appSource, /getLocalizedApiError\(matchError \|\| matchView\.error, text\.account\)/);
   assert.equal(appSource.includes('{progressionError}</div>'), false);
   assert.equal(appSource.includes('{matchError}</p>'), false);
