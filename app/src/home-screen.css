@@ -77,45 +77,6 @@
   justify-content:flex-end;
   gap:clamp(4px,1.2vw,9px);
 }
-.app-shell[data-screen="home"] .reference-resource-pill {
-  display:flex;
-  min-width:0;
-  height:clamp(35px,8.5vw,46px);
-  align-items:center;
-  gap:clamp(3px,1vw,6px);
-  padding:3px clamp(4px,1.2vw,8px);
-  border:1px solid rgba(0,183,255,.58);
-  border-radius:999px;
-  background:linear-gradient(180deg,rgba(9,24,58,.94),rgba(3,10,31,.96));
-  box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 12px rgba(0,132,255,.16);
-}
-.app-shell[data-screen="home"] .reference-resource-pill--coins {
-  border-color:rgba(255,190,20,.58);
-  box-shadow:inset 0 1px rgba(255,255,255,.13),0 0 11px rgba(255,174,0,.13);
-}
-.app-shell[data-screen="home"] .reference-resource-icon {
-  display:grid;
-  width:clamp(24px,6.4vw,35px);
-  height:clamp(24px,6.4vw,35px);
-  flex:0 0 clamp(24px,6.4vw,35px);
-  place-items:center;
-  border-radius:50%;
-  box-shadow:0 0 10px currentColor;
-}
-.app-shell[data-screen="home"] .reference-resource-pill strong {
-  min-width:12px;
-  color:#fff;
-  font-size:clamp(10px,2.6vw,14px);
-  font-variant-numeric:tabular-nums;
-  white-space:nowrap;
-}
-.app-shell[data-screen="home"] .reference-resource-add {
-  display:grid;
-  width:clamp(19px,5.2vw,27px);
-  height:clamp(19px,5.2vw,27px);
-  flex:0 0 clamp(19px,5.2vw,27px);
-  place-items:center;
-}
 .app-shell[data-screen="home"] .reference-notification-button {
   display:grid;
   flex:0 0 clamp(36px,9vw,46px);
@@ -482,82 +443,74 @@
 
 
 
-/* Home header contains identity, notifications and settings only. */
-.app-shell[data-screen="home"] .reference-brand-button { cursor:default; }
-.app-shell[data-screen="home"] .reference-header-actions { flex:0 0 auto; gap:8px; }
-.app-shell[data-screen="home"] .reference-notification-button,
-.app-shell[data-screen="home"] .reference-settings-button {
-  position:relative;
-  display:grid;
-  flex:0 0 42px;
-  width:42px;
-  height:42px;
-  place-items:center;
-  border:1px solid rgba(80,158,255,.48);
-  border-radius:13px;
-  color:#f3f8ff;
-  background:linear-gradient(145deg,rgba(20,40,87,.95),rgba(4,12,35,.96));
-  box-shadow:inset 0 1px rgba(255,255,255,.14),0 0 12px rgba(0,125,255,.16);
-}
-.app-shell[data-screen="home"] .reference-notification-badge {
-  position:absolute;
-  top:-6px;
-  right:-6px;
-  display:grid;
-  min-width:18px;
-  height:18px;
-  place-items:center;
-  padding:0 4px;
-  border:2px solid #06112c;
-  border-radius:99px;
-  color:#04152b;
-  background:#4fe0ff;
-  box-shadow:0 0 9px rgba(46,210,255,.55);
-  font:900 9px/1 var(--font-body);
-}
-@media (max-width:380px) {
-  .app-shell[data-screen="home"] .reference-brand-button .brand-wordmark { width:108px; }
-  .app-shell[data-screen="home"] .reference-header-actions { gap:6px; }
-  .app-shell[data-screen="home"] .reference-notification-button,
-  .app-shell[data-screen="home"] .reference-settings-button { width:38px; height:38px; flex-basis:38px; }
-}
 
-.app-shell[data-screen="home"] .reference-header { direction:ltr; }
-
-
-/* Home layout recovery — keep the approved visual assets, restore hierarchy,
-   and use one consistent responsive rhythm across all four content sections. */
+/* Final Home composition: identity, primary modes, Quick Battle, promotions. */
 .app-shell[data-screen="home"] .home-reference-screen {
-  justify-content:flex-start;
-  gap:clamp(9px,1.6vh,14px);
+  gap:0;
+  padding-top:clamp(9px,1.7vh,15px);
+  padding-bottom:calc(88px + env(safe-area-inset-bottom,0px));
 }
 .app-shell[data-screen="home"] .reference-header {
-  margin:0;
+  min-height:clamp(52px,13vw,62px);
+  margin:0 0 clamp(12px,2.1vh,18px);
+}
+.app-shell[data-screen="home"] .reference-brand-button .brand-wordmark {
+  width:clamp(116px,34vw,166px);
+}
+.app-shell[data-screen="home"] .reference-header-actions {
+  flex:0 0 auto;
+  justify-content:flex-end;
+}
+.app-shell[data-screen="home"] .reference-notification-button {
+  position:relative;
+  margin-inline-start:auto;
+}
+.app-shell[data-screen="home"] .reference-player-panel {
+  height:clamp(82px,23vw,100px);
+  margin:0 0 clamp(13px,2.2vh,19px);
 }
 .app-shell[data-screen="home"] .reference-mode-grid {
-  margin:0;
-  width:100%;
-  gap:clamp(7px,1.8vw,11px);
+  width:calc(100% + 20px);
+  margin:0 -10px clamp(13px,2.1vh,18px);
+  gap:clamp(7px,2vw,12px);
 }
 .app-shell[data-screen="home"] .reference-mode-card--image-only {
   aspect-ratio:1 / 1;
 }
 .app-shell[data-screen="home"] .reference-quick-battle--image-only {
-  height:clamp(112px,31vw,138px);
-  margin:0;
+  height:clamp(120px,34vw,150px);
+  margin:0 0 clamp(12px,2vh,17px);
 }
 .app-shell[data-screen="home"] .home-promotion-section {
-  height:clamp(104px,29vw,132px);
+  height:clamp(108px,30vw,138px);
   margin:0;
 }
 @media (max-width:380px) {
   .app-shell[data-screen="home"] .home-reference-screen {
-    gap:clamp(8px,1.4vh,12px);
+    width:calc(100% - 18px);
+    padding-top:8px;
+    padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));
+  }
+  .app-shell[data-screen="home"] .reference-header {
+    min-height:50px;
+    margin-bottom:11px;
+  }
+  .app-shell[data-screen="home"] .reference-brand-button .brand-wordmark { width:108px; }
+  .app-shell[data-screen="home"] .reference-player-panel {
+    height:78px;
+    margin-bottom:12px;
+  }
+  .app-shell[data-screen="home"] .reference-mode-grid {
+    width:calc(100% + 14px);
+    margin-inline:-7px;
+    margin-bottom:12px;
+    gap:6px;
   }
   .app-shell[data-screen="home"] .reference-quick-battle--image-only {
-    height:clamp(106px,30vw,124px);
+    height:clamp(112px,32vw,132px);
+    margin-bottom:11px;
   }
   .app-shell[data-screen="home"] .home-promotion-section {
-    height:clamp(96px,27vw,112px);
+    height:clamp(98px,28vw,118px);
   }
 }
