@@ -35,6 +35,12 @@ import { HomePromotionCarousel } from './components/HomePromotionCarousel.jsx';
 import { NotificationsScreen } from './components/NotificationsScreen.jsx';
 import { FriendsScreen } from './components/FriendsScreen.jsx';
 import './social-screens.css';
+import rankingPodiumImage from '../../Leaderboard 1.png';
+import rankingTableImage from '../../Leaderboard 2.png';
+import rankingPersonalImage from '../../Leaderboard 3.png';
+import rankingTab1v1Image from '../../Tab 1vs1.png';
+import rankingTab1vAiImage from '../../Tab 1vsAi.png';
+import rankingTabQuickBattleImage from '../../Tab Quick Battle.png';
 
 const CATEGORY_ICONS = {
   brain: Brain,
@@ -46,30 +52,6 @@ const CATEGORY_ICONS = {
   languages: Languages,
   atom: Atom,
 };
-// Temporary visual-only leaderboard data. Remove by setting RANKING_DEMO_MODE to false when real ranking APIs are live.
-const RANKING_DEMO_MODE = true;
-const RANKING_DEMO_NAMES = [
-  'رضا پهلوی', 'میلاد', 'محسن عمه خانم', 'دکتر ارنست', 'غلام پنچری',
-  'جکی‌چان', 'رابرت دنیرو', 'ممد چاخان', 'رویا میرعلمی', 'یحیی گل محمدی',
-];
-const RANKING_DEMO_POINTS = {
-  '1v1': [9840, 9510, 9210, 8870, 8420, 7990, 7540, 7210, 6890, 6510],
-  '1vAI': [12040, 11750, 11320, 10770, 10210, 9650, 9210, 8780, 8320, 7900],
-  'quick-battle': [7340, 7190, 7020, 6690, 6310, 5980, 5620, 5310, 4970, 4630],
-};
-const RANKING_DEMO_DATA = Object.fromEntries(Object.keys(RANKING_DEMO_POINTS).map((mode) => [mode, {
-  eligible: true,
-  entries: RANKING_DEMO_NAMES.map((displayName, index) => ({
-    userId: `demo-${mode}-${index + 1}`, position: index + 1, displayName,
-    username: displayName, level: 18 + ((index * 7) % 31),
-    wins: 94 - index * 6, rankingPoints: RANKING_DEMO_POINTS[mode][index],
-  })),
-  me: { userId: 'demo-current-user', position: 2,
-    displayName: 'میلاد', username: 'Milad', level: 24,
-    wins: 88,
-    rankingPoints: RANKING_DEMO_POINTS[mode][1] },
-}]));
-
 const STORE_TABS = ['featured', 'frames', 'profile', 'effects', 'inventory'].map((id) => ({ id }));
 
 const STORE_ITEMS = [
@@ -167,10 +149,6 @@ export default function App() {
     : null;
   const sessionIdentityRef = useRef(sessionIdentityKey);
   const [serverProgress, setServerProgress] = useState(null);
-  const [rankingByMode, setRankingByMode] = useState({});
-  const [rankingMode, setRankingMode] = useState('1v1');
-  const [rankingLoadingByMode, setRankingLoadingByMode] = useState({});
-  const [rankingErrorsByMode, setRankingErrorsByMode] = useState({});
   const [storeTab, setStoreTab] = useState('featured');
   const [storePreviewId, setStorePreviewId] = useState(null);
   const [progressionLoading, setProgressionLoading] = useState(false);
@@ -192,7 +170,6 @@ export default function App() {
   const matchTimerRemainingRef = useRef(10);
   const matchTimerKeyRef = useRef(null);
   const progressionRequestRef = useRef(0);
-  const rankingRequestRef = useRef({});
   const languageChangeRequestRef = useRef(0);
   if (!matchAdapterRef.current) matchAdapterRef.current = createLocalMatchAdapter();
 
@@ -208,42 +185,6 @@ export default function App() {
   const localThreshold = xpForNextLevel(profile.level);
   const threshold = serverProgress?.xpRequiredForNextLevel ?? localThreshold;
   const displayProgressPercent = serverProgress?.progressPercent ?? Math.min(100, Math.floor((profile.xp / threshold) * 100));
-  const liveRanking = rankingByMode[rankingMode] ?? null;
-  // Demo leaderboard must remain visible for every visitor while the real ranking service is not launched.
-  const activeRanking = RANKING_DEMO_MODE ? RANKING_DEMO_DATA[rankingMode] : liveRanking;
-  const rankingEntries = Array.isArray(activeRanking?.entries)
-    ? activeRanking.entries
-      .filter((entry) => entry && Number.isInteger(entry.position) && entry.position > 0 && typeof entry.userId === 'string')
-      .sort((left, right) => left.position - right.position)
-    : [];
-  const topEntries = rankingEntries.filter((entry) => entry.position <= 10).slice(0, 10);
-  const currentUserId = RANKING_DEMO_MODE && !liveRanking ? 'demo-current-user' : sessionState.principal?.principalId;
-  const currentUserEntry = activeRanking?.me && Number.isInteger(activeRanking.me.position) && activeRanking.me.position > 0
-    ? { ...activeRanking.me, userId: activeRanking.me.userId ?? currentUserId ?? 'current-user', isCurrentUser: true }
-    : null;
-  const podiumEntries = [2, 1, 3].map((position) => ({
-    position,
-    entry: activeRanking?.eligible === false ? null : rankingEntries.find((entry) => entry.position === position) ?? null,
-  }));
-  const userAlreadyInTopNine = Boolean(currentUserEntry && topEntries.some(
-    (entry) => entry.userId === currentUserEntry.userId || entry.position === currentUserEntry.position,
-  ));
-  const tableEntries = [
-    ...topEntries.map((entry) => {
-      const isCurrentUser = Boolean(currentUserEntry && (
-        entry.userId === currentUserEntry.userId || entry.position === currentUserEntry.position
-      ));
-      return isCurrentUser
-        ? { ...entry, ...currentUserEntry, userId: entry.userId, isCurrentUser: true }
-        : { ...entry, isCurrentUser: false };
-    }),
-    ...(currentUserEntry && !userAlreadyInTopNine ? [currentUserEntry] : []),
-  ];
-  const rankingModeTabs = [
-    { id: '1v1', label: '1vs1' },
-    { id: '1vAI', label: '1vsAI' },
-    { id: 'quick-battle', label: text.home.quickBattle },
-  ];
   const storeVisibleItems = storeTab === 'featured'
     ? STORE_ITEMS.slice(0, 4)
     : STORE_ITEMS.filter((item) => item.group === storeTab);
@@ -308,7 +249,6 @@ export default function App() {
     progressionRequestRef.current += 1;
     setProgressionLoading(false);
     setServerProgress(null);
-    setRankingByMode({}); setRankingErrorsByMode({}); setRankingLoadingByMode({});
     setProgressionError('');
     onlineMatchmakingAdapterRef.current?.reset();
     onlineMatchmakingAdapterRef.current = null;
@@ -480,48 +420,18 @@ export default function App() {
     catch(error){if(error?.code!=='SESSION_SUPERSEDED'){setServerProgress(null);setProgressionError(error);}return null;}
     finally{if(id===progressionRequestRef.current)setProgressionLoading(false);}
   }, []);
-  const refreshModeRanking = useCallback(async (mode) => {
-    const requestSession = appSessionLifecycle.getState();
-    if (!['guest', 'authenticated'].includes(requestSession.status)) return null;
-    const sessionKey = (state) => `${state.status}:${state.principal?.principalType ?? 'none'}:${state.principal?.principalId ?? 'none'}`;
-    const requestSessionKey = sessionKey(requestSession);
-    const requestId = (rankingRequestRef.current[mode] ?? 0) + 1;
-    rankingRequestRef.current[mode] = requestId;
-    const isCurrentRequest = () => {
-      const currentSession = appSessionLifecycle.getState();
-      return rankingRequestRef.current[mode] === requestId && sessionKey(currentSession) === requestSessionKey;
-    };
-
-    setRankingLoadingByMode((value) => ({ ...value, [mode]: true }));
-    setRankingErrorsByMode((value) => ({ ...value, [mode]: null }));
-    try {
-      const result = await createProgressionApi(appSessionLifecycle.getHttpClient()).getModeRanking(mode);
-      if (!isCurrentRequest()) return null;
-      setRankingByMode((value) => ({ ...value, [mode]: result }));
-      return result;
-    } catch (error) {
-      if (isCurrentRequest() && error?.code !== 'SESSION_SUPERSEDED') {
-        setRankingErrorsByMode((value) => ({ ...value, [mode]: error }));
-      }
-      return null;
-    } finally {
-      if (isCurrentRequest()) {
-        setRankingLoadingByMode((value) => ({ ...value, [mode]: false }));
-      }
-    }
-  }, []);
-
   useEffect(() => {
     if (['guest', 'authenticated'].includes(sessionState.status)) {
       void refreshServerProgression();
     } else if (['signed-out', 'offline', 'error', 'unsupported'].includes(sessionState.status)) {
       setServerProgress(null);
-      setRankingByMode({}); setRankingErrorsByMode({}); setRankingLoadingByMode({});
       setProgressionError('');
     }
   }, [sessionState.status, refreshServerProgression]);
 
-  useEffect(() => { if(screen==='rankings'){void refreshServerProgression();void refreshModeRanking(rankingMode);} else if(screen==='match-results' && onlineMatchAdapterRef.current) void refreshServerProgression(); }, [screen,rankingMode,refreshServerProgression,refreshModeRanking]);
+  useEffect(() => {
+    if (screen === 'match-results' && onlineMatchAdapterRef.current) void refreshServerProgression();
+  }, [screen, refreshServerProgression]);
 
   const navigate = useCallback((destination) => setScreen(destination), []);
 
@@ -1200,16 +1110,14 @@ export default function App() {
   >
     <div className="ambient ambient--one" />
     <div className="ambient ambient--two" />
-    {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && screen !== 'home' && screen !== 'categories' && screen !== 'notifications' && screen !== 'friends' && <header className="topbar">
+    {screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && screen !== 'home' && screen !== 'categories' && screen !== 'notifications' && screen !== 'friends' && screen !== 'rankings' && <header className="topbar">
       <button className="brand-button" onClick={() => navigate('home')} aria-label={text.navHome}><Brand /></button>
-      {screen === 'rankings'
-        ? <button className="ranking-header-back" onClick={() => navigate('home')} aria-label={text.homeLabel}><ArrowLeft size={20} /></button>
-        : screen === 'settings'
-          ? <button className="settings-topbar-back" onClick={() => settingsSystemBackRef.current?.()} aria-label={text.back}><ArrowLeft size={20} /></button>
-          : <button className="top-profile" onClick={() => navigate('profile')} aria-label={text.profile}>
-              <span className="top-profile-avatar"><UserRound size={17} /></span>
-              <span className="top-profile-copy"><span>{text.levelAbbr} {displayLevel}</span><i className="mini-xp"><i style={{ width: `${displayProgressPercent}%` }} /></i></span>
-            </button>}
+      {screen === 'settings'
+        ? <button className="settings-topbar-back" onClick={() => settingsSystemBackRef.current?.()} aria-label={text.back}><ArrowLeft size={20} /></button>
+        : <button className="top-profile" onClick={() => navigate('profile')} aria-label={text.profile}>
+            <span className="top-profile-avatar"><UserRound size={17} /></span>
+            <span className="top-profile-copy"><span>{text.levelAbbr} {displayLevel}</span><i className="mini-xp"><i style={{ width: `${displayProgressPercent}%` }} /></i></span>
+          </button>}
     </header>}
 
     {screen === 'splash' && <div className={`nexira-splash${splashExiting ? ' nexira-splash--exiting' : ''}${prefersReducedMotion ? ' nexira-splash--reduced-motion' : ''}`} role="status" aria-label="NEXIRA">
@@ -1772,100 +1680,17 @@ export default function App() {
       </GlassPanel>
     </ScreenFrame>}
 
-    {screen === 'rankings' && <ScreenFrame className="info-screen ranking-screen">
-      <GlassPanel className="ranking-panel">
-        <div className="ranking-mode-tabs" role="tablist" aria-label={text.rankingsTitle}>
-          {rankingModeTabs.map((mode, index) => (
-            <button
-              key={mode.id}
-              id={`ranking-tab-${mode.id}`}
-              type="button"
-              role="tab"
-              aria-selected={rankingMode === mode.id}
-              aria-controls="ranking-panel-content"
-              tabIndex={rankingMode === mode.id ? 0 : -1}
-              className={`ranking-mode-tab${rankingMode === mode.id ? ' is-active' : ''}`}
-              onClick={() => setRankingMode(mode.id)}
-              onKeyDown={(event) => {
-                const isRtl = localeConfig.direction === 'rtl';
-                let nextIndex = index;
-                if (event.key === 'Home') nextIndex = 0;
-                else if (event.key === 'End') nextIndex = rankingModeTabs.length - 1;
-                else if (event.key === 'ArrowRight') nextIndex = (index + (isRtl ? -1 : 1) + rankingModeTabs.length) % rankingModeTabs.length;
-                else if (event.key === 'ArrowLeft') nextIndex = (index + (isRtl ? 1 : -1) + rankingModeTabs.length) % rankingModeTabs.length;
-                else return;
-                event.preventDefault();
-                const nextMode = rankingModeTabs[nextIndex].id;
-                setRankingMode(nextMode);
-                document.getElementById(`ranking-tab-${nextMode}`)?.focus();
-              }}
-            >
-              {mode.label}
-            </button>
-          ))}
+    {screen === 'rankings' && <ScreenFrame className="ranking-screen">
+      <div className="ranking-preview-content" aria-label="Leaderboard visual preview">
+        <div className="ranking-preview-tabs" aria-label="Game modes">
+          <img src={rankingTab1v1Image} alt="1vs1" draggable="false" />
+          <img src={rankingTab1vAiImage} alt="1vsAI" draggable="false" />
+          <img src={rankingTabQuickBattleImage} alt="Quick Battle" draggable="false" />
         </div>
-        <div id="ranking-panel-content" role="tabpanel" aria-labelledby={`ranking-tab-${rankingMode}`}>
-          <div className="podium-grid">
-            {podiumEntries.map(({ position, entry }) => (
-              <div
-                className={`podium-card podium-card--${position}${entry && currentUserEntry && (entry.userId === currentUserEntry.userId || position === currentUserEntry.position) ? ' podium-card--you' : ''}`}
-                key={position}
-              >
-                <Trophy className="podium-cup" size={position === 1 ? 48 : 40} aria-hidden="true" />
-                <span className="podium-rank">#{position}</span>
-                <strong>{entry ? (entry.displayName || entry.username) : '—'}</strong>
-                {entry && <>
-                  <small>{text.levelAbbr} {entry.level ?? '—'}</small>
-                  <b>{entry.rankingPoints ?? '—'}<i> {text.ranking.pointsAbbr}</i></b>
-                </>}
-              </div>
-            ))}
-          </div>
-          {rankingLoadingByMode[rankingMode] && <p className="panel-note" role="status">{text.ranking.loading}</p>}
-          {rankingErrorsByMode[rankingMode] && (
-            <div className="panel-note" role="alert">
-              {text.ranking.loadError}
-              <button type="button" className="text-action" onClick={() => void refreshModeRanking(rankingMode)}>{text.ranking.retry}</button>
-            </div>
-          )}
-          {!activeRanking && !rankingLoadingByMode[rankingMode] && !rankingErrorsByMode[rankingMode] && (
-            <p className="empty-state">{text.ranking.connectAccount}</p>
-          )}
-          {activeRanking?.eligible === false && <p className="panel-note">{text.ranking.guestEligibility}</p>}
-          {activeRanking?.eligible !== false && activeRanking && (
-            <div className="leader-table-wrap">
-              <table className="leader-table">
-                <thead>
-                  <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">{text.displayName}</th>
-                    <th scope="col">{text.levelAbbr}</th>
-                    <th scope="col">{text.ranking.wins}</th>
-                    <th scope="col">{text.ranking.pointsAbbr}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableEntries.map((entry) => (
-                    <tr className={entry.isCurrentUser ? 'leader-table-row--you' : ''} key={entry.userId}>
-                      <td>{entry.position}</td>
-                      <td>
-                        {entry.isCurrentUser
-                          ? <>{entry.displayName || entry.username || playerName} <span className="ranking-you-label">{text.match.you}</span></>
-                          : entry.displayName || entry.username}
-                      </td>
-                      <td>{entry.level ?? '—'}</td>
-                      <td>{entry.wins ?? '—'}</td>
-                      <td>{entry.rankingPoints ?? '—'}</td>
-                    </tr>
-                  ))}
-                  {!tableEntries.length && <tr><td colSpan="5" className="ranking-table-empty">{text.ranking.noResults}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-        <p className="panel-note"><Globe2 size={13} /> {text.ranking.pointsPolicy}</p>
-      </GlassPanel>
+        <img className="ranking-preview-podium" src={rankingPodiumImage} alt="Top three player positions" draggable="false" />
+        <img className="ranking-preview-table" src={rankingTableImage} alt="Leaderboard rows preview" draggable="false" />
+        <img className="ranking-preview-personal" src={rankingPersonalImage} alt="Personal rank card preview" draggable="false" />
+      </div>
     </ScreenFrame>}
 
     {screen === 'store' && <ScreenFrame className="info-screen store-screen">
