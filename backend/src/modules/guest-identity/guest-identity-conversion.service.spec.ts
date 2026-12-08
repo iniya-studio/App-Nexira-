@@ -36,6 +36,7 @@ describe('GuestIdentityService conversion', () => {
     $queryRawUnsafe: jest.Mock;
     user: { create: jest.Mock };
     companionProfile: { updateMany: jest.Mock };
+    notification: { updateMany: jest.Mock };
     matchmakingEntry: { updateMany: jest.Mock; findMany: jest.Mock };
     matchParticipant: { updateMany: jest.Mock };
     userSession: { findFirst: jest.Mock; updateMany: jest.Mock };
@@ -71,6 +72,7 @@ describe('GuestIdentityService conversion', () => {
         }),
       },
       companionProfile: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      notification: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       matchmakingEntry: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn().mockResolvedValue([]),
@@ -156,6 +158,10 @@ describe('GuestIdentityService conversion', () => {
     );
     expect(tx.companionProfile.updateMany).toHaveBeenCalledWith({
       where: { guestIdentityId: 'guest-1', userId: null },
+      data: { guestIdentityId: null, userId: 'user-1' },
+    });
+    expect(tx.notification.updateMany).toHaveBeenCalledWith({
+      where: { guestIdentityId: 'guest-1' },
       data: { guestIdentityId: null, userId: 'user-1' },
     });
     expect(tx.matchmakingEntry.updateMany).toHaveBeenCalledWith({

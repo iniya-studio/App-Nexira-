@@ -248,14 +248,12 @@ export class GuestIdentityService {
           throw new Error('Guest XP ledger exists without its progress snapshot');
         }
 
-        // Unit-level transaction doubles may not expose the newly added model yet.
-        // Production Prisma transactions always do, so real guest notifications are transferred atomically.
-        if (tx.notification) {
-          await tx.notification.updateMany({
-            where: { guestIdentityId: guest.id },
-            data: { guestIdentityId: null, userId: user.id },
-          });
-        }
+        // Notifications are part of the guest identity and must move in the same
+        // transaction as progression, profile, and matchmaking ownership.
+        await tx.notification.updateMany({
+          where: { guestIdentityId: guest.id },
+          data: { guestIdentityId: null, userId: user.id },
+        });
 
         // Move the existing profile row, preserving its stable ID and appearance.
         // If the guest never created a Companion profile, keep the user's profile lazy.
