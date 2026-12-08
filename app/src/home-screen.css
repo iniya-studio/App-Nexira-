@@ -256,7 +256,7 @@
   object-position:center;
 }
 
-/* Promotion is secondary content: keep it after Quick Battle, modes and Ranking. */
+/* Promotion is the final content section, after the primary modes and Quick Battle. */
 .app-shell[data-screen="home"] .home-promotion-section {
   position:relative;
   top:auto;
@@ -415,18 +415,6 @@
   .app-shell[data-screen="home"] .reference-header { gap:4px; }
   .app-shell[data-screen="home"] .reference-brand-button .brand-wordmark { width:98px; }
   .app-shell[data-screen="home"] .reference-header-actions { gap:3px; }
-  .app-shell[data-screen="home"] .reference-resource-pill { padding:3px; }
-  .app-shell[data-screen="home"] .reference-resource-icon {
-    width:23px;
-    height:23px;
-    flex-basis:23px;
-  }
-  .app-shell[data-screen="home"] .reference-resource-pill strong { font-size:9px; }
-  .app-shell[data-screen="home"] .reference-resource-add {
-    width:18px;
-    height:18px;
-    flex-basis:18px;
-  }
   .app-shell[data-screen="home"] .reference-player-panel { height:76px; }
   .app-shell[data-screen="home"] .reference-mode-grid {
     width:calc(100% + 12px);
