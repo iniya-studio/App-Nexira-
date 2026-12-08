@@ -1256,12 +1256,6 @@ export default function App() {
         </div>
       </header>
 
-      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
-        setScreen('quick-battle');
-      }} aria-label={text.home.quickBattle}>
-        <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
-      </button>
-
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
         <button
           className="reference-mode-card reference-mode-card--duel reference-mode-card--image-only"
@@ -1278,6 +1272,12 @@ export default function App() {
           <img className="reference-mode-full-image" src="/1vsAi.png" alt="1vsAI" draggable="false" />
         </button>
       </section>
+
+      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
+        setScreen('quick-battle');
+      }} aria-label={text.home.quickBattle}>
+        <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
+      </button>
 
       <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
     </ScreenFrame>}
