@@ -1252,9 +1252,27 @@ export default function App() {
             <Bell size={22} />
             {unreadNotificationCount > 0 && <span className="reference-notification-badge">{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>}
           </button>
-          <button className="reference-icon-button reference-settings-button" onClick={() => navigate('settings')} aria-label={text.navSettings}><Settings size={21} /></button>
         </div>
       </header>
+
+      <section className="reference-player-panel" aria-label={text.navRanks}>
+        <img className="reference-player-frame" src="/ranking-card.png" alt="" aria-hidden="true" draggable="false" />
+        <button className="reference-avatar" onClick={() => navigate('profile')} aria-label={text.profile}>
+          <UserRound size={34} />
+        </button>
+        <button className="reference-player-info" type="button" onClick={() => navigate('rankings')} aria-label={text.navRanks}>
+          <strong>{playerName}</strong>
+          <span className="reference-level">Level {displayLevel}</span>
+          <div className="reference-xp-row">
+            <span className="reference-xp-track" role="progressbar" aria-label="Level progress"
+              aria-valuemin={0} aria-valuemax={100}
+              aria-valuenow={Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}>
+              <i style={{ width: `${Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}%` }} />
+            </span>
+            <small>{Number(displayXp ?? 0).toLocaleString(localeConfig.intlLocale)} / {Number(threshold ?? 0).toLocaleString(localeConfig.intlLocale)} XP</small>
+          </div>
+        </button>
+      </section>
 
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
         <button
