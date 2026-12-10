@@ -48,6 +48,8 @@ Before controlled acceptance testing:
 
 The backend has a PostgreSQL integration path that starts two authenticated principals through the public matchmaking queue, verifies exactly one shared 1v1 match and two MATCHED queue entries, confirms both principals recover the same active match snapshot, runs all ten synchronized rounds, finalizes once, settles XP and Global Ranking exactly once, and verifies both queue snapshots become terminal. A PostgreSQL race test covers a late answer versus deadline finalization with one NO_RESPONSE and penalty per player and no duplicate worker outcome. Guest-conversion integration starts a genuinely ACTIVE round, transfers queue/participant ownership, verifies the new USER and opponent recover the same question/deadline and both submit accepted answers, and confirms the old guest cannot read or submit. Session integration also proves a revoked guest session cannot convert and no account is created. Backend CI run `44061093871` passed on code commit `275ea52494129957b2d6cbe93ae7594d22be10bc` (45 suites, 259 tests); Prisma, PostgreSQL 16 migrations, Nest build, ESLint, Compose validation, and staging Docker image build all passed.
 
+The PostgreSQL matchmaking worker fairness integration test seeds 25 active compatibility buckets and runs two independent Prisma/Backend worker instances concurrently. The shared cursor must serialize page selection so both 20-bucket batches are distinct and their union covers all 25 buckets; this proves buckets beyond the per-poll cap are not persistently starved by a fixed first page.
+
 All must pass on the current `main` commit:
 
 1. Prisma format, validate, and client generation.
