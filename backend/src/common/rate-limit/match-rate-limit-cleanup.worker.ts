@@ -11,8 +11,8 @@ export class MatchRateLimitCleanupWorker implements OnModuleInit, OnModuleDestro
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit(): void {
-    void this.runOnce();
-    this.timer = setInterval(() => void this.runOnce(), CLEANUP_INTERVAL_MS);
+    void this.poll();
+    this.timer = setInterval(() => void this.poll(), CLEANUP_INTERVAL_MS);
   }
 
   onModuleDestroy(): void {
@@ -20,17 +20,20 @@ export class MatchRateLimitCleanupWorker implements OnModuleInit, OnModuleDestro
   }
 
   async runOnce(): Promise<number> {
+    return this.prisma.$executeRaw`
+      DELETE FROM "MatchRateLimit"
+      WHERE "updatedAt" < clock_timestamp() - INTERVAL '7 days'
+    `;
+  }
+
+  private async poll(): Promise<void> {
     try {
-      return await this.prisma.$executeRaw`
-        DELETE FROM "MatchRateLimit"
-        WHERE "updatedAt" < clock_timestamp() - INTERVAL '7 days'
-      `;
+      await this.runOnce();
     } catch (error) {
       this.logger.error(
         'Match rate-limit cleanup failed',
         error instanceof Error ? error.message : 'Unknown error',
       );
-      throw error;
     }
   }
 }
