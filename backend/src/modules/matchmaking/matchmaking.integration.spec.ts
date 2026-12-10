@@ -220,7 +220,7 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     const blockerReady = new Promise<void>((resolve) => { signalBlockerReady = resolve; });
     const blockerTransaction = prisma.$transaction(async (tx) => {
       await tx.$queryRawUnsafe(
-        'SELECT pg_advisory_xact_lock(hashtext($1))',
+        'SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked',
         `nexira:principal:${candidate.principalType}:${candidate.principalId}`,
       );
       signalBlockerReady();

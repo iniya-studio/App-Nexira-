@@ -294,8 +294,9 @@ describe('Guest identity and session integration', () => {
     async (ordering) => {
       const started = await startGuest();
       const opponent = await startGuest();
-      const principal = started.principal;
-      const opponentQueue = await matchmaking.enqueue(opponent.principal, {
+      const principal = { ...started.principal, sessionId: started.session.sessionId };
+      const opponentPrincipal = { ...opponent.principal, sessionId: opponent.session.sessionId };
+      const opponentQueue = await matchmaking.enqueue(opponentPrincipal, {
         category: 'general',
         language: 'en',
         idempotencyKey: `principal-race-opponent-${randomUUID()}`,
@@ -309,7 +310,7 @@ describe('Guest identity and session integration', () => {
       const blockerReady = new Promise<void>((resolve) => { signalBlockerReady = resolve; });
       const blockerTransaction = prisma.$transaction(async (tx) => {
         await tx.$queryRawUnsafe(
-          'SELECT pg_advisory_xact_lock(hashtext($1))',
+          'SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked',
           `nexira:principal:${principal.principalType}:${principal.principalId}`,
         );
         signalBlockerReady();
