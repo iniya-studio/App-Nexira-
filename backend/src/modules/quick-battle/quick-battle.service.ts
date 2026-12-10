@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { randomInt } from 'node:crypto';
 import { AnswerStatus, JudgeStatus, Prisma, QuickBattleStatus, PrincipalType } from '@prisma/client';
@@ -38,7 +39,7 @@ const DIFFICULTY_PLAN = [
 export class QuickBattleService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
+    @Optional() private readonly rateLimits?: MatchRateLimitService,
   ) {}
 
   async createOrRecover(
@@ -59,9 +60,8 @@ export class QuickBattleService {
       });
       if (existing) return this.getOwnedMatch(tx, existing.id, principal);
 
-      if (process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits && process.env.NODE_ENV !== 'test') {
         await this.rateLimits.consume(
-          tx,
           'match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
