@@ -19,6 +19,10 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
 
   beforeAll(async () => { await prisma.$connect(); });
   afterEach(async () => {
+    await prisma.matchmakingQueueCursor.updateMany({
+      where: { id: 'public-1v1' },
+      data: { lastCategory: null, lastSubcategoryId: null },
+    });
     if (queueIds.length) { await prisma.matchmakingEntry.deleteMany({ where: { id: { in: queueIds } } }); queueIds.length = 0; }
     const principalFilters = [
       ...(guestIds.length ? [{ guestIdentityId: { in: guestIds } }] : []),
@@ -290,4 +294,59 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     expect(rows[0].id).toBe(queued.queueId);
     expect(rows[0].status).toBe('WAITING');
   });
+  it('round-robins more than twenty active compatibility buckets across consecutive worker passes', async () => {
+    const bucketCount = 25;
+    const principals = Array.from({ length: bucketCount * 2 }, () => randomUUID());
+    const sessions = principals.map(() => randomUUID());
+    const now = Date.now();
+
+    await prisma.guestIdentity.createMany({
+      data: principals.map((id) => ({ id })),
+    });
+    guestIds.push(...principals);
+
+    await prisma.userSession.createMany({
+      data: principals.map((guestIdentityId, index) => ({
+        id: sessions[index],
+        guestIdentityId,
+        expiresAt: new Date(now + 60 * 60 * 1000),
+      })),
+    });
+    sessionIds.push(...sessions);
+
+    const queuedEntries = Array.from({ length: bucketCount }, (_, bucketIndex) => {
+      const category = `fairness-${String(bucketIndex).padStart(2, '0')}`;
+      return [0, 1].map((position) => ({
+        id: randomUUID(),
+        guestIdentityId: principals[bucketIndex * 2 + position],
+        category,
+        language: 'en',
+        idempotencyKey: `fairness-${randomUUID()}`,
+        queuedAt: new Date(now + position),
+      }));
+    }).flat();
+
+    await prisma.matchmakingEntry.createMany({ data: queuedEntries });
+    queueIds.push(...queuedEntries.map((entry) => entry.id));
+
+    const retry = jest.fn().mockResolvedValue({ status: 'WAITING' });
+    const worker = new MatchmakingQueueWorker(
+      prisma,
+      { enqueue: retry } as unknown as MatchmakingService,
+    );
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+    const firstBatch = retry.mock.calls.map((call) => call[1].category);
+    expect(firstBatch).toHaveLength(20);
+    expect(new Set(firstBatch).size).toBe(20);
+
+    retry.mockClear();
+    await expect(worker.runOnce()).resolves.toBe(true);
+    const secondBatch = retry.mock.calls.map((call) => call[1].category);
+    expect(secondBatch).toHaveLength(20);
+    expect(new Set(secondBatch).size).toBe(20);
+
+    expect(new Set([...firstBatch, ...secondBatch]).size).toBe(bucketCount);
+  });
+
 });
