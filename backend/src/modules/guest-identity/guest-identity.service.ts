@@ -416,8 +416,7 @@ export class GuestIdentityService {
     }
 
     const outcome = await this.prisma.$transaction(async (tx) => {
-      const principalLock = `nexira:1v1:principal:GUEST:${guestId}`;
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${principalLock})) IS NULL AS locked`;
+      await lockPrincipal(tx, PrincipalType.GUEST, guestId);
       await tx.$queryRaw`SELECT "id" FROM "GuestIdentity" WHERE "id" = ${guestId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT "id" FROM "UserSession" WHERE "id" = ${source.sessionId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT "id" FROM "RefreshToken" WHERE "tokenHash" = ${sourceRefreshTokenHash} FOR UPDATE`;
