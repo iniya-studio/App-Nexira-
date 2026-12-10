@@ -3,7 +3,7 @@ import { MatchMode, MatchStatus, ParticipantType, PrincipalType, Prisma } from '
 import { PrismaService } from '../../prisma/prisma.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
-import { lockPrincipal } from '../identity/principal-lock';
+import { assertActiveGuestPrincipal, lockPrincipal } from '../identity/principal-lock';
 import { questionGenerationInputForMatch } from './question-generation.context';
 import { isSupportedCategorySelection } from './category-catalog';
 
@@ -45,6 +45,7 @@ export class MatchService {
       // Serialize retries/concurrent starts for one principal so a lost POST
       // response cannot leave multiple active 1vAI matches behind.
       await lockPrincipal(tx, principal.principalType, principal.principalId);
+      await assertActiveGuestPrincipal(tx, principal);
 
       const ownership = principal.principalType === PrincipalType.USER
         ? { userId: principal.principalId }
