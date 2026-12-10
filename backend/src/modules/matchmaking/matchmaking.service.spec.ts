@@ -204,11 +204,14 @@ describe('MatchmakingService', () => {
     tx.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
       const query = strings.join('');
       if (query.includes('FROM "GuestIdentity"')) return Promise.resolve([{ id: 'guest-new' }]);
+      if (query.includes('FOR UPDATE SKIP LOCKED')) {
+        return Promise.resolve([{ id: opponent.id }]);
+      }
       if (query.includes('FROM "MatchmakingEntry"')) {
         candidateReads += 1;
         return Promise.resolve(candidateReads === 1
           ? [{ id: opponent.id, userId: opponent.userId, guestIdentityId: opponent.guestIdentityId }]
-          : [{ id: opponent.id }]);
+          : []);
       }
       return Promise.resolve([]);
     });
@@ -224,6 +227,7 @@ describe('MatchmakingService', () => {
       data: { status: MatchmakingEntryStatus.EXPIRED },
     });
     expect(matches.createOneVsOne).not.toHaveBeenCalled();
+    expect(candidateReads).toBe(2);
   });
 
   it('creates exactly one shared 1v1 match and consumes both entries atomically', async () => {
