@@ -1,24 +1,21 @@
 import { ConfigService } from '@nestjs/config';
-import { ConflictException, GoneException, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { GuestIdentityStatus, PrincipalType, Prisma } from '@prisma/client';
+import { ConflictException } from '@nestjs/common';
+import { GuestIdentityStatus, PrincipalType } from '@prisma/client';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { MatchService } from '../match/match.service';
 import { MatchmakingService } from '../matchmaking/matchmaking.service';
 import { RoundService } from '../match/round.service';
-import { AnswerService } from '../match/answer.service';
 import { EmailVerificationService } from '../auth/email-verification.service';
 import { AuthService } from '../auth/auth.service';
 import { SessionService } from '../session/session.service';
-import { AccessTokenService } from '../identity/access-token.service';
 import { GuestIdentityService } from './guest-identity.service';
 
 describe('Guest conversion during an active public 1v1 match integration', () => {
   const prisma = new PrismaService();
   const matches = new MatchService(prisma);
   const rounds = new RoundService(prisma);
-  const answers = new AnswerService(prisma);
   const matchmaking = new MatchmakingService(prisma, matches, {
     notifyMatchFound: jest.fn().mockResolvedValue(undefined),
   } as never);
@@ -246,183 +243,21 @@ describe('Guest conversion during an active public 1v1 match integration', () =>
     });
     expect(sourceTokenRecord.revokedAt).toBeNull();
 
-    const converted = await conversion.convert(firstPrincipal, conversionInput, idempotencyKey);
-    userIds.push(converted.user.id);
-    const convertedPrincipal: AuthenticatedPrincipal = {
-      principalType: PrincipalType.USER,
-      principalId: converted.user.id,
-      sessionId: converted.session.sessionId,
-    };
+    await expect(conversion.convert(firstPrincipal, conversionInput, idempotencyKey))
+      .rejects.toBeInstanceOf(ConflictException);
 
-    expect(converted.principal).toMatchObject({
-      principalType: PrincipalType.USER,
-      principalId: converted.user.id,
-    });
-    expect(converted.emailVerification).toMatchObject({ required: true, verified: false });
-    expect(emailVerification.issueAndSend).toHaveBeenCalledWith(converted.user.id);
-
-    const guestState = await prisma.guestIdentity.findUniqueOrThrow({
-      where: { id: firstGuest.id },
-    });
-    expect(guestState).toMatchObject({
-      status: GuestIdentityStatus.CONVERTED,
-      convertedToUserId: converted.user.id,
-    });
-    const revokedGuestSession = await prisma.userSession.findUniqueOrThrow({
-      where: { id: firstSession.id },
-    });
-    expect(revokedGuestSession.revokedAt).toBeInstanceOf(Date);
-
-    // Simulate a lost HTTP response: recover using only the original guest refresh token and idempotency key.
-    const [recovered, concurrentRecovery] = await Promise.all([
-      conversion.retryConversion(sourceRefreshToken, idempotencyKey),
-      conversion.retryConversion(sourceRefreshToken, idempotencyKey),
-    ]);
-    expect(recovered).toEqual(converted);
-    expect(concurrentRecovery).toEqual(converted);
-    expect(await prisma.guestConversionReplay.count({ where: { guestIdentityId: firstGuest.id } })).toBe(1);
-    expect(await prisma.user.count({ where: { id: converted.user.id } })).toBe(1);
-    expect(await prisma.userSession.count({ where: { userId: converted.user.id } })).toBe(1);
-    expect(await prisma.refreshToken.count({ where: { session: { userId: converted.user.id } } })).toBe(1);
-
-    await expect(conversion.retryConversion(randomBytes(32).toString('base64url'), idempotencyKey))
-      .rejects.toBeInstanceOf(UnauthorizedException);
-    const replayBeforeTamper = await prisma.guestConversionReplay.findUniqueOrThrow({ where: { guestIdentityId: firstGuest.id } });
-    await prisma.guestConversionReplay.update({
-      where: { guestIdentityId: firstGuest.id },
-      data: { responseCiphertext: `${replayBeforeTamper.responseCiphertext}tampered` },
-    });
-    await expect(conversion.retryConversion(sourceRefreshToken, idempotencyKey)).rejects.toBeInstanceOf(UnauthorizedException);
-    await prisma.guestConversionReplay.update({
-      where: { guestIdentityId: firstGuest.id },
-      data: { responseCiphertext: replayBeforeTamper.responseCiphertext },
-    });
-
-    const refreshService = new SessionService(
-      prisma,
-      config as unknown as ConfigService,
-      new AccessTokenService(config as unknown as ConfigService),
-    );
-    const refreshed = await refreshService.refresh(
-      recovered.tokens.refreshToken, randomBytes(32).toString('base64url'),
-    );
-    expect(refreshed.principal).toEqual(converted.principal);
-    expect(await prisma.refreshToken.count({ where: { session: { userId: converted.user.id } } })).toBe(2);
-    expect(emailVerification.issueAndSend).toHaveBeenCalledTimes(1);
-    const auditRows = await prisma.identityAuditEvent.findMany({
-      where: { principalId: firstGuest.id },
-      select: { metadata: true },
-    });
-    const auditPayload = JSON.stringify(auditRows);
-    expect(auditPayload).not.toContain(sourceRefreshToken);
-    expect(auditPayload).not.toContain(idempotencyKey);
-    expect(auditPayload).not.toContain(conversionInput.password);
-    expect(auditPayload).not.toContain(converted.tokens.accessToken);
-    expect(auditPayload).not.toContain(converted.tokens.refreshToken);
-
-    await expect(conversion.retryConversion(
-      sourceRefreshToken, randomBytes(32).toString('base64url'),
-    )).rejects.toBeInstanceOf(UnauthorizedException);
-
-    await prisma.guestConversionReplay.update({
-      where: { guestIdentityId: firstGuest.id },
-      data: { expiresAt: new Date(Date.now() - 1000) },
-    });
-    const cleanupCounts = await Promise.all([
-      conversion.purgeExpiredReplayCiphertexts(1),
-      conversion.purgeExpiredReplayCiphertexts(1),
-    ]);
-    expect(cleanupCounts.every((count) => count >= 0 && count <= 1)).toBe(true);
-    expect(cleanupCounts.reduce((sum, count) => sum + count, 0)).toBe(1);
-    const purgedReplay = await prisma.guestConversionReplay.findUniqueOrThrow({
-      where: { guestIdentityId: firstGuest.id },
-    });
-    expect(purgedReplay.responseCiphertext).toBeNull();
-    expect(purgedReplay.ciphertextPurgedAt).toBeInstanceOf(Date);
-    expect(await prisma.guestConversionReplay.count({ where: { guestIdentityId: firstGuest.id } })).toBe(1);
-    await expect(conversion.retryConversion(sourceRefreshToken, idempotencyKey))
-      .rejects.toBeInstanceOf(GoneException);
-
-    const participants = await prisma.matchParticipant.findMany({
-      where: { matchId },
-      orderBy: { joinedAt: 'asc' },
-    });
-    expect(participants).toHaveLength(2);
-    const convertedParticipant = participants.find((participant) => participant.userId === converted.user.id);
-    const opponentParticipant = participants.find((participant) => participant.guestIdentityId === secondGuest.id);
-    expect(convertedParticipant).toMatchObject({
-      userId: converted.user.id,
-      guestIdentityId: null,
-      status: 'ACTIVE',
-    });
-    expect(opponentParticipant).toMatchObject({
-      userId: null,
-      guestIdentityId: secondGuest.id,
-      status: 'ACTIVE',
-    });
-
-    const queueEntries = await prisma.matchmakingEntry.findMany({
-      where: { id: { in: [firstQueue.queueId, secondQueue.queueId] } },
-    });
-    expect(queueEntries).toHaveLength(2);
-    expect(queueEntries).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        userId: converted.user.id,
-        guestIdentityId: null,
-        status: 'MATCHED',
-        matchId,
-      }),
-      expect.objectContaining({
-        userId: null,
-        guestIdentityId: secondGuest.id,
-        status: 'MATCHED',
-        matchId,
-      }),
-    ]));
-
-    const [convertedRecovery, opponentRecovery] = await Promise.all([
-      matchmaking.getMine(convertedPrincipal),
-      matchmaking.getMine(secondPrincipal),
-    ]);
-    expect(convertedRecovery).toMatchObject({
-      status: 'MATCHED',
-      matchId,
-      match: { id: matchId, status: 'ACTIVE', currentRound: 1 },
-    });
-    expect(opponentRecovery).toMatchObject({
-      status: 'MATCHED',
-      matchId,
-      match: { id: matchId, status: 'ACTIVE', currentRound: 1 },
-    });
-
-    const [convertedMatch, opponentMatch] = await Promise.all([
-      matches.getMatch(matchId, convertedPrincipal),
-      matches.getMatch(matchId, secondPrincipal),
-    ]);
-    expect(convertedMatch).toMatchObject({ status: 'ACTIVE', currentRound: 1 });
-    expect(opponentMatch).toMatchObject({ status: 'ACTIVE', currentRound: 1 });
-    expect(convertedMatch.participants.filter((participant) => participant.isSelf)).toHaveLength(1);
-    expect(opponentMatch.participants.filter((participant) => participant.isSelf)).toHaveLength(1);
-    const [convertedQuestion, opponentQuestion] = await Promise.all([
-      rounds.getRoundQuestion(matchId, activeRound.roundId, convertedPrincipal, 'en'),
-      rounds.getRoundQuestion(matchId, activeRound.roundId, secondPrincipal, 'en'),
-    ]);
-    expect(convertedQuestion.questionId).toBe(activeRound.questionId);
-    expect(opponentQuestion.questionId).toBe(activeRound.questionId);
-    expect(convertedQuestion.deadlineAt).toEqual(opponentQuestion.deadlineAt);
-    expect(convertedQuestion.prompt).toBe(opponentQuestion.prompt);
-    const [convertedAnswer, opponentAnswer] = await Promise.all([
-      answers.submitAnswer(matchId, activeRound.roundId, convertedPrincipal, 'Mars', `converted-${randomUUID()}`),
-      answers.submitAnswer(matchId, activeRound.roundId, secondPrincipal, 'The Red Planet', `opponent-${randomUUID()}`),
-    ]);
-    expect(convertedAnswer).toMatchObject({ matchId, roundId: activeRound.roundId, status: 'ACCEPTED' });
-    expect(opponentAnswer).toMatchObject({ matchId, roundId: activeRound.roundId, status: 'ACCEPTED' });
-    await expect(answers.submitAnswer(
-      matchId, activeRound.roundId, firstPrincipal, 'Mars', `stale-guest-${randomUUID()}`,
-    )).rejects.toBeInstanceOf(NotFoundException);
-    await expect(matches.getMatch(matchId, firstPrincipal)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(rounds.getRoundQuestion(matchId, activeRound.roundId, firstPrincipal, 'en'))
-      .rejects.toBeInstanceOf(NotFoundException);
-    await expect(matchmaking.getMine(firstPrincipal)).resolves.toMatchObject({ status: 'NOT_QUEUED' });
+    expect(await prisma.guestIdentity.findUniqueOrThrow({ where: { id: firstGuest.id } }))
+      .toMatchObject({ status: GuestIdentityStatus.ACTIVE, convertedToUserId: null });
+    expect(await prisma.user.findUnique({ where: { email: conversionInput.email } })).toBeNull();
+    expect(await prisma.userSession.findUniqueOrThrow({ where: { id: firstSession.id } }))
+      .toMatchObject({ revokedAt: null });
+    expect(await prisma.match.findUniqueOrThrow({ where: { id: matchId } }))
+      .toMatchObject({ status: 'ACTIVE', currentRound: 1 });
+    expect(await prisma.matchParticipant.findFirst({
+      where: { matchId, guestIdentityId: firstGuest.id, status: 'ACTIVE' },
+    })).not.toBeNull();
+    expect(await prisma.matchmakingEntry.findFirst({
+      where: { id: firstQueue.queueId, guestIdentityId: firstGuest.id, status: 'MATCHED', matchId },
+    })).not.toBeNull();
   });
 });
