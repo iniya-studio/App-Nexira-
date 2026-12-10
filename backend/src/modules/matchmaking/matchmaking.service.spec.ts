@@ -206,6 +206,7 @@ describe('MatchmakingService', () => {
     let candidateReads = 0;
     tx.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
       const query = strings.join('');
+      if (query.includes('clock_timestamp()')) return Promise.resolve([{ now: queuedAt }]);
       if (query.includes('pg_try_advisory_xact_lock')) return Promise.resolve([{ locked: true }]);
       if (query.includes('FROM "GuestIdentity"')) return Promise.resolve([{ id: 'guest-new' }]);
       if (query.includes('FOR UPDATE SKIP LOCKED')) {
@@ -243,6 +244,7 @@ describe('MatchmakingService', () => {
     };
     tx.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
       const query = strings.join('');
+      if (query.includes('clock_timestamp()')) return Promise.resolve([{ now: queuedAt }]);
       if (query.includes('pg_try_advisory_xact_lock')) return Promise.resolve([{ locked: true }]);
       if (query.includes('FROM "GuestIdentity"')) return Promise.resolve([{ id: 'guest-new' }]);
       if (query.includes('FROM "MatchmakingEntry"')) {
