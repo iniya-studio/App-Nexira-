@@ -43,7 +43,7 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
     }
 
     const entries = await this.prisma.$queryRaw<Array<WaitingEntry>>`
-      SELECT
+      SELECT DISTINCT ON (entry."category", entry."subcategoryId")
         entry."userId",
         entry."guestIdentityId",
         session."id" AS "sessionId",
@@ -83,9 +83,46 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       ) AS session ON TRUE
       WHERE entry."status" = ${MatchmakingEntryStatus.WAITING}::"MatchmakingEntryStatus"
         AND (entry."expiresAt" IS NULL OR entry."expiresAt" > clock_timestamp())
-      ORDER BY entry."queuedAt" ASC, entry."id" ASC
-      LIMIT 1
+        AND EXISTS (
+          SELECT 1
+          FROM "MatchmakingEntry" AS waiting_opponent
+          WHERE waiting_opponent."status" = 'WAITING'::"MatchmakingEntryStatus"
+            AND waiting_opponent."category" = entry."category"
+            AND waiting_opponent."subcategoryId" IS NOT DISTINCT FROM entry."subcategoryId"
+            AND (waiting_opponent."expiresAt" IS NULL OR waiting_opponent."expiresAt" > clock_timestamp())
+            AND waiting_opponent."id" <> entry."id"
+            AND NOT (
+              (entry."userId" IS NOT NULL AND waiting_opponent."userId" = entry."userId")
+              OR
+              (entry."guestIdentityId" IS NOT NULL AND waiting_opponent."guestIdentityId" = entry."guestIdentityId")
+            )
+        )
+      ORDER BY entry."category", entry."subcategoryId", entry."queuedAt" ASC, entry."id" ASC
+      LIMIT 20
     `;
+
+    for (const entry of entries) {
+      const principal: AuthenticatedPrincipal = entry.userId
+        ? { principalType: PrincipalType.USER, principalId: entry.userId, sessionId: entry.sessionId }
+        : entry.guestIdentityId
+          ? { principalType: PrincipalType.GUEST, principalId: entry.guestIdentityId, sessionId: entry.sessionId }
+          : (() => { throw new Error('Waiting matchmaking entry has no owner'); })();
+
+      try {
+        await this.matchmaking.enqueue(principal, {
+          category: entry.category,
+          subcategoryId: entry.subcategoryId ?? undefined,
+          language: entry.language,
+          idempotencyKey: entry.idempotencyKey,
+        });
+      } catch (error) {
+        this.logger.warn(
+          'Matchmaking queue entry retry was deferred',
+          error instanceof Error ? error.message : 'Unknown error',
+        );
+      }
+    }
+    return entries.length > 0;
 
     const entry = entries[0];
     if (!entry) return false;
