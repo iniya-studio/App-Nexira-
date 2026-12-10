@@ -206,7 +206,9 @@ describe('MatchmakingService', () => {
       if (query.includes('FROM "GuestIdentity"')) return Promise.resolve([{ id: 'guest-new' }]);
       if (query.includes('FROM "MatchmakingEntry"')) {
         candidateReads += 1;
-        return Promise.resolve(candidateReads === 1 ? [{ id: opponent.id }] : []);
+        return Promise.resolve(candidateReads === 1
+          ? [{ id: opponent.id, userId: opponent.userId, guestIdentityId: opponent.guestIdentityId }]
+          : [{ id: opponent.id }]);
       }
       return Promise.resolve([]);
     });
@@ -234,7 +236,11 @@ describe('MatchmakingService', () => {
     tx.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
       const query = strings.join('');
       if (query.includes('FROM "GuestIdentity"')) return Promise.resolve([{ id: 'guest-new' }]);
-      if (query.includes('FROM "MatchmakingEntry"')) return Promise.resolve([{ id: opponent.id }]);
+      if (query.includes('FROM "MatchmakingEntry"')) {
+        return Promise.resolve(query.includes('"userId", "guestIdentityId"')
+          ? [{ id: opponent.id, userId: opponent.userId, guestIdentityId: opponent.guestIdentityId }]
+          : [{ id: opponent.id }]);
+      }
       return Promise.resolve([]);
     });
     tx.matchmakingEntry.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(opponent);
