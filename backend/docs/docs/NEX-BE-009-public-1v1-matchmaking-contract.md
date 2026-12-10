@@ -37,7 +37,7 @@ Not yet present:
 1. Both guest and registered users may enter public 1v1. Registration is not a prerequisite for playing.
 2. A principal may have at most one active matchmaking entry at a time.
 3. A principal may not be paired with itself, including multiple sessions belonging to the same underlying user or guest identity.
-4. Only compatible entries may pair. Compatibility is exact match on normalized category and selected language for V1. Do not silently change a player's category or language while waiting.
+4. Only compatible entries may pair. Compatibility is exact match on normalized category and subcategory for V1. Player language is presentation metadata and may differ between opponents; preserve each participant's language snapshot for localized content.
 5. Pair the oldest compatible waiting entry first (FIFO within the compatibility group).
 6. Pairing creates exactly one match with exactly two HUMAN participants and consumes both queue entries atomically.
 7. A player must not receive a match-found result until the pairing transaction commits.
@@ -65,7 +65,7 @@ Database constraints:
 - Exactly one of `userId` and `guestIdentityId` is non-null.
 - A matched entry must reference its resulting match; non-matched entries must not claim a match.
 - A principal can have at most one `WAITING` entry across sessions. Enforce with PostgreSQL partial unique indexes for user and guest identity separately; ordinary Prisma nullable compound uniqueness is not sufficient.
-- Index compatible waiting entries by status, category, language, and queue timestamp.
+- Index compatible waiting entries by status, category, subcategory, and queue timestamp.
 - Add foreign keys with deliberate delete behavior consistent with existing identity retention rules.
 - Preserve the approved initial migration. Add a new migration only for this demonstrated requirement.
 
