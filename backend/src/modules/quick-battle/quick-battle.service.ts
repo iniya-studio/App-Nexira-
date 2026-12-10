@@ -9,6 +9,7 @@ import { AnswerStatus, JudgeStatus, Prisma, QuickBattleStatus, PrincipalType } f
 import { PrismaService } from '../../prisma/prisma.service';
 import { isTargetLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { lockPrincipal } from '../identity/principal-lock';
 import { CATEGORY_SUBCATEGORIES } from '../match/category-catalog';
 
 const QUICK_BATTLE_ROUNDS = 10;
@@ -34,12 +35,10 @@ export class QuickBattleService {
     requestedLanguage?: string,
   ) {
     const owner = this.ownerWhere(principal);
-    const principalLock = `nexira:quick-battle:principal:${principal.principalType}:${principal.principalId}`;
 
     return this.prisma.$transaction(async (tx) => {
-      // Serialize concurrent start requests for this principal. The partial
-      // unique indexes in PostgreSQL remain the final integrity boundary.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${principalLock})) IS NULL AS locked`;
+      // Serialize Quick Battle starts with every other match engine and guest conversion.
+      await lockPrincipal(tx, principal.principalType, principal.principalId);
 
       const existing = await tx.quickBattleMatch.findFirst({
         where: { ...owner, status: { in: [...ACTIVE_STATUSES] } },
