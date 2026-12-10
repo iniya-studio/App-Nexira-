@@ -173,7 +173,7 @@ export class AnswerService {
         throw new ConflictException('Idempotency key was already used for another request');
       }
 
-      if (this.rateLimits && process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits) {
         const allowed = await this.rateLimits.consume(
           tx,
           'match-answer',
