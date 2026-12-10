@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   Optional,
@@ -48,7 +50,7 @@ export class QuickBattleService {
   ) {
     const owner = this.ownerWhere(principal);
 
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       // Serialize Quick Battle starts with every other match engine and guest conversion.
       await lockPrincipal(tx, principal.principalType, principal.principalId);
       await assertActiveGuestPrincipal(tx, principal);
@@ -61,11 +63,13 @@ export class QuickBattleService {
       if (existing) return this.getOwnedMatch(tx, existing.id, principal);
 
       if (this.rateLimits && process.env.NODE_ENV !== 'test') {
-        await this.rateLimits.consume(
+        const allowed = await this.rateLimits.consume(
+          tx,
           'match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
         );
+        if (!allowed) return { rateLimited: true as const };
       }
 
       const profileLanguage = principal.principalType === PrincipalType.USER
@@ -145,6 +149,10 @@ export class QuickBattleService {
 
       return this.getOwnedMatch(tx, match.id, principal);
     });
+    if ('rateLimited' in outcome) {
+      throw new HttpException('Match request rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    return outcome;
   }
 
   async getActive(principal: AuthenticatedPrincipal) {
@@ -297,7 +305,7 @@ export class QuickBattleService {
     if (!Number.isSafeInteger(roundNumber) || roundNumber < 1 || roundNumber > QUICK_BATTLE_ROUNDS) {
       throw new BadRequestException('Round number is invalid');
     }
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "QuickBattleMatch" WHERE "id" = ${matchId}::uuid FOR UPDATE`;
       const match = await tx.quickBattleMatch.findFirst({
         where: { id: matchId, ...this.ownerWhere(principal) },
@@ -329,11 +337,13 @@ export class QuickBattleService {
       }
 
       if (process.env.NODE_ENV !== 'test') {
-        await this.rateLimits.consume(
+        const allowed = await this.rateLimits.consume(
+          tx,
           'match-answer',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE', 30),
         );
+        if (!allowed) return { rateLimited: true as const };
       }
       await tx.$queryRaw`SELECT "id" FROM "QuickBattleRound" WHERE "id" = ${round.id}::uuid FOR UPDATE`;
       if (match.status !== QuickBattleStatus.ACTIVE || match.currentRound !== roundNumber ||
@@ -375,6 +385,10 @@ export class QuickBattleService {
         status: 'ACCEPTED' as const, replayed: false,
       };
     });
+    if ('rateLimited' in outcome) {
+      throw new HttpException('Match request rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    return outcome;
   }
 
   private asRecord(value: unknown): Record<string, unknown> | null {
