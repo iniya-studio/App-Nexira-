@@ -2,6 +2,7 @@ import { BadRequestException, HttpException, ServiceUnavailableException, Unauth
 import { MatchmakingEntryStatus, MatchStatus, PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MatchService } from '../match/match.service';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { MatchmakingService } from './matchmaking.service';
 
 describe('MatchmakingService', () => {
@@ -9,7 +10,7 @@ describe('MatchmakingService', () => {
   const guest = { principalType: PrincipalType.GUEST, principalId: 'guest-new', sessionId: 'session-new' };
   const input = { category: 'general', language: 'fa', idempotencyKey: 'request-key-00000001' };
 
-  function setup(overrides: Record<string, unknown> = {}) {
+  function setup(overrides: Record<string, unknown> = {}, rateLimits?: MatchRateLimitService) {
     const entry = {
       id: 'entry-new', userId: null, guestIdentityId: 'guest-new',
       category: 'general', language: 'fa', status: MatchmakingEntryStatus.WAITING,
@@ -55,7 +56,7 @@ describe('MatchmakingService', () => {
     const matches = { createOneVsOne: jest.fn(), getMatch: jest.fn().mockResolvedValue(null) } as unknown as MatchService;
     const gateway = { notifyMatchFound: jest.fn().mockResolvedValue(undefined) };
     Object.assign(tx, overrides);
-    return { service: new MatchmakingService(prisma, matches, gateway as never), prisma, tx, entry, matches, gateway };
+    return { service: new MatchmakingService(prisma, matches, gateway as never, rateLimits), prisma, tx, entry, matches, gateway };
   }
 
   it('persists a waiting entry when no compatible opponent exists', async () => {
@@ -144,10 +145,13 @@ describe('MatchmakingService', () => {
     await expect(service.enqueue(guest, input)).rejects.toThrow('A 1v1 match is already active for this principal');
     expect(tx.matchmakingEntry.create).not.toHaveBeenCalled();
   });
-  it('enforces a durable per-principal enqueue rate limit', async () => {
-    const { service, tx } = setup();
-    tx.matchmakingEntry.count.mockResolvedValue(10);
+  it('enforces the shared durable rate limit before creating a queue entry', async () => {
+    const rateLimits = { consume: jest.fn().mockResolvedValue(false) } as unknown as MatchRateLimitService;
+    const { service, tx } = setup({}, rateLimits);
+
     await expect(service.enqueue(guest, input)).rejects.toBeInstanceOf(HttpException);
+
+    expect(rateLimits.consume).toHaveBeenCalledWith(tx, 'match-create', guest, expect.any(Number));
     expect(tx.matchmakingEntry.create).not.toHaveBeenCalled();
   });
 
