@@ -26,8 +26,14 @@ describe('MatchmakingQueueWorker', () => {
   ];
 
   it('retries the oldest eligible entry in every active compatibility bucket', async () => {
+    const transaction = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn()
+        .mockResolvedValueOnce([{ lastCategory: null, lastSubcategoryId: null }])
+        .mockResolvedValueOnce(entries),
+    };
     const prisma = {
-      $queryRaw: jest.fn().mockResolvedValue(entries),
+      $transaction: jest.fn((callback: (tx: typeof transaction) => unknown) => callback(transaction)),
     } as unknown as PrismaService;
     const matchmaking = {
       enqueue: jest.fn().mockResolvedValue({ status: 'WAITING' }),
@@ -37,6 +43,8 @@ describe('MatchmakingQueueWorker', () => {
     await expect(worker.runOnce()).resolves.toBe(true);
 
     expect(matchmaking.enqueue).toHaveBeenCalledTimes(2);
+    expect(transaction.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(transaction.$executeRaw).toHaveBeenCalledTimes(2);
     expect(matchmaking.enqueue).toHaveBeenNthCalledWith(
       1,
       { principalType: PrincipalType.USER, principalId: 'user-old', sessionId: 'session-old' },
@@ -64,12 +72,12 @@ describe('MatchmakingQueueWorker', () => {
     const previousFlag = process.env.NEXIRA_PUBLIC_1V1_ENABLED;
     process.env.NODE_ENV = 'production';
     delete process.env.NEXIRA_PUBLIC_1V1_ENABLED;
-    const prisma = { $queryRaw: jest.fn() } as unknown as PrismaService;
+    const prisma = { $transaction: jest.fn() } as unknown as PrismaService;
     const matchmaking = { enqueue: jest.fn() } as unknown as MatchmakingService;
     try {
       const worker = new MatchmakingQueueWorker(prisma, matchmaking);
       await expect(worker.runOnce()).resolves.toBe(false);
-      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(matchmaking.enqueue).not.toHaveBeenCalled();
     } finally {
       if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
