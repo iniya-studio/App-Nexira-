@@ -47,7 +47,13 @@ export class MatchFinalizationWorker implements OnModuleInit, OnModuleDestroy {
       if (participants.length !== 2 || participants.some((p) => p.status === ParticipantStatus.FORFEITED)) return false;
       const [first, second] = participants;
       const winnerParticipantId = first.score === second.score ? null : first.score > second.score ? first.id : second.id;
-      const completedAt = new Date();
+      const completionClock = await tx.$queryRaw<Array<{ now: Date }>>`
+        SELECT clock_timestamp() AS "now"
+      `;
+      const completedAt = completionClock[0]?.now;
+      if (!(completedAt instanceof Date) || Number.isNaN(completedAt.getTime())) {
+        throw new Error('Database clock did not return a valid match completion timestamp');
+      }
       await tx.matchParticipant.updateMany({
         where: { matchId, status: { in: [ParticipantStatus.ACTIVE, ParticipantStatus.DISCONNECTED] } },
         data: { status: ParticipantStatus.COMPLETED, finishedAt: completedAt },

@@ -72,6 +72,7 @@ describe('QuickBattleResultFinalizationWorker', () => {
         correctAnswers: 4,
         incorrectAnswers: 3,
         noResponseCount: 3,
+        finalizedAt: new Date('2026-11-27T00:02:00.000Z'),
       }),
     });
   });
@@ -113,6 +114,26 @@ describe('QuickBattleResultFinalizationWorker', () => {
         status: QuickBattleStatus.VOIDED,
         voidedAt: expect.any(Date),
         voidReason: 'QB_RESULT_INCOMPLETE_ROUND',
+      },
+    });
+    expect(tx.quickBattleResult.create).not.toHaveBeenCalled();
+  });
+
+  it('technically voids a completed match that is missing its authoritative completion timestamp', async () => {
+    const { worker, tx, match } = setup();
+    match.completedAt = null as never;
+    await expect(worker.runOnce()).resolves.toBe(false);
+    expect(tx.quickBattleMatch.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'match-1',
+        status: QuickBattleStatus.COMPLETED,
+        voidedAt: null,
+        result: { is: null },
+      },
+      data: {
+        status: QuickBattleStatus.VOIDED,
+        voidedAt: expect.any(Date),
+        voidReason: 'QB_RESULT_MISSING_COMPLETION_TIME',
       },
     });
     expect(tx.quickBattleResult.create).not.toHaveBeenCalled();

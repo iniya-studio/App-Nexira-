@@ -18,6 +18,7 @@ describe('MatchmakingService', () => {
     const tx = {
       $queryRaw: jest.fn((strings: TemplateStringsArray) => {
         const query = strings.join('');
+        if (query.includes('clock_timestamp()')) return Promise.resolve([{ now: queuedAt }]);
         if (query.includes('pg_try_advisory_xact_lock')) return Promise.resolve([{ locked: true }]);
         if (query.includes('FROM "GuestIdentity"')) return Promise.resolve([{ id: 'guest-new' }]);
         if (query.includes('FROM "User"')) return Promise.resolve([{ id: 'user-old' }]);
@@ -44,6 +45,7 @@ describe('MatchmakingService', () => {
       },
     };
     const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ now: queuedAt }]),
       $transaction: jest.fn(async (callback: (transaction: typeof tx) => unknown) => callback(tx)),
       matchmakingEntry: {
         findFirst: jest.fn().mockResolvedValue(entry),
@@ -167,7 +169,7 @@ describe('MatchmakingService', () => {
         cancelledAt: expect.any(Date),
       },
     });
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(3);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(4);
   });
 
   it('rejects an expired or revoked session before creating a queue entry', async () => {

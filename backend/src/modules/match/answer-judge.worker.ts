@@ -15,6 +15,7 @@ const MAX_JOBS_PER_POLL = 5;
 
 type JudgeClaim = {
   id: string;
+  roundId: string;
   attempts: number;
   leaseId: string;
 };
@@ -159,7 +160,7 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
 
       const rows = await tx.$queryRaw<JudgeClaim[]>`
         WITH candidate AS (
-          SELECT a."id"
+          SELECT a."id", a."roundId"
           FROM "Answer" a
           INNER JOIN "Round" r
             ON r."id" = a."roundId" AND r."matchId" = a."matchId"
@@ -189,6 +190,7 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
         WHERE a."id" = candidate."id"
         RETURNING
           a."id",
+          a."roundId",
           a."judgeAttempts" AS "attempts",
           a."judgeLeaseId" AS "leaseId"
       `;
@@ -292,19 +294,50 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
 
   private async releaseClaim(claim: JudgeClaim, reasonCode: string): Promise<void> {
     const exhausted = claim.attempts >= MAX_ATTEMPTS;
-    await this.prisma.answer.updateMany({
-      where: {
-        id: claim.id,
-        judgeStatus: JudgeStatus.PROCESSING,
-        judgeLeaseId: claim.leaseId,
-      },
-      data: {
-        judgeStatus: exhausted ? JudgeStatus.FAILED : JudgeStatus.PENDING,
-        judgeReason: exhausted ? 'JUDGE_RETRY_EXHAUSTED' : reasonCode,
-        judgeStartedAt: null,
-        judgeLeaseId: null,
-        judgeAvailableAt: new Date(Date.now() + this.retryDelayMs(claim.attempts)),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      // Keep the same Round -> Answer lock order as judge persistence,
+      // answer submission, and round finalization.
+      const round = await tx.$queryRaw<Array<{ id: string; completedAt: Date | null; voidedAt: Date | null }>>`
+        SELECT "id", "completedAt", "voidedAt"
+        FROM "Round"
+        WHERE "id" = ${claim.roundId}::uuid
+        FOR UPDATE
+      `;
+      if (!round[0] || round[0].completedAt || round[0].voidedAt) return;
+
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Answer" WHERE "id" = ${claim.id}::uuid FOR UPDATE
+      `;
+      const current = await tx.answer.findUnique({
+        where: { id: claim.id },
+        select: { judgeStatus: true, judgeLeaseId: true },
+      });
+      if (
+        current?.judgeStatus !== JudgeStatus.PROCESSING ||
+        current.judgeLeaseId !== claim.leaseId
+      ) return;
+
+      const clock = await tx.$queryRaw<Array<{ now: Date }>>`
+        SELECT clock_timestamp() AS "now"
+      `;
+      const now = clock[0]?.now;
+      if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+        throw new Error('Database clock did not return a valid AI Judge retry timestamp');
+      }
+      await tx.answer.updateMany({
+        where: {
+          id: claim.id,
+          judgeStatus: JudgeStatus.PROCESSING,
+          judgeLeaseId: claim.leaseId,
+        },
+        data: {
+          judgeStatus: exhausted ? JudgeStatus.FAILED : JudgeStatus.PENDING,
+          judgeReason: exhausted ? 'JUDGE_RETRY_EXHAUSTED' : reasonCode,
+          judgeStartedAt: null,
+          judgeLeaseId: null,
+          judgeAvailableAt: new Date(now.getTime() + this.retryDelayMs(claim.attempts)),
+        },
+      });
     });
   }
 

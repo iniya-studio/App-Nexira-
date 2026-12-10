@@ -81,7 +81,13 @@ export class MatchmakingService {
       const principalData = principal.principalType === PrincipalType.USER
         ? { userId: principal.principalId, guestIdentityId: null }
         : { userId: null, guestIdentityId: principal.principalId };
-      const now = new Date();
+      const clock = await tx.$queryRaw<Array<{ now: Date }>>`
+        SELECT clock_timestamp() AS "now"
+      `;
+      const now = clock[0]?.now;
+      if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+        throw new Error('Database clock did not return a valid matchmaking timestamp');
+      }
       await this.assertActivePrincipal(tx, principal, now);
       const profileLanguage = principal.principalType === PrincipalType.USER
         ? (await tx.user.findUnique({ where: { id: principal.principalId }, select: { preferredLanguage: true } }))?.preferredLanguage
@@ -238,7 +244,13 @@ export class MatchmakingService {
         tx,
         { category, subcategoryId: subcategoryId ?? undefined, language: entry.language, participantLanguages: { first: opponent.language, second: entry.language } },
       );
-      const matchedAt = new Date();
+      const matchClock = await tx.$queryRaw<Array<{ now: Date }>>`
+        SELECT clock_timestamp() AS "now"
+      `;
+      const matchedAt = matchClock[0]?.now;
+      if (!(matchedAt instanceof Date) || Number.isNaN(matchedAt.getTime())) {
+        throw new Error('Database clock did not return a valid match-pairing timestamp');
+      }
       const consumed = await tx.matchmakingEntry.updateMany({
         where: { id: { in: [entry.id, opponent.id] }, status: MatchmakingEntryStatus.WAITING },
         data: { status: MatchmakingEntryStatus.MATCHED, matchId: match.id, matchedAt },
@@ -281,11 +293,18 @@ export class MatchmakingService {
   }
 
   async getMine(principal: AuthenticatedPrincipal) {
+    const clock = await this.prisma.$queryRaw<Array<{ now: Date }>>`
+      SELECT clock_timestamp() AS "now"
+    `;
+    const now = clock[0]?.now;
+    if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+      throw new Error('Database clock did not return a valid queue status timestamp');
+    }
     await this.prisma.matchmakingEntry.updateMany({
       where: {
         ...this.principalWhere(principal),
         status: MatchmakingEntryStatus.WAITING,
-        expiresAt: { lte: new Date() },
+        expiresAt: { lte: now },
       },
       data: { status: MatchmakingEntryStatus.EXPIRED },
     });
@@ -329,11 +348,18 @@ export class MatchmakingService {
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${bucket})) IS NULL AS locked`;
       }
 
-      await this.assertActivePrincipal(tx, principal, new Date());
+      const clock = await tx.$queryRaw<Array<{ now: Date }>>`
+        SELECT clock_timestamp() AS "now"
+      `;
+      const now = clock[0]?.now;
+      if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+        throw new Error('Database clock did not return a valid queue cancellation timestamp');
+      }
+      await this.assertActivePrincipal(tx, principal, now);
 
       await tx.matchmakingEntry.updateMany({
         where: { ...this.principalWhere(principal), status: MatchmakingEntryStatus.WAITING },
-        data: { status: MatchmakingEntryStatus.CANCELLED, cancelledAt: new Date() },
+        data: { status: MatchmakingEntryStatus.CANCELLED, cancelledAt: now },
       });
     });
     return this.getMine(principal);

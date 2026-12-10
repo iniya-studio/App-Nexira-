@@ -70,6 +70,12 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
       const roundScores: Array<{ answerId: string; points: number }> = [];
 
       try {
+        if (!match.completedAt) {
+          throw new QuickBattleResultIntegrityError(
+            'QB_RESULT_MISSING_COMPLETION_TIME',
+            'Quick Battle completed match is missing its authoritative completion timestamp',
+          );
+        }
         if (match.roundsTarget !== 10 || match.rounds.length !== 10) {
           throw new QuickBattleResultIntegrityError(
             'QB_RESULT_INVALID_ROUND_COUNT',
@@ -166,6 +172,14 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
         }
       }
 
+      const finalizationClock = await tx.$queryRaw<Array<{ now: Date }>>`
+        SELECT clock_timestamp() AS "now"
+      `;
+      const finalizedAt = finalizationClock[0]?.now;
+      if (!(finalizedAt instanceof Date) || Number.isNaN(finalizedAt.getTime())) {
+        throw new Error('Database clock did not return a valid Quick Battle result timestamp');
+      }
+
       await tx.quickBattleResult.create({
         data: {
           matchId: match.id,
@@ -174,7 +188,7 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
           correctAnswers,
           incorrectAnswers,
           noResponseCount,
-          finalizedAt: match.completedAt ?? new Date(),
+          finalizedAt,
         },
       });
       const principalId = match.userId ?? match.guestIdentityId;

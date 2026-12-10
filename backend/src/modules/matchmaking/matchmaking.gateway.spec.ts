@@ -9,8 +9,9 @@ describe('MatchmakingGateway', () => {
     principalType: PrincipalType.GUEST, principalId: 'guest-1', sessionId: 'session-1',
   };
 
-  function setup(sessionOverrides: Record<string, unknown> = {}) {
+  function setup(sessionOverrides: Record<string, unknown> = {}, databaseNow = new Date()) {
     const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ now: databaseNow }]),
       userSession: { findUnique: jest.fn().mockResolvedValue({
         userId: null, guestIdentityId: 'guest-1',
         expiresAt: new Date(Date.now() + 60_000), revokedAt: null,
@@ -48,6 +49,17 @@ describe('MatchmakingGateway', () => {
     await gateway.notifyMatchFound([principal], { matchId: 'match-2', match: {} });
     expect(socket.emit).not.toHaveBeenCalled();
     expect(socket.disconnect).toHaveBeenCalledWith(true);
+  });
+
+  it('uses the database clock when checking WebSocket session expiry', async () => {
+    const expiresAt = new Date('2026-12-10T12:00:00.000Z');
+    const { gateway } = setup({ expiresAt }, new Date('2026-12-10T12:00:00.001Z'));
+    const client = {
+      data: { principal }, join: jest.fn().mockResolvedValue(undefined), disconnect: jest.fn(),
+    } as unknown as Socket;
+    await expect(gateway.subscribe(client)).resolves.toEqual({ subscribed: false });
+    expect(client.join).not.toHaveBeenCalled();
+    expect(client.disconnect).toHaveBeenCalledWith(true);
   });
 
   it('joins only the server-derived principal room after guarded authentication', async () => {

@@ -60,6 +60,12 @@ export class MatchmakingGateway {
   }
 
   private async isSessionActive(principal: AuthenticatedPrincipal) {
+    const clock = await this.prisma.$queryRaw<Array<{ now: Date }>>`
+      SELECT clock_timestamp() AS "now"
+    `;
+    const now = clock[0]?.now;
+    if (!(now instanceof Date) || Number.isNaN(now.getTime())) return false;
+
     const session = await this.prisma.userSession.findUnique({
       where: { id: principal.sessionId },
       select: {
@@ -71,7 +77,7 @@ export class MatchmakingGateway {
         guestIdentity: { select: { status: true } },
       },
     });
-    if (!session || session.revokedAt || session.expiresAt <= new Date()) return false;
+    if (!session || session.revokedAt || session.expiresAt <= now) return false;
     return principal.principalType === 'USER'
       ? session.userId === principal.principalId && session.guestIdentityId === null && session.user?.status === 'ACTIVE'
       : session.guestIdentityId === principal.principalId && session.userId === null && session.guestIdentity?.status === 'ACTIVE';
