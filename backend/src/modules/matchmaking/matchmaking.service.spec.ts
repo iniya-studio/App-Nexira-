@@ -235,6 +235,37 @@ describe('MatchmakingService', () => {
     expect(candidateReads).toBe(2);
   });
 
+  it('does not bypass the oldest compatible candidate while its principal lock is held', async () => {
+    const { service, tx, matches } = setup();
+    const oldest = {
+      id: 'entry-oldest',
+      userId: 'user-oldest',
+      guestIdentityId: null,
+    };
+    let candidateReads = 0;
+    tx.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
+      const query = strings.join('');
+      if (query.includes('clock_timestamp()')) return Promise.resolve([{ now: queuedAt }]);
+      if (query.includes('FROM "GuestIdentity"')) return Promise.resolve([{ id: 'guest-new' }]);
+      if (query.includes('FROM "MatchmakingEntry"')) {
+        candidateReads += 1;
+        return Promise.resolve(candidateReads === 1 ? [oldest] : []);
+      }
+      if (query.includes('pg_try_advisory_xact_lock')) return Promise.resolve([{ locked: false }]);
+      return Promise.resolve([]);
+    });
+
+    await expect(service.enqueue(guest, input)).resolves.toMatchObject({
+      queueId: 'entry-new',
+      status: MatchmakingEntryStatus.WAITING,
+      matchId: null,
+    });
+
+    expect(candidateReads).toBe(1);
+    expect(tx.$queryRaw).not.toHaveBeenCalledWith(expect.stringContaining('FOR UPDATE SKIP LOCKED'));
+    expect(matches.createOneVsOne).not.toHaveBeenCalled();
+  });
+
   it('creates exactly one shared 1v1 match and consumes both entries atomically', async () => {
     const { service, tx, matches, entry, gateway } = setup();
     const opponent = {
