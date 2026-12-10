@@ -73,7 +73,7 @@ describe('Guest conversion during an active public 1v1 match integration', () =>
     await prisma.$disconnect();
   });
 
-  it('transfers the guest queue and active match participant to the new account without interrupting the match', async () => {
+  it('rejects guest conversion while the guest is in an active match and preserves match ownership', async () => {
     const [firstGuest, secondGuest] = await Promise.all([
       prisma.guestIdentity.create({ data: { displayName: 'Guest One' } }),
       prisma.guestIdentity.create({ data: { displayName: 'Guest Two' } }),
@@ -222,17 +222,8 @@ describe('Guest conversion during an active public 1v1 match integration', () =>
       displayName: 'Guest One Converted',
       refreshToken: sourceRefreshToken,
     };
-    await prisma.$executeRawUnsafe('DROP TRIGGER IF EXISTS "nexira_test_guest_replay_failure" ON "GuestConversionReplay"');
-    await prisma.$executeRawUnsafe('DROP FUNCTION IF EXISTS "nexira_test_guest_replay_failure_fn"()');
-    const triggerFunctionSql = "CREATE FUNCTION \"nexira_test_guest_replay_failure_fn\"() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN IF NEW.\"guestIdentityId\" = ''" + firstGuest.id + "''::uuid THEN RAISE EXCEPTION ''forced replay persistence failure''; END IF; RETURN NEW; END;'";
-    await prisma.$executeRawUnsafe(triggerFunctionSql);
-    await prisma.$executeRawUnsafe('CREATE TRIGGER "nexira_test_guest_replay_failure" BEFORE INSERT ON "GuestConversionReplay" FOR EACH ROW EXECUTE FUNCTION "nexira_test_guest_replay_failure_fn"()');
-    try {
-      await expect(conversion.convert(firstPrincipal, conversionInput, idempotencyKey)).rejects.toThrow('forced replay persistence failure');
-    } finally {
-      await prisma.$executeRawUnsafe('DROP TRIGGER IF EXISTS "nexira_test_guest_replay_failure" ON "GuestConversionReplay"');
-      await prisma.$executeRawUnsafe('DROP FUNCTION IF EXISTS "nexira_test_guest_replay_failure_fn"()');
-    }
+    await expect(conversion.convert(firstPrincipal, conversionInput, idempotencyKey))
+      .rejects.toBeInstanceOf(ConflictException);
     expect(await prisma.guestIdentity.findUniqueOrThrow({ where: { id: firstGuest.id } }))
       .toMatchObject({ status: GuestIdentityStatus.ACTIVE, convertedToUserId: null });
     expect(await prisma.user.findUnique({ where: { email: conversionInput.email } })).toBeNull();
