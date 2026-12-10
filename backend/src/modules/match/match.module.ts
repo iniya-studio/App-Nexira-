@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
+import { MatchRateLimitCleanupWorker } from '../../common/rate-limit/match-rate-limit-cleanup.worker';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { AnswerController } from './answer.controller';
 import { AI_OPPONENT_ANSWER } from './ai-opponent-answer.port';
@@ -38,6 +40,8 @@ import { RoundService } from './round.service';
   ],
   providers: [
     MatchService,
+    MatchRateLimitService,
+    MatchRateLimitCleanupWorker,
     RoundService,
     AnswerService,
     AnswerJudgeWorker,
@@ -61,6 +65,6 @@ import { RoundService } from './round.service';
       useClass: OpenAiResponsesQuestionGeneratorAdapter,
     },
   ],
-  exports: [MatchService, RoundService, AnswerService],
+  exports: [MatchService, RoundService, AnswerService, MatchRateLimitService],
 })
 export class MatchModule {}
