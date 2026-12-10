@@ -262,7 +262,7 @@ describe('MatchmakingService', () => {
     });
 
     expect(candidateReads).toBe(1);
-    expect(tx.$queryRaw).not.toHaveBeenCalledWith(expect.stringContaining('FOR UPDATE SKIP LOCKED'));
+    expect(tx.$queryRaw.mock.calls.some(([strings]) => strings.join('').includes('FOR UPDATE SKIP LOCKED'))).toBe(false);
     expect(matches.createOneVsOne).not.toHaveBeenCalled();
   });
 
