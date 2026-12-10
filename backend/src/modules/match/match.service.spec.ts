@@ -12,6 +12,7 @@ describe('MatchService', () => {
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([]),
       user: { findUnique: jest.fn().mockResolvedValue({ preferredLanguage: 'fa' }) },
+      guestIdentity: { findFirst: jest.fn().mockResolvedValue({ id: 'guest-1' }) },
       match: {
         create: jest.fn().mockResolvedValue(matchRecord),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -27,6 +28,21 @@ describe('MatchService', () => {
     } as unknown as PrismaService;
     return { service: new MatchService(prisma), prisma, tx };
   }
+
+  it('rejects a stale guest start after guest conversion has committed', async () => {
+    const { service, tx } = setup(MatchMode.ONE_V_AI, [
+      { participantKey: 'human:guest:guest-1', participantType: ParticipantType.HUMAN, status: 'ACTIVE' },
+      { participantKey: 'ai:default-v1', participantType: ParticipantType.AI, status: 'ACTIVE' },
+    ]);
+    tx.guestIdentity.findFirst.mockResolvedValue(null);
+
+    await expect(service.createAiMatch({
+      principalType: PrincipalType.GUEST, principalId: 'guest-1', sessionId: 'session-1',
+    })).rejects.toThrow('Guest identity is no longer active');
+
+    expect(tx.match.findFirst).not.toHaveBeenCalled();
+    expect(tx.match.create).not.toHaveBeenCalled();
+  });
 
   it('returns the existing active 1vAI match on a repeated start request', async () => {
     const { service, prisma, tx } = setup(MatchMode.ONE_V_AI, [
