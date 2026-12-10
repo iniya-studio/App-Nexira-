@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { QUESTION_GENERATOR } from '../match/question-generator.port';
 import { OpenAiResponsesQuestionGeneratorAdapter } from '../match/openai-responses-question-generator.adapter';
@@ -17,6 +18,7 @@ import { QuickBattleResultFinalizationWorker } from './quick-battle-result-final
   controllers: [QuickBattleController],
   providers: [
     QuickBattleService,
+    MatchRateLimitService,
     QuickBattleQuestionGenerationWorker,
     QuickBattleRoundPublicationWorker,
     QuickBattleAnswerJudgeWorker,
