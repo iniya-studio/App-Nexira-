@@ -269,9 +269,12 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     if (candidateState.status !== 'MATCHED' || contenderState.status !== 'MATCHED') {
       throw new Error('Queue worker did not match both FIFO participants');
     }
-    expect(candidateState.matchId).toBeTruthy();
-    expect(contenderState.matchId).toBe(candidateState.matchId);
-    matchIds.push(candidateState.matchId);
+    const candidateMatchId = candidateState.matchId;
+    if (typeof candidateMatchId !== 'string' || candidateMatchId.length === 0) {
+      throw new Error('Matched FIFO candidate did not return a match ID');
+    }
+    expect(contenderState.matchId).toBe(candidateMatchId);
+    matchIds.push(candidateMatchId);
   });
 
   it('rolls back the new entry when shared match creation fails', async () => {
