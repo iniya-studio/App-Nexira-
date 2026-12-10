@@ -87,11 +87,11 @@ jobs:
       - name: Run unit and PostgreSQL integration tests
         shell: bash
         run: |
-          # Run small serial batches in fresh Jest processes. This bounds ts-jest
-          # heap growth while preserving deterministic, non-parallel DB tests.
+          # Start a fresh Jest/ts-jest process for each spec file. Keep tests
+          # serial to protect the shared PostgreSQL database and bound heap use.
           find src -type f -name '*.spec.ts' -print0 \
             | sort -z \
-            | xargs -0 -r -n 4 sh -c 'npm test -- --runInBand "$@"' _
+            | xargs -0 -r -n 1 sh -c 'npm test -- --runInBand "$1"' _
 
       - name: Run ESLint
         run: npm run lint
