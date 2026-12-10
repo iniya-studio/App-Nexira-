@@ -2,7 +2,7 @@
 
 **Project:** NEXIRA  
 **Document:** NEX-BE-006  
-**Version:** 1.1  
+**Version:** 1.2  
 **Status:** Implementation contract — synchronized 1v1 product behavior approved  
 **Target branch:** `feature/backend-foundation`  
 **Related contracts:** NEX-BE-002 Identity & Access; NEX-BE-003 Guest & Session Foundation
@@ -166,7 +166,7 @@ Event payloads must be versioned and contain identifiers and timestamps needed f
 - Reuse `AccessTokenGuard` and `WsAccessTokenGuard`; revoked/expired sessions must lose access.
 - Authorize every read/write against the authenticated principal's actual MatchParticipant row.
 - Validate DTO size, answer type, option IDs, text length, round IDs, and idempotency keys.
-- Rate-limit match creation and answer attempts; initial in-memory limits are acceptable only for a documented single-process deployment and must be replaced before multi-instance production.
+- Rate-limit match creation and answer attempts with shared, atomic PostgreSQL-backed counters; do not use process-local/in-memory counters as a fallback. Use hashed principal-scoped keys, the database clock, bounded retention, and fail closed when the shared store is unavailable. The current shared scopes cover 1vAI creation, public 1v1 enqueue, Quick Battle creation, and answer submission in all three modes; see NEX-BE-009 for the implementation contract. Cancellation and status-polling limits remain separate policies and must be documented independently.
 - Do not accept client-side score, winner, correctness, elapsed time, deadline, or match status.
 - Do not log raw access/refresh tokens, answer secrets, provider credentials, or hidden answer keys.
 - Prevent replay, duplicate scoring, cross-match participant substitution, and stale-round submissions.
