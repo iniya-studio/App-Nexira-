@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { MatchService } from '../match/match.service';
 import { MatchmakingService } from './matchmaking.service';
+import { MatchmakingQueueWorker } from './matchmaking-queue.worker';
 
 describe('Public 1v1 matchmaking PostgreSQL integration', () => {
   const prisma = new PrismaService();
@@ -208,7 +209,7 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     if (paired) matchIds.push(statuses[0].matchId!);
   });
 
-  it('skips a candidate whose principal lock is busy without blocking while holding the bucket', async () => {
+  it('retries the blocked FIFO head after its principal lock is released without a new enqueue', async () => {
     const candidate = await createGuest();
     const candidateQueue = await matchmaking.enqueue(candidate, request());
     queueIds.push(candidateQueue.queueId);
@@ -227,11 +228,12 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
       await blockerGate;
     });
 
+    let contender: AuthenticatedPrincipal | undefined;
     let enqueuePromise: ReturnType<typeof matchmaking.enqueue> | undefined;
     let observed: { kind: 'settled'; value: Awaited<ReturnType<typeof matchmaking.enqueue>> } | { kind: 'timeout' } | undefined;
     try {
       await blockerReady;
-      const contender = await createGuest();
+      contender = await createGuest();
       enqueuePromise = matchmaking.enqueue(contender, request());
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -249,18 +251,24 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
       await blockerTransaction;
     }
 
-    if (!enqueuePromise) throw new Error('Contender enqueue was not started');
-    const contenderResult = observed?.kind === 'settled' ? observed.value : await enqueuePromise;
-    queueIds.push(contenderResult.queueId);
+    if (!enqueuePromise || !contender) throw new Error('Contender enqueue was not started');
+    const contenderQueue = observed?.kind === 'settled' ? observed.value : await enqueuePromise;
+    queueIds.push(contenderQueue.queueId);
     expect(observed?.kind).toBe('settled');
-    expect(contenderResult.status).toBe('WAITING');
+    expect(contenderQueue.status).toBe('WAITING');
 
-    const recovery = await createGuest();
-    const recoveryResult = await matchmaking.enqueue(recovery, request());
-    queueIds.push(recoveryResult.queueId);
-    expect(recoveryResult.status).toBe('MATCHED');
-    expect(recoveryResult.matchId).toBeTruthy();
-    matchIds.push(recoveryResult.matchId!);
+    const worker = new MatchmakingQueueWorker(prisma, matchmaking);
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    const [candidateState, contenderState] = await Promise.all([
+      matchmaking.getMine(candidate),
+      matchmaking.getMine(contender),
+    ]);
+    expect(candidateState.status).toBe('MATCHED');
+    expect(contenderState.status).toBe('MATCHED');
+    expect(candidateState.matchId).toBeTruthy();
+    expect(contenderState.matchId).toBe(candidateState.matchId);
+    matchIds.push(candidateState.matchId!);
   });
 
   it('rolls back the new entry when shared match creation fails', async () => {
