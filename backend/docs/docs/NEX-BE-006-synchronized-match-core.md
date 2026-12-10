@@ -4,7 +4,7 @@
 **Document:** NEX-BE-006  
 **Version:** 1.2  
 **Status:** Implementation contract — synchronized 1v1 product behavior approved  
-**Target branch:** `feature/backend-foundation`  
+**Target branch:** `main`  
 **Related contracts:** NEX-BE-002 Identity & Access; NEX-BE-003 Guest & Session Foundation
 
 ## 1. Purpose and scope
@@ -220,7 +220,7 @@ Quality gates:
 
 **Phase D — Progression and client integration:** idempotent XP settlement, ranking integration only after the ranking policy is approved, then replace the local client adapter with the backend API/WebSocket adapter and verify both clients.
 
-Do not mark Match Core complete after build/CI alone. Completion requires the full applicable test matrix and a manual two-client synchronized match. No merge to `integration` or `main` without explicit owner approval.
+Do not mark Match Core complete after build/CI alone. Completion requires the full applicable test matrix and a manual two-client synchronized match. All approved changes are made directly on `main`; do not create a new branch.
 
 ## 12. Known release/deployment gates
 
