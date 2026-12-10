@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -117,11 +119,15 @@ export class MatchmakingService {
       });
       if (activeMatch) throw new ConflictException('A 1v1 match is already active for this principal');
       if (!prior && process.env.NODE_ENV !== 'test') {
-        await this.rateLimits.consume(
+        const allowed = await this.rateLimits.consume(
+          tx,
           'match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
         );
+        if (!allowed) {
+          return { rateLimited: true as const };
+        }
       }
       const queueTtlSeconds = configuredPositiveInteger('NEXIRA_MATCHMAKING_QUEUE_TTL_SECONDS', 300);
       await tx.matchmakingEntry.updateMany({
@@ -276,6 +282,10 @@ export class MatchmakingService {
       }
       throw error;
     });
+
+    if ('rateLimited' in outcome) {
+      throw new HttpException('Match request rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+    }
 
     if (outcome.notificationPrincipals.length > 0 && outcome.state.matchId) {
       try {
