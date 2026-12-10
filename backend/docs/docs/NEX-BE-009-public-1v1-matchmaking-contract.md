@@ -160,7 +160,7 @@ Unit tests:
 
 PostgreSQL 16 integration tests:
 - two compatible principals enqueue and pair into exactly one match.
-- incompatible category or language remains waiting.
+- same category/subcategory entries pair even when participant locales differ; different category or subcategory selections remain WAITING.
 - three or more principals pair without duplicate consumption.
 - concurrent pairing workers cannot consume one entry twice.
 - enqueue retry cannot create duplicate queue entries or matches.
@@ -169,6 +169,9 @@ PostgreSQL 16 integration tests:
 - one user with multiple sessions cannot pair against itself.
 - guest-to-registered conversion/revocation behavior follows current identity constraints.
 - reconnect/status recovery returns the committed match after a missed notification.
+- a temporarily locked oldest FIFO candidate is retried by the PostgreSQL queue worker after its principal lock is released, without requiring a new enqueue.
+- multiple independent MatchRateLimitService instances concurrently consume the same PostgreSQL principal/scope bucket; the configured number of attempts is allowed exactly once and all attempts remain committed.
+- different match-creation and answer scopes remain isolated, and the shared counter survives transaction boundaries.
 - paired match enters the existing shared readiness/question lifecycle without changing 1vAI behavior.
 
 Realtime tests:
