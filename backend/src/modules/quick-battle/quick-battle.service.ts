@@ -62,7 +62,7 @@ export class QuickBattleService {
       });
       if (existing) return this.getOwnedMatch(tx, existing.id, principal);
 
-      if (this.rateLimits && process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits) {
         const allowed = await this.rateLimits.consume(
           tx,
           'match-create',
