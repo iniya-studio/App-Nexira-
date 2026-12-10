@@ -1,12 +1,13 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../../modules/identity/authenticated-principal';
 
 @Injectable()
 export class MatchRateLimitService {
+  constructor(private readonly prisma: PrismaService) {}
+
   async consume(
-    tx: Prisma.TransactionClient,
     scope: 'match-create' | 'match-answer',
     principal: AuthenticatedPrincipal,
     maxAttempts: number,
@@ -23,7 +24,7 @@ export class MatchRateLimitService {
       .update(`nexira:match-rate-limit:v1:${scope}:${principal.principalType}:${principal.principalId}`)
       .digest('hex');
 
-    const rows = await tx.$queryRaw<Array<{ attemptCount: number }>>`
+    const rows = await this.prisma.$queryRaw<Array<{ attemptCount: number }>>`
       INSERT INTO "MatchRateLimit" ("bucketKey", "windowStartedAt", "attemptCount", "updatedAt")
       VALUES (
         ${bucketKey},
