@@ -42,7 +42,25 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       return false;
     }
 
-    const entries = await this.prisma.$queryRaw<Array<WaitingEntry & { category: string; subcategoryId: string | null }>>`
+    const entries = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`
+        INSERT INTO "MatchmakingQueueCursor" ("id", "updatedAt")
+        VALUES ('public-1v1', clock_timestamp())
+        ON CONFLICT ("id") DO NOTHING
+      `;
+      const cursorRows = await tx.$queryRaw<Array<{
+        lastCategory: string | null;
+        lastSubcategoryId: string | null;
+      }>>`
+        SELECT "lastCategory", "lastSubcategoryId"
+        FROM "MatchmakingQueueCursor"
+        WHERE "id" = 'public-1v1'
+        FOR UPDATE
+      `;
+      const cursor = cursorRows[0];
+      if (!cursor) throw new Error('Public 1v1 matchmaking fairness cursor is unavailable');
+
+      const selectedEntries = await tx.$queryRaw<Array<WaitingEntry & { category: string; subcategoryId: string | null }>>`
       WITH bucket_heads AS (
         SELECT DISTINCT ON (entry."category", entry."subcategoryId")
           entry."userId",
@@ -102,12 +120,42 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       )
       SELECT *
       FROM bucket_heads
-      ORDER BY md5(
-        "category" || ':' || COALESCE("subcategoryId", '') || ':' ||
-        floor(extract(epoch from statement_timestamp()) / 10)::text
-      )
+      ORDER BY
+        CASE
+          WHEN ${cursor.lastCategory} IS NULL
+            OR "category" > ${cursor.lastCategory}
+            OR (
+              "category" = ${cursor.lastCategory}
+              AND (
+                (${cursor.lastSubcategoryId} IS NULL AND "subcategoryId" IS NOT NULL)
+                OR (
+                  ${cursor.lastSubcategoryId} IS NOT NULL
+                  AND "subcategoryId" IS NOT NULL
+                  AND "subcategoryId" > ${cursor.lastSubcategoryId}
+                )
+              )
+            )
+          THEN 0
+          ELSE 1
+        END,
+        "category" ASC,
+        "subcategoryId" ASC NULLS FIRST
       LIMIT 20
-    `;
+      `;
+
+      if (selectedEntries.length > 0) {
+        const lastSelected = selectedEntries[selectedEntries.length - 1];
+        await tx.$executeRaw`
+          UPDATE "MatchmakingQueueCursor"
+          SET "lastCategory" = ${lastSelected.category},
+              "lastSubcategoryId" = ${lastSelected.subcategoryId},
+              "updatedAt" = clock_timestamp()
+          WHERE "id" = 'public-1v1'
+        `;
+      }
+
+      return selectedEntries;
+    });
 
     for (const entry of entries) {
       const principal: AuthenticatedPrincipal = entry.userId
