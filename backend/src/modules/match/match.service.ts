@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { MatchMode, MatchStatus, ParticipantType, PrincipalType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
@@ -52,7 +52,7 @@ export class MatchService {
     if (!isSupportedCategorySelection(category, subcategoryId)) {
       throw new BadRequestException('Unsupported match category or subcategory');
     }
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       // Serialize retries/concurrent starts for one principal so a lost POST
       // response cannot leave multiple active 1vAI matches behind.
       await lockPrincipal(tx, principal.principalType, principal.principalId);
@@ -85,11 +85,13 @@ export class MatchService {
       if (existing) return this.toMatchSummary(existing);
 
       if (this.rateLimits && process.env.NODE_ENV !== 'test') {
-        await this.rateLimits.consume(
+        const allowed = await this.rateLimits.consume(
+          tx,
           'match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
         );
+        if (!allowed) return { rateLimited: true as const };
       }
 
       const preferredLanguage = principal.principalType === PrincipalType.USER
@@ -116,6 +118,10 @@ export class MatchService {
         tx,
       );
     });
+    if ('rateLimited' in outcome) {
+      throw new HttpException('Match request rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    return outcome;
   }
 
   // Shared 1v1 creation primitive. Public callers must go through MatchmakingService,
