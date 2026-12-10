@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { ConflictException } from '@nestjs/common';
-import { GuestIdentityStatus, PrincipalType } from '@prisma/client';
+import { Prisma, GuestIdentityStatus, PrincipalType } from '@prisma/client';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
