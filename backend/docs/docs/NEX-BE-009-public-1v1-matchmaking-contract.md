@@ -79,6 +79,8 @@ Pairing must be transaction-safe under multiple concurrent API requests or worke
 2. Create or retrieve the caller's idempotent WAITING entry. Validate category/language against server allowlists and normalize before persistence.
 3. Attempt to claim the oldest compatible WAITING entry belonging to a different principal.
 4. Use PostgreSQL row locking/conditional updates (e.g. `FOR UPDATE SKIP LOCKED`) or an equivalently proven serialization strategy. A read-then-write sequence without locking is forbidden.
+   - FIFO is strict: if the oldest compatible entry's principal mutex or queue row is temporarily locked, the pairing attempt must stop for that compatibility bucket. It must not skip the locked entry and pair a newer candidate.
+   - A database-backed retry worker must revisit eligible buckets after locks are released, without requiring another player to enqueue. Retry scheduling must not starve other category/subcategory buckets; queue order within each bucket remains `queuedAt ASC, id ASC`.
 5. Lock/claim both entries in a deterministic order, re-check status and compatibility inside the transaction, and transition both entries to MATCHED exactly once.
 6. Create the 1v1 Match, exactly two HUMAN MatchParticipant rows, and the initial QuestionGenerationJob in the same transaction. Reuse the existing match/question-generation policy and round count snapshot.
 7. Store the resulting `matchId` on both entries and commit.
@@ -137,7 +139,7 @@ Security:
 
 ## 8. Abuse, limits, and failure handling
 
-- Apply server-side rate limits to enqueue/cancel/status polling and malformed requests. A single-process in-memory limiter is acceptable only for documented single-instance development; production multi-instance needs a shared strategy.
+- Apply atomic PostgreSQL-backed rate limits shared by every Backend instance to match creation (1vAI, 1v1 enqueue, and Quick Battle) and answer submission (1v1, 1vAI, and Quick Battle). Use hashed principal-scoped keys, database-clock fixed windows, bounded retention, and fail closed when the shared store is unavailable. Keep cancellation/status polling limits separately documented.
 - Reject invalid category/language, oversized values, malformed idempotency keys, and repeated abusive enqueue attempts.
 - Do not reveal queue depth, opponent identity, or other players' queue metadata.
 - Do not allow a client to cancel a MATCHED entry to invalidate a committed match.
@@ -203,7 +205,9 @@ The public 1v1 queue implementation has been ported directly to `main`. No new b
 Implemented on `main`:
 - Additive Prisma model and PostgreSQL migration: `MatchmakingEntry`, partial unique indexes for one WAITING entry per stable user/guest principal, idempotency key uniqueness, expiry/history indexes, and principal/match foreign keys.
 - Authenticated REST endpoints: `POST /api/v1/matchmaking/queue`, `GET /api/v1/matchmaking/queue/me`, and `DELETE /api/v1/matchmaking/queue/me`.
-- Category/language compatibility, FIFO pairing, PostgreSQL advisory locks, `FOR UPDATE SKIP LOCKED`, idempotency, durable per-principal rate limits, queue TTL, cancellation race handling, and atomic queue-to-match/question-job creation through the existing MatchService transaction.
+- Category/subcategory compatibility, FIFO pairing, PostgreSQL advisory locks, `FOR UPDATE SKIP LOCKED`, idempotency, queue TTL, cancellation race handling, and atomic queue-to-match/question-job creation through the existing MatchService transaction.
+- Strict FIFO lock handling: a temporarily locked oldest candidate is a barrier, never a skippable candidate. A PostgreSQL-backed queue retry worker revisits the oldest eligible entry per compatibility bucket after locks release and rotates bucket scan order to avoid starvation.
+- A shared atomic PostgreSQL MatchRateLimit counter now covers 1vAI creation, 1v1 enqueue, Quick Battle creation, and answer submission across all three match modes. Keys are SHA-256 hashes of scope and stable principal identity; fixed windows use the PostgreSQL clock, and stale counters are purged after seven days.
 - Current principal and session are revalidated under database locks before enqueue. Stale opponent entries without an active session are expired rather than paired.
 - Guest conversion transfers waiting queue ownership and active matched participant/queue ownership. It acquires the guest principal lock, then the same compatibility-bucket lock(s), then active Match row locks, and only then the GuestIdentity row lock; this preserves lock order with enqueue and match finalization. It then locks and revalidates the exact authenticated UserSession (guest owner, unrevoked, unexpired) before creating the account, serializing conversion against logout.
 - Authenticated Socket.IO namespace `/matchmaking` supports subscribe/unsubscribe and post-commit match-found notification. REST queue status remains the source of truth.
