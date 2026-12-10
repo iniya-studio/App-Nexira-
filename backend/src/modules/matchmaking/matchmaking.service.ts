@@ -5,6 +5,7 @@ import {
   Logger,
   ServiceUnavailableException,
   UnauthorizedException,
+  Optional,
 } from '@nestjs/common';
 import {
   GuestIdentityStatus,
@@ -53,7 +54,7 @@ export class MatchmakingService {
     private readonly prisma: PrismaService,
     private readonly matches: MatchService,
     private readonly gateway: MatchmakingGateway,
-    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
+    @Optional() private readonly rateLimits?: MatchRateLimitService,
   ) {}
 
   async enqueue(
