@@ -477,6 +477,13 @@ model MatchmakingEntry {
   @@index([expiresAt, status])
 }
 
+model MatchmakingQueueCursor {
+  id                String   @id @default("public-1v1") @db.VarChar(32)
+  lastCategory      String?  @db.VarChar(64)
+  lastSubcategoryId String?  @db.VarChar(64)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+}
+
 model Match {
   id                String             @id @default(uuid()) @db.Uuid
   mode              MatchMode
