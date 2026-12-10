@@ -19,6 +19,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { lockPrincipal } from '../identity/principal-lock';
 import { MatchService } from '../match/match.service';
 import { MatchmakingGateway } from './matchmaking.gateway';
 import { isSupportedCategorySelection } from '../match/category-catalog';
@@ -75,8 +76,7 @@ export class MatchmakingService {
 
     const outcome = await this.prisma.$transaction(async (tx) => {
       // Stable principal lock comes first so guest conversion and enqueue share one lock order.
-      const principalLock = `nexira:1v1:principal:${principal.principalType}:${principal.principalId}`;
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${principalLock})) IS NULL AS locked`;
+      await lockPrincipal(tx, principal.principalType, principal.principalId);
 
       const principalData = principal.principalType === PrincipalType.USER
         ? { userId: principal.principalId, guestIdentityId: null }
