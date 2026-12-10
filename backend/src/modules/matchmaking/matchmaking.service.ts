@@ -118,7 +118,6 @@ export class MatchmakingService {
       if (activeMatch) throw new ConflictException('A 1v1 match is already active for this principal');
       if (!prior && process.env.NODE_ENV !== 'test') {
         await this.rateLimits.consume(
-          tx,
           'match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
