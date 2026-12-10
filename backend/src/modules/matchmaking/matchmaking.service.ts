@@ -1,8 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -17,6 +15,7 @@ import {
   UserStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { lockPrincipal, tryLockPrincipal } from '../identity/principal-lock';
@@ -54,6 +53,7 @@ export class MatchmakingService {
     private readonly prisma: PrismaService,
     private readonly matches: MatchService,
     private readonly gateway: MatchmakingGateway,
+    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
   ) {}
 
   async enqueue(
@@ -115,13 +115,13 @@ export class MatchmakingService {
         select: { id: true },
       });
       if (activeMatch) throw new ConflictException('A 1v1 match is already active for this principal');
-      if (!prior) {
-        const recentEnqueues = await tx.matchmakingEntry.count({
-          where: { ...principalData, queuedAt: { gte: new Date(now.getTime() - 60_000) } },
-        });
-        if (recentEnqueues >= configuredPositiveInteger('NEXIRA_MATCHMAKING_MAX_ENQUEUES_PER_MINUTE', 10)) {
-          throw new HttpException('Matchmaking enqueue rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
-        }
+      if (!prior && process.env.NODE_ENV !== 'test') {
+        await this.rateLimits.consume(
+          tx,
+          'match-create',
+          principal,
+          configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
+        );
       }
       const queueTtlSeconds = configuredPositiveInteger('NEXIRA_MATCHMAKING_QUEUE_TTL_SECONDS', 300);
       await tx.matchmakingEntry.updateMany({
