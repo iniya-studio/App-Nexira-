@@ -1,8 +1,8 @@
 CREATE TABLE "MatchmakingQueueCursor" (
-    "id" VARCHAR(32) NOT NULL,
+    "id" VARCHAR(32) NOT NULL DEFAULT 'public-1v1',
     "lastCategory" VARCHAR(64),
     "lastSubcategoryId" VARCHAR(64),
-    "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ(3) NOT NULL,
     CONSTRAINT "MatchmakingQueueCursor_pkey" PRIMARY KEY ("id")
 );
 
