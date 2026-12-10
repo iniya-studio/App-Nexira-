@@ -9,7 +9,7 @@ import { AnswerStatus, JudgeStatus, Prisma, QuickBattleStatus, PrincipalType } f
 import { PrismaService } from '../../prisma/prisma.service';
 import { isTargetLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
-import { lockPrincipal } from '../identity/principal-lock';
+import { assertActiveGuestPrincipal, lockPrincipal } from '../identity/principal-lock';
 import { CATEGORY_SUBCATEGORIES } from '../match/category-catalog';
 
 const QUICK_BATTLE_ROUNDS = 10;
@@ -39,6 +39,7 @@ export class QuickBattleService {
     return this.prisma.$transaction(async (tx) => {
       // Serialize Quick Battle starts with every other match engine and guest conversion.
       await lockPrincipal(tx, principal.principalType, principal.principalId);
+      await assertActiveGuestPrincipal(tx, principal);
 
       const existing = await tx.quickBattleMatch.findFirst({
         where: { ...owner, status: { in: [...ACTIVE_STATUSES] } },
