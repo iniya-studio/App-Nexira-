@@ -7,12 +7,20 @@ import {
 import { randomInt } from 'node:crypto';
 import { AnswerStatus, JudgeStatus, Prisma, QuickBattleStatus, PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { isTargetLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { assertActiveGuestPrincipal, lockPrincipal } from '../identity/principal-lock';
 import { CATEGORY_SUBCATEGORIES } from '../match/category-catalog';
 
 const QUICK_BATTLE_ROUNDS = 10;
+
+const configuredPositiveInteger = (name: string, fallback: number): number => {
+  const raw = process.env[name];
+  const value = raw === undefined || raw === '' ? fallback : Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer`);
+  return value;
+};
 const ACTIVE_STATUSES = [
   QuickBattleStatus.PREPARING,
   QuickBattleStatus.READY,
@@ -28,7 +36,10 @@ const DIFFICULTY_PLAN = [
 
 @Injectable()
 export class QuickBattleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
+  ) {}
 
   async createOrRecover(
     principal: AuthenticatedPrincipal,
@@ -47,6 +58,15 @@ export class QuickBattleService {
         select: { id: true },
       });
       if (existing) return this.getOwnedMatch(tx, existing.id, principal);
+
+      if (process.env.NODE_ENV !== 'test') {
+        await this.rateLimits.consume(
+          tx,
+          'match-create',
+          principal,
+          configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
+        );
+      }
 
       const profileLanguage = principal.principalType === PrincipalType.USER
         ? (await tx.user.findUnique({
@@ -306,6 +326,15 @@ export class QuickBattleService {
           };
         }
         throw new ConflictException('Idempotency key was already used for another request');
+      }
+
+      if (process.env.NODE_ENV !== 'test') {
+        await this.rateLimits.consume(
+          tx,
+          'match-answer',
+          principal,
+          configuredPositiveInteger('NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE', 30),
+        );
       }
       await tx.$queryRaw`SELECT "id" FROM "QuickBattleRound" WHERE "id" = ${round.id}::uuid FOR UPDATE`;
       if (match.status !== QuickBattleStatus.ACTIVE || match.currentRound !== roundNumber ||
