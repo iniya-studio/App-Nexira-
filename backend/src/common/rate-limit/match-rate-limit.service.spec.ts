@@ -18,7 +18,7 @@ describe('MatchRateLimitService', () => {
   it('uses a hashed principal bucket and a PostgreSQL atomic fixed-window upsert', async () => {
     const { service, tx, queryRaw } = setup(1);
 
-    await expect(service.consume(tx, 'match-create', principal, 10)).resolves.toBeUndefined();
+    await expect(service.consume(tx, 'match-create', principal, 10)).resolves.toBe(true);
 
     const [query] = queryRaw.mock.calls[0];
     const sql = query.join('');
@@ -31,7 +31,7 @@ describe('MatchRateLimitService', () => {
     );
   });
 
-  it('returns HTTP 429 after the shared counter exceeds the configured maximum', async () => {
+  it('returns a rejected decision after the shared counter exceeds the configured maximum', async () => {
     const { service, tx } = setup(3);
 
     await expect(service.consume(tx, 'match-answer', principal, 2)).resolves.toBe(false);
