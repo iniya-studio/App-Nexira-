@@ -1,6 +1,4 @@
-import { HttpException } from '@nestjs/common';
-import { PrincipalType } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrincipalType, Prisma } from '@prisma/client';
 import { AuthenticatedPrincipal } from '../../modules/identity/authenticated-principal';
 import { MatchRateLimitService } from './match-rate-limit.service';
 
@@ -13,14 +11,14 @@ describe('MatchRateLimitService', () => {
 
   function setup(attemptCount: number) {
     const queryRaw = jest.fn().mockResolvedValue([{ attemptCount }]);
-    const prisma = { $queryRaw: queryRaw } as unknown as PrismaService;
-    return { service: new MatchRateLimitService(prisma), queryRaw };
+    const tx = { $queryRaw: queryRaw } as unknown as Prisma.TransactionClient;
+    return { service: new MatchRateLimitService(), tx, queryRaw };
   }
 
   it('uses a hashed principal bucket and a PostgreSQL atomic fixed-window upsert', async () => {
-    const { service, queryRaw } = setup(1);
+    const { service, tx, queryRaw } = setup(1);
 
-    await expect(service.consume('match-create', principal, 10)).resolves.toBeUndefined();
+    await expect(service.consume(tx, 'match-create', principal, 10)).resolves.toBeUndefined();
 
     const [query] = queryRaw.mock.calls[0];
     const sql = query.join('');
@@ -34,16 +32,15 @@ describe('MatchRateLimitService', () => {
   });
 
   it('returns HTTP 429 after the shared counter exceeds the configured maximum', async () => {
-    const { service } = setup(3);
+    const { service, tx } = setup(3);
 
-    await expect(service.consume('match-answer', principal, 2))
-      .rejects.toMatchObject({ status: 429 });
+    await expect(service.consume(tx, 'match-answer', principal, 2)).resolves.toBe(false);
   });
 
   it('rejects invalid limits before touching PostgreSQL', async () => {
-    const { service, queryRaw } = setup(1);
+    const { service, tx, queryRaw } = setup(1);
 
-    await expect(service.consume('match-create', principal, 0)).rejects.toThrow(
+    await expect(service.consume(tx, 'match-create', principal, 0)).rejects.toThrow(
       'Match rate-limit maximum must be a positive integer',
     );
     expect(queryRaw).not.toHaveBeenCalled();
@@ -51,9 +48,9 @@ describe('MatchRateLimitService', () => {
 
   it('propagates shared-store failures instead of falling back to process-local counters', async () => {
     const failure = new Error('database unavailable');
-    const prisma = { $queryRaw: jest.fn().mockRejectedValue(failure) } as unknown as PrismaService;
-    const service = new MatchRateLimitService(prisma);
+    const tx = { $queryRaw: jest.fn().mockRejectedValue(failure) } as unknown as Prisma.TransactionClient;
+    const service = new MatchRateLimitService();
 
-    await expect(service.consume('match-create', principal, 10)).rejects.toBe(failure);
+    await expect(service.consume(tx, 'match-create', principal, 10)).rejects.toBe(failure);
   });
 });
