@@ -1,18 +1,17 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { AuthenticatedPrincipal } from '../../modules/identity/authenticated-principal';
 
 @Injectable()
 export class MatchRateLimitService {
-  constructor(private readonly prisma: PrismaService) {}
-
   async consume(
+    tx: Prisma.TransactionClient,
     scope: 'match-create' | 'match-answer',
     principal: AuthenticatedPrincipal,
     maxAttempts: number,
     windowSeconds = 60,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
       throw new Error('Match rate-limit maximum must be a positive integer');
     }
@@ -24,7 +23,7 @@ export class MatchRateLimitService {
       .update(`nexira:match-rate-limit:v1:${scope}:${principal.principalType}:${principal.principalId}`)
       .digest('hex');
 
-    const rows = await this.prisma.$queryRaw<Array<{ attemptCount: number }>>`
+    const rows = await tx.$queryRaw<Array<{ attemptCount: number }>>`
       INSERT INTO "MatchRateLimit" ("bucketKey", "windowStartedAt", "attemptCount", "updatedAt")
       VALUES (
         ${bucketKey},
@@ -45,8 +44,6 @@ export class MatchRateLimitService {
     if (!rows[0]) {
       throw new Error('Match rate limiter did not return an atomic counter result');
     }
-    if (rows[0].attemptCount > maxAttempts) {
-      throw new HttpException('Match request rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
-    }
+    return rows[0].attemptCount <= maxAttempts;
   }
 }
