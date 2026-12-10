@@ -336,7 +336,7 @@ export class QuickBattleService {
         throw new ConflictException('Idempotency key was already used for another request');
       }
 
-      if (process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits && process.env.NODE_ENV !== 'test') {
         const allowed = await this.rateLimits.consume(
           tx,
           'match-answer',
