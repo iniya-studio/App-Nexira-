@@ -15,13 +15,16 @@ describe('Shared match rate limit PostgreSQL integration', () => {
   const bucketKey = createHash('sha256')
     .update(`nexira:match-rate-limit:v1:match-create:${principal.principalType}:${principal.principalId}`)
     .digest('hex');
+  const answerBucketKey = createHash('sha256')
+    .update(`nexira:match-rate-limit:v1:match-answer:${principal.principalType}:${principal.principalId}`)
+    .digest('hex');
 
   beforeAll(async () => {
     await prisma.$connect();
   });
 
   afterEach(async () => {
-    await prisma.matchRateLimit.deleteMany({ where: { bucketKey } });
+    await prisma.matchRateLimit.deleteMany({ where: { bucketKey: { in: [bucketKey, answerBucketKey] } } });
   });
 
   afterAll(async () => {
@@ -54,4 +57,26 @@ describe('Shared match rate limit PostgreSQL integration', () => {
     });
     expect(persisted.attemptCount).toBe(attempts);
   });
+  it('keeps match creation and answer attempts in separate principal-scoped buckets', async () => {
+    await expect(
+      prisma.$transaction((tx) => firstInstance.consume(tx, 'match-create', principal, 1, 3600)),
+    ).resolves.toBe(true);
+    await expect(
+      prisma.$transaction((tx) => secondInstance.consume(tx, 'match-answer', principal, 1, 3600)),
+    ).resolves.toBe(true);
+    await expect(
+      prisma.$transaction((tx) => secondInstance.consume(tx, 'match-create', principal, 1, 3600)),
+    ).resolves.toBe(false);
+    await expect(
+      prisma.$transaction((tx) => firstInstance.consume(tx, 'match-answer', principal, 1, 3600)),
+    ).resolves.toBe(false);
+
+    const [creation, answer] = await Promise.all([
+      prisma.matchRateLimit.findUniqueOrThrow({ where: { bucketKey } }),
+      prisma.matchRateLimit.findUniqueOrThrow({ where: { bucketKey: answerBucketKey } }),
+    ]);
+    expect(creation.attemptCount).toBe(2);
+    expect(answer.attemptCount).toBe(2);
+  });
+
 });
