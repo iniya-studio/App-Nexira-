@@ -42,7 +42,7 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       return false;
     }
 
-    const entries = await this.prisma.$queryRaw<WaitingEntry>`
+    const entries = await this.prisma.$queryRaw<Array<WaitingEntry>>`
       SELECT
         entry."userId",
         entry."guestIdentityId",
