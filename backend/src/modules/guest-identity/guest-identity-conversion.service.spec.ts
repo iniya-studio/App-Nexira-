@@ -1,4 +1,4 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GuestIdentityStatus, PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -38,7 +38,8 @@ describe('GuestIdentityService conversion', () => {
     companionProfile: { updateMany: jest.Mock };
     notification: { updateMany: jest.Mock };
     matchmakingEntry: { updateMany: jest.Mock; findMany: jest.Mock };
-    matchParticipant: { updateMany: jest.Mock };
+    matchParticipant: { updateMany: jest.Mock; findFirst: jest.Mock };
+    quickBattleMatch: { findFirst: jest.Mock };
     userSession: { findFirst: jest.Mock; updateMany: jest.Mock };
     refreshToken: { updateMany: jest.Mock; findUnique: jest.Mock };
     guestConversionReplay: { create: jest.Mock; findUnique: jest.Mock };
@@ -77,7 +78,8 @@ describe('GuestIdentityService conversion', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn().mockResolvedValue([]),
       },
-      matchParticipant: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      matchParticipant: { updateMany: jest.fn().mockResolvedValue({ count: 0 }), findFirst: jest.fn().mockResolvedValue(null) },
+      quickBattleMatch: { findFirst: jest.fn().mockResolvedValue(null) },
       userSession: {
         findFirst: jest.fn().mockResolvedValue({ id: 'guest-session-1' }),
         updateMany: jest.fn().mockResolvedValue({ count: 2 }),
@@ -238,24 +240,27 @@ describe('GuestIdentityService conversion', () => {
   });
 
 
-  it('transfers an already-paired active 1v1 match to the newly created account', async () => {
-    tx.matchmakingEntry.findMany
-      .mockResolvedValueOnce([{ category: 'general', language: 'en' }])
-      .mockResolvedValueOnce([{ matchId: 'match-1' }])
-      .mockResolvedValueOnce([{ id: 'queue-1', matchId: 'match-1' }]);
-    tx.matchParticipant.updateMany.mockResolvedValue({ count: 1 });
-    tx.matchmakingEntry.updateMany.mockResolvedValue({ count: 1 });
+  it('rejects guest conversion while a 1v1 or 1vAI match is in progress', async () => {
+    tx.matchParticipant.findFirst.mockResolvedValue({ id: 'active-participant' });
 
-    await service.convert(principal, input, 'B'.repeat(43));
+    await expect(service.convert(principal, input, 'B'.repeat(43)))
+      .rejects.toBeInstanceOf(ConflictException);
 
-    expect(tx.matchParticipant.updateMany).toHaveBeenCalledWith({
-      where: { guestIdentityId: 'guest-1', matchId: { in: ['match-1'] } },
-      data: { guestIdentityId: null, userId: 'user-1' },
-    });
-    expect(tx.matchmakingEntry.updateMany).toHaveBeenLastCalledWith({
-      where: { id: { in: ['queue-1'] }, guestIdentityId: 'guest-1', status: 'MATCHED' },
-      data: { guestIdentityId: null, userId: 'user-1' },
-    });
+    expect(tx.quickBattleMatch.findFirst).not.toHaveBeenCalled();
+    expect(tx.user.create).not.toHaveBeenCalled();
+    expect(tx.guestIdentity.updateMany).not.toHaveBeenCalled();
+    expect(sessions.createSessionInTransaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects guest conversion while Quick Battle is preparing, ready, or active', async () => {
+    tx.quickBattleMatch.findFirst.mockResolvedValue({ id: 'active-quick-battle' });
+
+    await expect(service.convert(principal, input, 'B'.repeat(43)))
+      .rejects.toBeInstanceOf(ConflictException);
+
+    expect(tx.user.create).not.toHaveBeenCalled();
+    expect(tx.guestIdentity.updateMany).not.toHaveBeenCalled();
+    expect(sessions.createSessionInTransaction).not.toHaveBeenCalled();
   });
 
   it('rejects conversion when the authenticated guest session is no longer active', async () => {
