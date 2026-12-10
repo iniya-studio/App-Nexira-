@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   AnswerStatus,
@@ -73,7 +74,7 @@ type SubmissionRound = Prisma.RoundGetPayload<{
 export class AnswerService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
+    @Optional() private readonly rateLimits?: MatchRateLimitService,
   ) {}
 
   async submitAnswer(
@@ -170,9 +171,8 @@ export class AnswerService {
         throw new ConflictException('Idempotency key was already used for another request');
       }
 
-      if (process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits && process.env.NODE_ENV !== 'test') {
         await this.rateLimits.consume(
-          tx,
           'match-answer',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE', 30),
