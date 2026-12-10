@@ -15,6 +15,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { judgeMultipleChoiceAnswer } from './scoring.policy';
 
@@ -25,6 +26,13 @@ export type AnswerReceipt = {
   acceptedAt: Date;
   elapsedMs: number;
   status: 'ACCEPTED';
+};
+
+const configuredPositiveInteger = (name: string, fallback: number): number => {
+  const raw = process.env[name];
+  const value = raw === undefined || raw === '' ? fallback : Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer`);
+  return value;
 };
 
 type SubmissionRound = Prisma.RoundGetPayload<{
@@ -63,7 +71,10 @@ type SubmissionRound = Prisma.RoundGetPayload<{
 
 @Injectable()
 export class AnswerService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
+  ) {}
 
   async submitAnswer(
     matchId: string,
@@ -157,6 +168,15 @@ export class AnswerService {
           return this.toReceipt(existingByKey);
         }
         throw new ConflictException('Idempotency key was already used for another request');
+      }
+
+      if (process.env.NODE_ENV !== 'test') {
+        await this.rateLimits.consume(
+          tx,
+          'match-answer',
+          principal,
+          configuredPositiveInteger('NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE', 30),
+        );
       }
 
       if (
