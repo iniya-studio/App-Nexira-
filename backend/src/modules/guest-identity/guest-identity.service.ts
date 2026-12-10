@@ -4,6 +4,7 @@ import { GuestIdentityStatus, MatchStatus, PrincipalType, Prisma, QuickBattleSta
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { lockPrincipal } from '../identity/principal-lock';
 import { SessionService } from '../session/session.service';
 import { EmailVerificationService } from '../auth/email-verification.service';
 import { AuthService } from '../auth/auth.service';
@@ -84,11 +85,9 @@ export class GuestIdentityService {
         // that committed progression. The shared identity lock serializes settlement vs.
         // conversion; advisory/Match/session locks and database constraints protect the
         // matchmaking, ownership, and exactly-once invariants within this atomic transaction.
-        // Matchmaking and conversion share the same principal -> bucket lock order.
-        // This prevents a guest enqueue from creating a queue row while conversion
-        // is transferring ownership.
-        const principalLock = `nexira:1v1:principal:GUEST:${principal.principalId}`;
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${principalLock})) IS NULL AS locked`;
+        // Every match engine and guest conversion acquires the same principal lock.
+        // Matchmaking also locks both queue owners before consuming a candidate row.
+        await lockPrincipal(tx, principal.principalType, principal.principalId);
 
         // Account creation is a post-match Profile action. Never convert a guest
         // while any 1v1/1vAI/room match or Quick Battle is still in progress.
@@ -113,17 +112,6 @@ export class GuestIdentityService {
         });
         if (activeQuickBattle) {
           throw new ConflictException('Guest conversion is available after the active match ends');
-        }
-
-        const waitingBuckets = await tx.matchmakingEntry.findMany({
-          where: { guestIdentityId: principal.principalId, status: 'WAITING' },
-          select: { category: true, language: true },
-        });
-        const bucketLocks = [...new Set(
-          waitingBuckets.map((entry) => `nexira:1v1:${entry.category}:${entry.language}`),
-        )].sort();
-        for (const bucket of bucketLocks) {
-          await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${bucket})) IS NULL AS locked`;
         }
 
         // Match finalization locks Match -> GuestIdentity. Lock any active Match rows
