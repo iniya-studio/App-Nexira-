@@ -104,7 +104,7 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       FROM bucket_heads
       ORDER BY md5(
         "category" || ':' || COALESCE("subcategoryId", '') || ':' ||
-        floor(extract(epoch from clock_timestamp()) / 10)::text
+        floor(extract(epoch from statement_timestamp()) / 10)::text
       )
       LIMIT 20
     `;
