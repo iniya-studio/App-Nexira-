@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   Optional,
@@ -86,7 +88,7 @@ export class AnswerService {
   ): Promise<AnswerReceipt> {
     const input = this.validateInput(responseText, idempotencyKey);
 
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       // A single row lock serializes answer/timeout races for this round,
       // including requests handled by different backend instances.
       await tx.$queryRaw<Array<{ id: string }>>`
@@ -172,11 +174,13 @@ export class AnswerService {
       }
 
       if (this.rateLimits && process.env.NODE_ENV !== 'test') {
-        await this.rateLimits.consume(
+        const allowed = await this.rateLimits.consume(
+          tx,
           'match-answer',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE', 30),
         );
+        if (!allowed) return { rateLimited: true as const };
       }
 
       if (
@@ -280,6 +284,10 @@ export class AnswerService {
 
       return this.toReceipt(answer);
     });
+    if ('rateLimited' in outcome) {
+      throw new HttpException('Match request rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    return outcome;
   }
 
   private validateInput(
