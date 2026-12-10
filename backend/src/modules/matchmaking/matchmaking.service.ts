@@ -19,7 +19,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
-import { lockPrincipal } from '../identity/principal-lock';
+import { lockPrincipal, tryLockPrincipal } from '../identity/principal-lock';
 import { MatchService } from '../match/match.service';
 import { MatchmakingGateway } from './matchmaking.gateway';
 import { isSupportedCategorySelection } from '../match/category-catalog';
@@ -136,10 +136,17 @@ export class MatchmakingService {
       const userId = principal.principalType === PrincipalType.USER ? principal.principalId : null;
       const guestIdentityId = principal.principalType === PrincipalType.GUEST ? principal.principalId : null;
       let opponent: QueueEntry | null = null;
-      while (!opponent) {
-        // Discover a candidate without locking its queue row. Acquire that owner's
-        // cross-engine principal mutex first, then lock and revalidate the row.
-        // This avoids a queue-row -> principal-lock inversion with guest conversion.
+      const skippedCandidateIds = new Set<string>();
+      let candidateScanAttempts = 0;
+      while (!opponent && candidateScanAttempts < 32) {
+        candidateScanAttempts += 1;
+        // Discover a candidate without locking its queue row. The candidate's
+        // principal mutex is acquired non-blockingly because this transaction
+        // already owns the category bucket lock. Blocking here can deadlock with
+        // another enqueue that owns the candidate principal and waits for bucket.
+        const skippedCandidateFilter = skippedCandidateIds.size > 0
+          ? Prisma.sql`AND "id" NOT IN (${Prisma.join([...skippedCandidateIds])})`
+          : Prisma.empty;
         const candidates = await tx.$queryRaw<Array<{ id: string; userId: string | null; guestIdentityId: string | null }>>`
           SELECT "id", "userId", "guestIdentityId" FROM "MatchmakingEntry"
           WHERE "status" = 'WAITING'::"MatchmakingEntryStatus"
@@ -153,16 +160,23 @@ export class MatchmakingService {
             AND (
               ${guestIdentityId}::uuid IS NULL OR "guestIdentityId" IS DISTINCT FROM ${guestIdentityId}::uuid
             )
+            ${skippedCandidateFilter}
           ORDER BY "queuedAt" ASC, "id" ASC
           LIMIT 1
         `;
         if (candidates.length === 0) break;
 
         const candidateRef = candidates[0];
-        if (candidateRef.userId) {
-          await lockPrincipal(tx, PrincipalType.USER, candidateRef.userId);
-        } else if (candidateRef.guestIdentityId) {
-          await lockPrincipal(tx, PrincipalType.GUEST, candidateRef.guestIdentityId);
+        const candidatePrincipal = candidateRef.userId
+          ? { type: PrincipalType.USER, id: candidateRef.userId }
+          : candidateRef.guestIdentityId
+            ? { type: PrincipalType.GUEST, id: candidateRef.guestIdentityId }
+            : null;
+        if (candidatePrincipal && !(await tryLockPrincipal(tx, candidatePrincipal.type, candidatePrincipal.id))) {
+          // Do not wait while holding the bucket. Exclude this row for the rest
+          // of this transaction and let a later enqueue retry it safely.
+          skippedCandidateIds.add(candidateRef.id);
+          continue;
         }
 
         const lockedCandidate = await tx.$queryRaw<Array<{ id: string }>>`
@@ -174,10 +188,16 @@ export class MatchmakingService {
             AND ("expiresAt" IS NULL OR "expiresAt" > ${now})
           FOR UPDATE SKIP LOCKED
         `;
-        if (lockedCandidate.length === 0) continue;
+        if (lockedCandidate.length === 0) {
+          skippedCandidateIds.add(candidateRef.id);
+          continue;
+        }
 
         const candidate = await tx.matchmakingEntry.findUnique({ where: { id: candidateRef.id } });
-        if (!candidate || candidate.status !== MatchmakingEntryStatus.WAITING) continue;
+        if (!candidate || candidate.status !== MatchmakingEntryStatus.WAITING) {
+          skippedCandidateIds.add(candidateRef.id);
+          continue;
+        }
         const candidateOwner = candidate.userId
           ? { userId: candidate.userId }
           : candidate.guestIdentityId

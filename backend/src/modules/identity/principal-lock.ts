@@ -16,6 +16,23 @@ export async function lockPrincipal(
 }
 
 /**
+ * Non-blocking variant for matchmaking candidate discovery. Enqueue already
+ * owns its category bucket lock; waiting for another principal here could
+ * form a bucket -> candidate-principal -> bucket deadlock cycle.
+ */
+export async function tryLockPrincipal(
+  tx: Prisma.TransactionClient,
+  principalType: PrincipalType,
+  principalId: string,
+): Promise<boolean> {
+  const lockKey = `nexira:principal:${principalType}:${principalId}`;
+  const rows = await tx.$queryRaw<Array<{ locked: boolean }>>`
+    SELECT pg_try_advisory_xact_lock(hashtext(${lockKey})) AS locked
+  `;
+  return rows[0]?.locked === true;
+}
+
+/**
  * Revalidate a guest after acquiring the shared principal mutex. A request may
  * have passed its access-token guard before a concurrent conversion committed.
  */

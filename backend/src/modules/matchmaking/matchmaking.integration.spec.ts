@@ -208,6 +208,61 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     if (paired) matchIds.push(statuses[0].matchId!);
   });
 
+  it('skips a candidate whose principal lock is busy without blocking while holding the bucket', async () => {
+    const candidate = await createGuest();
+    const candidateQueue = await matchmaking.enqueue(candidate, request());
+    queueIds.push(candidateQueue.queueId);
+    expect(candidateQueue.status).toBe('WAITING');
+
+    let releaseBlocker!: () => void;
+    let signalBlockerReady!: () => void;
+    const blockerGate = new Promise<void>((resolve) => { releaseBlocker = resolve; });
+    const blockerReady = new Promise<void>((resolve) => { signalBlockerReady = resolve; });
+    const blockerTransaction = prisma.$transaction(async (tx) => {
+      await tx.$queryRawUnsafe(
+        'SELECT pg_advisory_xact_lock(hashtext($1))',
+        `nexira:principal:${candidate.principalType}:${candidate.principalId}`,
+      );
+      signalBlockerReady();
+      await blockerGate;
+    });
+
+    let enqueuePromise: ReturnType<typeof matchmaking.enqueue> | undefined;
+    let observed: { kind: 'settled'; value: Awaited<ReturnType<typeof matchmaking.enqueue>> } | { kind: 'timeout' } | undefined;
+    try {
+      await blockerReady;
+      const contender = await createGuest();
+      enqueuePromise = matchmaking.enqueue(contender, request());
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        observed = await Promise.race([
+          enqueuePromise.then((value) => ({ kind: 'settled' as const, value })),
+          new Promise<{ kind: 'timeout' }>((resolve) => {
+            timeout = setTimeout(() => resolve({ kind: 'timeout' }), 2500);
+          }),
+        ]);
+      } finally {
+        if (timeout) clearTimeout(timeout);
+      }
+    } finally {
+      releaseBlocker();
+      await blockerTransaction;
+    }
+
+    if (!enqueuePromise) throw new Error('Contender enqueue was not started');
+    const contenderResult = observed?.kind === 'settled' ? observed.value : await enqueuePromise;
+    queueIds.push(contenderResult.queueId);
+    expect(observed?.kind).toBe('settled');
+    expect(contenderResult.status).toBe('WAITING');
+
+    const recovery = await createGuest();
+    const recoveryResult = await matchmaking.enqueue(recovery, request());
+    queueIds.push(recoveryResult.queueId);
+    expect(recoveryResult.status).toBe('MATCHED');
+    expect(recoveryResult.matchId).toBeTruthy();
+    matchIds.push(recoveryResult.matchId!);
+  });
+
   it('rolls back the new entry when shared match creation fails', async () => {
     const first = await createGuest();
     const second = await createGuest();

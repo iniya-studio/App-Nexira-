@@ -1,3 +1,4 @@
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AnswerStatus,
@@ -15,6 +16,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AccessTokenService } from '../identity/access-token.service';
 import { GuestIdentityService } from '../guest-identity/guest-identity.service';
+import { MatchService } from '../match/match.service';
+import { MatchmakingService } from '../matchmaking/matchmaking.service';
 import { MatchSettlementService } from '../match/match-settlement.service';
 import { SessionService } from './session.service';
 import { AuthService } from '../auth/auth.service';
@@ -57,9 +60,13 @@ describe('Guest identity and session integration', () => {
   const emailVerification = { issueAndSend: async () => 'SENT' };
   const auth = new AuthService(prisma, sessions, config, {} as never, emailVerification as never);
   const guests = new GuestIdentityService(prisma, sessions, config, emailVerification as never, auth);
+  const matchmaking = new MatchmakingService(prisma, new MatchService(prisma), {
+    notifyMatchFound: jest.fn().mockResolvedValue(undefined),
+  } as never);
   const accessGuard = new AccessTokenGuard(accessTokens, prisma);
   const settlement = new MatchSettlementService();
   const matchIds: string[] = [];
+  const queueIds: string[] = [];
   const questionIds: string[] = [];
   const guestIds: string[] = [];
   const convertedUserIds: string[] = [];
@@ -69,6 +76,10 @@ describe('Guest identity and session integration', () => {
   });
 
   afterEach(async () => {
+    if (queueIds.length) {
+      await prisma.matchmakingEntry.deleteMany({ where: { id: { in: queueIds } } });
+      queueIds.length = 0;
+    }
     if (matchIds.length) {
       await prisma.match.deleteMany({ where: { id: { in: matchIds } } });
       matchIds.length = 0;
@@ -272,6 +283,139 @@ describe('Guest identity and session integration', () => {
         await Promise.all([
           conversionPromise?.then(() => undefined, () => undefined),
           logoutPromise?.then(() => undefined, () => undefined),
+        ]);
+      }
+    },
+    30_000,
+  );
+
+  it.each(['enqueue-first', 'conversion-first'] as const)(
+    'serializes a real PostgreSQL 1v1 enqueue versus guest conversion when %s acquires the principal lock first',
+    async (ordering) => {
+      const started = await startGuest();
+      const opponent = await startGuest();
+      const principal = started.principal;
+      const opponentQueue = await matchmaking.enqueue(opponent.principal, {
+        category: 'general',
+        language: 'en',
+        idempotencyKey: `principal-race-opponent-${randomUUID()}`,
+      });
+      queueIds.push(opponentQueue.queueId);
+      expect(opponentQueue.status).toBe('WAITING');
+
+      let releaseBlocker!: () => void;
+      let signalBlockerReady!: () => void;
+      const blockerGate = new Promise<void>((resolve) => { releaseBlocker = resolve; });
+      const blockerReady = new Promise<void>((resolve) => { signalBlockerReady = resolve; });
+      const blockerTransaction = prisma.$transaction(async (tx) => {
+        await tx.$queryRawUnsafe(
+          'SELECT pg_advisory_xact_lock(hashtext($1))',
+          `nexira:principal:${principal.principalType}:${principal.principalId}`,
+        );
+        signalBlockerReady();
+        await blockerGate;
+      });
+
+      const waitForPrincipalLockWaiters = async (expected: number) => {
+        const deadline = Date.now() + 10_000;
+        while (Date.now() < deadline) {
+          const rows = await prisma.$queryRawUnsafe<Array<{ count: bigint }>>(
+            "SELECT COUNT(*)::bigint AS count FROM pg_stat_activity " +
+            "WHERE datname = current_database() AND wait_event_type = 'Lock' " +
+            "AND query ILIKE '%pg_advisory_xact_lock%'",
+          );
+          if (Number(rows[0]?.count ?? 0n) >= expected) return;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        throw new Error('Timed out waiting for ' + expected + ' principal advisory-lock waiter(s)');
+      };
+
+      const conversionInput = {
+        email: `principal-race-${ordering}-${randomUUID()}@example.test`,
+        password: 'integration-test-password-strong',
+        username: `principal_race_${randomUUID().replace(/-/g, '').slice(0, 12)}`,
+        displayName: 'Principal Race Converted Guest',
+        refreshToken: started.tokens.refreshToken,
+      };
+      let enqueuePromise: ReturnType<typeof matchmaking.enqueue> | undefined;
+      let conversionPromise: ReturnType<typeof guests.convert> | undefined;
+
+      try {
+        await blockerReady;
+        if (ordering === 'enqueue-first') {
+          enqueuePromise = matchmaking.enqueue(principal, {
+            category: 'general',
+            language: 'en',
+            idempotencyKey: `principal-race-enqueue-${randomUUID()}`,
+          });
+          await waitForPrincipalLockWaiters(1);
+          conversionPromise = guests.convert(
+            principal,
+            conversionInput,
+            randomBytes(32).toString('base64url'),
+          );
+          await waitForPrincipalLockWaiters(2);
+        } else {
+          conversionPromise = guests.convert(
+            principal,
+            conversionInput,
+            randomBytes(32).toString('base64url'),
+          );
+          await waitForPrincipalLockWaiters(1);
+          enqueuePromise = matchmaking.enqueue(principal, {
+            category: 'general',
+            language: 'en',
+            idempotencyKey: `principal-race-enqueue-${randomUUID()}`,
+          });
+          await waitForPrincipalLockWaiters(2);
+        }
+
+        releaseBlocker();
+        if (!enqueuePromise || !conversionPromise) throw new Error('Both race operations must be started');
+        const [enqueueOutcome, conversionOutcome] = await Promise.allSettled([
+          enqueuePromise,
+          conversionPromise,
+        ]);
+        await blockerTransaction;
+
+        const guestAfterRace = await prisma.guestIdentity.findUniqueOrThrow({
+          where: { id: principal.principalId },
+        });
+        if (ordering === 'enqueue-first') {
+          expect(enqueueOutcome.status).toBe('fulfilled');
+          if (enqueueOutcome.status !== 'fulfilled') throw enqueueOutcome.reason;
+          queueIds.push(enqueueOutcome.value.queueId);
+          expect(enqueueOutcome.value.status).toBe('MATCHED');
+          expect(enqueueOutcome.value.matchId).toBeTruthy();
+          matchIds.push(enqueueOutcome.value.matchId!);
+          expect(conversionOutcome.status).toBe('rejected');
+          if (conversionOutcome.status !== 'rejected') throw new Error('Conversion unexpectedly succeeded after match creation');
+          expect(conversionOutcome.reason).toBeInstanceOf(ConflictException);
+          expect(guestAfterRace).toMatchObject({
+            status: GuestIdentityStatus.ACTIVE,
+            convertedToUserId: null,
+          });
+        } else {
+          expect(conversionOutcome.status).toBe('fulfilled');
+          if (conversionOutcome.status !== 'fulfilled') throw conversionOutcome.reason;
+          convertedUserIds.push(conversionOutcome.value.principal.principalId);
+          expect(enqueueOutcome.status).toBe('rejected');
+          if (enqueueOutcome.status !== 'rejected') throw new Error('Enqueue unexpectedly succeeded after guest conversion');
+          expect(enqueueOutcome.reason).toBeInstanceOf(UnauthorizedException);
+          expect(guestAfterRace).toMatchObject({
+            status: GuestIdentityStatus.CONVERTED,
+            convertedToUserId: conversionOutcome.value.principal.principalId,
+          });
+          expect(await prisma.matchmakingEntry.count({
+            where: { guestIdentityId: principal.principalId },
+          })).toBe(0);
+        }
+      } finally {
+        releaseBlocker();
+        await blockerTransaction.catch(() => undefined);
+        await Promise.all([
+          enqueuePromise?.then(() => undefined, () => undefined),
+          conversionPromise?.then(() => undefined, () => undefined),
         ]);
       }
     },
