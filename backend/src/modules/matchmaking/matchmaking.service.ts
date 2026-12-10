@@ -145,7 +145,7 @@ export class MatchmakingService {
         // already owns the category bucket lock. Blocking here can deadlock with
         // another enqueue that owns the candidate principal and waits for bucket.
         const skippedCandidateFilter = skippedCandidateIds.size > 0
-          ? Prisma.sql`AND "id" NOT IN (${Prisma.join([...skippedCandidateIds])})`
+          ? Prisma.sql`AND "id" NOT IN (${Prisma.join([...skippedCandidateIds].map((id) => Prisma.sql`${id}::uuid`))})`
           : Prisma.empty;
         const candidates = await tx.$queryRaw<Array<{ id: string; userId: string | null; guestIdentityId: string | null }>>`
           SELECT "id", "userId", "guestIdentityId" FROM "MatchmakingEntry"
