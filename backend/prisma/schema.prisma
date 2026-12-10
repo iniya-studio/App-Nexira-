@@ -1066,6 +1066,16 @@ model GuestConversionRateLimit {
   @@index([updatedAt])
 }
 
+// Shared fixed-window counters for match creation and answer submissions across all API instances.
+model MatchRateLimit {
+  bucketKey       String   @id @db.VarChar(64)
+  windowStartedAt DateTime @db.Timestamptz(3)
+  attemptCount    Int
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([updatedAt])
+}
+
 model FriendRequest {
   id          String              @id @default(uuid()) @db.Uuid
   senderId    String              @db.Uuid
