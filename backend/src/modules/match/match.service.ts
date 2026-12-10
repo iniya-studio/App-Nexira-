@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { MatchMode, MatchStatus, ParticipantType, PrincipalType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
@@ -40,7 +40,7 @@ type MatchQuestionSettings = typeof INITIAL_QUESTION_SETTINGS & { language?: str
 export class MatchService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
+    @Optional() private readonly rateLimits?: MatchRateLimitService,
   ) {}
 
   async createAiMatch(
@@ -84,9 +84,8 @@ export class MatchService {
       });
       if (existing) return this.toMatchSummary(existing);
 
-      if (process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits && process.env.NODE_ENV !== 'test') {
         await this.rateLimits.consume(
-          tx,
           'match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
