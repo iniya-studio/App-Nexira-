@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, GoneException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GuestIdentityStatus, MatchStatus, PrincipalType, Prisma } from '@prisma/client';
+import { GuestIdentityStatus, MatchStatus, PrincipalType, Prisma, QuickBattleStatus } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
@@ -89,6 +89,31 @@ export class GuestIdentityService {
         // is transferring ownership.
         const principalLock = `nexira:1v1:principal:GUEST:${principal.principalId}`;
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${principalLock})) IS NULL AS locked`;
+
+        // Account creation is a post-match Profile action. Never convert a guest
+        // while any 1v1/1vAI/room match or Quick Battle is still in progress.
+        // Check both engines inside the same transaction before changing ownership.
+        const activeMatch = await tx.matchParticipant.findFirst({
+          where: {
+            guestIdentityId: principal.principalId,
+            status: 'ACTIVE',
+            match: { status: { in: [MatchStatus.WAITING, MatchStatus.READY, MatchStatus.ACTIVE] } },
+          },
+          select: { id: true },
+        });
+        if (activeMatch) {
+          throw new ConflictException('Guest conversion is available after the active match ends');
+        }
+        const activeQuickBattle = await tx.quickBattleMatch.findFirst({
+          where: {
+            guestIdentityId: principal.principalId,
+            status: { in: [QuickBattleStatus.PREPARING, QuickBattleStatus.READY, QuickBattleStatus.ACTIVE] },
+          },
+          select: { id: true },
+        });
+        if (activeQuickBattle) {
+          throw new ConflictException('Guest conversion is available after the active match ends');
+        }
 
         const waitingBuckets = await tx.matchmakingEntry.findMany({
           where: { guestIdentityId: principal.principalId, status: 'WAITING' },
