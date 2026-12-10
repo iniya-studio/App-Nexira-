@@ -30,6 +30,7 @@ describe('QuickBattleService', () => {
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
       user: { findUnique: jest.fn().mockResolvedValue(null) },
+      guestIdentity: { findFirst: jest.fn().mockResolvedValue({ id: 'guest-1' }) },
       quickBattleMatch: {
         findFirst: jest.fn().mockResolvedValueOnce(existing).mockResolvedValue(snapshot),
         create: jest.fn().mockResolvedValue({ id: 'quick-battle-1' }),
@@ -47,6 +48,17 @@ describe('QuickBattleService', () => {
     } as unknown as PrismaService;
     return { service: new QuickBattleService(prisma), tx };
   }
+
+  it('rejects a stale guest start after guest conversion has committed', async () => {
+    const { service, tx } = setup();
+    tx.guestIdentity.findFirst.mockResolvedValue(null);
+
+    await expect(service.createOrRecover(guest, 'fa'))
+      .rejects.toThrow('Guest identity is no longer active');
+
+    expect(tx.quickBattleMatch.create).not.toHaveBeenCalled();
+    expect(tx.quickBattleRound.create).not.toHaveBeenCalled();
+  });
 
   it('creates an independent ten-round aggregate and one generation job per round', async () => {
     const { service, tx } = setup();
