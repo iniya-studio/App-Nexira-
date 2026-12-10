@@ -84,7 +84,7 @@ export class MatchService {
       });
       if (existing) return this.toMatchSummary(existing);
 
-      if (this.rateLimits && process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits) {
         const allowed = await this.rateLimits.consume(
           tx,
           'match-create',
