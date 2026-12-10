@@ -294,7 +294,7 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     expect(rows[0].id).toBe(queued.queueId);
     expect(rows[0].status).toBe('WAITING');
   });
-  it('round-robins more than twenty active compatibility buckets across consecutive worker passes', async () => {
+  it('round-robins more than twenty active compatibility buckets across independent Backend workers', async () => {
     const bucketCount = 25;
     const principals = Array.from({ length: bucketCount * 2 }, () => randomUUID());
     const sessions = principals.map(() => randomUUID());
@@ -330,23 +330,31 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     queueIds.push(...queuedEntries.map((entry) => entry.id));
 
     const retry = jest.fn().mockResolvedValue({ status: 'WAITING' });
-    const worker = new MatchmakingQueueWorker(
-      prisma,
-      { enqueue: retry } as unknown as MatchmakingService,
-    );
+    const secondPrisma = new PrismaService();
+    await secondPrisma.$connect();
+    try {
+      const firstWorker = new MatchmakingQueueWorker(
+        prisma,
+        { enqueue: retry } as unknown as MatchmakingService,
+      );
+      const secondWorker = new MatchmakingQueueWorker(
+        secondPrisma,
+        { enqueue: retry } as unknown as MatchmakingService,
+      );
 
-    await expect(worker.runOnce()).resolves.toBe(true);
-    const firstBatch = retry.mock.calls.map((call) => call[1].category);
-    expect(firstBatch).toHaveLength(20);
-    expect(new Set(firstBatch).size).toBe(20);
+      await expect(Promise.all([firstWorker.runOnce(), secondWorker.runOnce()])).resolves.toEqual([true, true]);
+      const selectedBuckets = retry.mock.calls.map((call) => call[1].category);
+      const firstBatch = selectedBuckets.slice(0, 20);
+      const secondBatch = selectedBuckets.slice(20);
 
-    retry.mockClear();
-    await expect(worker.runOnce()).resolves.toBe(true);
-    const secondBatch = retry.mock.calls.map((call) => call[1].category);
-    expect(secondBatch).toHaveLength(20);
-    expect(new Set(secondBatch).size).toBe(20);
-
-    expect(new Set([...firstBatch, ...secondBatch]).size).toBe(bucketCount);
+      expect(firstBatch).toHaveLength(20);
+      expect(new Set(firstBatch).size).toBe(20);
+      expect(secondBatch).toHaveLength(20);
+      expect(new Set(secondBatch).size).toBe(20);
+      expect(new Set([...firstBatch, ...secondBatch]).size).toBe(bucketCount);
+    } finally {
+      await secondPrisma.$disconnect();
+    }
   });
 
 });
