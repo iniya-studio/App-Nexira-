@@ -118,7 +118,7 @@ export class MatchmakingService {
         select: { id: true },
       });
       if (activeMatch) throw new ConflictException('A 1v1 match is already active for this principal');
-      if (!prior && process.env.NODE_ENV !== 'test') {
+      if (this.rateLimits && !prior && process.env.NODE_ENV !== 'test') {
         const allowed = await this.rateLimits.consume(
           tx,
           'match-create',
