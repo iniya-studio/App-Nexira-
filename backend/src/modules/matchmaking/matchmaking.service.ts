@@ -100,8 +100,10 @@ export class MatchmakingService {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${bucket})) IS NULL AS locked`;
 
       const prior = await tx.matchmakingEntry.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
-      if (prior) {
-        if (!this.ownsEntry(prior, principal)) throw new ConflictException('Idempotency key is already in use');
+      if (prior && !this.ownsEntry(prior, principal)) {
+        throw new ConflictException('Idempotency key is already in use');
+      }
+      if (prior && prior.status !== MatchmakingEntryStatus.WAITING) {
         return { state: this.toQueueState(prior), notificationPrincipals: [] as AuthenticatedPrincipal[] };
       }
       const activeMatch = await tx.matchmakingEntry.findFirst({
@@ -113,11 +115,13 @@ export class MatchmakingService {
         select: { id: true },
       });
       if (activeMatch) throw new ConflictException('A 1v1 match is already active for this principal');
-      const recentEnqueues = await tx.matchmakingEntry.count({
-        where: { ...principalData, queuedAt: { gte: new Date(now.getTime() - 60_000) } },
-      });
-      if (recentEnqueues >= configuredPositiveInteger('NEXIRA_MATCHMAKING_MAX_ENQUEUES_PER_MINUTE', 10)) {
-        throw new HttpException('Matchmaking enqueue rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+      if (!prior) {
+        const recentEnqueues = await tx.matchmakingEntry.count({
+          where: { ...principalData, queuedAt: { gte: new Date(now.getTime() - 60_000) } },
+        });
+        if (recentEnqueues >= configuredPositiveInteger('NEXIRA_MATCHMAKING_MAX_ENQUEUES_PER_MINUTE', 10)) {
+          throw new HttpException('Matchmaking enqueue rate limit exceeded', HttpStatus.TOO_MANY_REQUESTS);
+        }
       }
       const queueTtlSeconds = configuredPositiveInteger('NEXIRA_MATCHMAKING_QUEUE_TTL_SECONDS', 300);
       await tx.matchmakingEntry.updateMany({
@@ -128,7 +132,7 @@ export class MatchmakingService {
         where: { status: MatchmakingEntryStatus.WAITING, category, subcategoryId, expiresAt: { lte: now } },
         data: { status: MatchmakingEntryStatus.EXPIRED },
       });
-      const entry = await tx.matchmakingEntry.create({
+      const entry = prior ?? await tx.matchmakingEntry.create({
         data: {
           ...principalData,
           category,
@@ -142,7 +146,6 @@ export class MatchmakingService {
       const userId = principal.principalType === PrincipalType.USER ? principal.principalId : null;
       const guestIdentityId = principal.principalType === PrincipalType.GUEST ? principal.principalId : null;
       let opponent: QueueEntry | null = null;
-      const skippedCandidateIds = new Set<string>();
       let candidateScanAttempts = 0;
       while (!opponent && candidateScanAttempts < 32) {
         candidateScanAttempts += 1;
@@ -150,9 +153,6 @@ export class MatchmakingService {
         // principal mutex is acquired non-blockingly because this transaction
         // already owns the category bucket lock. Blocking here can deadlock with
         // another enqueue that owns the candidate principal and waits for bucket.
-        const skippedCandidateFilter = skippedCandidateIds.size > 0
-          ? Prisma.sql`AND "id" NOT IN (${Prisma.join([...skippedCandidateIds].map((id) => Prisma.sql`${id}::uuid`))})`
-          : Prisma.empty;
         const candidates = await tx.$queryRaw<Array<{ id: string; userId: string | null; guestIdentityId: string | null }>>`
           SELECT "id", "userId", "guestIdentityId" FROM "MatchmakingEntry"
           WHERE "status" = 'WAITING'::"MatchmakingEntryStatus"
@@ -166,7 +166,6 @@ export class MatchmakingService {
             AND (
               ${guestIdentityId}::uuid IS NULL OR "guestIdentityId" IS DISTINCT FROM ${guestIdentityId}::uuid
             )
-            ${skippedCandidateFilter}
           ORDER BY "queuedAt" ASC, "id" ASC
           LIMIT 1
         `;
@@ -179,10 +178,10 @@ export class MatchmakingService {
             ? { type: PrincipalType.GUEST, id: candidateRef.guestIdentityId }
             : null;
         if (candidatePrincipal && !(await tryLockPrincipal(tx, candidatePrincipal.type, candidatePrincipal.id))) {
-          // Do not wait while holding the bucket. Exclude this row for the rest
-          // of this transaction and let a later enqueue retry it safely.
-          skippedCandidateIds.add(candidateRef.id);
-          continue;
+          // Never bypass the oldest compatible entry. Waiting while holding the
+          // bucket can deadlock, so stop this pairing attempt; the queue worker
+          // retries it after the principal lock becomes available.
+          break;
         }
 
         const lockedCandidate = await tx.$queryRaw<Array<{ id: string }>>`
@@ -195,13 +194,12 @@ export class MatchmakingService {
           FOR UPDATE SKIP LOCKED
         `;
         if (lockedCandidate.length === 0) {
-          skippedCandidateIds.add(candidateRef.id);
-          continue;
+          // A locked oldest row is also a FIFO barrier; never pair around it.
+          break;
         }
 
         const candidate = await tx.matchmakingEntry.findUnique({ where: { id: candidateRef.id } });
         if (!candidate || candidate.status !== MatchmakingEntryStatus.WAITING) {
-          skippedCandidateIds.add(candidateRef.id);
           continue;
         }
         const candidateOwner = candidate.userId
