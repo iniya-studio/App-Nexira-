@@ -123,25 +123,7 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       }
     }
     return entries.length > 0;
-
-    const entry = entries[0];
-    if (!entry) return false;
-
-    const principal: AuthenticatedPrincipal = entry.userId
-      ? { principalType: PrincipalType.USER, principalId: entry.userId, sessionId: entry.sessionId }
-      : entry.guestIdentityId
-        ? { principalType: PrincipalType.GUEST, principalId: entry.guestIdentityId, sessionId: entry.sessionId }
-        : (() => { throw new Error('Waiting matchmaking entry has no owner'); })();
-
-    await this.matchmaking.enqueue(principal, {
-      category: entry.category,
-      subcategoryId: entry.subcategoryId ?? undefined,
-      language: entry.language,
-      idempotencyKey: entry.idempotencyKey,
-    });
-    return true;
   }
-
   private async poll(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
