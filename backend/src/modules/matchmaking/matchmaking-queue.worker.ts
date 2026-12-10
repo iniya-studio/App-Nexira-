@@ -42,62 +42,70 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       return false;
     }
 
-    const entries = await this.prisma.$queryRaw<Array<WaitingEntry>>`
-      SELECT DISTINCT ON (entry."category", entry."subcategoryId")
-        entry."userId",
-        entry."guestIdentityId",
-        session."id" AS "sessionId",
-        entry."category",
-        entry."subcategoryId",
-        entry."language",
-        entry."idempotencyKey"
-      FROM "MatchmakingEntry" AS entry
-      JOIN LATERAL (
-        SELECT candidate_session."id"
-        FROM "UserSession" AS candidate_session
-        WHERE candidate_session."revokedAt" IS NULL
-          AND candidate_session."expiresAt" > clock_timestamp()
-          AND (
-            (
-              entry."userId" IS NOT NULL
-              AND candidate_session."userId" = entry."userId"
-              AND EXISTS (
-                SELECT 1 FROM "User" AS active_user
-                WHERE active_user."id" = entry."userId"
-                  AND active_user."status" = 'ACTIVE'::"UserStatus"
+    const entries = await this.prisma.$queryRaw<Array<WaitingEntry & { category: string; subcategoryId: string | null }>>`
+      WITH bucket_heads AS (
+        SELECT DISTINCT ON (entry."category", entry."subcategoryId")
+          entry."userId",
+          entry."guestIdentityId",
+          session."id" AS "sessionId",
+          entry."category",
+          entry."subcategoryId",
+          entry."language",
+          entry."idempotencyKey"
+        FROM "MatchmakingEntry" AS entry
+        JOIN LATERAL (
+          SELECT candidate_session."id"
+          FROM "UserSession" AS candidate_session
+          WHERE candidate_session."revokedAt" IS NULL
+            AND candidate_session."expiresAt" > clock_timestamp()
+            AND (
+              (
+                entry."userId" IS NOT NULL
+                AND candidate_session."userId" = entry."userId"
+                AND EXISTS (
+                  SELECT 1 FROM "User" AS active_user
+                  WHERE active_user."id" = entry."userId"
+                    AND active_user."status" = 'ACTIVE'::"UserStatus"
+                )
+              )
+              OR (
+                entry."guestIdentityId" IS NOT NULL
+                AND candidate_session."guestIdentityId" = entry."guestIdentityId"
+                AND EXISTS (
+                  SELECT 1 FROM "GuestIdentity" AS active_guest
+                  WHERE active_guest."id" = entry."guestIdentityId"
+                    AND active_guest."status" = 'ACTIVE'::"GuestIdentityStatus"
+                    AND active_guest."convertedToUserId" IS NULL
+                )
               )
             )
-            OR (
-              entry."guestIdentityId" IS NOT NULL
-              AND candidate_session."guestIdentityId" = entry."guestIdentityId"
-              AND EXISTS (
-                SELECT 1 FROM "GuestIdentity" AS active_guest
-                WHERE active_guest."id" = entry."guestIdentityId"
-                  AND active_guest."status" = 'ACTIVE'::"GuestIdentityStatus"
-                  AND active_guest."convertedToUserId" IS NULL
+          ORDER BY candidate_session."createdAt" DESC, candidate_session."id" ASC
+          LIMIT 1
+        ) AS session ON TRUE
+        WHERE entry."status" = ${MatchmakingEntryStatus.WAITING}::"MatchmakingEntryStatus"
+          AND (entry."expiresAt" IS NULL OR entry."expiresAt" > clock_timestamp())
+          AND EXISTS (
+            SELECT 1
+            FROM "MatchmakingEntry" AS waiting_opponent
+            WHERE waiting_opponent."status" = 'WAITING'::"MatchmakingEntryStatus"
+              AND waiting_opponent."category" = entry."category"
+              AND waiting_opponent."subcategoryId" IS NOT DISTINCT FROM entry."subcategoryId"
+              AND (waiting_opponent."expiresAt" IS NULL OR waiting_opponent."expiresAt" > clock_timestamp())
+              AND waiting_opponent."id" <> entry."id"
+              AND NOT (
+                (entry."userId" IS NOT NULL AND waiting_opponent."userId" = entry."userId")
+                OR
+                (entry."guestIdentityId" IS NOT NULL AND waiting_opponent."guestIdentityId" = entry."guestIdentityId")
               )
-            )
           )
-        ORDER BY candidate_session."createdAt" DESC, candidate_session."id" ASC
-        LIMIT 1
-      ) AS session ON TRUE
-      WHERE entry."status" = ${MatchmakingEntryStatus.WAITING}::"MatchmakingEntryStatus"
-        AND (entry."expiresAt" IS NULL OR entry."expiresAt" > clock_timestamp())
-        AND EXISTS (
-          SELECT 1
-          FROM "MatchmakingEntry" AS waiting_opponent
-          WHERE waiting_opponent."status" = 'WAITING'::"MatchmakingEntryStatus"
-            AND waiting_opponent."category" = entry."category"
-            AND waiting_opponent."subcategoryId" IS NOT DISTINCT FROM entry."subcategoryId"
-            AND (waiting_opponent."expiresAt" IS NULL OR waiting_opponent."expiresAt" > clock_timestamp())
-            AND waiting_opponent."id" <> entry."id"
-            AND NOT (
-              (entry."userId" IS NOT NULL AND waiting_opponent."userId" = entry."userId")
-              OR
-              (entry."guestIdentityId" IS NOT NULL AND waiting_opponent."guestIdentityId" = entry."guestIdentityId")
-            )
-        )
-      ORDER BY entry."category", entry."subcategoryId", entry."queuedAt" ASC, entry."id" ASC
+        ORDER BY entry."category", entry."subcategoryId", entry."queuedAt" ASC, entry."id" ASC
+      )
+      SELECT *
+      FROM bucket_heads
+      ORDER BY md5(
+        "category" || ':' || COALESCE("subcategoryId", '') || ':' ||
+        floor(extract(epoch from clock_timestamp()) / 10)::text
+      )
       LIMIT 20
     `;
 
