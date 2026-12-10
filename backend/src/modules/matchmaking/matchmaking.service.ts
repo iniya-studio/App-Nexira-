@@ -137,8 +137,11 @@ export class MatchmakingService {
       const guestIdentityId = principal.principalType === PrincipalType.GUEST ? principal.principalId : null;
       let opponent: QueueEntry | null = null;
       while (!opponent) {
-        const candidates = await tx.$queryRaw<Array<{ id: string }>>`
-          SELECT "id" FROM "MatchmakingEntry"
+        // Discover a candidate without locking its queue row. Acquire that owner's
+        // cross-engine principal mutex first, then lock and revalidate the row.
+        // This avoids a queue-row -> principal-lock inversion with guest conversion.
+        const candidates = await tx.$queryRaw<Array<{ id: string; userId: string | null; guestIdentityId: string | null }>>`
+          SELECT "id", "userId", "guestIdentityId" FROM "MatchmakingEntry"
           WHERE "status" = 'WAITING'::"MatchmakingEntryStatus"
             AND "category" = ${category}
             AND "subcategoryId" IS NOT DISTINCT FROM ${subcategoryId}
@@ -151,12 +154,29 @@ export class MatchmakingService {
               ${guestIdentityId}::uuid IS NULL OR "guestIdentityId" IS DISTINCT FROM ${guestIdentityId}::uuid
             )
           ORDER BY "queuedAt" ASC, "id" ASC
-          FOR UPDATE SKIP LOCKED
           LIMIT 1
         `;
         if (candidates.length === 0) break;
 
-        const candidate = await tx.matchmakingEntry.findUnique({ where: { id: candidates[0].id } });
+        const candidateRef = candidates[0];
+        if (candidateRef.userId) {
+          await lockPrincipal(tx, PrincipalType.USER, candidateRef.userId);
+        } else if (candidateRef.guestIdentityId) {
+          await lockPrincipal(tx, PrincipalType.GUEST, candidateRef.guestIdentityId);
+        }
+
+        const lockedCandidate = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "MatchmakingEntry"
+          WHERE "id" = ${candidateRef.id}::uuid
+            AND "status" = 'WAITING'::"MatchmakingEntryStatus"
+            AND "category" = ${category}
+            AND "subcategoryId" IS NOT DISTINCT FROM ${subcategoryId}
+            AND ("expiresAt" IS NULL OR "expiresAt" > ${now})
+          FOR UPDATE SKIP LOCKED
+        `;
+        if (lockedCandidate.length === 0) continue;
+
+        const candidate = await tx.matchmakingEntry.findUnique({ where: { id: candidateRef.id } });
         if (!candidate || candidate.status !== MatchmakingEntryStatus.WAITING) continue;
         const candidateOwner = candidate.userId
           ? { userId: candidate.userId }
@@ -277,8 +297,7 @@ export class MatchmakingService {
 
   async cancel(principal: AuthenticatedPrincipal) {
     await this.prisma.$transaction(async (tx) => {
-      const principalLock = `nexira:1v1:principal:${principal.principalType}:${principal.principalId}`;
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${principalLock})) IS NULL AS locked`;
+      await lockPrincipal(tx, principal.principalType, principal.principalId);
       const waitingBuckets = await tx.matchmakingEntry.findMany({
         where: { ...this.principalWhere(principal), status: MatchmakingEntryStatus.WAITING },
         select: { category: true, subcategoryId: true },
