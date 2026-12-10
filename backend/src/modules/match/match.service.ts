@@ -3,6 +3,7 @@ import { MatchMode, MatchStatus, ParticipantType, PrincipalType, Prisma } from '
 import { PrismaService } from '../../prisma/prisma.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { lockPrincipal } from '../identity/principal-lock';
 import { questionGenerationInputForMatch } from './question-generation.context';
 import { isSupportedCategorySelection } from './category-catalog';
 
@@ -43,8 +44,7 @@ export class MatchService {
     return this.prisma.$transaction(async (tx) => {
       // Serialize retries/concurrent starts for one principal so a lost POST
       // response cannot leave multiple active 1vAI matches behind.
-      const principalLock = `nexira:1vai:principal:${principal.principalType}:${principal.principalId}`;
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${principalLock})) IS NULL AS locked`;
+      await lockPrincipal(tx, principal.principalType, principal.principalId);
 
       const ownership = principal.principalType === PrincipalType.USER
         ? { userId: principal.principalId }
