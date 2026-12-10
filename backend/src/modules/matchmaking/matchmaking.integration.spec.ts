@@ -329,23 +329,23 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     await prisma.matchmakingEntry.createMany({ data: queuedEntries });
     queueIds.push(...queuedEntries.map((entry) => entry.id));
 
-    const retry = jest.fn().mockResolvedValue({ status: 'WAITING' });
+    const firstRetry = jest.fn().mockResolvedValue({ status: 'WAITING' });
+    const secondRetry = jest.fn().mockResolvedValue({ status: 'WAITING' });
     const secondPrisma = new PrismaService();
     await secondPrisma.$connect();
     try {
       const firstWorker = new MatchmakingQueueWorker(
         prisma,
-        { enqueue: retry } as unknown as MatchmakingService,
+        { enqueue: firstRetry } as unknown as MatchmakingService,
       );
       const secondWorker = new MatchmakingQueueWorker(
         secondPrisma,
-        { enqueue: retry } as unknown as MatchmakingService,
+        { enqueue: secondRetry } as unknown as MatchmakingService,
       );
 
       await expect(Promise.all([firstWorker.runOnce(), secondWorker.runOnce()])).resolves.toEqual([true, true]);
-      const selectedBuckets = retry.mock.calls.map((call) => call[1].category);
-      const firstBatch = selectedBuckets.slice(0, 20);
-      const secondBatch = selectedBuckets.slice(20);
+      const firstBatch = firstRetry.mock.calls.map((call) => call[1].category);
+      const secondBatch = secondRetry.mock.calls.map((call) => call[1].category);
 
       expect(firstBatch).toHaveLength(20);
       expect(new Set(firstBatch).size).toBe(20);
