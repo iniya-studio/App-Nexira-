@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { MatchMode, MatchStatus, ParticipantType, PrincipalType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { assertActiveGuestPrincipal, lockPrincipal } from '../identity/principal-lock';
@@ -10,6 +11,13 @@ import { isSupportedCategorySelection } from './category-catalog';
 // Snapshot match length at creation; deployment changes never alter active matches.
 const DEFAULT_V1_MATCH_ROUNDS = 10;
 const SUPPORTED_V1_MATCH_ROUNDS = new Set([10, 15]);
+const configuredPositiveInteger = (name: string, fallback: number): number => {
+  const raw = process.env[name];
+  const value = raw === undefined || raw === '' ? fallback : Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer`);
+  return value;
+};
+
 const configuredV1MatchRounds = (): number => {
   const configured = Number(process.env.NEXIRA_MATCH_ROUNDS ?? DEFAULT_V1_MATCH_ROUNDS);
   if (!SUPPORTED_V1_MATCH_ROUNDS.has(configured)) {
@@ -30,7 +38,10 @@ type MatchQuestionSettings = typeof INITIAL_QUESTION_SETTINGS & { language?: str
 
 @Injectable()
 export class MatchService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rateLimits: MatchRateLimitService = new MatchRateLimitService(),
+  ) {}
 
   async createAiMatch(
     principal: AuthenticatedPrincipal,
@@ -72,6 +83,15 @@ export class MatchService {
         },
       });
       if (existing) return this.toMatchSummary(existing);
+
+      if (process.env.NODE_ENV !== 'test') {
+        await this.rateLimits.consume(
+          tx,
+          'match-create',
+          principal,
+          configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
+        );
+      }
 
       const preferredLanguage = principal.principalType === PrincipalType.USER
         ? (await tx.user.findUnique({ where: { id: principal.principalId }, select: { preferredLanguage: true } }))?.preferredLanguage
