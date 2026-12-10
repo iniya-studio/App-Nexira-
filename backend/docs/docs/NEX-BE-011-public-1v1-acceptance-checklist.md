@@ -19,8 +19,8 @@ Before controlled acceptance testing:
 | ID | Scenario | Expected result | Evidence |
 |---|---|---|---|
 | 1 | Guest A and registered B enqueue the same category and language | Exactly one 1v1 match is created; both queue entries become MATCHED | Queue IDs, match ID, participant IDs |
-| 2 | Same category but different languages | No pairing across languages | Both queue entries remain WAITING |
-| 3 | Same language but different categories | No pairing across categories | Both queue entries remain WAITING |
+| 2 | Same category and subcategory but different languages | Pair normally; each client receives its own localized rendering of the same canonical question, with identical option IDs, answer identity, difficulty, time limit, and shared deadline | Both queue entries MATCHED; same match/question IDs and deadline; localized payloads recorded for each participant |
+| 3 | Same language but different category or subcategory selection | No pairing across incompatible category/subcategory buckets | Both queue entries remain WAITING |
 | 4 | One principal attempts to enqueue from two sessions/devices | Only one WAITING entry; second enqueue is rejected safely | Principal ID, both session IDs, one queue row |
 | 5 | Three or more compatible players enqueue | FIFO pairing; no queue entry is consumed twice | Queue timestamps and resulting match IDs |
 | 6 | Player cancels while another enqueue attempts pairing | Exactly one valid outcome: cancellation wins or pairing wins; never a half-match | Queue states and match rows |
