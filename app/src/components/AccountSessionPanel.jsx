@@ -34,7 +34,8 @@ export function AccountSessionPanel({
 
   const guest = sessionState.status === 'guest';
   const authenticated = sessionState.status === 'authenticated';
-  const signedOut = ['signed-out', 'offline', 'error'].includes(sessionState.status);
+  const signedOut = sessionState.status === 'signed-out';
+  const connectionUnavailable = ['offline', 'error'].includes(sessionState.status);
   const googleLinked = (sessionState.authentication?.providers ?? [])
     .some((provider) => String(provider).toUpperCase() === 'GOOGLE');
 
@@ -47,7 +48,7 @@ export function AccountSessionPanel({
   }, [resetToken]);
 
   useEffect(() => {
-    if (['offline', 'error'].includes(sessionState.status) && !resetToken) setMode('register');
+    if (sessionState.status === 'signed-out' && !resetToken) setMode('login');
   }, [sessionState.status, resetToken]);
 
   useEffect(() => {
@@ -271,7 +272,7 @@ export function AccountSessionPanel({
     }
   }
 
-  if (!guest && !authenticated && !signedOut) return null;
+  if (!guest && !authenticated && !signedOut && !connectionUnavailable) return null;
 
   return <section className="account-session-panel" aria-labelledby="account-session-title">
     <div className="account-session-heading">
@@ -282,9 +283,13 @@ export function AccountSessionPanel({
           ? (copy.account.your_registered_nexira_account_is_connected)
           : guest
             ? (copy.account.guest_account_active_sign_in_or_make_it_permanen)
-            : (copy.account.sign_in_to_your_nexira_account)}</small>
+            : connectionUnavailable
+              ? (copy.account.account_connection_is_unavailable_a_server_conne)
+              : (copy.account.sign_in_to_your_nexira_account)}</small>
       </span>
     </div>
+
+    {connectionUnavailable && <p className="panel-note account-warning" role="status">{copy.account.account_connection_is_unavailable_a_server_conne}</p>}
 
     {authenticated && <div className="account-signed-in">
       <p className="panel-note"><Check size={14} /> {copy.account.permanent_account_connected}</p>
@@ -360,7 +365,6 @@ export function AccountSessionPanel({
         </button>
       </div>}
       {signedOut && !['reset', 'forgot'].includes(mode) && <>
-        {['offline', 'error'].includes(sessionState.status) && <p className="panel-note account-warning">{copy.account.account_connection_is_unavailable_a_server_conne}</p>}
         <div className="account-mode-switch" role="group" aria-label={copy.account.sign_in_or_create_account}>
           <button type="button" className={mode === 'login' ? 'is-selected' : ''} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); clearFeedback(); }}>{copy.account.sign_in_2}</button>
           <button type="button" className={mode === 'register' ? 'is-selected' : ''} aria-pressed={mode === 'register'} onClick={() => { setMode('register'); clearFeedback(); }}>{copy.account.create_account_2}</button>
