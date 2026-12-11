@@ -167,6 +167,7 @@ PostgreSQL 16 integration tests:
 - retrying either finalization worker does not duplicate ledger rows or aggregate increments.
 - simultaneous completed matches for one user do not lose progress/ranking increments.
 - a transaction failure rolls back MatchResult, ledger rows, and aggregate updates together.
+- an injected failure after settlement writes proves atomic rollback; a separate Prisma/Backend worker instance recovers the match while independent finalizers race, producing exactly one MatchResult and one set of XP/ranking ledger events.
 - technical void/replacement rounds are excluded from XP.
 - forfeits produce the approved XP/ranking result without changing match-score settlement.
 
