@@ -50,6 +50,8 @@ The backend has a PostgreSQL integration path that starts two authenticated prin
 
 The PostgreSQL matchmaking worker fairness integration test seeds 25 active compatibility buckets and runs two independent Prisma/Backend worker instances concurrently. The shared cursor must serialize page selection so both 20-bucket batches are distinct and their union covers all 25 buckets; this proves buckets beyond the per-poll cap are not persistently starved by a fixed first page.
 
+The AI Judge failure integration gate must cover both provider errors and repeated `UNCERTAIN` decisions exhausting the bounded retry budget. An exhausted adjudication remains an `ANSWERED` record with `decision=UNCERTAIN` and `judgeStatus=FAILED`; it must block normal early/deadline finalization, trigger technical void recovery, reverse any already-awarded round score exactly once, create one replacement-question job, and never become `INCORRECT`, `NO_RESPONSE`, or a no-response penalty. The PostgreSQL test also verifies repeated technical-void polling is idempotent.
+
 All must pass on the current `main` commit:
 
 1. Prisma format, validate, and client generation.
