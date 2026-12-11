@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -60,7 +61,12 @@ export class QuickBattleService {
         orderBy: { createdAt: 'desc' },
         select: { id: true },
       });
+      // Preserve access to a legacy active guest match so the player is not
+      // stranded mid-game, but do not allow guests to enter another Quick Battle.
       if (existing) return this.getOwnedMatch(tx, existing.id, principal);
+      if (principal.principalType === PrincipalType.GUEST) {
+        throw new ForbiddenException('Quick Battle requires a registered account');
+      }
 
       if (this.rateLimits) {
         const allowed = await this.rateLimits.consume(
