@@ -65,6 +65,19 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/nexira-ci.keystore
           test -s android/app/nexira-ci.keystore
 
+      - name: Check backend API build configuration
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::warning title=Backend API is not configured::Repository variable API_BASE_URL is empty. This APK can be used for UI testing, but server-backed account, profile, matchmaking, and Quick Battle features will remain unavailable until the backend is deployed and the HTTPS API origin is configured."
+          elif [[ "$API_BASE_URL" != https://* ]]; then
+            echo "::error title=Invalid backend API URL::API_BASE_URL must use HTTPS for Android production builds."
+            exit 1
+          else
+            echo "Backend API URL is configured for this Android build."
+          fi
+
       - name: Build web app and Android package
         env:
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
