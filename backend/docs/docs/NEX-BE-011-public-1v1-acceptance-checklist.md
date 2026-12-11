@@ -56,6 +56,8 @@ The match-finalization recovery integration gate must inject a failure after XP/
 
 The XP/Ranking acceptance gate must assert level snapshots at 99/100, 299/300 and 599/600 lifetime XP; global-only settlement when no season covers completion time; fail-closed rollback when multiple active seasons overlap; and two independent PostgreSQL settlement transactions racing on the same user's row lock without losing either match's XP, global ranking, or seasonal ranking increments.
 
+**Automated evidence — 2026-12-11:** Backend CI run #1160 (`48776089451`) passed on code commit `3e2e9b4c30eda979e616d328233c195f5b30ec22`. The settlement unit suite passed 13/13, the new PostgreSQL concurrent-settlement/overlapping-season suite passed 2/2, and Prisma, migrations, Nest build, full Backend tests, ESLint, Compose validation, and staging Docker image build all passed. This does not replace the two-device scenarios in Section 2.
+
 All must pass on the current `main` commit:
 
 1. Prisma format, validate, and client generation.
