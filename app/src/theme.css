@@ -2683,6 +2683,18 @@ body,
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 
+.quick-battle-registration-panel {
+  text-align: center;
+}
+
+.quick-battle-registration-panel .confirm-icon {
+  color: var(--accent-cyan, #00c5ff);
+}
+
+.quick-battle-registration-panel .confirm-actions {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
 .confirm-panel {
   width: min(100%, 440px);
   max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
