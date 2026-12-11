@@ -160,12 +160,23 @@ test('home screen copy is centralized and complete for every active locale', () 
   }
 });
 
-test('Quick Battle home entry uses the server-backed client instead of local preview fixtures', async () => {
+test('Quick Battle home entry requires an authenticated account and offers guest conversion', async () => {
   assert.equal(COPY.en.home.quickBattle, 'Quick Battle');
   assert.equal(COPY.fa.home.quickBattle, 'نبرد سریع');
+  for (const locale of ['en', 'fa']) {
+    assert.ok(COPY[locale].quickBattleRegistration.title);
+    assert.ok(COPY[locale].quickBattleRegistration.description);
+    assert.ok(COPY[locale].quickBattleRegistration.register);
+    assert.ok(COPY[locale].quickBattleRegistration.dismiss);
+  }
   const appSource = await readFile(new URL('./App.jsx', import.meta.url), 'utf8');
   const quickBattleSource = await readFile(new URL('./components/QuickBattleScreen.jsx', import.meta.url), 'utf8');
-  assert.match(appSource, /setScreen\('quick-battle'\)/);
+  assert.match(appSource, /const openQuickBattle = useCallback\(\(\) =>/);
+  assert.match(appSource, /sessionState\.status !== 'authenticated'/);
+  assert.match(appSource, /navigate\('quick-battle'\)/);
+  assert.match(appSource, /onClick=\{openQuickBattle\}/);
+  assert.match(appSource, /showQuickBattleRegistrationPrompt &&/);
+  assert.match(appSource, /navigate\('profile'\)/);
   assert.match(appSource, /screen === 'quick-battle'.*QuickBattleScreen/s);
   assert.match(quickBattleSource, /createQuickBattleApi/);
   assert.match(quickBattleSource, /text\.home\.quickBattle/);
