@@ -226,7 +226,7 @@ describe('Match settlement concurrent progression integration', () => {
           'SELECT COUNT(*)::bigint AS count FROM pg_stat_activity ' +
           'WHERE datname = current_database() AND pid <> $1::int ' +
           "AND wait_event_type = 'Lock' AND query ILIKE '%FOR UPDATE%' " +
-          "AND query ILIKE '%FOR UPDATE%'",
+          "AND query ILIKE '%::uuid%'",
           blockerPid,
         );
         if (Number(rows[0]?.count ?? 0n) >= 2) return;
