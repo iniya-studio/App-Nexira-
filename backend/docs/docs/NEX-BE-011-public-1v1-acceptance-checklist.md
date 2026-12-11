@@ -52,6 +52,8 @@ The PostgreSQL matchmaking worker fairness integration test seeds 25 active comp
 
 The AI Judge failure integration gate must cover both provider errors and repeated `UNCERTAIN` decisions exhausting the bounded retry budget. An exhausted adjudication remains an `ANSWERED` record with `decision=UNCERTAIN` and `judgeStatus=FAILED`; it must block normal early/deadline finalization, trigger technical void recovery, reverse any already-awarded round score exactly once, create one replacement-question job, and never become `INCORRECT`, `NO_RESPONSE`, or a no-response penalty. The PostgreSQL test also verifies repeated technical-void polling is idempotent.
 
+The match-finalization recovery integration gate must inject a failure after XP/ranking ledger writes but before the finalization transaction commits. It must prove that `MatchResult`, terminal match state, XP/ranking ledger rows, and aggregate snapshots all roll back together. A separate Prisma/Backend worker instance must then recover the same eligible match while two independent finalizers race; exactly one worker may finalize it, and repeated finalization/settlement must leave one result and exactly one set of XP/ranking ledger events.
+
 All must pass on the current `main` commit:
 
 1. Prisma format, validate, and client generation.
