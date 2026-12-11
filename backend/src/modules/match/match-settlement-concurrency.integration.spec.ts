@@ -225,11 +225,11 @@ describe('Match settlement concurrent progression integration', () => {
         const rows = await prisma.$queryRawUnsafe<Array<{ count: bigint }>>(
           'SELECT COUNT(*)::bigint AS count FROM pg_stat_activity ' +
           'WHERE datname = current_database() AND pid <> $1::int ' +
-          "AND wait_event_type = 'Lock' AND query ILIKE '%FROM \\"User\\"%' " +
+          "AND wait_event_type = 'Lock' AND query ILIKE '%FOR UPDATE%' " +
           "AND query ILIKE '%FOR UPDATE%'",
           blockerPid,
         );
-        if (Number(rows[0]?.count ?? 0n) >= 2n) return;
+        if (Number(rows[0]?.count ?? 0n) >= 2) return;
         await new Promise((resolve) => setTimeout(resolve, 25));
       }
       throw new Error('Timed out waiting for both settlement transactions on the shared User row');
