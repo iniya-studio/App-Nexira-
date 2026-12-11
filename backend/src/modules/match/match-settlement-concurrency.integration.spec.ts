@@ -293,4 +293,53 @@ describe('Match settlement concurrent progression integration', () => {
     expect(rankingEvents.filter((event) => event.scope === 'GLOBAL')).toHaveLength(2);
     expect(rankingEvents.filter((event) => event.scope === 'SEASON')).toHaveLength(2);
   });
+  it('rolls back all settlement writes when overlapping active seasons violate the invariant', async () => {
+    const firstUser = await prisma.user.create({
+      data: { username: `overlap-season-a-${randomUUID()}`, displayName: 'Overlap Season Player A' },
+    });
+    const secondUser = await prisma.user.create({
+      data: { username: `overlap-season-b-${randomUUID()}`, displayName: 'Overlap Season Player B' },
+    });
+    userIds.push(firstUser.id, secondUser.id);
+
+    const completedAt = new Date('2102-06-15T12:00:00.000Z');
+    const firstSeason = await prisma.rankingSeason.create({
+      data: {
+        name: `Overlapping Season A ${randomUUID()}`,
+        status: RankingSeasonStatus.ACTIVE,
+        startsAt: new Date('2102-01-01T00:00:00.000Z'),
+        endsAt: new Date('2103-01-01T00:00:00.000Z'),
+      },
+    });
+    const secondSeason = await prisma.rankingSeason.create({
+      data: {
+        name: `Overlapping Season B ${randomUUID()}`,
+        status: RankingSeasonStatus.ACTIVE,
+        startsAt: new Date('2102-06-01T00:00:00.000Z'),
+        endsAt: new Date('2103-06-01T00:00:00.000Z'),
+      },
+    });
+    seasonIds.push(firstSeason.id, secondSeason.id);
+
+    const matchId = await createCompletedMatch(
+      firstUser.id,
+      secondUser.id,
+      completedAt,
+      true,
+    );
+
+    await expect(
+      prisma.$transaction((tx) => settlement.settleCompletedMatch(tx, matchId)),
+    ).rejects.toThrow(
+      'Multiple active ranking seasons overlap the match completion timestamp',
+    );
+
+    expect(await prisma.matchResult.findUnique({ where: { matchId } })).not.toBeNull();
+    expect(await prisma.xPTransaction.count({ where: { matchId } })).toBe(0);
+    expect(await prisma.rankingTransaction.count({ where: { matchId } })).toBe(0);
+    expect(await prisma.userProgress.count({ where: { userId: { in: userIds } } })).toBe(0);
+    expect(await prisma.globalUserRanking.count({ where: { userId: { in: userIds } } })).toBe(0);
+    expect(await prisma.userRanking.count({ where: { userId: { in: userIds } } })).toBe(0);
+  });
+
 });
