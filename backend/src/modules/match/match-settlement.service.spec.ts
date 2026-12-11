@@ -262,4 +262,106 @@ describe('MatchSettlementService', () => {
       'Cannot settle a match without an authoritative completed result',
     );
   });
+  it.each([
+    [99, 1, 99],
+    [100, 2, 0],
+    [299, 2, 199],
+    [300, 3, 0],
+    [599, 3, 299],
+    [600, 4, 0],
+  ])(
+    'derives the exact level snapshot at the %i lifetime-XP boundary',
+    async (targetXp, expectedLevel, expectedCurrentLevelXp) => {
+      const match = {
+        id: 'level-boundary',
+        mode: MatchMode.ONE_V_AI,
+        status: MatchStatus.COMPLETED,
+        completedAt,
+        result: { winnerParticipantId: 'human' },
+        participants: [
+          participant('human', 'user-1', null, ParticipantStatus.COMPLETED, [
+            answer(JudgeDecision.CORRECT),
+          ]),
+          participant('ai', null, null, ParticipantStatus.COMPLETED, [], ParticipantType.AI),
+        ],
+      };
+      const tx = transaction(match);
+      tx.userProgress.findUnique.mockResolvedValue({
+        totalXp: BigInt(targetXp - 17),
+      } as never);
+
+      await new MatchSettlementService().settleCompletedMatch(tx, 'level-boundary');
+
+      expect(tx.userProgress.update).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        data: {
+          totalXp: BigInt(targetXp),
+          level: expectedLevel,
+          currentLevelXp: expectedCurrentLevelXp,
+        },
+      });
+    },
+  );
+
+  it('settles global ranking without seasonal events when no season covers completion time', async () => {
+    const match = {
+      id: 'global-only',
+      mode: MatchMode.ONE_V_ONE,
+      status: MatchStatus.COMPLETED,
+      completedAt,
+      result: { winnerParticipantId: 'participant-1' },
+      participants: [
+        participant('participant-1', 'user-1', null, ParticipantStatus.COMPLETED, [
+          answer(JudgeDecision.CORRECT),
+        ]),
+        participant('participant-2', 'user-2', null, ParticipantStatus.COMPLETED, [
+          answer(JudgeDecision.INCORRECT),
+        ]),
+      ],
+    };
+    const tx = transaction(match);
+    tx.rankingSeason.findMany.mockResolvedValue([]);
+
+    await new MatchSettlementService().settleCompletedMatch(tx, 'global-only');
+
+    expect(tx.rankingTransaction.create).toHaveBeenCalledTimes(2);
+    expect(tx.rankingTransaction.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ scope: 'GLOBAL', seasonId: null }),
+    });
+    expect(tx.userRanking.upsert).not.toHaveBeenCalled();
+    expect(tx.globalUserRanking.upsert).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails closed when multiple active seasons overlap completion time', async () => {
+    const match = {
+      id: 'overlapping-seasons',
+      mode: MatchMode.ONE_V_ONE,
+      status: MatchStatus.COMPLETED,
+      completedAt,
+      result: { winnerParticipantId: 'participant-1' },
+      participants: [
+        participant('participant-1', 'user-1', null, ParticipantStatus.COMPLETED, [
+          answer(JudgeDecision.CORRECT),
+        ]),
+        participant('participant-2', 'user-2', null, ParticipantStatus.COMPLETED, [
+          answer(JudgeDecision.INCORRECT),
+        ]),
+      ],
+    };
+    const tx = transaction(match);
+    tx.rankingSeason.findMany.mockResolvedValue([
+      { id: 'season-1' },
+      { id: 'season-2' },
+    ]);
+
+    await expect(
+      new MatchSettlementService().settleCompletedMatch(tx, 'overlapping-seasons'),
+    ).rejects.toThrow('Multiple active ranking seasons overlap the match completion timestamp');
+
+    expect(tx.xPTransaction.create).not.toHaveBeenCalled();
+    expect(tx.rankingTransaction.create).not.toHaveBeenCalled();
+    expect(tx.userProgress.create).not.toHaveBeenCalled();
+    expect(tx.globalUserRanking.upsert).not.toHaveBeenCalled();
+  });
+
 });
