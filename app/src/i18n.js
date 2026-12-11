@@ -94,6 +94,7 @@ export const COPY = {
       pointsPolicy: 'Ranking points are separate from XP and are calculated independently for each competitive mode.',
     },
     home: {"matchModes":"Match modes","duelDescription":"Challenge a player from around the world!","aiDescription":"Test your skills against AI!","quickBattle":"Quick Battle","quickBattleMode":"Speed Sprint","quickBattleNote":"10 rounds · server-run competition","yourStats":"Your Stats","matches":"Matches","bestScore":"Best Score","accuracy":"Accuracy","store":"Store"},
+    quickBattleRegistration: { title: 'Ready for the global competition? 🏆', description: 'Create a free account to take part in the weekly Quick Battle competition.', register: 'Register for free', dismiss: 'Maybe later · Back' },
     navHome: 'HOME', navRanks: 'RANKINGS', navStore: 'STORE', navProfile: 'PROFILE', navSettings: 'SETTINGS',
     exitConfirmation: { appTitle: 'Exit NEXIRA?', appDescription: 'Are you sure you want to exit the game?', matchTitle: 'Leave this match?', challengeTitle: 'Leave this challenge?', description: 'Your current progress will not be saved.', stay: 'No, keep playing', leave: 'Yes, leave' },
     welcome: 'YOUR MIND IS YOUR WEAPON', homeTitle: 'ENTER THE', homeAccent: 'ARENA',
@@ -416,6 +417,7 @@ export const COPY = {
       pointsPolicy: 'امتیاز رتبه‌بندی مستقل از XP است و برای هر حالت رقابتی جداگانه محاسبه می‌شود.',
     },
     home: {"matchModes":"حالت مسابقه","duelDescription":"با بازیکنان دیگر رقابت کن","aiDescription":"مهارتت را مقابل هوش مصنوعی بسنج","quickBattle":"نبرد سریع","quickBattleMode":"رقابت سرعتی","quickBattleNote":"۱۰ سؤال · مسابقه با مدیریت سرور","yourStats":"آمار شما","matches":"مسابقات","bestScore":"بهترین امتیاز","accuracy":"دقت پاسخ","store":"فروشگاه"},
+    quickBattleRegistration: { title: 'آماده رقابت جهانی هستی؟ 🏆', description: 'برای شرکت در رقابت هفتگی Quick Battle، ابتدا حساب کاربری رایگان خودت را بساز.', register: 'ثبت‌نام رایگان', dismiss: 'شاید بعداً · بازگشت' },
     navHome: 'خانه', navRanks: 'رتبه‌بندی', navStore: 'فروشگاه', navProfile: 'پروفایل', navSettings: 'تنظیمات',
     exitConfirmation: { appTitle: 'خروج از نکسیرا؟', appDescription: 'آیا مطمئن هستید که می‌خواهید از بازی خارج شوید؟', matchTitle: 'آیا می‌خواهید از مسابقه خارج شوید؟', challengeTitle: 'آیا می‌خواهید از چالش خارج شوید؟', description: 'پیشرفت فعلی شما ذخیره نخواهد شد.', stay: 'خیر، ادامه بازی', leave: 'بله، خروج' },
     welcome: 'ذهن تو سلاح توست', homeTitle: 'ورود به', homeAccent: 'میدان',
@@ -963,6 +965,11 @@ const SOCIAL_COPY_FA = Object.freeze({
   }
 });
 
+for (const locale of Object.keys(COPY)) {
+  if (locale !== 'en' && locale !== 'fa') {
+    COPY[locale] = Object.freeze({ ...COPY[locale], quickBattleRegistration: COPY.en.quickBattleRegistration });
+  }
+}
 COPY.en = Object.freeze({ ...COPY.en, social: SOCIAL_COPY_EN });
 COPY.fa = Object.freeze({ ...COPY.fa, social: SOCIAL_COPY_FA });
 for (const locale of Object.keys(COPY)) {
