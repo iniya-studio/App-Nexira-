@@ -418,7 +418,7 @@ export function AccountSessionPanel({
         </button>
       </form>}
 
-      {mode === 'forgot' && signedOut && <form className="account-conversion-form" onSubmit={requestPasswordReset}>
+      {mode === 'forgot' && (guest || signedOut) && <form className="account-conversion-form" onSubmit={requestPasswordReset}>
         <p className="panel-note">{copy.account.enter_your_account_email_if_an_eligible_account_}</p>
         <label className="field-label" htmlFor="account-forgot-email">{copy.account.email}</label>
         <input id="account-forgot-email" className="text-input" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
