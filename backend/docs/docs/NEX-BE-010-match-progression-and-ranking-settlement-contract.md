@@ -201,3 +201,12 @@ Implemented on `main` (not yet CI-accepted):
 **Automated verification — 2026-11-14:** Backend CI run `43639642201` completed successfully: Prisma format/validate/generate, PostgreSQL 16 migrations, NestJS production build, 38/38 suites, 214/214 tests, and ESLint passed. The later Backend CI run `43643270328` also passed after deployment files were added. Android CI run `43641610815` passed 98/98 frontend/Match Engine tests, Vite/Capacitor build, Gradle APK build, APK verification, and artifact upload.
 
 **Still required before release:** physical two-device 1v1 acceptance from NEX-BE-011, including complete match settlement, reconnect/force-stop recovery, guest conversion, and confirmation that XP and Ranking ledgers are committed exactly once. Automated CI does not replace this acceptance.
+
+## 10. Automated verification supplement — 2026-12-11
+
+Backend CI run **#1160** (`48776089451`) passed on code commit `3e2e9b4c30eda979e616d328233c195f5b30ec22`. The run executed:
+- `match-settlement.service.spec.ts`: 13/13 tests, including all six level boundaries and global-only/overlapping-season guards.
+- `match-settlement-concurrency.integration.spec.ts`: 2/2 PostgreSQL tests, including two independent Backend connections contending on the same User row and rollback when active seasons overlap.
+- Full Prisma format/validation/client generation, PostgreSQL migrations, Nest production build, complete unit/integration suite, ESLint, staging Compose validation, and staging backend Docker image build.
+
+Physical two-device acceptance, deployed HTTPS API verification, and live provider verification remain separate release gates; this CI run does not waive them.
