@@ -533,6 +533,9 @@ describe('Technical round void and recovery integration', () => {
       speedBonus: 0,
     });
     expect(uncertainJudge.judge).toHaveBeenCalledTimes(3);
+    await expect(
+      prisma.matchScoreEntry.count({ where: { answerId: secondReceipt.answerId } }),
+    ).resolves.toBe(0);
 
     const firstParticipant = await prisma.matchParticipant.findFirstOrThrow({
       where: { matchId: match.id, guestIdentityId: firstGuest.id },
