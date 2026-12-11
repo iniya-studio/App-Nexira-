@@ -155,6 +155,7 @@ If an idempotency key already exists, verify that its match, principal, amount, 
 Unit tests:
 - XP formula for correct, incorrect, unanswered, voided, completed, draw, win, and forfeited outcomes.
 - level derivation at every boundary (99/100, 299/300, 599/600 XP).
+- exact level snapshots are asserted at each boundary for persisted XP updates, not only by testing a standalone formula.
 - ranking outcome mapping (win/draw/loss/forfeit).
 - global-only settlement when no season is active; seasonal settlement for one active season; fail-safe behavior for overlapping active seasons.
 - registered, unconverted guest, and converted guest destination resolution.
@@ -166,6 +167,7 @@ PostgreSQL 16 integration tests:
 - guest conversion racing match settlement cannot lose or duplicate XP.
 - retrying either finalization worker does not duplicate ledger rows or aggregate increments.
 - simultaneous completed matches for one user do not lose progress/ranking increments.
+- two independent Prisma/Backend connections are forced to wait on the same registered-user row lock, then settle a win and a loss concurrently; both XP ledger events, both global and seasonal ranking events, and aggregate counters must be preserved exactly.
 - a transaction failure rolls back MatchResult, ledger rows, and aggregate updates together.
 - an injected failure after settlement writes proves atomic rollback; a separate Prisma/Backend worker instance recovers the match while independent finalizers race, producing exactly one MatchResult and one set of XP/ranking ledger events.
 - technical void/replacement rounds are excluded from XP.
