@@ -39,13 +39,15 @@ describe('Match settlement concurrent progression integration', () => {
       await prisma.question.deleteMany({ where: { id: { in: questionIds } } });
       questionIds.length = 0;
     }
+    if (userIds.length) {
+      await prisma.xPTransaction.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.rankingTransaction.deleteMany({ where: { userId: { in: userIds } } });
+    }
     if (seasonIds.length) {
       await prisma.rankingSeason.deleteMany({ where: { id: { in: seasonIds } } });
       seasonIds.length = 0;
     }
     if (userIds.length) {
-      await prisma.xPTransaction.deleteMany({ where: { userId: { in: userIds } } });
-      await prisma.rankingTransaction.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       userIds.length = 0;
     }
