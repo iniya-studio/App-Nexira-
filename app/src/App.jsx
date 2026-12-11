@@ -138,6 +138,7 @@ export default function App() {
   const [onlineAnswerText, setOnlineAnswerText] = useState('');
   const [remaining, setRemaining] = useState(10);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [showQuickBattleRegistrationPrompt, setShowQuickBattleRegistrationPrompt] = useState(false);
   const [isPageVisible, setIsPageVisible] = useState(() => !document.hidden);
   const [storageFailed, setStorageFailed] = useState(false);
   const [sessionState, setSessionState] = useState(() => appSessionLifecycle.getState());
@@ -434,6 +435,23 @@ export default function App() {
   }, [screen, refreshServerProgression]);
 
   const navigate = useCallback((destination) => setScreen(destination), []);
+
+  const openQuickBattle = useCallback(() => {
+    if (sessionState.status !== 'authenticated') {
+      setShowQuickBattleRegistrationPrompt(true);
+      return;
+    }
+    navigate('quick-battle');
+  }, [navigate, sessionState.status]);
+
+  useEffect(() => {
+    if (!showQuickBattleRegistrationPrompt) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowQuickBattleRegistrationPrompt(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showQuickBattleRegistrationPrompt]);
 
   const handleLanguageChange = useCallback(async (value) => {
     if (!getSupportedLocales().some((locale) => locale.code === value)) return;
@@ -1199,9 +1217,7 @@ export default function App() {
         </button>
       </section>
 
-      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={() => {
-        setScreen('quick-battle');
-      }} aria-label={text.home.quickBattle}>
+      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={openQuickBattle} aria-label={text.home.quickBattle}>
         <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
       </button>
 
@@ -1886,6 +1902,20 @@ export default function App() {
               navigate('categories');
             }
           }}>{text.exitConfirmation.leave}</button>
+        </div>
+      </section>
+    </div>}
+    {showQuickBattleRegistrationPrompt && <div className="overlay overlay--center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowQuickBattleRegistrationPrompt(false); }}>
+      <section className="confirm-panel glass-panel quick-battle-registration-panel" role="dialog" aria-modal="true" aria-labelledby="quick-battle-registration-title">
+        <span className="confirm-icon"><Trophy size={22} /></span>
+        <h2 id="quick-battle-registration-title">{text.quickBattleRegistration.title}</h2>
+        <p>{text.quickBattleRegistration.description}</p>
+        <div className="confirm-actions">
+          <button className="stay-button" type="button" onClick={() => setShowQuickBattleRegistrationPrompt(false)}>{text.quickBattleRegistration.dismiss}</button>
+          <button className="leave-button" type="button" onClick={() => {
+            setShowQuickBattleRegistrationPrompt(false);
+            navigate('profile');
+          }}>{text.quickBattleRegistration.register}</button>
         </div>
       </section>
     </div>}
