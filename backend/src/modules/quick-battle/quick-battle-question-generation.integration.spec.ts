@@ -16,7 +16,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   const prisma = new PrismaService();
   const service = new QuickBattleService(prisma);
   const matchIds: string[] = [];
-  const guestIds: string[] = [];
+  const userIds: string[] = [];
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -60,11 +60,11 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       }
       matchIds.length = 0;
     }
-    if (guestIds.length > 0) {
-      await prisma.guestIdentity.deleteMany({
-        where: { id: { in: guestIds } },
+    if (userIds.length > 0) {
+      await prisma.user.deleteMany({
+        where: { id: { in: userIds } },
       });
-      guestIds.length = 0;
+      userIds.length = 0;
     }
   });
 
@@ -72,17 +72,23 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     await prisma.$disconnect();
   });
 
-  async function createGuestMatch() {
-    const guest = await prisma.guestIdentity.create({ data: {} });
-    guestIds.push(guest.id);
+  async function createRegisteredMatch() {
+    const user = await prisma.user.create({
+      data: {
+        username: `quick-battle-test-${randomUUID()}`,
+        displayName: 'Quick Battle Test User',
+      },
+      select: { id: true },
+    });
+    userIds.push(user.id);
     const principal: AuthenticatedPrincipal = {
-      principalType: PrincipalType.GUEST,
-      principalId: guest.id,
+      principalType: PrincipalType.USER,
+      principalId: user.id,
       sessionId: randomUUID(),
     };
     const match = await service.createOrRecover(principal, 'en');
     matchIds.push(match.id);
-    return { guest, principal, match };
+    return { user, principal, match };
   }
 
   function generatedQuestion(
@@ -127,7 +133,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   }
 
   it('completes the full ten-round lifecycle without creating competitive points', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const generator: QuestionGenerator = {
       generate: jest.fn(async (input) => generatedQuestion(input)),
     };
@@ -176,7 +182,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('serializes concurrent answers and the deadline boundary on PostgreSQL', async () => {
-    const { match, principal } = await createGuestMatch();
+    const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
     const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
     for (let index = 0; index < 10; index += 1) await generationWorker.runOnce();
@@ -192,7 +198,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     expect(submissions.filter((item) => item.status === 'rejected')).toHaveLength(1);
     expect(await prisma.quickBattleAnswer.count({ where: { matchId: match.id } })).toBe(1);
 
-    const { match: expiredMatch, principal: expiredPrincipal } = await createGuestMatch();
+    const { match: expiredMatch, principal: expiredPrincipal } = await createRegisteredMatch();
     const expiredGenerator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
     const expiredGenerationWorker = new QuickBattleQuestionGenerationWorker(prisma, expiredGenerator);
     for (let index = 0; index < 10; index += 1) await expiredGenerationWorker.runOnce();
@@ -219,7 +225,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('finalizes a judged round early and records an explicit timeout without player penalties', async () => {
-    const { match, principal } = await createGuestMatch();
+    const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
     const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
     for (let index = 0; index < 10; index += 1) await generationWorker.runOnce();
@@ -246,7 +252,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     const answer = await prisma.quickBattleAnswer.findUniqueOrThrow({ where: { id: receipt.answerId } });
     expect(answer.points).toBeNull();
 
-    const { match: timeoutMatch } = await createGuestMatch();
+    const { match: timeoutMatch } = await createRegisteredMatch();
     const timeoutGenerator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
     const timeoutGenerationWorker = new QuickBattleQuestionGenerationWorker(prisma, timeoutGenerator);
     for (let index = 0; index < 10; index += 1) await timeoutGenerationWorker.runOnce();
@@ -270,7 +276,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('judges a submitted answer through the dedicated Quick Battle worker without scoring', async () => {
-    const { match, principal } = await createGuestMatch();
+    const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
     const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
     await generationWorker.runOnce(); await generationWorker.runOnce(); await generationWorker.runOnce();
@@ -295,7 +301,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('voids the Quick Battle match after exhausted AI Judge provider failures', async () => {
-    const { match, principal } = await createGuestMatch();
+    const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
     const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
     await generationWorker.runOnce(); await generationWorker.runOnce(); await generationWorker.runOnce();
@@ -324,7 +330,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('publishes the first generated round once and accepts one immutable answer', async () => {
-    const { match, principal } = await createGuestMatch();
+    const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
     const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
     for (let index = 0; index < 10; index += 1) await generationWorker.runOnce();
@@ -362,7 +368,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('makes a match READY only after three valid questions have been persisted', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const generator: QuestionGenerator = {
       generate: jest.fn(async (input) => generatedQuestion(input)),
     };
@@ -402,7 +408,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('retries provider failures with backoff and technically voids after the final attempt', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const jobs = await firstThreeJobs(match.id);
     const target = jobs[0];
     await prisma.quickBattleQuestionJob.updateMany({
@@ -446,7 +452,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('rejects invalid localization and never persists the question', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const jobs = await firstThreeJobs(match.id);
     await prisma.quickBattleQuestionJob.updateMany({
       where: { id: { in: jobs.slice(1).map((job) => job.id) } },
@@ -477,7 +483,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('recovers an expired lease, fences the stale worker, and persists only the fresh result', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const jobs = await firstThreeJobs(match.id);
     const target = jobs[0];
     await prisma.quickBattleQuestionJob.updateMany({
@@ -540,7 +546,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
 
 
   it('continues background generation after the first-three readiness gate opens', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const generator: QuestionGenerator = {
       generate: jest.fn(async (input) => generatedQuestion(input)),
     };
@@ -571,7 +577,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('rejects a repeated question fingerprint within the same Quick Battle match', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const repeatedPrompt = 'Which planet is known as the Red Planet?';
     const firstWorker = new QuickBattleQuestionGenerationWorker(prisma, {
       generate: jest.fn(async (input) => generatedQuestion(input, repeatedPrompt)),
@@ -617,7 +623,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('voids a match when the final processing lease expires without a worker result', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const jobs = await firstThreeJobs(match.id);
     const target = jobs[0];
     await prisma.quickBattleQuestionJob.update({
@@ -662,8 +668,8 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     expect(generator.generate).not.toHaveBeenCalled();
   });
 
-  it('excludes the same guest’s recently served Quick Battle questions from the next match', async () => {
-    const { guest, principal, match: firstMatch } = await createGuestMatch();
+  it('excludes the same registered user’s recently served Quick Battle questions from the next match', async () => {
+    const { user, principal, match: firstMatch } = await createRegisteredMatch();
     const firstGenerator: QuestionGenerator = {
       generate: jest.fn(async (input) => generatedQuestion(input, 'Previously served prompt')),
     };
@@ -707,10 +713,10 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       firstJob.generatedQuestion?.contentFingerprint,
     );
     expect(capturedInput?.excludedQuestionPrompts).toContain('Previously served prompt');
-    expect(guest.id).toBe(principal.principalId);
+    expect(user.id).toBe(principal.principalId);
   });
   it('finalizes the approved ten-round score and persists one immutable result', async () => {
-    const { match, principal } = await createGuestMatch();
+    const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = {
       generate: jest.fn(async (input) => generatedQuestion(input)),
     };
@@ -822,7 +828,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   it('technically voids a completed match with corrupted no-response timing', async () => {
-    const { match } = await createGuestMatch();
+    const { match } = await createRegisteredMatch();
     const generator: QuestionGenerator = {
       generate: jest.fn(async (input) => generatedQuestion(input)),
     };
