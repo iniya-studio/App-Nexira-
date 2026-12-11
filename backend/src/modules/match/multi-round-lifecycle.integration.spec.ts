@@ -282,8 +282,51 @@ describe('Multi-round match lifecycle integration', () => {
     });
     expect(beforeFinalization.every((participant) => participant.score > 0)).toBe(true);
 
-    await expect(matchFinalizer.runOnce()).resolves.toBe(true);
+    // Force a failure after settlement has written XP/ranking ledgers. Because
+    // finalization and settlement share one transaction, every write must roll back.
+    const failingSettlement = {
+      settleCompletedMatch: async (
+        tx: Parameters<MatchSettlementService['settleCompletedMatch']>[0],
+        settledMatchId: string,
+      ) => {
+        await settlement.settleCompletedMatch(tx, settledMatchId);
+        throw new Error('Injected failure after match settlement writes');
+      },
+    };
+    const failingWorker = new MatchFinalizationWorker(prisma, failingSettlement as never);
+    await expect(failingWorker.runOnce()).rejects.toThrow(
+      'Injected failure after match settlement writes',
+    );
+
+    const rolledBackMatch = await prisma.match.findUniqueOrThrow({
+      where: { id: match.id },
+      select: { status: true, completedAt: true },
+    });
+    expect(rolledBackMatch).toEqual({ status: 'ACTIVE', completedAt: null });
+    expect(await prisma.matchResult.findUnique({ where: { matchId: match.id } })).toBeNull();
+    expect(await prisma.xPTransaction.count({ where: { matchId: match.id } })).toBe(0);
+    expect(await prisma.rankingTransaction.count({ where: { matchId: match.id } })).toBe(0);
+    expect(await prisma.userProgress.count({ where: { userId: { in: userIds } } })).toBe(0);
+    expect(await prisma.globalUserRanking.count({ where: { userId: { in: userIds } } })).toBe(0);
+
+    // Recover through a separate Prisma connection, as a replacement Backend
+    // instance would after the original worker/process failed.
+    const recoveryPrisma = new PrismaService();
+    await recoveryPrisma.$connect();
+    try {
+      const recoveryWorker = new MatchFinalizationWorker(recoveryPrisma);
+      const outcomes = await Promise.all([
+        matchFinalizer.runOnce(),
+        recoveryWorker.runOnce(),
+      ]);
+      expect(outcomes.filter(Boolean)).toHaveLength(1);
+      expect(outcomes.filter((outcome) => !outcome)).toHaveLength(1);
+    } finally {
+      await recoveryPrisma.$disconnect();
+    }
+
     await expect(matchFinalizer.runOnce()).resolves.toBe(false);
+    // A direct settlement retry after finalization must also remain idempotent.
     await prisma.$transaction((tx) => settlement.settleCompletedMatch(tx, match.id));
 
     const completed = await prisma.match.findUniqueOrThrow({
