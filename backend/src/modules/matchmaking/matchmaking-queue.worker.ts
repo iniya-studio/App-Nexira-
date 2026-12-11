@@ -122,16 +122,16 @@ export class MatchmakingQueueWorker implements OnModuleInit, OnModuleDestroy {
       FROM bucket_heads
       ORDER BY
         CASE
-          WHEN ${cursor.lastCategory} IS NULL
-            OR "category" > ${cursor.lastCategory}
+          WHEN ${cursor.lastCategory}::text IS NULL
+            OR "category" > ${cursor.lastCategory}::text
             OR (
-              "category" = ${cursor.lastCategory}
+              "category" = ${cursor.lastCategory}::text
               AND (
-                (${cursor.lastSubcategoryId} IS NULL AND "subcategoryId" IS NOT NULL)
+                (${cursor.lastSubcategoryId}::text IS NULL AND "subcategoryId" IS NOT NULL)
                 OR (
-                  ${cursor.lastSubcategoryId} IS NOT NULL
+                  ${cursor.lastSubcategoryId}::text IS NOT NULL
                   AND "subcategoryId" IS NOT NULL
-                  AND "subcategoryId" > ${cursor.lastSubcategoryId}
+                  AND "subcategoryId" > ${cursor.lastSubcategoryId}::text
                 )
               )
             )
