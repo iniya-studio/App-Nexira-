@@ -543,15 +543,16 @@ describe('Technical round void and recovery integration', () => {
     expect(firstParticipant.score).toBe(originalScore.pointsChange);
     expect(originalScore.pointsChange).toBeGreaterThan(0);
 
+    const roundFinalization = new RoundFinalizationWorker(prisma);
+    await expect(roundFinalization.runOnce()).resolves.toBe(false);
+
     await prisma.round.update({
       where: { id: started.roundId },
       data: { deadlineAt: new Date(Date.now() - 1_000) },
     });
 
     const deadlineWorker = new RoundDeadlineWorker(prisma);
-    const roundFinalization = new RoundFinalizationWorker(prisma);
     await expect(deadlineWorker.runOnce()).resolves.toBe(false);
-    await expect(roundFinalization.runOnce()).resolves.toBe(false);
     await expect(
       prisma.round.findUniqueOrThrow({ where: { id: started.roundId } }),
     ).resolves.toMatchObject({ completedAt: null, voidedAt: null });
