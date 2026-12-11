@@ -15,6 +15,7 @@ import { GeneratedQuestion } from './question.types';
 import { RoundService } from './round.service';
 import { RoundTechnicalVoidWorker } from './round-technical-void.worker';
 import { RoundDeadlineWorker } from './round-deadline.worker';
+import { RoundFinalizationWorker } from './round-finalization.worker';
 
 describe('Technical round void and recovery integration', () => {
   const prisma = new PrismaService();
@@ -452,4 +453,162 @@ describe('Technical round void and recovery integration', () => {
     ).resolves.toBe(0);
   });
 
+
+  it('routes exhausted UNCERTAIN decisions into technical void without converting them to incorrect answers or no-responses', async () => {
+    const [firstGuest, secondGuest] = await Promise.all([
+      prisma.guestIdentity.create({ data: {} }),
+      prisma.guestIdentity.create({ data: {} }),
+    ]);
+    guestIds.push(firstGuest.id, secondGuest.id);
+
+    const firstPrincipal = {
+      principalType: PrincipalType.GUEST,
+      principalId: firstGuest.id,
+      sessionId: randomUUID(),
+    } as const;
+    const secondPrincipal = {
+      principalType: PrincipalType.GUEST,
+      principalId: secondGuest.id,
+      sessionId: randomUUID(),
+    } as const;
+
+    const match = await matches.createOneVsOne(firstPrincipal, secondPrincipal);
+    matchIds.push(match.id);
+    const started = await rounds.startNextRound(match.id, question);
+    questionIds.push(started.questionId);
+
+    const firstReceipt = await answers.submitAnswer(
+      match.id,
+      started.roundId,
+      firstPrincipal,
+      'Mars',
+      randomUUID(),
+    );
+    const successfulJudge: FreeTextAnswerJudge = {
+      judge: jest.fn().mockResolvedValue(judgeResult()),
+    };
+    await expect(
+      new AnswerJudgeWorker(prisma, successfulJudge).runOnce(),
+    ).resolves.toBe(true);
+
+    const secondReceipt = await answers.submitAnswer(
+      match.id,
+      started.roundId,
+      secondPrincipal,
+      'I am not sure',
+      randomUUID(),
+    );
+    const uncertainJudge: FreeTextAnswerJudge = {
+      judge: jest.fn().mockResolvedValue({
+        decision: JudgeDecision.UNCERTAIN,
+        confidence: 0.42,
+        reasonCode: 'AMBIGUOUS',
+        rationale: 'The answer cannot be confidently adjudicated.',
+        provider: 'test-provider',
+        model: 'test-model',
+        policyVersion: 'test-policy-v1',
+      }),
+    };
+    const judgeWorker = new AnswerJudgeWorker(prisma, uncertainJudge);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await expect(judgeWorker.runOnce()).resolves.toBe(true);
+      if (attempt < 2) {
+        await prisma.answer.update({
+          where: { id: secondReceipt.answerId },
+          data: { judgeAvailableAt: new Date(Date.now() - 1_000) },
+        });
+      }
+    }
+
+    const exhausted = await prisma.answer.findUniqueOrThrow({
+      where: { id: secondReceipt.answerId },
+    });
+    expect(exhausted).toMatchObject({
+      status: 'ANSWERED',
+      judgeStatus: 'FAILED',
+      decision: 'UNCERTAIN',
+      judgeAttempts: 3,
+      points: 0,
+      speedBonus: 0,
+    });
+    expect(uncertainJudge.judge).toHaveBeenCalledTimes(3);
+
+    const firstParticipant = await prisma.matchParticipant.findFirstOrThrow({
+      where: { matchId: match.id, guestIdentityId: firstGuest.id },
+    });
+    const originalScore = await prisma.matchScoreEntry.findFirstOrThrow({
+      where: { answerId: firstReceipt.answerId, entryType: 'ANSWER_SCORE' },
+    });
+    expect(firstParticipant.score).toBe(originalScore.pointsChange);
+    expect(originalScore.pointsChange).toBeGreaterThan(0);
+
+    await prisma.round.update({
+      where: { id: started.roundId },
+      data: { deadlineAt: new Date(Date.now() - 1_000) },
+    });
+
+    const deadlineWorker = new RoundDeadlineWorker(prisma);
+    const roundFinalization = new RoundFinalizationWorker(prisma);
+    await expect(deadlineWorker.runOnce()).resolves.toBe(false);
+    await expect(roundFinalization.runOnce()).resolves.toBe(false);
+    await expect(
+      prisma.round.findUniqueOrThrow({ where: { id: started.roundId } }),
+    ).resolves.toMatchObject({ completedAt: null, voidedAt: null });
+
+    await expect(technicalVoid.runOnce()).resolves.toBe(true);
+    await expect(technicalVoid.runOnce()).resolves.toBe(false);
+
+    const voidedRound = await prisma.round.findUniqueOrThrow({
+      where: { id: started.roundId },
+    });
+    expect(voidedRound).toMatchObject({
+      voidReason: 'AI_JUDGE_RETRY_EXHAUSTED',
+      completedAt: expect.any(Date),
+      voidedAt: expect.any(Date),
+    });
+    const matchState = await prisma.match.findUniqueOrThrow({
+      where: { id: match.id },
+      select: { status: true },
+    });
+    expect(matchState.status).toBe('READY');
+
+    const reversalEntries = await prisma.matchScoreEntry.findMany({
+      where: {
+        roundId: started.roundId,
+        entryType: 'ROUND_VOID_REVERSAL',
+      },
+    });
+    expect(reversalEntries).toHaveLength(1);
+    expect(reversalEntries[0]).toMatchObject({
+      participantId: firstParticipant.id,
+      pointsChange: -originalScore.pointsChange,
+      idempotencyKey: `round:${started.roundId}:void:reverse:${originalScore.id}:v1`,
+    });
+    await expect(
+      prisma.matchParticipant.findUniqueOrThrow({
+        where: { id: firstParticipant.id },
+      }),
+    ).resolves.toMatchObject({ score: 0 });
+    const secondParticipant = await prisma.matchParticipant.findFirstOrThrow({
+      where: { matchId: match.id, guestIdentityId: secondGuest.id },
+    });
+    expect(secondParticipant.score).toBe(0);
+
+    await expect(
+      prisma.answer.count({
+        where: { roundId: started.roundId, status: 'NO_RESPONSE' },
+      }),
+    ).resolves.toBe(0);
+    await expect(
+      prisma.matchScoreEntry.count({
+        where: { roundId: started.roundId, entryType: 'NO_RESPONSE_PENALTY' },
+      }),
+    ).resolves.toBe(0);
+    await expect(
+      prisma.questionGenerationJob.count({
+        where: { sourceRoundId: started.roundId, status: 'PENDING' },
+      }),
+    ).resolves.toBe(1);
+  });
 });
