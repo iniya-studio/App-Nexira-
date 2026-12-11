@@ -166,6 +166,7 @@ test('offline account state never falls through to independent registration', as
   assert.match(panelSource, /const connectionUnavailable = \['offline', 'error'\]\.includes\(sessionState\.status\);/);
   assert.match(panelSource, /\{connectionUnavailable &&/);
   assert.match(panelSource, /mode === 'register' && signedOut/);
+  assert.match(panelSource, /mode === 'forgot' && \(guest \|\| signedOut\)/);
   assert.doesNotMatch(panelSource, /if \(\['offline', 'error'\]\.includes\(sessionState\.status\) && !resetToken\) setMode\('register'\)/);
 });
 
