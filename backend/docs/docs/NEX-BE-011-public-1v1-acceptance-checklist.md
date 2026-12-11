@@ -54,6 +54,8 @@ The AI Judge failure integration gate must cover both provider errors and repeat
 
 The match-finalization recovery integration gate must inject a failure after XP/ranking ledger writes but before the finalization transaction commits. It must prove that `MatchResult`, terminal match state, XP/ranking ledger rows, and aggregate snapshots all roll back together. A separate Prisma/Backend worker instance must then recover the same eligible match while two independent finalizers race; exactly one worker may finalize it, and repeated finalization/settlement must leave one result and exactly one set of XP/ranking ledger events.
 
+The XP/Ranking acceptance gate must assert level snapshots at 99/100, 299/300 and 599/600 lifetime XP; global-only settlement when no season covers completion time; fail-closed rollback when multiple active seasons overlap; and two independent PostgreSQL settlement transactions racing on the same user's row lock without losing either match's XP, global ranking, or seasonal ranking increments.
+
 All must pass on the current `main` commit:
 
 1. Prisma format, validate, and client generation.
