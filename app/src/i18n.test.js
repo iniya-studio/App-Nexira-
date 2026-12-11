@@ -160,6 +160,15 @@ test('home screen copy is centralized and complete for every active locale', () 
   }
 });
 
+test('offline account state never falls through to independent registration', async () => {
+  const panelSource = await readFile(new URL('./components/AccountSessionPanel.jsx', import.meta.url), 'utf8');
+  assert.match(panelSource, /const signedOut = sessionState\.status === 'signed-out';/);
+  assert.match(panelSource, /const connectionUnavailable = \['offline', 'error'\]\.includes\(sessionState\.status\);/);
+  assert.match(panelSource, /\{connectionUnavailable &&/);
+  assert.match(panelSource, /mode === 'register' && signedOut/);
+  assert.doesNotMatch(panelSource, /if \(\['offline', 'error'\]\.includes\(sessionState\.status\) && !resetToken\) setMode\('register'\)/);
+});
+
 test('Quick Battle home entry requires an authenticated account and offers guest conversion', async () => {
   assert.equal(COPY.en.home.quickBattle, 'Quick Battle');
   assert.equal(COPY.fa.home.quickBattle, 'نبرد سریع');
