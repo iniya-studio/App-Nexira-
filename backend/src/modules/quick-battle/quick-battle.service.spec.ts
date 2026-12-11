@@ -10,6 +10,12 @@ describe('QuickBattleService', () => {
     sessionId: 'session-1',
   };
 
+  const user: AuthenticatedPrincipal = {
+    principalType: PrincipalType.USER,
+    principalId: 'user-1',
+    sessionId: 'session-1',
+  };
+
   function setup(existing: { id: string } | null = null) {
     let roundIndex = 0;
     const snapshot = {
@@ -60,9 +66,20 @@ describe('QuickBattleService', () => {
     expect(tx.quickBattleRound.create).not.toHaveBeenCalled();
   });
 
-  it('creates an independent ten-round aggregate and one generation job per round', async () => {
+  it('rejects a guest starting a new Quick Battle', async () => {
     const { service, tx } = setup();
-    const result = await service.createOrRecover(guest, 'fa');
+
+    await expect(service.createOrRecover(guest, 'fa'))
+      .rejects.toThrow('Quick Battle requires a registered account');
+
+    expect(tx.quickBattleMatch.create).not.toHaveBeenCalled();
+    expect(tx.quickBattleRound.create).not.toHaveBeenCalled();
+    expect(tx.quickBattleQuestionJob.create).not.toHaveBeenCalled();
+  });
+
+  it('creates an independent ten-round aggregate and one generation job per round for a registered user', async () => {
+    const { service, tx } = setup();
+    const result = await service.createOrRecover(user, 'fa');
 
     expect(result).toMatchObject({
       id: 'quick-battle-1',
@@ -92,7 +109,7 @@ describe('QuickBattleService', () => {
     });
   });
 
-  it('returns the active Quick Battle instead of creating a duplicate', async () => {
+  it('allows a guest to recover a legacy active match without creating another', async () => {
     const { service, tx } = setup({ id: 'existing-match' });
     await service.createOrRecover(guest, 'fa');
     expect(tx.quickBattleMatch.create).not.toHaveBeenCalled();
@@ -103,11 +120,7 @@ describe('QuickBattleService', () => {
   it('uses the registered profile locale as the authoritative language snapshot', async () => {
     const { service, tx } = setup();
     tx.user.findUnique.mockResolvedValue({ preferredLanguage: 'en' });
-    await service.createOrRecover({
-      principalType: PrincipalType.USER,
-      principalId: 'user-1',
-      sessionId: 'session-1',
-    }, 'fa');
+    await service.createOrRecover(user, 'fa');
     expect(tx.quickBattleMatch.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ userId: 'user-1', language: 'en' }),
     }));
