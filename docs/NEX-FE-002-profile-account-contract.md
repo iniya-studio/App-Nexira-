@@ -444,3 +444,16 @@ This contract remains the behavioral source of truth. The original implementatio
 - Real Google sign-in requires `VITE_GOOGLE_WEB_CLIENT_ID` to match backend `GOOGLE_CLIENT_ID`. Email verification and password recovery require SMTP credentials, sender/domain setup, and absolute frontend URLs. These are not available in the repository's example configuration.
 
 **Current exit criteria:** Add focused AccountSessionPanel interaction tests, then perform a current-APK acceptance run covering registration, login, Google, email verification, password reset, cold restore, profile synchronization, and session controls. Mark each external-provider scenario blocked—not passed—until its real configuration is available.
+
+
+## 2026-12-11 offline account routing and Android API configuration reconciliation
+
+- AccountSessionPanel now treats only signed-out as eligible for sign-in and independent registration. offline and error show an explicit connection-unavailable state; they do not expose independent registration, login, or Google actions while the session identity is unresolved.
+- The existing Profile-level retry action remains the recovery path. After a successful retry, a restored GUEST sees the progress-preserving conversion form; a confirmed signed-out state defaults to sign-in while retaining the user's explicit option to create an independent account.
+- Regression coverage was added to app/src/i18n.test.js to prevent offline / error from falling through to independent registration.
+- Android CI run [48816567296](https://github.com/iniya-studio/App-Nexira-/actions/runs/48816567296) passed frontend/match-engine tests, Android web build, Gradle APK build, APK verification, and artifact upload. The Android Keystore instrumentation job was still running when this note was prepared.
+- The same run's build log showed VITE_API_BASE_URL was empty. Therefore that APK was built for UI testing without a configured NEXIRA API origin; successful APK packaging does not establish backend connectivity.
+- The Android workflow now emits a warning when repository variable API_BASE_URL is empty, while still allowing UI-test APKs to be built. A non-HTTPS configured value fails the preflight check.
+- Backend CI validates PostgreSQL migrations, builds/tests NestJS, validates staging Compose, and builds a Docker image; it does not deploy a live server. The staging deployment guide remains a deployment procedure, not evidence of an already deployed host.
+
+**Acceptance state:** Offline account routing correction is implemented. Live account/session connectivity and end-to-end guest conversion remain OPEN until the backend is deployed to a reachable HTTPS origin, repository variable API_BASE_URL is set, and the health/readiness endpoints plus a physical-device restore/conversion flow are verified.
