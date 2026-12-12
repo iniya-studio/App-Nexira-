@@ -1432,8 +1432,7 @@ button[aria-disabled="true"] {
   .reference-stats small { font-size:8px; }
   .reference-store-card > strong { font-size:14px; }
 }
-@media (prefers-reduced-motion:reduce) {
-}
+
 
 .reference-player-panel {
   border-color: rgba(0, 197, 255, .58);
@@ -1479,8 +1478,7 @@ button[aria-disabled="true"] {
 .app-shell[data-screen="home"] .nav-item--active .nav-icon { filter: none; }
 @media (max-width: 380px) {
 }
-@media (prefers-reduced-motion: reduce) {
-}
+
 
 
 /* Home background refinement — soft-focus reference atmosphere
@@ -1906,8 +1904,7 @@ button[aria-disabled="true"] {
 }
 @media(max-width:380px) {
 }
-@media(prefers-reduced-motion:reduce) {
-}
+
 
 /* Home visual corrections — crisp artwork and balanced promotion placement. */
 .app-shell[data-screen="home"] {
@@ -2613,8 +2610,7 @@ button[aria-disabled="true"] {
   .reference-resource-add { width:19px; height:19px; flex-basis:19px; }
   .reference-notification-button { width:36px; height:36px; flex-basis:36px; }
 }
-@media (prefers-reduced-motion: reduce) {
-}
+
 .app-shell[data-screen="home"] .nav-item {
   position:relative;
   min-width:0;
@@ -2862,12 +2858,10 @@ button[aria-disabled="true"] {
   .app-shell[data-screen="home"] .reference-mode-art--duel,
   .app-shell[data-screen="home"] .reference-ai-art { height:104px; }
 }
-@media (prefers-reduced-motion:reduce) {
-}
+
 @media (max-width:380px) {
 }
-@media (prefers-reduced-motion:reduce) {
-}
+
 
 
 /* Home 1vs1 artwork: give the portrait asset enough vertical room. */
@@ -3091,8 +3085,7 @@ button[aria-disabled="true"] {
 }
 @media (max-width:380px) {
 }
-@media (prefers-reduced-motion:reduce) {
-}
+
 
 
 /* Home correction v2 — use the supplied navigation artwork and restore the
