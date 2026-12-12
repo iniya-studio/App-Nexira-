@@ -119,7 +119,11 @@
 .app-shell.reduced-motion .nx-question-cinematic *,.app-shell.reduced-motion .nx-ai-presence:before,
 .app-shell.reduced-motion .nx-store-item,.app-shell.reduced-motion .nx-store-item-art:after,
 .app-shell.reduced-motion .nx-modal-cinematic,.app-shell.reduced-motion .nx-modal-cinematic [role="dialog"]{animation:none!important;transition:none!important;filter:none!important}
-@media(prefers-reduced-motion:reduce){.nx-cinematic-scene,.nx-cinematic-scene *,
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.nx-cinematic-scene,.nx-cinematic-scene *,
+.app-shell[data-screen="home"] .reference-quick-battle:after,
+.nexira-splash:before,.nexira-splash:after,.splash-content,.splash-logo-motion,
+.nx-energy-reactor,.nx-energy-reactor *,.nx-question-cinematic *,.nx-ai-presence:before,
+.nx-store-item,.nx-store-item-art:after,.nx-modal-cinematic,.nx-modal-cinematic [role="dialog"],.nx-quick-reactor,.nx-quick-reactor *, .social-loading-orbit,.social-loading-orbit:before,.social-loading-orbit:after{animation:none!important;transition:none!important;filter:none!important}}
 .app-shell[data-screen="home"] .reference-quick-battle:after,
 .nexira-splash:before,.nexira-splash:after,.splash-content,.splash-logo-motion,
 .nx-energy-reactor,.nx-energy-reactor *,.nx-question-cinematic *,.nx-ai-presence:before,
