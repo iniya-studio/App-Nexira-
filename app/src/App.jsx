@@ -96,7 +96,7 @@ function ScreenHeading({ eyebrow, title, accent, description }) {
 
 function ScreenFrame({ children, className = '', scene }) {
   const inferredScene = className.split(/\s+/).filter(Boolean).at(-1) || 'default';
-  return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene || className.split(/\s+/).filter(Boolean).at(-1)}>{children}</main>;
+  return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene || inferredScene}>{children}</main>;
 }
 
 function GlassPanel({ children, className = '', variant = 'info', ...attributes }) {
@@ -1417,13 +1417,13 @@ export default function App() {
           {run.questionSource !== 'offline-bank' && <>
             <span className="combatant-divider" aria-hidden="true">{text.versus}</span>
             <GlassPanel variant="feature" className="combatant-card combatant-card--solo">
-              <span className="combatant-avatar nx-ai-presence"><Activity size={18} /></span>
+              <span className="combatant-avatar"><Activity size={18} /></span>
               <span className="combatant-copy"><small>{text.localSession}</small><strong>{text.soloTraining}</strong><i>{text.localOnly}</i></span>
             </GlassPanel>
           </>}
         </div>
       </div>
-      <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
+      <GlassPanel key={run.questionIndex} variant="feature" className="question-panel nx-question-cinematic">
         <div className="question-panel-top">
           <span><span className="live-dot" /> {text.round} <i>{String(run.questionIndex + 1).padStart(2, '0')} / {String(run.total).padStart(2, '0')}</i></span>
         </div>
@@ -1518,13 +1518,13 @@ export default function App() {
               .catch((error) => setMatchError(error));
           }}><span className="primary-label">{text.match.retrySynchronization}</span></button>
         </GlassPanel>}
-        {matchView.phase === 'handoff' && <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
+        {matchView.phase === 'handoff' && <GlassPanel key={matchView.roundIndex} variant="feature" className="question-panel nx-question-cinematic">
           <span className="eyebrow">{text.match.nextTurn}</span>
           <h2>{text.match.passDevice}</h2>
           <p>{matchView.participants.find(({ id }) => id === matchView.activeParticipantId)?.displayName}</p>
           <button className="primary-button" onClick={continueMatch}><span className="primary-label">{text.match.ready}</span><ArrowRight className="primary-arrow" size={18} /></button>
         </GlassPanel>}
-        {matchView.phase === 'round-summary' && <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
+        {matchView.phase === 'round-summary' && <GlassPanel key={matchView.roundIndex} variant="feature" className="question-panel nx-question-cinematic">
           <span className="eyebrow">{text.round} {matchView.roundIndex} / {matchView.totalRounds}</span>
           <h2>{text.match.roundResults}</h2>
           <div className="results-stats">
@@ -1547,7 +1547,7 @@ export default function App() {
             </div>
             <div className="combatant-pair">
               {matchView.participants.map((participant) => <GlassPanel key={participant.id} variant="feature" className="combatant-card">
-                <span className="combatant-avatar">{participant.type === 'ai' ? <Activity size={18} /> : <UserRound size={18} />}</span>
+                <span className={`combatant-avatar${participant.type === 'ai' ? ' nx-ai-presence' : ''}`}>{participant.type === 'ai' ? <Activity size={18} /> : <UserRound size={18} />}</span>
                 <span className="combatant-copy"><small>{matchView.isOnline
                   ? (participant.isSelf ? (text.match.you) : (text.match.opponent))
                   : participant.id === matchView.activeParticipantId
@@ -1557,7 +1557,7 @@ export default function App() {
               </GlassPanel>)}
             </div>
           </div>
-          <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
+          <GlassPanel key={matchView.roundIndex} variant="feature" className="question-panel nx-question-cinematic">
             <div className="question-panel-top"><span><span className="live-dot" /> {text.round} <i>{String(matchView.roundIndex + 1).padStart(2, '0')} / {String(matchView.totalRounds).padStart(2, '0')}</i></span></div>
             {matchView.question.imageAsset && <img
               className="question-media"
