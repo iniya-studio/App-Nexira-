@@ -476,7 +476,7 @@
   overflow:hidden;
   border-radius:inherit;
   transform:translateZ(0);
-  animation:promotion-card-arrive .72s cubic-bezier(.16,.78,.22,1) both;
+  animation:promotion-card-arrive .9s cubic-bezier(.16,.78,.22,1) both;
 }
 .app-shell[data-screen="home"] .home-promotion-image {
   position:absolute;
@@ -645,23 +645,25 @@
   outline-offset:3px;
 }
 @keyframes promotion-card-arrive {
-  from { opacity:.25; transform:perspective(900px) rotateY(-7deg) scale(.94); filter:brightness(1.8) saturate(1.5); }
-  65% { opacity:1; transform:perspective(900px) rotateY(2deg) scale(1.012); }
-  to { opacity:1; transform:perspective(900px) rotateY(0) scale(1); filter:none; }
+  0% { opacity:0; transform:perspective(900px) translate3d(9%,0,0) rotateY(-13deg) scale(.88); filter:brightness(2) saturate(1.7) blur(2px); }
+  68% { opacity:1; transform:perspective(900px) translate3d(-1%,0,0) rotateY(2deg) scale(1.015); filter:brightness(1.2); }
+  100% { opacity:1; transform:perspective(900px) translate3d(0,0,0) rotateY(0) scale(1); filter:none; }
 }
 @keyframes promotion-copy-reveal {
   from { opacity:0; transform:translate3d(0,9px,0); filter:blur(5px); }
   to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
 }
 @keyframes promotion-card-dissolve {
-  0% { opacity:1; transform:scale(1); filter:brightness(1); clip-path:inset(0 round 18px); }
-  45% { opacity:.82; transform:scale(.985) rotateX(2deg); filter:brightness(1.9) saturate(1.8); }
-  100% { opacity:0; transform:scale(.91) rotateX(5deg); filter:brightness(2.6) saturate(2); clip-path:inset(12% 8% 18% 8% round 28px); }
+  0% { opacity:1; transform:perspective(900px) translate3d(0,0,0) rotateY(0) scale(1); filter:brightness(1) blur(0); clip-path:inset(0 round 18px); }
+  38% { opacity:.92; transform:perspective(900px) translate3d(-3%,0,0) rotateY(5deg) scale(.96); filter:brightness(1.8) saturate(1.8); }
+  72% { opacity:.48; transform:perspective(900px) translate3d(-8%,0,0) rotateY(10deg) scale(.9); filter:brightness(2.2) saturate(2) blur(1px); }
+  100% { opacity:0; transform:perspective(900px) translate3d(-13%,0,0) rotateY(16deg) scale(.82); filter:brightness(2.8) saturate(2.2) blur(3px); clip-path:inset(7% 12% 12% 5% round 28px); }
 }
 @keyframes promotion-particle-burst {
-  0% { opacity:0; transform:scale(.86); background-position:0 0,11px 8px,5px 17px,13px 3px; }
-  28% { opacity:1; }
-  100% { opacity:0; transform:scale(1.2); background-position:46px -52px,-37px 61px,58px 42px,-51px -33px; }
+  0% { opacity:0; transform:scale(.72); background-position:0 0,11px 8px,5px 17px,13px 3px; }
+  22% { opacity:1; }
+  58% { opacity:.95; }
+  100% { opacity:0; transform:scale(1.32); background-position:72px -78px,-58px 86px,84px 62px,-76px -51px; }
 }
 @keyframes promotion-edge-scan {
   0%,58% { transform:translateX(0) skewX(-22deg); opacity:0; }
