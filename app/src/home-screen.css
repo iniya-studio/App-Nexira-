@@ -695,3 +695,84 @@
 @media (max-width:380px) {
   .app-shell[data-screen="home"] .home-promotion-section { max-height:none; }
 }
+
+
+/* Distinct visual identities for the five NEXIRA house advertisements. */
+.app-shell[data-screen="home"] .home-promotion-card-frame {
+  --promotion-accent:#00bfff;
+  --promotion-glow:rgba(0,191,255,.32);
+}
+.app-shell[data-screen="home"] .home-promotion-card-frame[data-promotion="1"] {
+  --promotion-accent:#a56bff;
+  --promotion-glow:rgba(165,107,255,.38);
+}
+.app-shell[data-screen="home"] .home-promotion-card-frame[data-promotion="2"] {
+  --promotion-accent:#00ffb8;
+  --promotion-glow:rgba(0,255,184,.34);
+}
+.app-shell[data-screen="home"] .home-promotion-card-frame[data-promotion="3"] {
+  --promotion-accent:#ffd700;
+  --promotion-glow:rgba(255,215,0,.36);
+}
+.app-shell[data-screen="home"] .home-promotion-card-frame[data-promotion="4"] {
+  --promotion-accent:#ff2d95;
+  --promotion-glow:rgba(255,45,149,.34);
+}
+.app-shell[data-screen="home"] .home-promotion-card-frame::before {
+  background:
+    radial-gradient(ellipse at 82% 50%,var(--promotion-glow),transparent 42%),
+    linear-gradient(90deg,rgba(2,7,24,.96) 0%,rgba(4,12,39,.84) 48%,rgba(5,13,39,.24) 100%),
+    linear-gradient(0deg,rgba(3,8,28,.62),transparent 58%);
+}
+.app-shell[data-screen="home"] .home-promotion-mark {
+  position:absolute;
+  z-index:2;
+  top:50%;
+  right:clamp(28px,9vw,58px);
+  display:grid;
+  width:clamp(66px,21vw,104px);
+  aspect-ratio:1;
+  place-items:center;
+  border:1px solid color-mix(in srgb,var(--promotion-accent) 78%,white 22%);
+  border-radius:50%;
+  color:#fff;
+  background:
+    radial-gradient(circle at 35% 28%,rgba(255,255,255,.2),transparent 38%),
+    radial-gradient(circle,var(--promotion-glow),rgba(4,10,31,.88) 72%);
+  box-shadow:0 0 12px var(--promotion-glow),inset 0 0 18px var(--promotion-glow);
+  font:900 clamp(11px,3.2vw,18px)/1 var(--font-display);
+  letter-spacing:.04em;
+  text-shadow:0 0 12px var(--promotion-accent);
+  transform:translateY(-50%);
+  pointer-events:none;
+}
+.app-shell[data-screen="home"] .home-promotion-mark::before,
+.app-shell[data-screen="home"] .home-promotion-mark::after {
+  position:absolute;
+  inset:-7px;
+  content:"";
+  border:1px solid color-mix(in srgb,var(--promotion-accent) 55%,transparent);
+  border-radius:50%;
+  transform:rotate(-28deg) scaleX(1.16);
+}
+.app-shell[data-screen="home"] .home-promotion-mark::after {
+  inset:5px -11px;
+  opacity:.65;
+  transform:rotate(54deg) scaleX(1.08);
+}
+.app-shell[data-screen="home"] .home-promotion-eyebrow {
+  color:var(--promotion-accent);
+}
+.app-shell[data-screen="home"] .home-promotion-edge-light {
+  border-color:color-mix(in srgb,var(--promotion-accent) 58%,transparent);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.08),
+    inset 0 0 18px var(--promotion-glow),
+    0 0 15px var(--promotion-glow);
+}
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .home-promotion-mark {
+    right:29px;
+    width:64px;
+  }
+}
