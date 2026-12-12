@@ -139,11 +139,15 @@ Implement the following regions in the order and relative arrangement shown in t
    - Lightning symbol, exact title **Quick Battle**, supporting line **Jump in instantly!**, and the stopwatch visual at the right.
    - Preserve its high visual priority, luminous gold treatment and central placement.
 5. **Featured promotion / announcement slot**
-   - A wide, horizontally composed feature card directly below Quick Battle, matching the same premium NEXIRA visual language as the rest of Home.
-   - Use a deep translucent navy surface, layered blue/violet edge lighting, precise bevels, a contained feature icon/artwork, concise copy and a directional affordance.
-   - Include compact pagination indicators when the slot contains multiple feature cards; preserve swipe interaction and reduced-motion behavior.
-   - The supplied screenshot's current card content is a placement reference only. The product owner explicitly clarified that this area is a reserved promotional/feature slot and that the previous UI fragment shown there is not part of the target design.
-   - Do not introduce external ad-network behavior or imply an implemented advertising service. The slot is a visual and product-feature presentation area until its content source is separately approved.
+   - This is the permanent **NEXIRA advertising placement** on Home, directly below Quick Battle—not a generic announcement or editorial feature slot.
+   - Until an external ad network is activated, show NEXIRA-owned house advertisements so the placement is never left blank.
+   - The placement contains five horizontal cards with identical dimensions and a consistent 16:9 aspect ratio; no mixed portrait/landscape cards and no variable card sizing.
+   - Users can change cards with previous/next controls, pagination dots and horizontal touch swipe. Automatic rotation may run when the user is not interacting; pause it while the placement is hovered or focused.
+   - Card-frame motion is independent of the advertisement artwork and copy. Use three distinct motion layers: cinematic entrance, user-triggered Particle Dissolve interaction, and cinematic exit/reveal.
+   - Particle Dissolve uses restrained cyber-energy particles in NEXIRA blue, cyan and violet. It must not distort or animate the advertisement's text/artwork independently of the card transition.
+   - Respect reduced-motion settings, accessible control labels, focus visibility and mobile performance. Do not let animation delay interaction.
+   - Keep the ad-placement component/provider boundary independent from its content source so NEXIRA house ads can later be replaced by an approved network such as Google AdMob without redesigning Home.
+   - External ad-network SDKs, requests, consent handling and monetization are not considered active until separately integrated and tested.
 6. **Fixed bottom navigation**
    - Exactly four destinations, in this order: **Home**, **Ranking**, **Store**, **Profile**.
    - Use the matching home, trophy/ranking, storefront and profile icon treatments.
@@ -312,9 +316,8 @@ All components must maintain:
 - **Backend is out of scope and must not be changed** during this UI redesign.
 - Do not alter match logic, scoring, timers, matchmaking rules, persistence, localization content, API contracts, WebSocket contracts, database schema or backend services as part of visual-only work.
 - Preserve working functionality. Do not remove existing code solely because it appears old; inspect dependencies and behavior first.
-- Keep UI work isolated on `feature/nexira-uiux-home-prototype`.
-- Do not merge into `integration/nexira-reconcile` until checks pass and the product owner approves the APK.
-- Keep `main` untouched.
+- Continue all repository work on `main` only, in accordance with the product owner's current branch policy.
+- Do not create feature, integration or backup branches unless the product owner explicitly changes this policy.
 
 ## 10. Delivery sequence
 
@@ -372,7 +375,7 @@ A phase is complete only when:
 
 ---
 
-**Revision note:** This version supersedes the earlier neutral-first / restrained-teal visual direction. It restores the custom reference-led Neon Sci‑Fi identity and now records the supplied portrait Home reference in detail. The exact mode labels are **1vs1** and **1vsAI** (both include “vs”). Daily Challenge is not part of this supplied Home reference. This document revision does not authorize backend changes.
+**Revision note:** This version supersedes the earlier neutral-first / restrained-teal visual direction. It restores the custom reference-led Neon Sci‑Fi identity and records the supplied portrait Home reference. The exact mode labels are **1vs1** and **1vsAI** (both include “vs”). Daily Challenge is not part of this supplied Home reference. The Home advertising placement is five equal-size horizontal NEXIRA house-ad cards with cinematic frame motion and a future-ready ad-provider boundary. This document revision does not authorize backend changes.
 
 
 ## Ranking screen — locked V1 structure (2026-11-25)
