@@ -1518,13 +1518,13 @@ export default function App() {
               .catch((error) => setMatchError(error));
           }}><span className="primary-label">{text.match.retrySynchronization}</span></button>
         </GlassPanel>}
-        {matchView.phase === 'handoff' && <GlassPanel variant="feature" className="question-panel">
+        {matchView.phase === 'handoff' && <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
           <span className="eyebrow">{text.match.nextTurn}</span>
           <h2>{text.match.passDevice}</h2>
           <p>{matchView.participants.find(({ id }) => id === matchView.activeParticipantId)?.displayName}</p>
           <button className="primary-button" onClick={continueMatch}><span className="primary-label">{text.match.ready}</span><ArrowRight className="primary-arrow" size={18} /></button>
         </GlassPanel>}
-        {matchView.phase === 'round-summary' && <GlassPanel variant="feature" className="question-panel">
+        {matchView.phase === 'round-summary' && <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
           <span className="eyebrow">{text.round} {matchView.roundIndex} / {matchView.totalRounds}</span>
           <h2>{text.match.roundResults}</h2>
           <div className="results-stats">
@@ -1557,7 +1557,7 @@ export default function App() {
               </GlassPanel>)}
             </div>
           </div>
-          <GlassPanel variant="feature" className="question-panel">
+          <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
             <div className="question-panel-top"><span><span className="live-dot" /> {text.round} <i>{String(matchView.roundIndex + 1).padStart(2, '0')} / {String(matchView.totalRounds).padStart(2, '0')}</i></span></div>
             {matchView.question.imageAsset && <img
               className="question-media"
@@ -1637,7 +1637,7 @@ export default function App() {
     </ScreenFrame>}
 
     {screen === 'match-results' && matchView && <ScreenFrame scene="results" className="results-screen">
-      <div className="results-heading">
+      <div className="results-heading nx-result-reveal">
         <span className="results-medal"><Trophy size={25} /></span>
         <span className="eyebrow">{matchView.mode} · {matchView.categoryTitle ?? categoryById(matchView.categoryId)?.title ?? ''} · {matchView.isOnline ? (text.match.serverResult) : (text.match.localResult)}</span>
         <h1>{matchView.winnerId === 'human-1'
