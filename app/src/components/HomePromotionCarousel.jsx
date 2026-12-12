@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const PROMOTIONS = [
-  { eyebrow: 'PLAYER VS PLAYER', title: 'CHALLENGE THE WORLD', detail: 'Prove your skill in 1vs1 battles.' },
-  { eyebrow: 'INTELLIGENCE MEETS COMPETITION', title: 'FACE YOUR AI RIVAL', detail: 'Test yourself against NEXIRA AI.' },
-  { eyebrow: 'NO WAITING. JUST PLAY.', title: 'JUMP INTO QUICK BATTLE', detail: 'Enter the competition instantly.' },
-  { eyebrow: 'THE WORLD IS WATCHING', title: 'CLIMB THE RANKS', detail: 'Earn your place on the leaderboard.' },
-  { eyebrow: 'YOUR GAME. YOUR IDENTITY.', title: 'MAKE IT YOURS', detail: 'Explore your NEXIRA player experience.' },
+  { eyebrow: 'PLAYER VS PLAYER', title: 'CHALLENGE THE WORLD', detail: 'Prove your skill in 1vs1 battles.', mark: '1 VS 1' },
+  { eyebrow: 'INTELLIGENCE MEETS COMPETITION', title: 'FACE YOUR AI RIVAL', detail: 'Test yourself against NEXIRA AI.', mark: 'AI' },
+  { eyebrow: 'NO WAITING. JUST PLAY.', title: 'JUMP INTO QUICK BATTLE', detail: 'Enter the competition instantly.', mark: 'QUICK' },
+  { eyebrow: 'THE WORLD IS WATCHING', title: 'CLIMB THE RANKS', detail: 'Earn your place on the leaderboard.', mark: 'TOP 1' },
+  { eyebrow: 'YOUR GAME. YOUR IDENTITY.', title: 'MAKE IT YOURS', detail: 'Explore your NEXIRA player experience.', mark: 'NX' },
 ];
 const PROMOTION_INTERVAL_MS = 5200;
 const TRANSITION_MS = 760;
@@ -50,6 +50,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
     setTransitionKey((value) => value + 1);
     finishTimer.current = window.setTimeout(() => {
       setActiveIndex(normalizedIndex);
+      setTransitionKey((value) => value + 1);
       setIsDissolving(false);
       finishTimer.current = null;
     }, TRANSITION_MS);
@@ -81,6 +82,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
 
   return (
     <section
+      data-promotion={activeIndex}
       className={`home-promotion-section${isDissolving ? ' is-dissolving' : ''}`}
       aria-label="NEXIRA advertisements"
       aria-roledescription="carousel"
@@ -93,13 +95,14 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <div className="home-promotion-card-frame" key={transitionKey}>
+      <div className="home-promotion-card-frame" data-promotion={activeIndex} key={transitionKey}>
         <img
           className="home-promotion-image"
           src="/home-advertisement.png"
           alt=""
           draggable="false"
         />
+        <span className="home-promotion-mark" aria-hidden="true">{promotion.mark}</span>
         <span className="home-promotion-content" key={activeIndex}>
           <span className="home-promotion-eyebrow">{promotion.eyebrow}</span>
           <strong className="home-promotion-title">{promotion.title}</strong>
