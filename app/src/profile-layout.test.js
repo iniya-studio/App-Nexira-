@@ -22,7 +22,7 @@ test('the legacy three-tab card and its state are removed from the profile UI', 
   const rankingsStart = app.indexOf("{screen === 'rankings'", profileStart);
   const profileMarkup = app.slice(profileStart, rankingsStart);
   assert.doesNotMatch(profileMarkup, /profileView|profile-tabs|profile-tab-card/);
-  assert.match(profileMarkup, /className="profile-account-entry"/);
+  assert.match(profileMarkup, /className="profile-card profile-account-entry"/);
   assert.match(profileMarkup, /setShowAccountModal\(true\)/);
 });
 

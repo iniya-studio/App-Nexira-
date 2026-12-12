@@ -193,13 +193,14 @@ test('profile keeps account actions inside a dismissible modal instead of the pl
   assert.match(appSource, /createPortal\(<div/);
 });
 
-test('profile marks locally stored progress separately from authoritative server records', async () => {
+test('profile keeps the independent honors preview while the legacy progression and statistics card is absent', async () => {
   const { readFile } = await import('node:fs/promises');
   const appSource = await readFile(new URL('../App.jsx', import.meta.url), 'utf8');
   const profileStart = appSource.indexOf("{screen === 'profile' && <ScreenFrame");
   const rankingsStart = appSource.indexOf("{screen === 'rankings'", profileStart);
   const profileSource = appSource.slice(profileStart, rankingsStart);
-  assert.match(profileSource, /serverProgress \? text\.profile\.officialRecord : text\.localRecord/);
-  assert.match(profileSource, /profile-local-record/);
-  assert.match(profileSource, /sessionState\.profile\?\.statistics/);
+  assert.match(profileSource, /profile-honors-preview/);
+  assert.match(profileSource, /achievement-grid--preview/);
+  assert.doesNotMatch(profileSource, /profile-local-record|profile-server-record|category-stat-list|profile-tab-card/);
+  assert.match(appSource, /const displayLevel = serverProgress\?\.level \?\? profile\.level/);
 });
