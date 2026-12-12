@@ -117,4 +117,4 @@
 @media(prefers-reduced-motion:reduce){.nx-cinematic-scene,.nx-cinematic-scene *,
 .nexira-splash:before,.nexira-splash:after,.splash-content,.splash-logo-motion,
 .nx-energy-reactor,.nx-energy-reactor *,.nx-question-cinematic *,.nx-ai-presence:before,
-.nx-store-item,.nx-store-item-art:after,.nx-modal-cinematic,.nx-modal-cinematic [role="dialog"]{animation:none!important;transition:none!important;filter:none!important}}
+.nx-store-item,.nx-store-item-art:after,.nx-modal-cinematic,.nx-modal-cinematic [role="dialog"],.nx-quick-reactor,.nx-quick-reactor *, .social-loading-orbit,.social-loading-orbit:before,.social-loading-orbit:after{animation:none!important;transition:none!important;filter:none!important}}
