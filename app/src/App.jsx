@@ -563,7 +563,7 @@ export default function App() {
     setMatchBusy(true);
     // Keep the found-opponent state visible long enough for the 200ms
     // freeze/flash sequence before the match scene takes over.
-    await new Promise((resolve) => window.setTimeout(resolve, 220));
+    await new Promise((resolve) => window.setTimeout(resolve, 500));
     try {
       const adapter = createOnlineMatchAdapter(createMatchApi(appSessionLifecycle.getHttpClient()));
       onlineMatchAdapterRef.current = adapter;
