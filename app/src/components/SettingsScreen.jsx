@@ -79,7 +79,7 @@ export function SettingsScreen({
   }, [onRegisterSystemBack]);
   const pageTitle = page === 'faq' ? copy.faq : page === 'contact' ? copy.contact : page === 'about' ? copy.about : copy.title;
 
-  return <main className={`screen screen-frame info-screen settings-hub settings-hub--${page} screen-enter`}>
+  return <main className={`screen screen-frame info-screen settings-hub settings-hub--${page} nx-cinematic-scene`} data-cinematic-scene="settings">
     <div className="section-heading">
       <span className="eyebrow"><span className="live-dot" /> {page === 'main' ? copy.eyebrow : copy.title}</span>
       <h1>{pageTitle} {page === 'main' && <span>{copy.accent}</span>}</h1>
