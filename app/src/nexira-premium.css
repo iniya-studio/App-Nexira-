@@ -2873,14 +2873,6 @@ button[aria-disabled="true"] {
 }
 @media (prefers-reduced-motion:reduce) {
 }
-@keyframes nexiraQuickBattlePulse {
-  0%,100% { transform:scale(1); }
-  50% { transform:scale(1.018); }
-}
-@keyframes nexiraGoldSweep {
-  0%,18% { background-position:120% 0,0 0; }
-  72%,100% { background-position:-120% 0,0 0; }
-}
 @media (max-width:380px) {
 }
 @media (prefers-reduced-motion:reduce) {
