@@ -737,3 +737,14 @@
   }
   .app-shell[data-screen="home"] .home-promotion-particle-field { display:none; }
 }
+
+
+/* Keep the same 16:9 geometry on phones and wider layouts. */
+.app-shell[data-screen="home"] .home-promotion-section {
+  width:min(100%,392px);
+  margin-inline:auto;
+  max-height:none;
+}
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .home-promotion-section { max-height:none; }
+}
