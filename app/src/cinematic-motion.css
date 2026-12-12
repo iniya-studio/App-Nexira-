@@ -110,7 +110,11 @@
 .app-shell.reduced-motion .nx-cinematic::before,
 .app-shell.reduced-motion .nx-cinematic::after,
 .app-shell.reduced-motion .nx-energy-core,
-.app-shell.reduced-motion .nx-energy-core i,
+.app-shell.reduced-motion .nx-energy-core i {
+  animation: none !important;
+  transition: none !important;
+  filter: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .nx-cinematic,
   .nx-cinematic::before,
