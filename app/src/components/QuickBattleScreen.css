@@ -35,10 +35,6 @@
 }
 .quick-battle-answer button:disabled, .quick-battle-primary:disabled { opacity: .5; cursor: not-allowed; }
 .quick-battle-note { text-align: center; }
-.nx-quick-reactor { position:relative;display:block;width:62px;height:62px;margin:8px auto 18px;border-radius:50%;background:radial-gradient(circle,#d8fbff 0 5%,#00bfff 12%,rgba(108,0,245,.28) 42%,transparent 70%);box-shadow:0 0 24px rgba(0,191,255,.38);animation:nx-cine-reactor-heartbeat 1.3s ease-in-out infinite; }
-.nx-quick-reactor i { position:absolute;inset:0;border:1px solid rgba(0,191,255,.55);border-radius:50%;animation:nx-cine-reactor-wave 2.1s ease-out infinite; }
-.nx-quick-reactor i:nth-child(2) { animation-delay:.7s; }
-.nx-quick-reactor i:nth-child(3) { animation-delay:1.4s; }
 .quick-battle-panel:has(.nx-quick-reactor) { text-align: center; }
 .quick-battle-result { text-align: center; }
 .quick-battle-result-icon { display: inline-grid; place-items: center; width: 58px; height: 58px; margin-bottom: 16px; border-radius: 50%; background: rgba(234, 203, 98, .13); color: #eacb62; }
