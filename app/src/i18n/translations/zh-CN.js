@@ -148,6 +148,7 @@ const zhCN = {
     account_connection_is_unavailable_a_server_conne:'账户连接不可用。提交此表单需要连接服务器。',
     sign_in_or_create_account:'登录或创建账户',sign_in_2:'登录',create_account_2:'创建账户',
     signing_in_replaces_this_device_s_guest_session_:'登录将替换此设备上的访客会话。访客进度不会转移到其他账户。',
+    session_identity_unverified_sign_in_may_replace_guest_: '无法验证当前会话。登录将替换此设备上可能存在的访客会话；访客进度不会转移到其他账户。连接恢复前，账户创建和访客账户转换将暂停。',
     email:'电子邮箱',signing_in:'正在登录…',sign_in_to_nexira:'登录 NEXIRA',forgot_password:'忘记密码？',
     create_an_independent_account_a_guest_account_is:'创建独立账户。此操作不要求已有访客账户。',
     username:'用户名',display_name:'显示名称',password_12_characters_minimum:'密码（至少 12 个字符）',

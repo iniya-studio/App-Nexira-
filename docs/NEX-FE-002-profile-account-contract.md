@@ -470,3 +470,6 @@ The 2026-12-11 decision to hide all account actions while restore was offline/er
 - A successful sign-in must transition to the canonical authenticated server session. A successful retry that restores a guest must continue to expose the normal guest conversion path.
 
 Automated acceptance adds component rendering coverage for both `offline` and `error`, plus lifecycle coverage for successful and failed sign-in attempts from an unresolved restore state. Physical-device acceptance remains required; UI visibility and green CI do not prove live backend connectivity or successful authentication.
+
+
+The offline-session warning copy is present in all 20 enabled UI locales; translation key and placeholder parity remain CI-enforced.

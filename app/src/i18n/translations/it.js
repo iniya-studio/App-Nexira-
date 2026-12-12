@@ -199,6 +199,7 @@ const it = {
     sign_in_or_create_account: 'Accedi o crea un account',
     sign_in_2: 'Accedi', create_account_2: 'Crea account',
     signing_in_replaces_this_device_s_guest_session_: 'L’accesso sostituisce la sessione ospite su questo dispositivo. I progressi dell’ospite non vengono trasferiti all’altro account.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'Impossibile verificare la sessione corrente. L’accesso sostituirà qualsiasi sessione ospite su questo dispositivo; i progressi dell’ospite non verranno trasferiti all’altro account. La creazione di account e la conversione dell’account ospite sono sospese finché la connessione non viene ripristinata.',
     email: 'Indirizzo e-mail', signing_in: 'Accesso in corso…',
     sign_in_to_nexira: 'Accedi a NEXIRA', forgot_password: 'Password dimenticata?',
     create_an_independent_account_a_guest_account_is: 'Crea un account indipendente. Non è necessario avere un account ospite.',

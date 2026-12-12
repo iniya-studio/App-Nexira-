@@ -218,6 +218,7 @@ const vi = {
     sign_in_or_create_account: 'Đăng nhập hoặc tạo tài khoản',
     sign_in_2: 'Đăng nhập', create_account_2: 'Tạo tài khoản',
     signing_in_replaces_this_device_s_guest_session_: 'Đăng nhập sẽ thay thế phiên khách trên thiết bị này. Tiến trình của khách sẽ không được chuyển sang tài khoản khác.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'Không thể xác minh phiên hiện tại. Khi đăng nhập, mọi phiên khách trên thiết bị này sẽ bị thay thế; tiến trình của khách sẽ không được chuyển sang tài khoản khác. Việc tạo tài khoản và chuyển đổi tài khoản khách sẽ tạm dừng cho đến khi kết nối được khôi phục.',
     email: 'Email', signing_in: 'Đang đăng nhập…',
     sign_in_to_nexira: 'Đăng nhập NEXIRA', forgot_password: 'Quên mật khẩu?',
     create_an_independent_account_a_guest_account_is: 'Tạo một tài khoản độc lập. Bạn không cần có tài khoản khách trước đó.',

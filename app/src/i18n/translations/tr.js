@@ -212,6 +212,7 @@ const tr = {
     sign_in_or_create_account: 'Giriş yap veya hesap oluştur',
     sign_in_2: 'Giriş yap', create_account_2: 'Hesap oluştur',
     signing_in_replaces_this_device_s_guest_session_: 'Giriş yapmak bu cihazdaki misafir oturumunun yerini alır. Misafir ilerlemesi diğer hesaba aktarılmaz.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'Mevcut oturum doğrulanamadı. Giriş yapmak bu cihazdaki olası misafir oturumunun yerini alır; misafir ilerlemesi diğer hesaba aktarılmaz. Bağlantı yeniden kurulana kadar hesap oluşturma ve misafir hesabını dönüştürme duraklatılır.',
     email: 'E-posta', signing_in: 'Giriş yapılıyor…',
     sign_in_to_nexira: 'NEXIRA hesabına giriş yap', forgot_password: 'Parolanızı mı unuttunuz?',
     create_an_independent_account_a_guest_account_is: 'Bağımsız bir hesap oluşturun. Bunun için misafir hesabı gerekmez.',

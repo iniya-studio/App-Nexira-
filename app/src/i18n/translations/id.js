@@ -211,6 +211,7 @@ const id = {
     sign_in_or_create_account: 'Masuk atau buat akun',
     sign_in_2: 'Masuk', create_account_2: 'Buat akun',
     signing_in_replaces_this_device_s_guest_session_: 'Masuk akan menggantikan sesi tamu di perangkat ini. Progres tamu tidak dipindahkan ke akun lain.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'Sesi saat ini tidak dapat diverifikasi. Masuk akan menggantikan sesi tamu apa pun di perangkat ini; progres tamu tidak dipindahkan ke akun lain. Pembuatan akun dan konversi akun tamu dijeda hingga koneksi pulih.',
     email: 'Email', signing_in: 'Sedang masuk…',
     sign_in_to_nexira: 'Masuk ke NEXIRA', forgot_password: 'Lupa kata sandi?',
     create_an_independent_account_a_guest_account_is: 'Buat akun mandiri. Akun tamu tidak diperlukan untuk langkah ini.',
