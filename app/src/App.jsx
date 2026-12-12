@@ -33,7 +33,6 @@ import { appSessionLifecycle } from './api/sessionLifecycle.js';
 import { AccountSessionPanel } from './components/AccountSessionPanel.jsx';
 import { SettingsScreen } from './components/SettingsScreen.jsx';
 import { HomePromotionCarousel } from './components/HomePromotionCarousel.jsx';
-import { CinematicLayer } from './components/CinematicLayer.jsx';
 import { NotificationsScreen } from './components/NotificationsScreen.jsx';
 import { FriendsScreen } from './components/FriendsScreen.jsx';
 import './social-screens.css';
@@ -96,9 +95,8 @@ function ScreenHeading({ eyebrow, title, accent, description }) {
 }
 
 function ScreenFrame({ children, className = '' }) {
-  return <main className={`screen screen-frame ${className} screen-enter`}>
-    <CinematicLayer effect="materialize" className="screen-cinematic-content">{children}</CinematicLayer>
-  </main>;
+  const scene = className.split(/\\s+/).filter(Boolean)[0] || 'default';
+  return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene}>{children}</main>;
 }
 
 function GlassPanel({ children, className = '', variant = 'info', ...attributes }) {
@@ -1267,9 +1265,9 @@ export default function App() {
         </button>
       </section>
 
-      <CinematicLayer as="button" effect="energy-sweep" className="reference-quick-battle reference-quick-battle--image-only" onClick={openQuickBattle} aria-label={text.home.quickBattle}>
+      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={openQuickBattle} aria-label={text.home.quickBattle}>
         <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
-      </CinematicLayer>
+      </button>
 
       <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
     </ScreenFrame>}
@@ -1310,7 +1308,7 @@ export default function App() {
         <div className="category-grid">
         {CATEGORY_CATALOG.map((item, index) => {
           const Icon = CATEGORY_ICONS[item.icon] ?? Activity;
-          return <button key={item.id} className={`category-tile nx-cinematic-materialize tone-${item.tone}`} style={{ "--nx-cinematic-index": index }} onClick={() => {
+          return <button key={item.id} className={`category-tile tone-${item.tone}`} onClick={() => {
             if (entryMatchMode) {
               const selectedMode = entryMatchMode;
               setEntryMatchMode(null);
@@ -1369,7 +1367,7 @@ export default function App() {
       />
       <GlassPanel variant="feature" className="matchmaking-panel">
         <div className="matchmaking-search-state" role="status" aria-live="polite">
-          <span className="nx-energy-core" aria-hidden="true"><i /><i /><i /></span>
+          <span className="nx-energy-reactor" aria-hidden="true"><i /><i /><i /><b /></span>
           <strong>{text.match.searchActive}</strong>
           <small>
             {matchmakingView?.categoryTitle ?? (text.match.selectedCategory)}
@@ -1419,13 +1417,13 @@ export default function App() {
           {run.questionSource !== 'offline-bank' && <>
             <span className="combatant-divider" aria-hidden="true">{text.versus}</span>
             <GlassPanel variant="feature" className="combatant-card combatant-card--solo">
-              <span className="combatant-avatar"><Activity size={18} /></span>
+              <span className="combatant-avatar nx-ai-presence"><Activity size={18} /></span>
               <span className="combatant-copy"><small>{text.localSession}</small><strong>{text.soloTraining}</strong><i>{text.localOnly}</i></span>
             </GlassPanel>
           </>}
         </div>
       </div>
-      <GlassPanel variant="feature" className="question-panel">
+      <GlassPanel variant="feature" className="question-panel nx-question-cinematic">
         <div className="question-panel-top">
           <span><span className="live-dot" /> {text.round} <i>{String(run.questionIndex + 1).padStart(2, '0')} / {String(run.total).padStart(2, '0')}</i></span>
         </div>
@@ -1598,7 +1596,7 @@ export default function App() {
     </ScreenFrame>}
 
     {screen === 'results' && run && <ScreenFrame className="results-screen">
-      <div className="results-heading">
+      <div className="results-heading nx-result-reveal">
         <span className="results-medal"><Medal size={25} /></span><span className="eyebrow"><span className="live-dot" /> {text.battleReport} · {run.categoryTitle.toUpperCase()} · {activeMode.toUpperCase()}</span>
         <h1>{text.resultsTitle} <span>{text.resultsAccent}</span></h1>
         <p>{run.correct} / {run.total} {text.correctAnswers.toLowerCase()} · {run.answers.filter((answer) => answer.timedOut).length} {text.timedOut.toLowerCase()}</p>
@@ -1674,7 +1672,7 @@ export default function App() {
 
     {screen === 'profile' && <ScreenFrame className="info-screen profile-screen">
       <ScreenHeading eyebrow={text.operatorDossierEyebrow} title={text.profileTitle} accent={text.profileAccent} />
-      <GlassPanel className="profile-card profile-identity-card">
+      <GlassPanel className="profile-card profile-identity-card nx-identity-reveal">
         <div className="profile-identity">
           <span className="operator-mark"><UserRound size={25} /></span>
           <span><strong>{playerName}</strong><small>{text.level} {displayLevel} · {text.totalXp} {BigInt(displayTotalXp).toLocaleString(localeConfig.intlLocale)}</small></span>
@@ -1743,7 +1741,7 @@ export default function App() {
     </ScreenFrame>}
 
     {screen === 'rankings' && <ScreenFrame className="ranking-screen">
-      <div className="ranking-preview-content" aria-label="Leaderboard visual preview">
+      <div className="ranking-preview-content nx-leaderboard-build" aria-label="Leaderboard visual preview">
         <div className="ranking-preview-tabs" aria-label="Game modes">
           <img src={rankingTab1v1Image} alt="1vs1" draggable="false" />
           <img src={rankingTab1vAiImage} alt="1vsAI" draggable="false" />
@@ -1763,7 +1761,7 @@ export default function App() {
         accent="NEXIRA"
         description={text.store.description}
       />
-      <section className="store-hero">
+      <section className="store-hero nx-store-showcase">
         <div className="store-hero-copy">
           <span className="store-kicker"><Sparkles size={14} /> {text.store.collection}</span>
           <h2>{text.store.heroTitle}</h2>
@@ -1808,7 +1806,7 @@ export default function App() {
             const ItemIcon = item.Icon;
             const itemCopy = text.store.items[item.id];
             return (
-              <article className="store-item-card" key={item.id}>
+              <article className="store-item-card nx-store-item" key={item.id} style={{ "--nx-store-index": storeVisibleItems.indexOf(item) }}>
                 <div className={`store-item-art store-item-art--${item.tone}`}>
                   <span className="store-art-grid" />
                   <ItemIcon size={29} strokeWidth={1.7} />
@@ -1833,7 +1831,7 @@ export default function App() {
         {text.store.fairness}
       </p>
 
-      {storePreviewItem && <div className="store-modal-backdrop">
+      {storePreviewItem && <div className="store-modal-backdrop nx-modal-cinematic">
         <section className="store-preview-modal" role="dialog" aria-modal="true" aria-labelledby="store-preview-title">
           <button type="button" className="store-modal-close" onClick={() => setStorePreviewId(null)}>
             {text.store.close}
@@ -1888,7 +1886,7 @@ export default function App() {
               : (() => { const selected = getLocaleConfig(language); return `${selected.nativeName} · ${selected.englishName}`; })()}</span>
             <ChevronRight className={languagePickerOpen ? 'language-picker-chevron is-open' : 'language-picker-chevron'} size={17} />
           </button>
-          {languagePickerOpen && <div className="language-picker-list" role="listbox" aria-label={text.language}>
+          {languagePickerOpen && <div className="language-picker-list nx-language-materialize" role="listbox" aria-label={text.language}>
             {getSupportedLocales().map((locale) => (
               <button
                 key={locale.code}
@@ -1924,7 +1922,7 @@ export default function App() {
         <span className="nav-icon-frame"><Icon className="nav-icon" size={21} strokeWidth={1.9} /></span><span className="nav-label">{label}</span>
       </button>)}
     </nav>}
-    {(screen === 'home' || screen === 'game' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
+    {(screen === 'home' || screen === 'game' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center nx-modal-cinematic" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
       <section className="confirm-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
         <span className="confirm-icon"><Activity size={22} /></span>
         <h2 id="exit-confirm-title">{screen === 'home'
