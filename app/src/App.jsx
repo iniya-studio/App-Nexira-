@@ -553,7 +553,17 @@ export default function App() {
     const matchId = queueState?.matchId;
     if (!matchId || matchmakingTransitionRef.current === matchId) return;
     matchmakingTransitionRef.current = matchId;
+    setMatchmakingView((previous) => ({
+      ...previous,
+      ...queueState,
+      status: 'MATCHED',
+      categoryTitle: queueState.categoryTitle ?? previous?.categoryTitle ?? categoryById(queueState.category)?.title ?? 'General',
+    }));
+    setScreen('matchmaking');
     setMatchBusy(true);
+    // Keep the found-opponent state visible long enough for the 200ms
+    // freeze/flash sequence before the match scene takes over.
+    await new Promise((resolve) => window.setTimeout(resolve, 220));
     try {
       const adapter = createOnlineMatchAdapter(createMatchApi(appSessionLifecycle.getHttpClient()));
       onlineMatchAdapterRef.current = adapter;
@@ -1367,7 +1377,7 @@ export default function App() {
         description={text.match.matchmakingDescription}
       />
       <GlassPanel variant="feature" className="matchmaking-panel">
-        <div className="matchmaking-search-state" role="status" aria-live="polite">
+        <div className={`matchmaking-search-state${matchmakingView?.status === 'MATCHED' ? ' matchmaking-search-state--found' : ''}`} data-matchmaking-status={matchmakingView?.status ?? 'WAITING'} role="status" aria-live="polite">
           <span className="nx-energy-reactor" aria-hidden="true"><i /><i /><i /><b /></span>
           <strong>{text.match.searchActive}</strong>
           <small>
@@ -1558,7 +1568,7 @@ export default function App() {
               </GlassPanel>)}
             </div>
           </div>
-          <GlassPanel key={matchView.roundIndex} variant="feature" className="question-panel nx-question-cinematic">
+          <GlassPanel key={`${matchView.matchId}:${matchView.roundId ?? matchView.roundIndex}:${matchView.question.id ?? matchView.question.prompt}`} variant="feature" className="question-panel nx-question-cinematic">
             <div className="question-panel-top"><span><span className="live-dot" /> {text.round} <i>{String(matchView.roundIndex + 1).padStart(2, '0')} / {String(matchView.totalRounds).padStart(2, '0')}</i></span></div>
             {matchView.question.imageAsset && <img
               className="question-media"
@@ -1653,7 +1663,7 @@ export default function App() {
                 : (text.match.scriptedOpponentWins))
               : (text.match.draw)}</h1>
       </div>
-      <GlassPanel variant="feature" className="results-panel">
+      <GlassPanel key={matchView.matchId} variant="feature" className="results-panel nx-match-result-reveal">
         <div className="results-stats">
           {matchView.participants.map((participant) => <StatCard key={participant.id} icon={participant.type === 'ai' ? Activity : UserRound}
             label={participant.displayName} value={participant.score} tone={participant.id === matchView.winnerId ? 'green' : 'cyan'} />)}
