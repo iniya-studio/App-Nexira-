@@ -30,7 +30,7 @@
 /* Matchmaking energy core and server-confirmed opponent-found event. */
 .matchmaking-search-state{position:relative}
 .matchmaking-search-state--found{animation:nx-found-freeze .2s steps(1,end) both}
-.matchmaking-search-state--found:after{content:"";position:absolute;inset:-12px;border-radius:inherit;pointer-events:none;background:rgba(210,249,255,.72);mix-blend-mode:screen;animation:nx-found-flash .28s ease-out both}
+.matchmaking-search-state--found:after{content:"";position:absolute;inset:-12px;border-radius:inherit;pointer-events:none;background:rgba(210,249,255,.72);mix-blend-mode:screen;animation:nx-found-flash .28s .2s ease-out both}
 .matchmaking-search-state--found .nx-energy-reactor{animation:nx-found-core .48s ease-out both}
 .nx-energy-reactor{position:relative;display:grid;width:88px;height:88px;place-items:center;border-radius:50%;background:radial-gradient(circle,#d0fbff 0 3%,rgba(0,191,255,.8) 8%,rgba(108,0,245,.24) 34%,transparent 68%);filter:drop-shadow(0 0 18px rgba(0,191,255,.6));animation:nx-reactor-heartbeat 1.6s ease-in-out infinite}
 .nx-energy-reactor:before,.nx-energy-reactor:after,.nx-energy-reactor i{content:"";position:absolute;inset:5px;border:1px solid rgba(0,191,255,.62);border-radius:50%;animation:nx-reactor-wave 2.4s ease-out infinite}
