@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity, ArrowLeft, ArrowRight, BarChart3, Bell, Brain, Check, Cpu, Coins, Gem,
   ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play, Plus, Settings,
   RotateCcw, Scan, SlidersHorizontal, ShoppingCart, Sigma, Sparkles, Target, Timer,
-  Trophy, UserRound, Users, Zap, Atom, House, Store,
+  Trophy, UserRound, Users, Zap, Atom, House, Store, ShieldCheck, X,
 } from 'lucide-react';
 import {
   MODE_TIMES, completeLanguageSelection, hasCompletedLanguageSelection, loadProfile, saveProfile,
@@ -119,8 +120,12 @@ export default function App() {
   const [languageChanging, setLanguageChanging] = useState(false);
   const [languagePickerOpen, setLanguagePickerOpen] = useState(false);
   const [passwordResetToken, setPasswordResetToken] = useState(null);
+  const [showAccountModal, setShowAccountModal] = useState(false);
   const [entryMatchMode, setEntryMatchMode] = useState(null);
   const [profileView, setProfileView] = useState('progress');
+  const accountModalOpenRef = useRef(false);
+  const accountModalCloseRef = useRef(null);
+  accountModalOpenRef.current = showAccountModal;
   const [resultsView, setResultsView] = useState('summary');
   const screenRef = useRef(screen);
   const settingsSystemBackRef = useRef(null);
@@ -285,6 +290,7 @@ export default function App() {
       if (parsed.pathname === '/reset-password') {
         processedTokens.add(token);
         setPasswordResetToken(token);
+        setShowAccountModal(true);
         setScreen('profile');
         return;
       }
@@ -312,6 +318,42 @@ export default function App() {
       if (listenerHandle) void listenerHandle.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (!showAccountModal) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const previousActiveElement = document.activeElement;
+    document.body.style.overflow = 'hidden';
+    accountModalCloseRef.current?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowAccountModal(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const dialog = document.querySelector('.account-modal-dialog');
+      const focusable = dialog?.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])');
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousActiveElement?.isConnected) previousActiveElement.focus();
+    };
+  }, [showAccountModal]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -349,6 +391,10 @@ export default function App() {
     let cancelled = false;
     CapacitorApp.addListener('backButton', () => {
       const currentScreen = screenRef.current;
+      if (accountModalOpenRef.current) {
+        setShowAccountModal(false);
+        return;
+      }
       if (currentScreen === 'settings' && settingsSystemBackRef.current) {
         settingsSystemBackRef.current();
         return;
@@ -1630,13 +1676,23 @@ export default function App() {
       <ScreenHeading eyebrow={text.operatorDossierEyebrow} title={text.profileTitle} accent={text.profileAccent} />
       <GlassPanel className="profile-panel" data-view={profileView}>
         <div className="profile-identity"><span className="operator-mark"><UserRound size={25} /></span><span><strong>{playerName}</strong><small>{text.level} {displayLevel} · {text.totalXp} {BigInt(displayTotalXp).toLocaleString(localeConfig.intlLocale)}</small></span></div>
-        <div className="panel-note" role="status" data-session-state={sessionState.status}>
-          {text.profile.sessionStatus[sessionState.status] ?? text.profile.sessionStatus.unknown}
+        <div className="profile-account-entry">
+          <div className="profile-account-status">
+            <span className="profile-account-icon"><ShieldCheck size={18} /></span>
+            <span>
+              <strong>{text.account.account_management}</strong>
+              <small role="status" data-session-state={sessionState.status}>
+                {text.profile.sessionStatus[sessionState.status] ?? text.profile.sessionStatus.unknown}
+              </small>
+            </span>
+          </div>
+          <button type="button" className="secondary-action profile-account-open" onClick={() => setShowAccountModal(true)}>
+            <UserRound size={15} /> {text.account.account_management} <ChevronRight size={15} />
+          </button>
+          {['offline', 'error'].includes(sessionState.status) && <button type="button" className="text-action profile-account-retry" onClick={() => { void appSessionLifecycle.retry(); }}>
+            <RotateCcw size={14} /> {text.profile.retryConnection}
+          </button>}
         </div>
-        {['offline', 'error'].includes(sessionState.status) && <button type="button" className="secondary-action" onClick={() => { void appSessionLifecycle.retry(); }}>
-          {text.profile.retryConnection}
-        </button>}
-        <AccountSessionPanel lifecycle={appSessionLifecycle} sessionState={sessionState} language={language} resetToken={passwordResetToken} onResetTokenConsumed={() => setPasswordResetToken(null)} />
         <div className="screen-tabs" role="group" aria-label={text.profile}>
           <button type="button" className={profileView === 'progress' ? 'is-selected' : ''} aria-pressed={profileView === 'progress'} onClick={() => setProfileView('progress')}>{text.progress}</button>
           <button type="button" className={profileView === 'honors' ? 'is-selected' : ''} aria-pressed={profileView === 'honors'} onClick={() => setProfileView('honors')}>{text.battleHonors}</button>
@@ -1653,9 +1709,11 @@ export default function App() {
         }} />
         <div className="profile-progress">
           <div><span>{text.progress}</span><strong>{displayXp}<i> / {threshold} XP</i></strong></div>
+          <small className="profile-data-source">{serverProgress ? text.profile.officialRecord : text.localRecord}</small>
           <span className="rank-track"><span style={{ width: `${displayProgressPercent}%` }} /></span>
           <small>{text.level} {displayLevel} · {Math.max(0, threshold - displayXp)} XP {text.nextLevel.toLowerCase()}</small>
         </div>
+        <p className="profile-data-source profile-local-record">{text.localRecord}</p>
         <div className="profile-metrics">
           <div><strong>{profile.battles}</strong><span>{text.battles}</span></div>
           <div><strong>{profile.bestScore}</strong><span>{text.best}</span></div>
@@ -1694,6 +1752,31 @@ export default function App() {
         </div>
         <p className="panel-note"><Activity size={13} /> {text.saved}</p>
       </GlassPanel>
+      {showAccountModal && createPortal(<div
+        className="account-modal-backdrop"
+        role="presentation"
+        onClick={(event) => { if (event.target === event.currentTarget) setShowAccountModal(false); }}
+      >
+        <section className="account-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-account-modal-title" dir={localeConfig.direction} tabIndex={-1}>
+          <header className="account-modal-header">
+            <span className="profile-account-icon"><ShieldCheck size={19} /></span>
+            <h2 id="profile-account-modal-title">{text.account.account_management}</h2>
+            <button type="button" className="account-modal-close" ref={accountModalCloseRef} aria-label={text.store.close} onClick={() => setShowAccountModal(false)}>
+              <X size={18} />
+            </button>
+          </header>
+          <p className="account-modal-session-status" role="status">
+            {text.profile.sessionStatus[sessionState.status] ?? text.profile.sessionStatus.unknown}
+          </p>
+          <AccountSessionPanel
+            lifecycle={appSessionLifecycle}
+            sessionState={sessionState}
+            language={language}
+            resetToken={passwordResetToken}
+            onResetTokenConsumed={() => setPasswordResetToken(null)}
+          />
+        </section>
+      </div>, document.body)}
     </ScreenFrame>}
 
     {screen === 'rankings' && <ScreenFrame className="ranking-screen">

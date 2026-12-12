@@ -473,3 +473,20 @@ Automated acceptance adds component rendering coverage for both `offline` and `e
 
 
 The offline-session warning copy is present in all 20 enabled UI locales; translation key and placeholder parity remain CI-enforced.
+
+
+---
+
+## 2026-12-12 profile presentation implementation addendum
+
+The Profile screen presents the player dossier independently from account security and authentication workflows.
+
+- The player dossier retains the existing identity, progression, achievements, and statistics views.
+- Account management is launched from a dedicated entry in the dossier and rendered in a dismissible modal. The modal supports its close control, backdrop dismissal, Escape, and Android hardware Back.
+- Password-reset deep links open the account modal directly so the one-time reset flow remains reachable.
+- Closing the modal does not sign out the player, alter the current principal, or discard the guest session.
+- Device-local challenge statistics are explicitly labelled as local records. Server progression and official statistics retain their separate authoritative labels and are shown only when supplied by the session/progression APIs.
+- The modal reuses the existing AccountSessionPanel and lifecycle. No duplicate identity, authentication, session, progression, or account state was introduced.
+- All existing account forms, guest replacement warnings, verification, session revocation, and recovery behavior remain in the existing account component.
+
+Acceptance: account forms are absent from the inline profile dossier; the account modal remains accessible from the profile; all existing AccountSessionPanel rendering and lifecycle tests pass; the new profile structure tests pass; and Android Back/Escape dismiss the modal before navigating away.

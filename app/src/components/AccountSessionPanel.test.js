@@ -174,3 +174,32 @@ test('session status labels render in the selected language', () => {
   assert.match(english, /Active/);
   assert.match(persian, /فعال/);
 });
+
+
+test('profile keeps account actions inside a dismissible modal instead of the player dossier', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const appSource = await readFile(new URL('../App.jsx', import.meta.url), 'utf8');
+  const profileStart = appSource.indexOf("{screen === 'profile' && <ScreenFrame");
+  const rankingsStart = appSource.indexOf("{screen === 'rankings'", profileStart);
+  assert.ok(profileStart >= 0 && rankingsStart > profileStart, 'profile screen source must be present');
+  const profileSource = appSource.slice(profileStart, rankingsStart);
+  const modalStart = profileSource.indexOf('className="account-modal-backdrop"');
+  assert.ok(modalStart > 0, 'account modal must be part of the profile screen');
+  assert.doesNotMatch(profileSource.slice(0, modalStart), /<AccountSessionPanel/, 'account forms must not occupy the profile dossier');
+  assert.match(profileSource.slice(modalStart), /role="dialog" aria-modal="true"/);
+  assert.match(profileSource.slice(modalStart), /onResetTokenConsumed/);
+  assert.match(appSource, /if \(accountModalOpenRef\.current\) \{\s*setShowAccountModal\(false\);\s*return;/);
+  assert.match(appSource, /if \(event\.key === 'Escape'\)/);
+  assert.match(appSource, /createPortal\(<div/);
+});
+
+test('profile marks locally stored progress separately from authoritative server records', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const appSource = await readFile(new URL('../App.jsx', import.meta.url), 'utf8');
+  const profileStart = appSource.indexOf("{screen === 'profile' && <ScreenFrame");
+  const rankingsStart = appSource.indexOf("{screen === 'rankings'", profileStart);
+  const profileSource = appSource.slice(profileStart, rankingsStart);
+  assert.match(profileSource, /serverProgress \? text\.profile\.officialRecord : text\.localRecord/);
+  assert.match(profileSource, /profile-local-record/);
+  assert.match(profileSource, /sessionState\.profile\?\.statistics/);
+});

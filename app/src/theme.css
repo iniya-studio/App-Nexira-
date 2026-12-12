@@ -3240,3 +3240,65 @@ body,
   cursor: pointer;
 }
 .info-screen .language-picker-option { cursor: pointer; }
+
+
+/* Profile account separation — the player dossier stays visible while account
+   security and authentication workflows live in a focused modal. */
+.profile-account-entry {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 18px;
+  padding: 13px 14px;
+  border: 1px solid rgba(120, 174, 187, .22);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(14, 34, 49, .88), rgba(8, 20, 34, .82));
+}
+.profile-account-status { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.profile-account-status > span:last-child { display: grid; min-width: 0; gap: 4px; }
+.profile-account-status strong { color: #e7f4fb; font-size: 12px; }
+.profile-account-status small { overflow-wrap: anywhere; color: #9bb0c1; font-size: 10px; line-height: 1.5; }
+.profile-account-icon {
+  display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center;
+  border: 1px solid rgba(120, 174, 187, .25); border-radius: 10px;
+  color: #8de8f7; background: rgba(0, 197, 255, .08);
+}
+.profile-account-open { min-height: 40px; white-space: nowrap; }
+.profile-account-retry { grid-column: 1 / -1; justify-self: start; }
+.profile-data-source { color: #91a8ba; font-size: 9px; line-height: 1.5; }
+.profile-local-record { grid-column: 1 / -1; margin: 2px 0 -2px; }
+.account-modal-backdrop {
+  position: fixed; z-index: 2100; inset: 0; display: grid; place-items: center; overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  background: rgba(2, 7, 16, .82); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+}
+.account-modal-dialog {
+  display: grid; width: min(100%, 520px); max-height: 88vh; max-height: min(88dvh, 820px);
+  gap: 12px; overflow-y: auto; overscroll-behavior: contain; padding: 18px;
+  border: 1px solid rgba(120, 174, 187, .32); border-radius: 18px;
+  background: linear-gradient(155deg, #172b3a, #0b1725 72%);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .58);
+}
+.account-modal-header { display: flex; align-items: center; gap: 10px; }
+.account-modal-header h2 { flex: 1; margin: 0; color: #eaf5fb; font: 700 16px var(--font-body); }
+.account-modal-close {
+  display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center;
+  border: 1px solid rgba(157, 190, 211, .2); border-radius: 10px;
+  color: #d7e5ed; background: rgba(255, 255, 255, .05); cursor: pointer;
+}
+.account-modal-session-status {
+  margin: 0; padding: 9px 11px; border: 1px solid rgba(120, 174, 187, .16);
+  border-radius: 9px; color: #a9bfce; background: rgba(255, 255, 255, .035);
+  font-size: 11px; line-height: 1.6;
+}
+.account-modal-dialog .account-session-panel { min-width: 0; margin: 0; }
+.account-modal-close:focus-visible, .profile-account-open:focus-visible {
+  outline: 2px solid var(--nx-focus-ring); outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .profile-account-entry { grid-template-columns: minmax(0, 1fr); }
+  .profile-account-open { width: 100%; justify-content: center; }
+  .account-modal-dialog { padding: 14px; border-radius: 14px; }
+}
