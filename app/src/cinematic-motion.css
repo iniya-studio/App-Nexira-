@@ -18,7 +18,7 @@
 .nexira-splash:after{width:min(62vw,330px);aspect-ratio:1;border:1px solid rgba(0,191,255,.5);box-shadow:0 0 35px rgba(0,191,255,.25),inset 0 0 35px rgba(108,0,245,.18);animation:nx-splash-ring 1.8s .28s var(--nx-cine-ease) both}
 .splash-content{animation:nx-logo-forge 1.25s .42s var(--nx-cine-ease) both}
 .splash-logo-motion{animation:nx-logo-pulse .48s 1.55s ease-in-out 3}
-.splash-logo-image{filter:drop-shadow(0 0 16px rgba(0,191,255,.32)) drop-shadow(0 0 30px rgba(108,0,245,.2))}
+.splash-logo-image{display:block;width:min(78vw,360px);max-width:100%;max-height:48svh;height:auto;object-fit:contain;filter:drop-shadow(0 0 16px rgba(0,191,255,.32)) drop-shadow(0 0 30px rgba(108,0,245,.2))}.splash-logo-fallback{display:block;color:#eef7ff;font-family:var(--font-display);font-size:clamp(28px,8vw,48px);font-weight:800;letter-spacing:.18em;text-shadow:0 0 18px rgba(0,191,255,.7),0 0 36px rgba(108,0,245,.6)}
 .splash-orbit{display:none}
 .splash-loader i{background:linear-gradient(90deg,#00bfff,#b9f8ff);box-shadow:0 0 14px rgba(0,191,255,.75);animation:nx-loader-energy 1.2s ease-in-out infinite}
 .app-shell[data-screen="home"] .reference-quick-battle{position:relative;overflow:hidden;isolation:isolate}
