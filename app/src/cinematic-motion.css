@@ -1,129 +1,116 @@
-/* NEXIRA shared cinematic motion layer.
-   Effects are attached to wrappers/surfaces, never baked into artwork assets. */
-:root {
-  --nx-motion-fast: 180ms;
-  --nx-motion-standard: 420ms;
-  --nx-motion-cinematic: 760ms;
-  --nx-motion-ease: cubic-bezier(.16,.78,.22,1);
-  --nx-motion-glow-cyan: rgba(0,191,255,.42);
-  --nx-motion-glow-violet: rgba(108,0,245,.32);
-}
-
-/* Reusable wrapper: replace the child artwork without replacing its motion. */
-.nx-cinematic {
-  position: relative;
-  isolation: isolate;
-}
-
-.nx-cinematic--materialize {
-  animation: nx-cinematic-materialize var(--nx-motion-standard) var(--nx-motion-ease) both;
-}
-
-.nx-cinematic--energy-sweep {
-  overflow: hidden;
-}
-
-.nx-cinematic--energy-sweep::after {
-  position: absolute;
-  z-index: 4;
-  inset-block: -35%;
-  inset-inline-start: -55%;
-  width: 30%;
-  content: "";
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(210,249,255,.42), rgba(108,0,245,.16), transparent);
-  filter: blur(2px);
-  transform: skewX(-22deg);
-  animation: nx-cinematic-energy-sweep 5.8s ease-in-out infinite;
-}
-
-.nx-cinematic--warp-in {
-  animation: nx-cinematic-warp-in 620ms cubic-bezier(.12,.78,.18,1) both;
-}
-
-.nx-cinematic--orbit-reveal {
-  transform-origin: 50% 50%;
-  animation: nx-cinematic-orbit-reveal 720ms var(--nx-motion-ease) both;
-}
-
-.nx-cinematic--core-pulse {
-  animation: nx-cinematic-core-pulse 2.4s ease-in-out infinite;
-}
-
-.nx-cinematic-materialize {
-  animation: nx-cinematic-materialize 480ms var(--nx-motion-ease) both;
-  animation-delay: calc(var(--nx-cinematic-index, 0) * 34ms);
-}
-
-.nx-energy-core {
-  position: relative;
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  place-items: center;
-  border: 1px solid rgba(93,220,255,.72);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(180,248,255,.95) 0 7%, rgba(0,191,255,.5) 18%, rgba(108,0,245,.22) 48%, transparent 72%);
-  box-shadow: 0 0 14px var(--nx-motion-glow-cyan), inset 0 0 10px rgba(0,191,255,.38);
-  animation: nx-cinematic-core-pulse 1.65s ease-in-out infinite;
-}
-.nx-energy-core i {
-  position: absolute;
-  inset: -5px;
-  border: 1px solid rgba(0,191,255,.48);
-  border-radius: 50%;
-  animation: nx-cinematic-core-ring 2.1s ease-out infinite;
-}
-.nx-energy-core i:nth-child(2) { animation-delay: .7s; }
-.nx-energy-core i:nth-child(3) { animation-delay: 1.4s; }
-
-@keyframes nx-cinematic-materialize {
-  from { opacity: 0; transform: translate3d(0,12px,0) scale(.985); filter: blur(5px) brightness(1.25); }
-  to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: none; }
-}
-@keyframes nx-cinematic-energy-sweep {
-  0%, 62% { transform: translateX(0) skewX(-22deg); opacity: 0; }
-  70% { opacity: 1; }
-  100% { transform: translateX(560%) skewX(-22deg); opacity: 0; }
-}
-@keyframes nx-cinematic-warp-in {
-  from { opacity: 0; transform: perspective(900px) translateZ(-90px) scale(.94); filter: blur(7px) brightness(1.8); }
-  65% { opacity: 1; filter: blur(1px) brightness(1.18); }
-  to { opacity: 1; transform: perspective(900px) translateZ(0) scale(1); filter: none; }
-}
-@keyframes nx-cinematic-orbit-reveal {
-  from { opacity: 0; transform: perspective(1000px) rotateY(-12deg) translateX(14px) scale(.97); filter: blur(4px); }
-  to { opacity: 1; transform: perspective(1000px) rotateY(0) translateX(0) scale(1); filter: none; }
-}
-@keyframes nx-cinematic-core-pulse {
-  0%, 100% { transform: scale(.96); filter: brightness(.92); }
-  50% { transform: scale(1.06); filter: brightness(1.22); }
-}
-@keyframes nx-cinematic-core-ring {
-  0% { opacity: .7; transform: scale(.55); }
-  100% { opacity: 0; transform: scale(1.75); }
-}
-
-/* Both the in-app preference and the OS preference disable decorative motion. */
-.app-shell.reduced-motion .nx-cinematic,
-.app-shell.reduced-motion .nx-cinematic::before,
-.app-shell.reduced-motion .nx-cinematic::after,
-.app-shell.reduced-motion .nx-energy-core,
-.app-shell.reduced-motion .nx-energy-core i {
-  animation: none !important;
-  transition: none !important;
-  filter: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nx-cinematic,
-  .nx-cinematic::before,
-  .nx-cinematic::after,
-  .nx-energy-core,
-  .nx-energy-core i,
-  .nx-cinematic-materialize {
-    animation: none !important;
-    transition: none !important;
-    filter: none !important;
-  }
-}
+/* NEXIRA Cinematic Language. All decorative motion lives on wrappers, not artwork. */
+:root{--nx-cine-ease:cubic-bezier(.16,.78,.22,1);--nx-cine-cyan:#00bfff;--nx-cine-violet:#6c00f5;--nx-cine-mint:#00ffb8;}
+.nx-cinematic-scene{position:relative;isolation:isolate}
+.nx-cinematic-scene[data-cinematic-scene="home"]{animation:nx-arena-arrival .9s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="categories"],.nx-cinematic-scene[data-cinematic-scene="subcategories"]{animation:nx-hologram-arrival .68s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="matchmaking"]{animation:nx-orbit-arrival .72s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="battle"],.nx-cinematic-scene[data-cinematic-scene="match-game"]{animation:nx-battle-arrival .52s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="results"]{animation:nx-result-arrival .76s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="ranking"]{animation:nx-leaderboard-arrival .72s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="profile"]{animation:nx-identity-arrival .65s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="store"]{animation:nx-showcase-arrival .7s var(--nx-cine-ease) both}
+.nx-cinematic-scene[data-cinematic-scene="language"]{animation:nx-soft-arrival .36s ease-out both}
+/* Splash energy seed -> expansion -> logo forging. */
+.nexira-splash{background:radial-gradient(circle at 50% 50%,rgba(0,191,255,.12),transparent 16%),radial-gradient(circle at 50% 50%,#11132d 0%,#070d1d 46%,#02050d 100%);-webkit-backdrop-filter:none;backdrop-filter:none}
+.nexira-splash:before,.nexira-splash:after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+.nexira-splash:before{width:10px;height:10px;background:#d7fbff;box-shadow:0 0 12px 5px #00bfff,0 0 48px 18px rgba(0,191,255,.72),0 0 110px 40px rgba(108,0,245,.3);animation:nx-splash-seed 1.65s ease-out both}
+.nexira-splash:after{width:min(62vw,330px);aspect-ratio:1;border:1px solid rgba(0,191,255,.5);box-shadow:0 0 35px rgba(0,191,255,.25),inset 0 0 35px rgba(108,0,245,.18);animation:nx-splash-ring 1.8s .28s var(--nx-cine-ease) both}
+.splash-content{animation:nx-logo-forge 1.25s .42s var(--nx-cine-ease) both}
+.splash-logo-motion{animation:nx-logo-pulse 2.8s 1.8s ease-in-out infinite}
+.splash-logo-image{filter:drop-shadow(0 0 16px rgba(0,191,255,.32)) drop-shadow(0 0 30px rgba(108,0,245,.2))}
+.splash-orbit{display:none}
+.splash-loader i{background:linear-gradient(90deg,#00bfff,#b9f8ff);box-shadow:0 0 14px rgba(0,191,255,.75);animation:nx-loader-energy 1.2s ease-in-out infinite}
+/* Holographic selection materialization. */
+[data-cinematic-scene="categories"] .category-selection-panel,[data-cinematic-scene="subcategories"] .category-selection-panel{animation:nx-frame-forge .62s .12s var(--nx-cine-ease) both}
+[data-cinematic-scene="categories"] .category-tile,[data-cinematic-scene="subcategories"] .subcategory-grid .category-tile{animation:nx-tile-forge .52s var(--nx-cine-ease) both}
+[data-cinematic-scene="categories"] .category-tile:active,[data-cinematic-scene="subcategories"] .category-tile:active{transform:scale(.96);filter:brightness(1.25)}
+/* Matchmaking energy core. */
+.nx-energy-reactor{position:relative;display:grid;width:88px;height:88px;place-items:center;border-radius:50%;background:radial-gradient(circle,#d0fbff 0 3%,rgba(0,191,255,.8) 8%,rgba(108,0,245,.24) 34%,transparent 68%);filter:drop-shadow(0 0 18px rgba(0,191,255,.6));animation:nx-reactor-heartbeat 1.6s ease-in-out infinite}
+.nx-energy-reactor:before,.nx-energy-reactor:after,.nx-energy-reactor i{content:"";position:absolute;inset:5px;border:1px solid rgba(0,191,255,.62);border-radius:50%;animation:nx-reactor-wave 2.4s ease-out infinite}
+.nx-energy-reactor:after{animation-delay:.8s;border-color:rgba(108,0,245,.7)}
+.nx-energy-reactor i:nth-child(1){inset:14px;border-style:dashed;animation:nx-reactor-rotate 8s linear infinite}
+.nx-energy-reactor i:nth-child(2){inset:24px;border-color:rgba(0,255,184,.8);animation:nx-reactor-rotate 5s linear infinite reverse}
+.nx-energy-reactor i:nth-child(3){inset:34px;background:#d8fbff;box-shadow:0 0 18px #00bfff;animation:nx-reactor-heartbeat 1s ease-in-out infinite}
+.nx-energy-reactor b{width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 18px 5px #00bfff}
+/* Question focus, answer arrival, AI aura and final countdown. */
+.nx-question-cinematic{animation:nx-question-focus .56s var(--nx-cine-ease) both}
+.nx-question-cinematic .question-copy{animation:nx-question-text .52s .12s var(--nx-cine-ease) both}
+.nx-question-cinematic .answer-button{animation:nx-answer-arrive .38s var(--nx-cine-ease) both}
+.nx-question-cinematic .answer-button:nth-child(2){animation-delay:55ms}
+.nx-question-cinematic .answer-button:nth-child(3){animation-delay:110ms}
+.nx-question-cinematic .answer-button:nth-child(4){animation-delay:165ms}
+.arena-timer-ring--urgent{animation:nx-time-critical .76s ease-in-out infinite}
+.nx-ai-presence{position:relative;isolation:isolate}
+.nx-ai-presence:before{content:"";position:absolute;z-index:-1;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(108,0,245,.42),rgba(0,191,255,.12) 48%,transparent 72%);animation:nx-ai-aura 2.2s ease-in-out infinite}
+/* Results, podium/table construction, identity and luxury store surfaces. */
+.nx-result-reveal>*{animation:nx-result-item .52s var(--nx-cine-ease) both}
+.nx-result-reveal>*:nth-child(2){animation-delay:120ms}.nx-result-reveal>*:nth-child(3){animation-delay:240ms}.nx-result-reveal>*:nth-child(4){animation-delay:360ms}
+.nx-leaderboard-build .ranking-preview-podium{animation:nx-podium-rise .62s .08s var(--nx-cine-ease) both}
+.nx-leaderboard-build .ranking-preview-table{animation:nx-table-build .72s .28s var(--nx-cine-ease) both}
+.nx-leaderboard-build .ranking-preview-personal{animation:nx-result-item .52s .62s var(--nx-cine-ease) both}
+.nx-identity-reveal>*{animation:nx-identity-layer .46s var(--nx-cine-ease) both}
+.nx-identity-reveal>*:nth-child(2){animation-delay:100ms}.nx-identity-reveal>*:nth-child(3){animation-delay:200ms}
+.nx-store-showcase .store-hero-art{animation:nx-store-orbit 8s linear infinite}
+.nx-store-item{animation:nx-store-item .52s var(--nx-cine-ease) both;animation-delay:calc(var(--nx-store-index,0)*55ms)}
+.nx-store-item-art{position:relative;overflow:hidden}
+.nx-store-item-art:after{content:"";position:absolute;inset:-35% auto -35% -65%;width:34%;pointer-events:none;transform:skewX(-24deg);background:linear-gradient(90deg,transparent,rgba(220,250,255,.3),transparent);animation:nx-store-reflection 6.5s ease-in-out infinite}
+/* Calm settings, language reveal, modal transitions. */
+[data-cinematic-scene="settings"] .settings-panel{animation:nx-soft-arrival .34s ease-out both}
+.nx-language-materialize{animation:nx-language-list .28s ease-out both;transform-origin:top center}
+.nx-language-materialize .language-picker-option{animation:nx-language-option .26s ease-out both}
+.nx-modal-cinematic{animation:nx-modal-backdrop .18s ease-out both}
+.nx-modal-cinematic [role="dialog"]{animation:nx-modal-dialog .36s var(--nx-cine-ease) both}
+/* Quick Battle uses a fast warp entrance and reactor, not the old spinner. */
+.quick-battle-spinner{display:none!important}
+.quick-battle-screen{animation:nx-warp-arrival .52s var(--nx-cine-ease) both}
+.quick-battle-result{animation:nx-result-arrival .62s var(--nx-cine-ease) both}
+.quick-battle-question{animation:nx-question-focus .42s var(--nx-cine-ease) both}
+/* Shared motion primitives. */
+@keyframes nx-arena-arrival{from{opacity:0;transform:perspective(900px) translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes nx-hologram-arrival{from{opacity:0;transform:perspective(900px) rotateX(5deg) translateY(14px);filter:brightness(1.35)}to{opacity:1;transform:none;filter:none}}
+@keyframes nx-orbit-arrival{from{opacity:0;transform:perspective(1000px) rotateY(-9deg) translateX(18px)}to{opacity:1;transform:none}}
+@keyframes nx-battle-arrival{from{opacity:0;transform:perspective(900px) translateZ(-65px) scale(.96)}to{opacity:1;transform:perspective(900px) translateZ(0) scale(1)}}
+@keyframes nx-result-arrival{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes nx-leaderboard-arrival{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes nx-identity-arrival{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes nx-showcase-arrival{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@keyframes nx-soft-arrival{from{opacity:0}to{opacity:1}}
+@keyframes nx-splash-seed{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(8)}}
+@keyframes nx-splash-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(-35deg)}45%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7) rotate(25deg)}}
+@keyframes nx-logo-forge{0%{opacity:0;transform:translateY(12px) scale(.72);filter:blur(12px) brightness(2)}70%{opacity:1;filter:blur(0) brightness(1.4)}100%{opacity:1;transform:none;filter:none}}
+@keyframes nx-logo-pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 12px rgba(0,191,255,.28))}50%{transform:scale(1.025);filter:drop-shadow(0 0 24px rgba(0,191,255,.62))}}
+@keyframes nx-loader-energy{from{opacity:.35;transform:scaleX(.65)}to{opacity:1;transform:scaleX(1)}}
+@keyframes nx-frame-forge{from{opacity:0;clip-path:inset(8% 12%)}to{opacity:1;clip-path:inset(0)}}
+@keyframes nx-tile-forge{from{opacity:0;transform:translateY(12px) scale(.96);filter:brightness(1.5)}to{opacity:1;transform:none;filter:none}}
+@keyframes nx-reactor-heartbeat{0%,100%{transform:scale(.94);filter:brightness(.92)}50%{transform:scale(1.06);filter:brightness(1.28)}}
+@keyframes nx-reactor-wave{0%{opacity:.72;transform:scale(.55)}100%{opacity:0;transform:scale(1.65)}}
+@keyframes nx-reactor-rotate{to{transform:rotate(360deg)}}
+@keyframes nx-question-focus{from{opacity:0;transform:perspective(1100px) translateZ(-80px) rotateX(4deg)}to{opacity:1;transform:none}}
+@keyframes nx-question-text{from{opacity:0;transform:translateY(12px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes nx-answer-arrive{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes nx-time-critical{0%,100%{filter:drop-shadow(0 0 0 rgba(255,45,101,0))}50%{filter:drop-shadow(0 0 12px rgba(255,45,101,.72))}}
+@keyframes nx-ai-aura{0%,100%{opacity:.45;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
+@keyframes nx-result-item{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes nx-podium-rise{from{opacity:0;transform:translateY(36px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes nx-table-build{from{opacity:0;clip-path:inset(100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes nx-identity-layer{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes nx-store-orbit{to{transform:rotate(360deg)}}
+@keyframes nx-store-item{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes nx-store-reflection{0%,55%{transform:translateX(0) skewX(-24deg);opacity:0}65%{opacity:1}100%{transform:translateX(520%) skewX(-24deg);opacity:0}}
+@keyframes nx-language-list{from{opacity:0;transform:translateY(-8px) scaleY(.96)}to{opacity:1;transform:none}}
+@keyframes nx-language-option{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+@keyframes nx-modal-backdrop{from{opacity:0}to{opacity:1}}
+@keyframes nx-modal-dialog{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes nx-warp-arrival{from{opacity:0;transform:scale(1.08);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+/* Reduced Motion: all cinematic motion yields to user/system preference. */
+.app-shell.reduced-motion .nx-cinematic-scene,.app-shell.reduced-motion .nx-cinematic-scene *,
+.app-shell.reduced-motion .nexira-splash:before,.app-shell.reduced-motion .nexira-splash:after,
+.app-shell.reduced-motion .splash-content,.app-shell.reduced-motion .splash-logo-motion,
+.app-shell.reduced-motion .nx-energy-reactor,.app-shell.reduced-motion .nx-energy-reactor *,
+.app-shell.reduced-motion .nx-question-cinematic *,.app-shell.reduced-motion .nx-ai-presence:before,
+.app-shell.reduced-motion .nx-store-item,.app-shell.reduced-motion .nx-store-item-art:after,
+.app-shell.reduced-motion .nx-modal-cinematic,.app-shell.reduced-motion .nx-modal-cinematic [role="dialog"]{animation:none!important;transition:none!important;filter:none!important}
+@media(prefers-reduced-motion:reduce){.nx-cinematic-scene,.nx-cinematic-scene *,
+.nexira-splash:before,.nexira-splash:after,.splash-content,.splash-logo-motion,
+.nx-energy-reactor,.nx-energy-reactor *,.nx-question-cinematic *,.nx-ai-presence:before,
+.nx-store-item,.nx-store-item-art:after,.nx-modal-cinematic,.nx-modal-cinematic [role="dialog"]{animation:none!important;transition:none!important;filter:none!important}}
