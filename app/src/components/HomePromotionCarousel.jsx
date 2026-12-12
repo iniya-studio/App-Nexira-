@@ -46,8 +46,9 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
       return;
     }
 
+    // Keep the current frame mounted while it performs its exit animation.
+    // The next frame is mounted only after the dissolve has completed.
     setIsDissolving(true);
-    setTransitionKey((value) => value + 1);
     finishTimer.current = window.setTimeout(() => {
       setActiveIndex(normalizedIndex);
       setTransitionKey((value) => value + 1);
