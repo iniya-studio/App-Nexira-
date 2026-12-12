@@ -490,3 +490,16 @@ The Profile screen presents the player dossier independently from account securi
 - All existing account forms, guest replacement warnings, verification, session revocation, and recovery behavior remain in the existing account component.
 
 Acceptance: account forms are absent from the inline profile dossier; the account modal remains accessible from the profile; all existing AccountSessionPanel rendering and lifecycle tests pass; the new profile structure tests pass; and Android Back/Escape dismiss the modal before navigating away.
+
+
+## 2026-12-12 profile layout and viewport acceptance addendum
+
+- The player identity/friends action, always-visible four-item battle-honors strip, selected tab content, and account-management entry are separate card surfaces.
+- The four compact honors cards remain visible above the tabs; the dedicated Battle Honors tab retains its detailed four-card presentation.
+- Account management remains the final card and continues to open the existing accessible account modal. Session state, retry behavior, and account lifecycle are unchanged.
+- The topbar level shortcut is replaced by a Home/back action while the Profile screen is active. The redundant in-page back action is removed.
+- The Friends action is integrated into the player identity card so it no longer competes with the back control in the page header.
+- The profile viewport is height-constrained with outer overflow disabled. Only content-heavy tab interiors may scroll within their own card when required; the page itself does not scroll.
+- The three profile tabs, local/server data distinctions, profile editing, account modal, and all four achievement unlock conditions are preserved.
+
+Acceptance requires frontend tests, production build, Android CI/APK build, and physical-device visual verification at normal and short viewport heights. The implementation does not claim that a device screenshot has been verified by CI.

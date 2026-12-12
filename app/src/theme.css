@@ -3302,3 +3302,107 @@ body,
   .profile-account-open { width: 100%; justify-content: center; }
   .account-modal-dialog { padding: 14px; border-radius: 14px; }
 }
+
+
+/* Profile screen: game-style independent cards, persistent honor strip and a
+   viewport-locked layout. The account entry is intentionally the final card. */
+.profile-screen {
+  box-sizing: border-box; display: flex; width: min(100% - 28px, 860px);
+  height: calc(100dvh - 140px - env(safe-area-inset-bottom)); min-height: 0;
+  max-height: calc(100dvh - 140px - env(safe-area-inset-bottom));
+  flex-direction: column; gap: 7px; overflow: hidden; padding: 6px 0 8px;
+  overscroll-behavior: none; touch-action: pan-x;
+}
+.profile-screen .section-heading { flex: 0 0 auto; margin: 0; }
+.profile-screen .section-heading h1 { margin: 2px 0 0; font-size: clamp(20px, 4.6vw, 29px); }
+.profile-topbar-back { min-width: 42px; min-height: 42px; }
+.profile-card {
+  box-sizing: border-box; min-width: 0; min-height: 0; margin: 0; padding: 8px 10px;
+  border: 1px solid rgba(100, 177, 201, .2); border-radius: 12px;
+  background: linear-gradient(145deg, rgba(15, 35, 52, .94), rgba(7, 19, 33, .92));
+  box-shadow: inset 0 1px rgba(255,255,255,.035), 0 8px 22px rgba(0,0,0,.12);
+}
+.profile-identity-card { flex: 0 0 auto; }
+.profile-identity { display: flex; min-height: 38px; align-items: center; gap: 9px; margin: 0; padding: 0; }
+.profile-identity > span:last-of-type { display: grid; min-width: 0; gap: 3px; }
+.profile-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-identity small { color: #9db5c8; }
+.profile-friends-action {
+  display: inline-flex; min-height: 34px; flex: 0 0 auto; align-items: center;
+  justify-content: center; gap: 5px; margin-inline-start: auto; padding: 0 8px;
+  border: 1px solid rgba(0,197,255,.22); border-radius: 9px; color: #bcefff;
+  background: rgba(0,197,255,.07); font: inherit; font-size: 10px; white-space: nowrap;
+}
+.profile-card-heading { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; color: #e8f6ff; font-size: 11px; }
+.profile-honors-preview { flex: 0 0 auto; }
+.profile-honors-preview .achievement-grid--preview {
+  display: grid; grid-column: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+}
+.achievement-card--preview {
+  min-width: 0; min-height: 62px; align-content: center; justify-items: center;
+  gap: 3px; padding: 5px 3px; text-align: center;
+}
+.achievement-card--preview > span { width: 23px; height: 23px; }
+.achievement-card--preview > strong { width: 100%; font-size: 7px; line-height: 1.2; overflow-wrap: anywhere; }
+.achievement-card--preview > i { font-size: 6px; }
+.profile-tabs { flex: 0 0 36px; min-height: 36px; margin: 0; }
+.profile-tabs button { min-width: 0; padding-inline: 5px; font-size: 9px; }
+.profile-tab-card { display: flex; flex: 1 1 0; flex-direction: column; overflow: hidden; padding: 8px 10px; }
+.profile-tab-card .profile-view:not([hidden]) {
+  display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 4px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.profile-tab-card .profile-view[hidden] { display: none !important; }
+.profile-tab-card .profile-rank-chip { min-height: 22px; flex: 0 0 22px; padding-inline: 7px; font-size: 7px; }
+.profile-tab-card .field-label { margin: 0; font-size: 8px; }
+.profile-tab-card .text-input { min-height: 32px; flex: 0 0 32px; padding-block: 4px; }
+.profile-tab-card .profile-progress { display: grid; gap: 4px; padding: 7px 9px; }
+.profile-tab-card .profile-progress > div { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; }
+.profile-tab-card .profile-progress > small { font-size: 7px; }
+.profile-tab-card .profile-local-record { margin: 0; font-size: 7px; }
+.profile-tab-card .profile-metrics { min-height: 40px; flex: 0 0 40px; }
+.profile-tab-card .profile-metrics > div { padding: 4px 2px; }
+.profile-tab-card .profile-metrics strong { font-size: 13px; }
+.profile-tab-card .profile-metrics span { font-size: 7px; }
+.profile-tab-card .profile-server-record { gap: 5px 9px; margin-top: 2px; padding: 7px; font-size: 8px; }
+.profile-tab-card .profile-server-record strong { font-size: 9px; }
+.profile-tab-card .subsection-title { flex: 0 0 auto; min-height: 20px; margin: 0; font-size: 9px; }
+.profile-tab-card .achievement-grid--details {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 5px; flex: 1 1 auto;
+}
+.profile-tab-card .achievement-card { min-height: 0; gap: 4px; padding: 6px; }
+.profile-tab-card .achievement-card > span { width: 24px; height: 24px; }
+.profile-tab-card .achievement-card > strong, .profile-tab-card .achievement-card > small { font-size: 7px; }
+.profile-tab-card .achievement-card > i { font-size: 6px; }
+.profile-tab-card .category-stat-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.profile-tab-card .panel-note { flex: 0 0 auto; margin: 2px 0 0; font-size: 7px; }
+.profile-account-entry {
+  display: grid; flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; gap: 5px 10px; margin: 0; padding: 7px 9px;
+}
+.profile-account-entry .profile-account-icon { width: 30px; height: 30px; flex-basis: 30px; }
+.profile-account-status { gap: 7px; }
+.profile-account-status strong { font-size: 10px; }
+.profile-account-status small { font-size: 8px; line-height: 1.25; }
+.profile-account-open { min-height: 34px; padding-inline: 8px; font-size: 9px; }
+.profile-account-retry { font-size: 8px; }
+@media (max-width: 600px) {
+  .profile-screen {
+    width: calc(100% - 28px); height: calc(100dvh - 134px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 134px - env(safe-area-inset-bottom)); padding-bottom: 5px; gap: 6px;
+  }
+  .profile-screen .section-heading h1 { font-size: clamp(19px, 5vw, 25px); }
+  .profile-card { padding: 7px 8px; }
+  .profile-honors-preview .achievement-grid--preview { gap: 4px; }
+  .achievement-card--preview { min-height: 58px; padding: 4px 2px; }
+  .profile-friends-action { min-height: 31px; padding-inline: 6px; font-size: 9px; }
+  .profile-tabs { flex-basis: 34px; min-height: 34px; }
+}
+@media (max-height: 700px) {
+  .profile-screen { gap: 4px; }
+  .profile-screen .section-heading h1 { font-size: 19px; }
+  .profile-honors-preview .achievement-card--preview { min-height: 49px; }
+  .profile-tab-card { padding-block: 5px; }
+  .profile-tab-card .profile-metrics { min-height: 34px; flex-basis: 34px; }
+}

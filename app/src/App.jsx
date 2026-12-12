@@ -1178,10 +1178,12 @@ export default function App() {
       <button className="brand-button" onClick={() => navigate('home')} aria-label={text.navHome}><Brand /></button>
       {screen === 'settings'
         ? <button className="settings-topbar-back" onClick={() => settingsSystemBackRef.current?.()} aria-label={text.back}><ArrowLeft size={20} /></button>
-        : <button className="top-profile" onClick={() => navigate('profile')} aria-label={text.profile}>
-            <span className="top-profile-avatar"><UserRound size={17} /></span>
-            <span className="top-profile-copy"><span>{text.levelAbbr} {displayLevel}</span><i className="mini-xp"><i style={{ width: `${displayProgressPercent}%` }} /></i></span>
-          </button>}
+        : screen === 'profile'
+          ? <button className="settings-topbar-back profile-topbar-back" onClick={() => navigate('home')} aria-label={text.back}><ArrowLeft size={20} /></button>
+          : <button className="top-profile" onClick={() => navigate('profile')} aria-label={text.profile}>
+              <span className="top-profile-avatar"><UserRound size={17} /></span>
+              <span className="top-profile-copy"><span>{text.levelAbbr} {displayLevel}</span><i className="mini-xp"><i style={{ width: `${displayProgressPercent}%` }} /></i></span>
+            </button>}
     </header>}
 
     {screen === 'splash' && <div className={`nexira-splash${splashExiting ? ' nexira-splash--exiting' : ''}${prefersReducedMotion ? ' nexira-splash--reduced-motion' : ''}`} role="status" aria-label="NEXIRA">
@@ -1669,88 +1671,111 @@ export default function App() {
     </ScreenFrame>}
 
     {screen === 'profile' && <ScreenFrame className="info-screen profile-screen">
-      <div className="profile-screen-actions">
-        <button className="back-link" onClick={() => navigate('home')}><ArrowLeft size={15} /> {text.homeLabel}</button>
-        <button className="secondary-action" onClick={() => navigate('friends')}><Users size={15} /> {text.social.friends.title}</button>
-      </div>
       <ScreenHeading eyebrow={text.operatorDossierEyebrow} title={text.profileTitle} accent={text.profileAccent} />
-      <GlassPanel className="profile-panel" data-view={profileView}>
-        <div className="profile-identity"><span className="operator-mark"><UserRound size={25} /></span><span><strong>{playerName}</strong><small>{text.level} {displayLevel} · {text.totalXp} {BigInt(displayTotalXp).toLocaleString(localeConfig.intlLocale)}</small></span></div>
-        <div className="profile-account-entry">
-          <div className="profile-account-status">
-            <span className="profile-account-icon"><ShieldCheck size={18} /></span>
-            <span>
-              <strong>{text.account.account_management}</strong>
-              <small role="status" data-session-state={sessionState.status}>
-                {text.profile.sessionStatus[sessionState.status] ?? text.profile.sessionStatus.unknown}
-              </small>
-            </span>
-          </div>
-          <button type="button" className="secondary-action profile-account-open" onClick={() => setShowAccountModal(true)}>
-            <UserRound size={15} /> {text.account.account_management} <ChevronRight size={15} />
+      <GlassPanel className="profile-card profile-identity-card">
+        <div className="profile-identity">
+          <span className="operator-mark"><UserRound size={25} /></span>
+          <span><strong>{playerName}</strong><small>{text.level} {displayLevel} · {text.totalXp} {BigInt(displayTotalXp).toLocaleString(localeConfig.intlLocale)}</small></span>
+          <button type="button" className="profile-friends-action" onClick={() => navigate('friends')}>
+            <Users size={16} /><span>{text.social.friends.title}</span><ChevronRight size={14} />
           </button>
-          {['offline', 'error'].includes(sessionState.status) && <button type="button" className="text-action profile-account-retry" onClick={() => { void appSessionLifecycle.retry(); }}>
-            <RotateCcw size={14} /> {text.profile.retryConnection}
-          </button>}
         </div>
-        <div className="screen-tabs" role="group" aria-label={text.profile}>
-          <button type="button" className={profileView === 'progress' ? 'is-selected' : ''} aria-pressed={profileView === 'progress'} onClick={() => setProfileView('progress')}>{text.progress}</button>
-          <button type="button" className={profileView === 'honors' ? 'is-selected' : ''} aria-pressed={profileView === 'honors'} onClick={() => setProfileView('honors')}>{text.battleHonors}</button>
-          <button type="button" className={profileView === 'stats' ? 'is-selected' : ''} aria-pressed={profileView === 'stats'} onClick={() => setProfileView('stats')}>{text.stats}</button>
-        </div>
-        <div className="profile-view" hidden={profileView !== 'progress'}>
-        <span className="profile-rank-chip"><Medal size={14} /> {text.arenaLevel} {String(displayLevel).padStart(2, '0')}</span>
-        <label className="field-label" htmlFor="player-name">{text.displayName}</label>
-        <input id="player-name" className="text-input" maxLength={40} value={playerName} onChange={(event) => updateProfile((saved) => ({ ...saved, playerName: event.target.value }))} onBlur={(event) => {
-          const displayName = event.target.value.trim();
-          if (displayName && displayName !== sessionState.profile?.profile?.displayName) {
-            void appSessionLifecycle.updateProfile({ displayName }).catch(() => {});
-          }
-        }} />
-        <div className="profile-progress">
-          <div><span>{text.progress}</span><strong>{displayXp}<i> / {threshold} XP</i></strong></div>
-          <small className="profile-data-source">{serverProgress ? text.profile.officialRecord : text.localRecord}</small>
-          <span className="rank-track"><span style={{ width: `${displayProgressPercent}%` }} /></span>
-          <small>{text.level} {displayLevel} · {Math.max(0, threshold - displayXp)} XP {text.nextLevel.toLowerCase()}</small>
-        </div>
-        <p className="profile-data-source profile-local-record">{text.localRecord}</p>
-        <div className="profile-metrics">
-          <div><strong>{profile.battles}</strong><span>{text.battles}</span></div>
-          <div><strong>{profile.bestScore}</strong><span>{text.best}</span></div>
-          <div><strong>{accuracy}%</strong><span>{text.accuracy}</span></div>
-        </div>
-        {sessionState.profile?.statistics && <div className="profile-server-record" aria-live="polite">
-          <strong>{text.profile.officialRecord}</strong>
-          <span>{text.profile.matchesPlayed}: {sessionState.profile.statistics.matchesPlayed}</span>
-          <span>{text.profile.wins}: {sessionState.profile.statistics.wins}</span>
-          <span>{text.profile.losses}: {sessionState.profile.statistics.losses}</span>
-          <span>{text.profile.draws}: {sessionState.profile.statistics.draws}</span>
-        </div>}
-        </div>
-        <div className="profile-view" hidden={profileView !== 'honors'}>
-        <h2 className="subsection-title"><Medal size={15} /> {text.battleHonors}</h2>
-        <div className="achievement-grid">
+      </GlassPanel>
+
+      <GlassPanel className="profile-card profile-honors-preview">
+        <h2 className="profile-card-heading"><Medal size={15} /> {text.battleHonors}</h2>
+        <div className="achievement-grid achievement-grid--preview">
           {[
-            { title: text.achievementFirst, detail: text.achievementFirstDetail, earned: profile.battles >= 1, icon: Zap },
-            { title: text.achievementVeteran, detail: text.achievementVeteranDetail, earned: profile.battles >= 5, icon: Medal },
-            { title: text.achievementSharp, detail: text.achievementSharpDetail, earned: profile.totalAnswers > 0 && accuracy >= 80, icon: Target },
-            { title: text.achievementAscendant, detail: text.achievementAscendantDetail, earned: displayLevel >= 5, icon: Sparkles },
-          ].map(({ title, detail, earned, icon: Icon }) => <div className={`achievement-card${earned ? ' achievement-card--earned' : ''}`} key={title}>
-            <span><Icon size={16} /></span><strong>{title}</strong><small>{detail}</small><i>{earned ? text.unlocked : text.locked}</i>
+            { title: text.achievementFirst, earned: profile.battles >= 1, icon: Zap },
+            { title: text.achievementVeteran, earned: profile.battles >= 5, icon: Medal },
+            { title: text.achievementSharp, earned: profile.totalAnswers > 0 && accuracy >= 80, icon: Target },
+            { title: text.achievementAscendant, earned: displayLevel >= 5, icon: Sparkles },
+          ].map(({ title, earned, icon: Icon }) => <div className={`achievement-card achievement-card--preview${earned ? ' achievement-card--earned' : ''}`} key={title}>
+            <span><Icon size={15} /></span><strong>{title}</strong><i>{earned ? text.unlocked : text.locked}</i>
           </div>)}
         </div>
+      </GlassPanel>
+
+      <div className="screen-tabs profile-tabs" role="group" aria-label={text.profile}>
+        <button type="button" className={profileView === 'progress' ? 'is-selected' : ''} aria-pressed={profileView === 'progress'} onClick={() => setProfileView('progress')}>{text.progress}</button>
+        <button type="button" className={profileView === 'honors' ? 'is-selected' : ''} aria-pressed={profileView === 'honors'} onClick={() => setProfileView('honors')}>{text.battleHonors}</button>
+        <button type="button" className={profileView === 'stats' ? 'is-selected' : ''} aria-pressed={profileView === 'stats'} onClick={() => setProfileView('stats')}>{text.stats}</button>
+      </div>
+
+      <GlassPanel className="profile-card profile-tab-card" data-view={profileView}>
+        <div className="profile-view" hidden={profileView !== 'progress'}>
+          <span className="profile-rank-chip"><Medal size={14} /> {text.arenaLevel} {String(displayLevel).padStart(2, '0')}</span>
+          <label className="field-label" htmlFor="player-name">{text.displayName}</label>
+          <input id="player-name" className="text-input" maxLength={40} value={playerName} onChange={(event) => updateProfile((saved) => ({ ...saved, playerName: event.target.value }))} onBlur={(event) => {
+            const displayName = event.target.value.trim();
+            if (displayName && displayName !== sessionState.profile?.profile?.displayName) {
+              void appSessionLifecycle.updateProfile({ displayName }).catch(() => {});
+            }
+          }} />
+          <div className="profile-progress">
+            <div><span>{text.progress}</span><strong>{displayXp}<i> / {threshold} XP</i></strong></div>
+            <small className="profile-data-source">{serverProgress ? text.profile.officialRecord : text.localRecord}</small>
+            <span className="rank-track"><span style={{ width: `${displayProgressPercent}%` }} /></span>
+            <small>{text.level} {displayLevel} · {Math.max(0, threshold - displayXp)} XP {text.nextLevel.toLowerCase()}</small>
+          </div>
+          <p className="profile-data-source profile-local-record">{text.localRecord}</p>
+          <div className="profile-metrics">
+            <div><strong>{profile.battles}</strong><span>{text.battles}</span></div>
+            <div><strong>{profile.bestScore}</strong><span>{text.best}</span></div>
+            <div><strong>{accuracy}%</strong><span>{text.accuracy}</span></div>
+          </div>
+          {sessionState.profile?.statistics && <div className="profile-server-record" aria-live="polite">
+            <strong>{text.profile.officialRecord}</strong>
+            <span>{text.profile.matchesPlayed}: {sessionState.profile.statistics.matchesPlayed}</span>
+            <span>{text.profile.wins}: {sessionState.profile.statistics.wins}</span>
+            <span>{text.profile.losses}: {sessionState.profile.statistics.losses}</span>
+            <span>{text.profile.draws}: {sessionState.profile.statistics.draws}</span>
+          </div>}
         </div>
+
+        <div className="profile-view" hidden={profileView !== 'honors'}>
+          <h2 className="subsection-title"><Medal size={15} /> {text.battleHonors}</h2>
+          <div className="achievement-grid achievement-grid--details">
+            {[
+              { title: text.achievementFirst, detail: text.achievementFirstDetail, earned: profile.battles >= 1, icon: Zap },
+              { title: text.achievementVeteran, detail: text.achievementVeteranDetail, earned: profile.battles >= 5, icon: Medal },
+              { title: text.achievementSharp, detail: text.achievementSharpDetail, earned: profile.totalAnswers > 0 && accuracy >= 80, icon: Target },
+              { title: text.achievementAscendant, detail: text.achievementAscendantDetail, earned: displayLevel >= 5, icon: Sparkles },
+            ].map(({ title, detail, earned, icon: Icon }) => <div className={`achievement-card${earned ? ' achievement-card--earned' : ''}`} key={title}>
+              <span><Icon size={16} /></span><strong>{title}</strong><small>{detail}</small><i>{earned ? text.unlocked : text.locked}</i>
+            </div>)}
+          </div>
+        </div>
+
         <div className="profile-view" hidden={profileView !== 'stats'}>
-        <h2 className="subsection-title"><BarChart3 size={15} /> {text.stats}</h2>
-        <div className="category-stat-list">
-          {CATEGORY_CATALOG.filter((item) => profile.categoryStats[item.id]?.battles).map((item) => {
-            const stats = profile.categoryStats[item.id];
-            return <div className="category-stat-row" key={item.id}><span>{getCategoryTitle(language,item.id,item.id)}</span><span>{stats.battles} {text.battles.toLowerCase()}</span><strong>{stats.bestScore}</strong></div>;
-          })}
-          {!profile.battles && <p className="empty-state">{text.noRuns}</p>}
-        </div>
+          <h2 className="subsection-title"><BarChart3 size={15} /> {text.stats}</h2>
+          <div className="category-stat-list">
+            {CATEGORY_CATALOG.filter((item) => profile.categoryStats[item.id]?.battles).map((item) => {
+              const stats = profile.categoryStats[item.id];
+              return <div className="category-stat-row" key={item.id}><span>{getCategoryTitle(language,item.id,item.id)}</span><span>{stats.battles} {text.battles.toLowerCase()}</span><strong>{stats.bestScore}</strong></div>;
+            })}
+            {!profile.battles && <p className="empty-state">{text.noRuns}</p>}
+          </div>
         </div>
         <p className="panel-note"><Activity size={13} /> {text.saved}</p>
+      </GlassPanel>
+
+      <GlassPanel className="profile-card profile-account-entry">
+        <div className="profile-account-status">
+          <span className="profile-account-icon"><ShieldCheck size={18} /></span>
+          <span>
+            <strong>{text.account.account_management}</strong>
+            <small role="status" data-session-state={sessionState.status}>
+              {text.profile.sessionStatus[sessionState.status] ?? text.profile.sessionStatus.unknown}
+            </small>
+          </span>
+        </div>
+        <button type="button" className="secondary-action profile-account-open" onClick={() => setShowAccountModal(true)}>
+          <UserRound size={15} /> {text.account.account_management} <ChevronRight size={15} />
+        </button>
+        {['offline', 'error'].includes(sessionState.status) && <button type="button" className="text-action profile-account-retry" onClick={() => { void appSessionLifecycle.retry(); }}>
+          <RotateCcw size={14} /> {text.profile.retryConnection}
+        </button>}
       </GlassPanel>
       {showAccountModal && createPortal(<div
         className="account-modal-backdrop"
