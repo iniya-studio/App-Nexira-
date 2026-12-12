@@ -130,15 +130,6 @@ button {
   padding-bottom: 112px;
 }
 
-.screen-enter {
-  animation: screen-arrive 0.34s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
-@keyframes screen-arrive {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .home-screen {
   width: min(100% - 36px, 1200px);
   padding-top: 16px;
@@ -879,173 +870,6 @@ button {
 
 .mode-selection-panel .mode-category-card {
   margin-top: 0;
-}
-
-.nexira-splash {
-  position: fixed;
-  z-index: 20;
-  inset: 0;
-  display: grid;
-  overflow: hidden;
-  place-items: center;
-  background: rgba(3, 8, 19, 0.24);
-  -webkit-backdrop-filter: blur(4px) saturate(0.86);
-  backdrop-filter: blur(4px) saturate(0.86);
-  transition: opacity 0.48s ease, visibility 0.48s ease;
-}
-
-.nexira-splash--exiting {
-  visibility: hidden;
-  opacity: 0;
-}
-
-.splash-content {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-  animation: splash-arrive 0.72s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-}
-
-/* Keep splash motion on a wrapper so the final brand asset can be swapped
-   without changing the animation implementation. */
-.splash-logo-motion {
-  display: grid;
-  place-items: center;
-  transform-origin: center;
-  animation: splash-logo-float 1.5s ease-in-out 0s infinite;
-  will-change: transform, filter;
-}
-
-.splash-logo-image {
-  display: block;
-  width: min(44vw, 260px);
-  max-height: min(33svh, 360px);
-  height: auto;
-  object-fit: contain;
-  user-select: none;
-  -webkit-user-drag: none;
-  filter: drop-shadow(0 0 20px rgba(0, 197, 255, 0.22));
-}
-
-.nexira-splash--reduced-motion .splash-logo-motion,
-.nexira-splash--reduced-motion .splash-orbit,
-.nexira-splash--reduced-motion .splash-loader i {
-  animation: none;
-}
-
-@keyframes splash-logo-float {
-  0%, 100% {
-    filter: drop-shadow(0 0 10px rgba(0, 197, 255, 0.22));
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    filter: drop-shadow(0 0 28px rgba(0, 197, 255, 0.58));
-    transform: translateY(-8px) scale(1.06);
-  }
-}
-
-.splash-content > p {
-  margin: 0;
-  color: #a8c1d5;
-  font-family: var(--font-display);
-  font-size: 9px;
-  letter-spacing: 2px;
-  text-align: center;
-}
-
-.splash-orbit {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(76vw, 390px);
-  aspect-ratio: 1;
-  border: 1px solid rgba(0, 197, 255, 0.12);
-  border-radius: 50%;
-  box-shadow: 0 0 50px rgba(0, 197, 255, 0.035), inset 0 0 50px rgba(106, 43, 226, 0.035);
-  transform: translate(-50%, -50%);
-  animation: splash-orbit 10s linear infinite;
-}
-
-.splash-orbit--inner {
-  width: min(56vw, 280px);
-  border-color: rgba(0, 255, 184, 0.1);
-  animation-direction: reverse;
-  animation-duration: 14s;
-}
-
-.splash-loader {
-  display: flex;
-  height: 4px;
-  gap: 5px;
-  margin-top: 9px;
-}
-
-.splash-loader i {
-  width: 15px;
-  border-radius: 4px;
-  background: var(--cyan);
-  box-shadow: 0 0 12px rgba(0, 197, 255, 0.6);
-  animation: splash-pulse 0.9s ease-in-out infinite alternate;
-}
-
-.splash-loader i:nth-child(2) { animation-delay: 0.16s; }
-.splash-loader i:nth-child(3) { animation-delay: 0.32s; }
-
-.game-error-panel {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  margin-top: 12vh;
-  padding: clamp(22px, 6vw, 42px);
-  text-align: center;
-}
-
-.game-error-icon {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  border: 1px solid rgba(255, 45, 101, 0.35);
-  border-radius: 12px;
-  color: var(--pink);
-  background: rgba(255, 45, 101, 0.08);
-  box-shadow: 0 0 20px rgba(255, 45, 101, 0.08);
-}
-
-.game-error-panel h1 {
-  margin: 0;
-  color: #f0f7ff;
-  font-family: var(--font-display);
-  font-size: clamp(18px, 4vw, 24px);
-}
-
-.game-error-panel p {
-  max-width: 420px;
-  margin: 0;
-  color: #a6bacb;
-  font-size: 13px;
-  line-height: 1.65;
-}
-
-.game-error-panel .primary-button {
-  width: min(100%, 330px);
-  margin-top: 8px;
-}
-
-@keyframes splash-arrive {
-  from { opacity: 0; transform: translateY(9px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes splash-orbit {
-  to { transform: translate(-50%, -50%) rotate(360deg); }
-}
-
-@keyframes splash-pulse {
-  from { opacity: 0.4; transform: scaleX(0.72); }
-  to { opacity: 1; transform: scaleX(1); }
 }
 
 .profile-panel {
@@ -3041,15 +2865,7 @@ body,
   padding: 18px 8px;
 }
 
-.matchmaking-search-state .live-dot {
-  width: 11px;
-  height: 11px;
-  margin: 2px 0 5px;
-  border-radius: 50%;
-  background: var(--mint, #00ffb8);
-  box-shadow: 0 0 0 7px rgba(0, 255, 184, 0.08), 0 0 22px rgba(0, 255, 184, 0.75);
-  animation: matchmaking-pulse 1.6s ease-in-out infinite;
-}
+.matchmaking-search-state .live-dot { display:none; }
 
 .matchmaking-search-state strong {
   color: #e8f5ff;
@@ -3069,10 +2885,7 @@ body,
   line-height: 1.8;
 }
 
-@keyframes matchmaking-pulse {
-  0%, 100% { opacity: 0.65; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.08); }
-}
+
 
 
 .profile-server-record { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: rgba(4, 17, 29, .48); color: var(--text-secondary, #aab8c7); font-size: 10px; }
