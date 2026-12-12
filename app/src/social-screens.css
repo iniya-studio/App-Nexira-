@@ -151,8 +151,9 @@
 }
 .social-empty-state h2 { margin:2px 0 0; color:#edf6ff; font-size:16px; }
 .social-empty-state p { max-width:280px; margin:0; color:#91a7c8; font-size:12px; line-height:1.7; }
-.social-loading-orbit { border-radius:50%; border-top-color:transparent; animation:social-spin .8s linear infinite; }
-@keyframes social-spin { to { transform:rotate(360deg); } }
+.social-loading-orbit { position:relative; border-radius:50%; border-color:rgba(0,191,255,.55); background:radial-gradient(circle,#d8fbff 0 5%,#00bfff 12%,rgba(108,0,245,.25) 42%,transparent 70%); box-shadow:0 0 22px rgba(0,191,255,.32); animation:nx-reactor-heartbeat 1.3s ease-in-out infinite; }
+.social-loading-orbit::before,.social-loading-orbit::after { content:""; position:absolute; inset:-5px; border:1px solid rgba(0,191,255,.5); border-radius:50%; animation:nx-reactor-wave 2s ease-out infinite; }
+.social-loading-orbit::after { animation-delay:1s; border-color:rgba(108,0,245,.55); }
 .social-inline-error {
   display:flex;
   align-items:center;
