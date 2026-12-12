@@ -1331,7 +1331,7 @@ export default function App() {
 
     {screen === 'subcategories' && (() => {
       const selectedCategory = run?.category ?? CATEGORY_CATALOG.find((item) => item.id === run?.categoryId) ?? null;
-      if (!selectedCategory) return <ScreenFrame className="categories-screen"><GlassPanel><p className="empty-state">{text.challengeUnavailable}</p><button className="secondary-action" onClick={() => navigate('categories')}>{text.back}</button></GlassPanel></ScreenFrame>;
+      if (!selectedCategory) return <ScreenFrame scene="categories" className="categories-screen"><GlassPanel><p className="empty-state">{text.challengeUnavailable}</p><button className="secondary-action" onClick={() => navigate('categories')}>{text.back}</button></GlassPanel></ScreenFrame>;
       const Icon = CATEGORY_ICONS[selectedCategory.icon] ?? Activity;
       return <ScreenFrame scene="subcategories" className="categories-screen subcategories-screen">
         <button className="back-link" onClick={() => navigate('categories')}><ArrowLeft size={15} /> {text.back}</button>
@@ -1465,7 +1465,7 @@ export default function App() {
       </>}
     </ScreenFrame>}
 
-    {screen === 'match-game' && <ScreenFrame className="challenge-screen">
+    {screen === 'match-game' && <ScreenFrame scene="match-game" className="challenge-screen">
       {!matchView ? <GlassPanel variant="feature" role="alert">
         <p>{matchError?.code === 'OFFLINE_BANK_UNAVAILABLE' ? text.match.unavailable : matchError ? getLocalizedApiError(matchError, text.account) : text.match.unavailable}</p>
         <button className="secondary-action" onClick={() => {
@@ -1636,7 +1636,7 @@ export default function App() {
       </div>
     </ScreenFrame>}
 
-    {screen === 'match-results' && matchView && <ScreenFrame className="results-screen">
+    {screen === 'match-results' && matchView && <ScreenFrame scene="results" className="results-screen">
       <div className="results-heading">
         <span className="results-medal"><Trophy size={25} /></span>
         <span className="eyebrow">{matchView.mode} · {matchView.categoryTitle ?? categoryById(matchView.categoryId)?.title ?? ''} · {matchView.isOnline ? (text.match.serverResult) : (text.match.localResult)}</span>
