@@ -212,6 +212,7 @@ const fr = {
     sign_in_or_create_account: 'Se connecter ou créer un compte',
     sign_in_2: 'Se connecter', create_account_2: 'Créer un compte',
     signing_in_replaces_this_device_s_guest_session_: 'La connexion remplace la session invitée de cet appareil. La progression de l’invité n’est pas transférée vers l’autre compte.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'La session actuelle n’a pas pu être vérifiée. La connexion remplacera toute session invitée sur cet appareil ; la progression de l’invité ne sera pas transférée vers l’autre compte. La création de compte et la conversion du compte invité sont suspendues jusqu’au rétablissement de la connexion.',
     email: 'Adresse e-mail', signing_in: 'Connexion…',
     sign_in_to_nexira: 'Se connecter à NEXIRA', forgot_password: 'Mot de passe oublié ?',
     create_an_independent_account_a_guest_account_is: 'Créez un compte indépendant. Il n’est pas nécessaire de posséder un compte invité.',

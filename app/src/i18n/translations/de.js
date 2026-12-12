@@ -212,6 +212,7 @@ const de = {
     sign_in_or_create_account: 'Anmelden oder Konto erstellen',
     sign_in_2: 'Anmelden', create_account_2: 'Konto erstellen',
     signing_in_replaces_this_device_s_guest_session_: 'Durch die Anmeldung wird die Gastsitzung auf diesem Gerät ersetzt. Der Gastfortschritt wird nicht auf das andere Konto übertragen.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'Die aktuelle Sitzung konnte nicht verifiziert werden. Beim Anmelden wird eine mögliche Gastsitzung auf diesem Gerät ersetzt; Gastfortschritt wird nicht auf das andere Konto übertragen. Kontoerstellung und Gastumwandlung bleiben bis zur Wiederherstellung der Verbindung pausiert.',
     email: 'E-Mail-Adresse', signing_in: 'Anmeldung läuft …',
     sign_in_to_nexira: 'Bei NEXIRA anmelden', forgot_password: 'Passwort vergessen?',
     create_an_independent_account_a_guest_account_is: 'Erstelle ein unabhängiges Konto. Ein Gastkonto ist dafür nicht erforderlich.',

@@ -211,6 +211,7 @@ const hi = {
     sign_in_or_create_account: 'साइन इन करें या खाता बनाएँ',
     sign_in_2: 'साइन इन', create_account_2: 'खाता बनाएँ',
     signing_in_replaces_this_device_s_guest_session_: 'साइन इन करने पर इस डिवाइस का अतिथि सत्र बदल जाएगा। अतिथि प्रगति दूसरे खाते में स्थानांतरित नहीं होगी।',
+    session_identity_unverified_sign_in_may_replace_guest_: 'मौजूदा सत्र की पुष्टि नहीं हो सकी। साइन इन करने पर इस डिवाइस का कोई भी अतिथि सत्र बदल जाएगा; अतिथि प्रगति दूसरे खाते में स्थानांतरित नहीं होगी। कनेक्शन बहाल होने तक खाता बनाना और अतिथि खाते को बदलना रोका गया है।',
     email: 'ईमेल', signing_in: 'साइन इन हो रहा है…',
     sign_in_to_nexira: 'NEXIRA में साइन इन करें', forgot_password: 'पासवर्ड भूल गए?',
     create_an_independent_account_a_guest_account_is: 'एक स्वतंत्र खाता बनाएँ। इसके लिए अतिथि खाता होना आवश्यक नहीं है।',

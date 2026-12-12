@@ -212,6 +212,7 @@ const es = {
     sign_in_or_create_account: 'Iniciar sesión o crear una cuenta',
     sign_in_2: 'Iniciar sesión', create_account_2: 'Crear cuenta',
     signing_in_replaces_this_device_s_guest_session_: 'Al iniciar sesión se sustituye la sesión de invitado de este dispositivo. El progreso del invitado no se transfiere a la otra cuenta.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'No se pudo verificar la sesión actual. Al iniciar sesión se reemplazará cualquier sesión de invitado en este dispositivo; el progreso de invitado no se transfiere a la otra cuenta. La creación de cuentas y la conversión de invitados se pausan hasta restablecer la conexión.',
     email: 'Correo electrónico', signing_in: 'Iniciando sesión…',
     sign_in_to_nexira: 'Iniciar sesión en NEXIRA', forgot_password: '¿Has olvidado tu contraseña?',
     create_an_independent_account_a_guest_account_is: 'Crea una cuenta independiente. No es necesario tener una cuenta de invitado.',
