@@ -33,6 +33,7 @@ import { appSessionLifecycle } from './api/sessionLifecycle.js';
 import { AccountSessionPanel } from './components/AccountSessionPanel.jsx';
 import { SettingsScreen } from './components/SettingsScreen.jsx';
 import { HomePromotionCarousel } from './components/HomePromotionCarousel.jsx';
+import { CinematicLayer } from './components/CinematicLayer.jsx';
 import { NotificationsScreen } from './components/NotificationsScreen.jsx';
 import { FriendsScreen } from './components/FriendsScreen.jsx';
 import './social-screens.css';
@@ -95,7 +96,9 @@ function ScreenHeading({ eyebrow, title, accent, description }) {
 }
 
 function ScreenFrame({ children, className = '' }) {
-  return <main className={`screen screen-frame ${className} screen-enter`}>{children}</main>;
+  return <main className={`screen screen-frame ${className} screen-enter`}>
+    <CinematicLayer effect="materialize" className="screen-cinematic-content">{children}</CinematicLayer>
+  </main>;
 }
 
 function GlassPanel({ children, className = '', variant = 'info', ...attributes }) {
@@ -1264,9 +1267,9 @@ export default function App() {
         </button>
       </section>
 
-      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={openQuickBattle} aria-label={text.home.quickBattle}>
+      <CinematicLayer as="button" effect="energy-sweep" className="reference-quick-battle reference-quick-battle--image-only" onClick={openQuickBattle} aria-label={text.home.quickBattle}>
         <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
-      </button>
+      </CinematicLayer>
 
       <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
     </ScreenFrame>}
@@ -1307,7 +1310,7 @@ export default function App() {
         <div className="category-grid">
         {CATEGORY_CATALOG.map((item) => {
           const Icon = CATEGORY_ICONS[item.icon] ?? Activity;
-          return <button key={item.id} className={`category-tile tone-${item.tone}`} onClick={() => {
+          return <button key={item.id} className={`category-tile nx-cinematic-materialize tone-${item.tone}`} style={{ "--nx-cinematic-index": 0 }} onClick={() => {
             if (entryMatchMode) {
               const selectedMode = entryMatchMode;
               setEntryMatchMode(null);
@@ -1366,7 +1369,7 @@ export default function App() {
       />
       <GlassPanel variant="feature" className="matchmaking-panel">
         <div className="matchmaking-search-state" role="status" aria-live="polite">
-          <span className="live-dot" />
+          <span className="nx-energy-core" aria-hidden="true"><i /><i /><i /></span>
           <strong>{text.match.searchActive}</strong>
           <small>
             {matchmakingView?.categoryTitle ?? (text.match.selectedCategory)}
