@@ -8,7 +8,7 @@ const PROMOTIONS = [
   { eyebrow: 'YOUR GAME. YOUR IDENTITY.', title: 'MAKE IT YOURS', detail: 'Explore your NEXIRA player experience.', mark: 'NX' },
 ];
 const PROMOTION_INTERVAL_MS = 5200;
-const TRANSITION_MS = 760;
+const TRANSITION_MS = 900;
 
 export function HomePromotionCarousel({ reducedMotion = false }) {
   const [activeIndex, setActiveIndex] = useState(0);
