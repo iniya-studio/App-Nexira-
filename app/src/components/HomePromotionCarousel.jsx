@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const PROMOTION_CARD_COUNT = 5;
+const PROMOTIONS = [
+  { eyebrow: 'PLAYER VS PLAYER', title: 'CHALLENGE THE WORLD', detail: 'Prove your skill in 1vs1 battles.' },
+  { eyebrow: 'INTELLIGENCE MEETS COMPETITION', title: 'FACE YOUR AI RIVAL', detail: 'Test yourself against NEXIRA AI.' },
+  { eyebrow: 'NO WAITING. JUST PLAY.', title: 'JUMP INTO QUICK BATTLE', detail: 'Enter the competition instantly.' },
+  { eyebrow: 'THE WORLD IS WATCHING', title: 'CLIMB THE RANKS', detail: 'Earn your place on the leaderboard.' },
+  { eyebrow: 'YOUR GAME. YOUR IDENTITY.', title: 'MAKE IT YOURS', detail: 'Explore your NEXIRA player experience.' },
+];
 const PROMOTION_INTERVAL_MS = 5200;
 const TRANSITION_MS = 760;
 
@@ -13,7 +19,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
   const touchStartX = useRef(null);
 
   const changeCard = useCallback((nextIndex) => {
-    const normalizedIndex = (nextIndex + PROMOTION_CARD_COUNT) % PROMOTION_CARD_COUNT;
+    const normalizedIndex = (nextIndex + PROMOTIONS.length) % PROMOTIONS.length;
     if (normalizedIndex === activeIndex || isDissolving) return;
 
     if (finishTimer.current) window.clearTimeout(finishTimer.current);
@@ -34,12 +40,9 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
 
   useEffect(() => {
     if (reducedMotion || isPaused || isDissolving) return undefined;
-    const intervalId = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % PROMOTION_CARD_COUNT);
-      setTransitionKey((value) => value + 1);
-    }, PROMOTION_INTERVAL_MS);
+    const intervalId = window.setInterval(() => changeCard(activeIndex + 1), PROMOTION_INTERVAL_MS);
     return () => window.clearInterval(intervalId);
-  }, [reducedMotion, isPaused, isDissolving]);
+  }, [activeIndex, changeCard, isPaused, isDissolving, reducedMotion]);
 
   useEffect(() => () => {
     if (finishTimer.current) window.clearTimeout(finishTimer.current);
@@ -56,6 +59,8 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
     if (Math.abs(delta) < 36) return;
     changeCard(activeIndex + (delta < 0 ? 1 : -1));
   };
+
+  const promotion = PROMOTIONS[activeIndex];
 
   return (
     <section
@@ -75,9 +80,14 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
         <img
           className="home-promotion-image"
           src="/home-advertisement.png"
-          alt="NEXIRA advertisement"
+          alt=""
           draggable="false"
         />
+        <span className="home-promotion-content" key={activeIndex}>
+          <span className="home-promotion-eyebrow">{promotion.eyebrow}</span>
+          <strong className="home-promotion-title">{promotion.title}</strong>
+          <span className="home-promotion-detail">{promotion.detail}</span>
+        </span>
         {!reducedMotion && <span className="home-promotion-particle-field" aria-hidden="true" />}
         <span className="home-promotion-edge-light" aria-hidden="true" />
       </div>
@@ -98,10 +108,10 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
       >›</button>
 
       <div className="home-promotion-pagination" role="group" aria-label="Choose advertisement">
-        {Array.from({ length: PROMOTION_CARD_COUNT }, (_, index) => (
+        {PROMOTIONS.map((item, index) => (
           <button
             className={`home-promotion-dot${activeIndex === index ? ' is-active' : ''}`}
-            key={index}
+            key={item.title}
             type="button"
             aria-label={`Show advertisement ${index + 1}`}
             aria-pressed={activeIndex === index}
@@ -111,7 +121,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
         ))}
       </div>
       <span className="sr-only" aria-live="polite">
-        Advertisement {activeIndex + 1} of {PROMOTION_CARD_COUNT}
+        Advertisement {activeIndex + 1} of {PROMOTIONS.length}: {promotion.title}
       </span>
     </section>
   );
