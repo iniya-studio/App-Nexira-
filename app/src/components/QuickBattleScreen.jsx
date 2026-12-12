@@ -114,12 +114,12 @@ export function QuickBattleScreen({ language, text, sessionReady, sessionStatus,
     </section>}
 
     {!sessionReady && !['offline', 'error', 'signed-out', 'unsupported'].includes(sessionStatus) && <section className="quick-battle-panel" role="status">
-      <LoaderCircle className="quick-battle-spinner" size={28} />
+      <span className="nx-quick-reactor" aria-hidden="true"><i /><i /><i /></span>
       <h2>{text.match.aiPreparingMatch}</h2>
     </section>}
 
     {sessionReady && !view && !error && <section className="quick-battle-panel" role="status">
-      <LoaderCircle className="quick-battle-spinner" size={28} />
+      <span className="nx-quick-reactor" aria-hidden="true"><i /><i /><i /></span>
       <h2>{text.match.aiPreparingMatch}</h2>
     </section>}
 
@@ -150,7 +150,7 @@ export function QuickBattleScreen({ language, text, sessionReady, sessionStatus,
     </section>}
 
     {view && ['preparing', 'submitting', 'waiting-result', 'waiting-next'].includes(view.phase) && <section className="quick-battle-panel" role="status">
-      <LoaderCircle className="quick-battle-spinner" size={28} />
+      <span className="nx-quick-reactor" aria-hidden="true"><i /><i /><i /></span>
       <h2>{statusText}</h2>
       <p>{text.round} {Math.min(view.currentRound || view.roundNumber || 1, view.totalRounds)} / {view.totalRounds}</p>
     </section>}
