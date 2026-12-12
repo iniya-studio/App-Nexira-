@@ -95,7 +95,7 @@ function ScreenHeading({ eyebrow, title, accent, description }) {
 }
 
 function ScreenFrame({ children, className = '', scene }) {
-  const scene = className.split(/\s+/).filter(Boolean).at(-1) || 'default';
+  const inferredScene = className.split(/\s+/).filter(Boolean).at(-1) || 'default';
   return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene || className.split(/\s+/).filter(Boolean).at(-1)}>{children}</main>;
 }
 
