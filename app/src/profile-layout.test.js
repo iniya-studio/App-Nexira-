@@ -21,7 +21,7 @@ test('the legacy three-tab card and its state are removed from the profile UI', 
   const profileStart = app.indexOf("{screen === 'profile' && <ScreenFrame");
   const rankingsStart = app.indexOf("{screen === 'rankings'", profileStart);
   const profileMarkup = app.slice(profileStart, rankingsStart);
-  assert.doesNotMatch(profileMarkup, /text\.progress|text\.stats|text\.battleHonors/);
+  assert.doesNotMatch(profileMarkup, /profileView|profile-tabs|profile-tab-card/);
   assert.match(profileMarkup, /className="profile-account-entry"/);
   assert.match(profileMarkup, /setShowAccountModal\(true\)/);
 });
