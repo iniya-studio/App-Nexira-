@@ -502,3 +502,238 @@
     height:clamp(98px,28vw,118px);
   }
 }
+
+
+/* Cinematic NEXIRA advertisement carousel — equal 16:9 horizontal cards. */
+.app-shell[data-screen="home"] .home-promotion-section {
+  position:relative;
+  isolation:isolate;
+  flex:0 0 auto;
+  width:100%;
+  height:auto;
+  max-height:220px;
+  aspect-ratio:16 / 9;
+  min-height:0;
+  overflow:hidden;
+  border:1px solid rgba(91,190,255,.62);
+  border-radius:clamp(14px,4vw,22px);
+  background:#06112d;
+  box-shadow:
+    0 12px 30px rgba(0,0,0,.38),
+    0 0 16px rgba(0,191,255,.22),
+    inset 0 0 18px rgba(108,0,245,.16);
+}
+.app-shell[data-screen="home"] .home-promotion-card-frame {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  border-radius:inherit;
+  transform:translateZ(0);
+  animation:promotion-card-arrive .72s cubic-bezier(.16,.78,.22,1) both;
+}
+.app-shell[data-screen="home"] .home-promotion-image {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  border:0;
+  border-radius:inherit;
+  filter:saturate(1.12) contrast(1.04);
+}
+.app-shell[data-screen="home"] .home-promotion-card-frame::before {
+  position:absolute;
+  z-index:1;
+  inset:0;
+  content:"";
+  background:
+    linear-gradient(90deg,rgba(2,7,24,.94) 0%,rgba(4,12,39,.82) 48%,rgba(5,13,39,.18) 100%),
+    linear-gradient(0deg,rgba(3,8,28,.62),transparent 58%);
+  pointer-events:none;
+}
+.app-shell[data-screen="home"] .home-promotion-content {
+  position:absolute;
+  z-index:3;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:clamp(3px,.9vw,7px);
+  padding:clamp(13px,4vw,24px) clamp(36px,9vw,58px) clamp(17px,5vw,28px) clamp(15px,4.5vw,27px);
+  color:#fff;
+  text-align:left;
+  animation:promotion-copy-reveal .58s .12s both;
+}
+.app-shell[data-screen="home"] .home-promotion-eyebrow {
+  color:#6feaff;
+  font:800 clamp(7px,1.9vw,10px)/1.2 var(--font-display);
+  letter-spacing:clamp(1px,.35vw,2px);
+  text-shadow:0 0 10px rgba(0,191,255,.7);
+}
+.app-shell[data-screen="home"] .home-promotion-title {
+  max-width:100%;
+  color:#fff;
+  font:900 clamp(13px,4.1vw,23px)/1.05 var(--font-display);
+  letter-spacing:.02em;
+  text-wrap:balance;
+  text-shadow:0 2px 8px rgba(0,0,0,.9),0 0 16px rgba(108,0,245,.5);
+}
+.app-shell[data-screen="home"] .home-promotion-detail {
+  max-width:90%;
+  color:#e4edff;
+  font:600 clamp(8px,2.25vw,12px)/1.35 var(--font-body);
+  text-shadow:0 1px 5px rgba(0,0,0,.95);
+}
+.app-shell[data-screen="home"] .home-promotion-edge-light {
+  position:absolute;
+  z-index:4;
+  inset:0;
+  border:1px solid rgba(91,216,255,.5);
+  border-radius:inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.08),
+    inset 0 0 18px rgba(0,191,255,.18),
+    0 0 15px rgba(0,191,255,.25);
+  pointer-events:none;
+}
+.app-shell[data-screen="home"] .home-promotion-edge-light::after {
+  position:absolute;
+  top:-35%;
+  bottom:-35%;
+  left:-40%;
+  width:24%;
+  content:"";
+  background:linear-gradient(90deg,transparent,rgba(173,246,255,.34),transparent);
+  transform:skewX(-22deg);
+  animation:promotion-edge-scan 5.2s ease-in-out infinite;
+}
+.app-shell[data-screen="home"] .home-promotion-particle-field {
+  position:absolute;
+  z-index:5;
+  inset:-12%;
+  opacity:0;
+  background-image:
+    radial-gradient(circle,rgba(157,245,255,.98) 0 1px,transparent 1.8px),
+    radial-gradient(circle,rgba(0,191,255,.95) 0 1.5px,transparent 2.4px),
+    radial-gradient(circle,rgba(168,91,255,.92) 0 1px,transparent 2px),
+    radial-gradient(circle,rgba(255,255,255,.9) 0 .8px,transparent 1.7px);
+  background-size:23px 27px,37px 31px,29px 41px,17px 19px;
+  background-position:0 0,11px 8px,5px 17px,13px 3px;
+  mix-blend-mode:screen;
+  pointer-events:none;
+}
+.app-shell[data-screen="home"] .home-promotion-section.is-dissolving .home-promotion-card-frame {
+  animation:promotion-card-dissolve .76s cubic-bezier(.55,.05,.82,.22) both;
+}
+.app-shell[data-screen="home"] .home-promotion-section.is-dissolving .home-promotion-particle-field {
+  opacity:1;
+  animation:promotion-particle-burst .76s ease-out both;
+}
+.app-shell[data-screen="home"] .home-promotion-control {
+  position:absolute;
+  z-index:8;
+  top:50%;
+  display:grid;
+  width:30px;
+  height:38px;
+  place-items:center;
+  padding:0;
+  border:1px solid rgba(126,220,255,.42);
+  border-radius:11px;
+  color:#fff;
+  background:rgba(3,10,31,.56);
+  box-shadow:0 0 12px rgba(0,174,255,.18),inset 0 1px rgba(255,255,255,.14);
+  font:400 27px/1 var(--font-body);
+  transform:translateY(-50%);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.app-shell[data-screen="home"] .home-promotion-control:active {
+  background:rgba(65,20,126,.86);
+  border-color:#a88bff;
+  box-shadow:0 0 16px rgba(108,0,245,.5);
+}
+.app-shell[data-screen="home"] .home-promotion-control:disabled,
+.app-shell[data-screen="home"] .home-promotion-dot:disabled {
+  opacity:.45;
+}
+.app-shell[data-screen="home"] .home-promotion-control--previous { left:7px; }
+.app-shell[data-screen="home"] .home-promotion-control--next { right:7px; }
+.app-shell[data-screen="home"] .home-promotion-pagination {
+  position:absolute;
+  z-index:9;
+  right:0;
+  bottom:8px;
+  left:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  pointer-events:none;
+}
+.app-shell[data-screen="home"] .home-promotion-dot {
+  width:6px;
+  height:6px;
+  min-width:6px;
+  padding:0;
+  border:0;
+  border-radius:99px;
+  background:rgba(218,237,255,.55);
+  box-shadow:0 0 5px rgba(0,0,0,.55);
+  pointer-events:auto;
+  transition:width .22s ease,background .22s ease,box-shadow .22s ease;
+}
+.app-shell[data-screen="home"] .home-promotion-dot.is-active {
+  width:20px;
+  background:linear-gradient(90deg,#00bfff,#a66cff);
+  box-shadow:0 0 10px rgba(0,191,255,.8);
+}
+.app-shell[data-screen="home"] .home-promotion-control:focus-visible,
+.app-shell[data-screen="home"] .home-promotion-dot:focus-visible {
+  outline:2px solid #fff;
+  outline-offset:3px;
+}
+@keyframes promotion-card-arrive {
+  from { opacity:.25; transform:perspective(900px) rotateY(-7deg) scale(.94); filter:brightness(1.8) saturate(1.5); }
+  65% { opacity:1; transform:perspective(900px) rotateY(2deg) scale(1.012); }
+  to { opacity:1; transform:perspective(900px) rotateY(0) scale(1); filter:none; }
+}
+@keyframes promotion-copy-reveal {
+  from { opacity:0; transform:translate3d(0,9px,0); filter:blur(5px); }
+  to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
+}
+@keyframes promotion-card-dissolve {
+  0% { opacity:1; transform:scale(1); filter:brightness(1); clip-path:inset(0 round 18px); }
+  45% { opacity:.82; transform:scale(.985) rotateX(2deg); filter:brightness(1.9) saturate(1.8); }
+  100% { opacity:0; transform:scale(.91) rotateX(5deg); filter:brightness(2.6) saturate(2); clip-path:inset(12% 8% 18% 8% round 28px); }
+}
+@keyframes promotion-particle-burst {
+  0% { opacity:0; transform:scale(.86); background-position:0 0,11px 8px,5px 17px,13px 3px; }
+  28% { opacity:1; }
+  100% { opacity:0; transform:scale(1.2); background-position:46px -52px,-37px 61px,58px 42px,-51px -33px; }
+}
+@keyframes promotion-edge-scan {
+  0%,58% { transform:translateX(0) skewX(-22deg); opacity:0; }
+  70% { opacity:1; }
+  100% { transform:translateX(680%) skewX(-22deg); opacity:0; }
+}
+@media (max-width:380px) {
+  .app-shell[data-screen="home"] .home-promotion-section { max-height:190px; }
+  .app-shell[data-screen="home"] .home-promotion-content { padding-right:34px; }
+  .app-shell[data-screen="home"] .home-promotion-control { width:27px;height:34px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-shell[data-screen="home"] .home-promotion-card-frame,
+  .app-shell[data-screen="home"] .home-promotion-content,
+  .app-shell[data-screen="home"] .home-promotion-edge-light::after,
+  .app-shell[data-screen="home"] .home-promotion-section.is-dissolving .home-promotion-card-frame,
+  .app-shell[data-screen="home"] .home-promotion-section.is-dissolving .home-promotion-particle-field {
+    animation:none!important;
+    transition:none!important;
+  }
+  .app-shell[data-screen="home"] .home-promotion-particle-field { display:none; }
+}
