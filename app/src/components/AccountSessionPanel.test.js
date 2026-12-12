@@ -57,6 +57,22 @@ test('signed-out account renders sign-in, registration entry, recovery and Googl
   assert.match(html, /Continue with Google/);
 });
 
+test('offline and error states keep sign-in and recovery available without registration or guest conversion', () => {
+  for (const status of ['offline', 'error']) {
+    const html = renderPanel({ status });
+
+    assert.match(html, /Account connection is unavailable/);
+    assert.match(html, /id="account-login-email"/);
+    assert.match(html, /id="account-login-password"/);
+    assert.match(html, /Forgot password\?/);
+    assert.match(html, /Continue with Google/);
+    assert.match(html, /The current session could not be verified/);
+    assert.doesNotMatch(html, /id="account-email"/);
+    assert.doesNotMatch(html, /Create NEXIRA account/);
+    assert.doesNotMatch(html, /Convert your guest identity/);
+  }
+});
+
 test('password-reset deep link renders only the reset form and enforces the password minimum', () => {
   const html = renderPanel(
     { status: 'signed-out' },

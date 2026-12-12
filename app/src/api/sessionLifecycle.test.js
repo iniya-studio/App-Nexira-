@@ -125,6 +125,50 @@ test('a transient startup failure can be retried without reloading the app', asy
   assert.deepEqual(services.calls, ['restore', 'startGuest']);
 });
 
+test('email login can recover directly from an offline restore without creating a guest', async () => {
+  const services = makeServices({
+    restoreError: Object.assign(new Error('offline'), { code: 'NETWORK_ERROR' }),
+    login: userResponse,
+  });
+  const lifecycle = createSessionLifecycle({ platform: () => 'android', createServices: () => services });
+
+  const unavailable = await lifecycle.initialize();
+  assert.equal(unavailable.status, 'offline');
+  assert.equal(unavailable.principal, null);
+
+  const authenticated = await lifecycle.login({
+    email: 'player@example.com',
+    password: 'correct-password',
+  });
+
+  assert.equal(authenticated.status, 'authenticated');
+  assert.equal(authenticated.principal.principalId, 'user-1');
+  assert.deepEqual(services.calls, [
+    'restore',
+    ['login', { email: 'player@example.com', password: 'correct-password' }],
+  ]);
+});
+
+test('failed login from offline restore preserves unresolved state and does not create a guest', async () => {
+  const services = makeServices({
+    restoreError: Object.assign(new Error('offline'), { code: 'NETWORK_ERROR' }),
+  });
+  services.coordinator.login = async () => {
+    services.calls.push('login');
+    throw Object.assign(new Error('offline'), { code: 'NETWORK_ERROR' });
+  };
+  const lifecycle = createSessionLifecycle({ platform: () => 'android', createServices: () => services });
+
+  await lifecycle.initialize();
+  await assert.rejects(lifecycle.login({ email: 'player@example.com', password: 'correct-password' }), /offline/);
+
+  const state = lifecycle.getState();
+  assert.equal(state.status, 'offline');
+  assert.equal(state.principal, null);
+  assert.equal(state.session, null);
+  assert.deepEqual(services.calls, ['restore', 'login']);
+});
+
 test('retry is a no-op while a valid session is already active', async () => {
   const services = makeServices({ guest: guestResponse });
   const lifecycle = createSessionLifecycle({ platform: () => 'android', createServices: () => services });

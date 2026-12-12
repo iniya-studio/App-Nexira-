@@ -457,3 +457,16 @@ This contract remains the behavioral source of truth. The original implementatio
 - Backend CI validates PostgreSQL migrations, builds/tests NestJS, validates staging Compose, and builds a Docker image; it does not deploy a live server. The staging deployment guide remains a deployment procedure, not evidence of an already deployed host.
 
 **Acceptance state:** Offline account routing correction is implemented. Live account/session connectivity and end-to-end guest conversion remain OPEN until the backend is deployed to a reachable HTTPS origin, repository variable API_BASE_URL is set, and the health/readiness endpoints plus a physical-device restore/conversion flow are verified.
+
+
+## 2026-12-12 offline sign-in entry reconciliation
+
+The 2026-12-11 decision to hide all account actions while restore was offline/error prevented users from reaching an existing account sign-in path. The revised policy is:
+
+- When restore is unresolved (`offline` or `error`), keep email/password sign-in, password recovery, and Google sign-in entry points visible. These actions may be attempted and must report network/configuration failures safely.
+- Do not expose independent registration or guest-to-permanent-account conversion while the current identity is unresolved. Those flows require a confirmed signed-out or guest principal respectively.
+- Display an explicit warning that the current identity could not be verified and that signing into another account replaces any guest session rather than merging its progress.
+- Preserve the unresolved lifecycle state and any securely stored refresh credentials after a failed sign-in attempt. Do not fabricate a guest identity or silently clear credentials.
+- A successful sign-in must transition to the canonical authenticated server session. A successful retry that restores a guest must continue to expose the normal guest conversion path.
+
+Automated acceptance adds component rendering coverage for both `offline` and `error`, plus lifecycle coverage for successful and failed sign-in attempts from an unresolved restore state. Physical-device acceptance remains required; UI visibility and green CI do not prove live backend connectivity or successful authentication.

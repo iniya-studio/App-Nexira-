@@ -17,7 +17,7 @@ export function AccountSessionPanel({
   onResetTokenConsumed = () => {},
 }) {
   const copy = getCopy(language);
-  const [mode, setMode] = useState(resetToken ? 'reset' : sessionState.status === 'signed-out' ? 'login' : 'convert');
+  const [mode, setMode] = useState(resetToken ? 'reset' : ['signed-out', 'offline', 'error'].includes(sessionState.status) ? 'login' : 'convert');
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -355,7 +355,7 @@ export function AccountSessionPanel({
       </button>
     </div>}
 
-    {(guest || signedOut) && <>
+    {(guest || signedOut || connectionUnavailable) && <>
       {guest && mode !== 'reset' && <div className="account-mode-switch" role="group" aria-label={copy.account.account_action}>
         <button type="button" className={mode === 'convert' ? 'is-selected' : ''} aria-pressed={mode === 'convert'} onClick={() => { setMode('convert'); clearFeedback(); }}>
           {copy.account.create_account}
@@ -373,6 +373,7 @@ export function AccountSessionPanel({
 
       {mode === 'login' && <form className="account-conversion-form" onSubmit={login}>
         {guest && <p className="panel-note account-warning">{copy.account.signing_in_replaces_this_device_s_guest_session_}</p>}
+        {connectionUnavailable && <p className="panel-note account-warning">{copy.account.session_identity_unverified_sign_in_may_replace_guest_}</p>}
         <label className="field-label" htmlFor="account-login-email">{copy.account.email}</label>
         <input id="account-login-email" className="text-input" type="email" autoComplete="username" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
         <label className="field-label" htmlFor="account-login-password">{copy.account.password}</label>
@@ -418,7 +419,7 @@ export function AccountSessionPanel({
         </button>
       </form>}
 
-      {mode === 'forgot' && (guest || signedOut) && <form className="account-conversion-form" onSubmit={requestPasswordReset}>
+      {mode === 'forgot' && (guest || signedOut || connectionUnavailable) && <form className="account-conversion-form" onSubmit={requestPasswordReset}>
         <p className="panel-note">{copy.account.enter_your_account_email_if_an_eligible_account_}</p>
         <label className="field-label" htmlFor="account-forgot-email">{copy.account.email}</label>
         <input id="account-forgot-email" className="text-input" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -440,7 +441,7 @@ export function AccountSessionPanel({
       </form>}
     </>}
 
-    {(guest || signedOut) && mode !== 'reset' && <div className="account-google-entry">
+    {(guest || signedOut || connectionUnavailable) && mode !== 'reset' && <div className="account-google-entry">
       {guest && <p className="panel-note account-warning">{copy.account.google_sign_in_replaces_this_guest_session_guest}</p>}
       <button type="button" className="secondary-action account-google-button" disabled={googleBusy} onClick={signInWithGoogle}>
         <span className="google-mark" aria-hidden="true">G</span>
