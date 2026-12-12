@@ -1886,7 +1886,7 @@ export default function App() {
               : (() => { const selected = getLocaleConfig(language); return `${selected.nativeName} · ${selected.englishName}`; })()}</span>
             <ChevronRight className={languagePickerOpen ? 'language-picker-chevron is-open' : 'language-picker-chevron'} size={17} />
           </button>
-          {languagePickerOpen && <div className="language-picker-list nx-language-materialize" role="listbox" aria-label={text.language}>
+          {languagePickerOpen && <div className="language-picker-list" role="listbox" aria-label={text.language}>
             {getSupportedLocales().map((locale) => (
               <button
                 key={locale.code}
