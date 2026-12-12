@@ -11,8 +11,8 @@
 .nx-cinematic-scene[data-cinematic-scene="store"]{animation:nx-showcase-arrival .7s var(--nx-cine-ease) both}
 .nx-cinematic-scene[data-cinematic-scene="language"]{animation:nx-soft-arrival .36s ease-out both}
 /* Splash energy seed -> expansion -> logo forging. */
-.nexira-splash{background:radial-gradient(circle at 50% 50%,rgba(0,191,255,.12),transparent 16%),radial-gradient(circle at 50% 50%,#11132d 0%,#070d1d 46%,#02050d 100%);-webkit-backdrop-filter:none;backdrop-filter:none}
-.nexira-splash:before,.nexira-splash:after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+.nexira-splash{position:fixed;z-index:20;inset:0;display:grid;overflow:hidden;place-items:center;transition:opacity .42s ease,visibility .42s ease;background:radial-gradient(circle at 50% 50%,rgba(0,191,255,.12),transparent 16%),radial-gradient(circle at 50% 50%,#11132d 0%,#070d1d 46%,#02050d 100%);-webkit-backdrop-filter:none;backdrop-filter:none}
+.nexira-splash--exiting{visibility:hidden;opacity:0}.nexira-splash:before,.nexira-splash:after{content:"";position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
 .nexira-splash:before{width:10px;height:10px;background:#d7fbff;box-shadow:0 0 12px 5px #00bfff,0 0 48px 18px rgba(0,191,255,.72),0 0 110px 40px rgba(108,0,245,.3);animation:nx-splash-seed 1.65s ease-out both}
 .nexira-splash:after{width:min(62vw,330px);aspect-ratio:1;border:1px solid rgba(0,191,255,.5);box-shadow:0 0 35px rgba(0,191,255,.25),inset 0 0 35px rgba(108,0,245,.18);animation:nx-splash-ring 1.8s .28s var(--nx-cine-ease) both}
 .splash-content{animation:nx-logo-forge 1.25s .42s var(--nx-cine-ease) both}
@@ -55,7 +55,8 @@
 .nx-store-item-art{position:relative;overflow:hidden}
 .nx-store-item-art:after{content:"";position:absolute;inset:-35% auto -35% -65%;width:34%;pointer-events:none;transform:skewX(-24deg);background:linear-gradient(90deg,transparent,rgba(220,250,255,.3),transparent);animation:nx-store-reflection 6.5s ease-in-out infinite}
 /* Calm settings, language reveal, modal transitions. */
-[data-cinematic-scene="settings"] .settings-panel{animation:nx-soft-arrival .34s ease-out both}
+[data-cinematic-scene="settings"] .settings-panel,[data-cinematic-scene="settings"] .settings-hub{animation:nx-soft-arrival .34s ease-out both}
+.settings-language-menu{animation:nx-language-list .28s ease-out both}
 .nx-language-materialize{animation:nx-language-list .28s ease-out both;transform-origin:top center}
 .nx-language-materialize .language-picker-option{animation:nx-language-option .26s ease-out both}
 .nx-modal-cinematic{animation:nx-modal-backdrop .18s ease-out both}
