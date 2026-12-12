@@ -375,10 +375,10 @@ export default function App() {
     // and the actual brand image are ready. Reduced motion disables movement,
     // not the minimum time the brand remains visible.
     if (screen !== 'splash' || !fontReady || !splashImageReady) return undefined;
-    const fadeTimer = window.setTimeout(() => setSplashExiting(true), 2250);
+    const fadeTimer = window.setTimeout(() => setSplashExiting(true), 3050);
     const finishTimer = window.setTimeout(() => {
       setScreen(hasCompletedLanguageSelection() ? 'home' : 'language');
-    }, 2750);
+    }, 3550);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(finishTimer);
@@ -1308,7 +1308,7 @@ export default function App() {
         <div className="category-grid">
         {CATEGORY_CATALOG.map((item, index) => {
           const Icon = CATEGORY_ICONS[item.icon] ?? Activity;
-          return <button key={item.id} className={`category-tile tone-${item.tone}`} onClick={() => {
+          return <button key={item.id} style={{ '--nx-tile-index': index }} className={`category-tile tone-${item.tone}`} onClick={() => {
             if (entryMatchMode) {
               const selectedMode = entryMatchMode;
               setEntryMatchMode(null);
@@ -1348,6 +1348,7 @@ export default function App() {
                 type="button"
                 data-nexira-subcategory={subcategoryId}
                 className={`category-tile tone-${selectedCategory.tone}`}
+                style={{ '--nx-tile-index': index }}
               >
                 <span className="tile-top"><span className="tile-index">0{index + 1}</span><span className="tile-arrow"><ChevronRight size={16} /></span></span>
                 <strong>{text.categorySubcategories[selectedCategory.id]?.[subcategoryId] ?? subcategoryId}</strong>
