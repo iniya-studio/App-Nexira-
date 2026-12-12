@@ -27,11 +27,11 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     const updatePreference = (event) => setSystemReducedMotion(event.matches);
     setSystemReducedMotion(query.matches);
-    query.addEventListener?.('change', updatePreference);
-    query.addListener?.(updatePreference);
+    if (query.addEventListener) query.addEventListener('change', updatePreference);
+    else query.addListener?.(updatePreference);
     return () => {
-      query.removeEventListener?.('change', updatePreference);
-      query.removeListener?.(updatePreference);
+      if (query.removeEventListener) query.removeEventListener('change', updatePreference);
+      else query.removeListener?.(updatePreference);
     };
   }, []);
 
