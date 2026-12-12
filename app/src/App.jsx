@@ -1308,9 +1308,9 @@ export default function App() {
       </header>
       <GlassPanel variant="feature" className="category-selection-panel">
         <div className="category-grid">
-        {CATEGORY_CATALOG.map((item) => {
+        {CATEGORY_CATALOG.map((item, index) => {
           const Icon = CATEGORY_ICONS[item.icon] ?? Activity;
-          return <button key={item.id} className={`category-tile nx-cinematic-materialize tone-${item.tone}`} style={{ "--nx-cinematic-index": 0 }} onClick={() => {
+          return <button key={item.id} className={`category-tile nx-cinematic-materialize tone-${item.tone}`} style={{ "--nx-cinematic-index": index }} onClick={() => {
             if (entryMatchMode) {
               const selectedMode = entryMatchMode;
               setEntryMatchMode(null);
