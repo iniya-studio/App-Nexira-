@@ -16,10 +16,12 @@
 .nexira-splash:before{width:10px;height:10px;background:#d7fbff;box-shadow:0 0 12px 5px #00bfff,0 0 48px 18px rgba(0,191,255,.72),0 0 110px 40px rgba(108,0,245,.3);animation:nx-splash-seed 1.65s ease-out both}
 .nexira-splash:after{width:min(62vw,330px);aspect-ratio:1;border:1px solid rgba(0,191,255,.5);box-shadow:0 0 35px rgba(0,191,255,.25),inset 0 0 35px rgba(108,0,245,.18);animation:nx-splash-ring 1.8s .28s var(--nx-cine-ease) both}
 .splash-content{animation:nx-logo-forge 1.25s .42s var(--nx-cine-ease) both}
-.splash-logo-motion{animation:nx-logo-pulse 2.8s 1.8s ease-in-out infinite}
+.splash-logo-motion{animation:nx-logo-pulse 2.8s 1.8s ease-in-out 3}
 .splash-logo-image{filter:drop-shadow(0 0 16px rgba(0,191,255,.32)) drop-shadow(0 0 30px rgba(108,0,245,.2))}
 .splash-orbit{display:none}
 .splash-loader i{background:linear-gradient(90deg,#00bfff,#b9f8ff);box-shadow:0 0 14px rgba(0,191,255,.75);animation:nx-loader-energy 1.2s ease-in-out infinite}
+.app-shell[data-screen="home"] .reference-quick-battle{position:relative;overflow:hidden;isolation:isolate}
+.app-shell[data-screen="home"] .reference-quick-battle:after{content:"";position:absolute;z-index:3;inset:-35% auto -35% -55%;width:30%;pointer-events:none;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(210,249,255,.52),rgba(108,0,245,.22),transparent);filter:blur(2px);animation:nx-energy-sweep 5.8s ease-in-out infinite}
 /* Holographic selection materialization. */
 [data-cinematic-scene="categories"] .category-selection-panel,[data-cinematic-scene="subcategories"] .category-selection-panel{animation:nx-frame-forge .62s .12s var(--nx-cine-ease) both}
 [data-cinematic-scene="categories"] .category-tile,[data-cinematic-scene="subcategories"] .subcategory-grid .category-tile{animation:nx-tile-forge .52s var(--nx-cine-ease) both}
@@ -70,6 +72,7 @@
 .quick-battle-result{animation:nx-result-arrival .62s var(--nx-cine-ease) both}
 .quick-battle-question{animation:nx-question-focus .42s var(--nx-cine-ease) both}
 /* Shared motion primitives. */
+@keyframes nx-energy-sweep{0%,62%{transform:translateX(0) skewX(-22deg);opacity:0}70%{opacity:1}100%{transform:translateX(560%) skewX(-22deg);opacity:0}}
 @keyframes nx-arena-arrival{from{opacity:0;transform:perspective(900px) translateY(18px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes nx-hologram-arrival{from{opacity:0;transform:perspective(900px) rotateX(5deg) translateY(14px);filter:brightness(1.35)}to{opacity:1;transform:none;filter:none}}
 @keyframes nx-orbit-arrival{from{opacity:0;transform:perspective(1000px) rotateY(-9deg) translateX(18px)}to{opacity:1;transform:none}}
@@ -108,6 +111,7 @@
 @keyframes nx-warp-arrival{from{opacity:0;transform:scale(1.08);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
 /* Reduced Motion: all cinematic motion yields to user/system preference. */
 .app-shell.reduced-motion .nx-cinematic-scene,.app-shell.reduced-motion .nx-cinematic-scene *,
+.app-shell.reduced-motion .reference-quick-battle:after,
 .app-shell.reduced-motion .nexira-splash:before,.app-shell.reduced-motion .nexira-splash:after,
 .app-shell.reduced-motion .splash-content,.app-shell.reduced-motion .splash-logo-motion,
 .app-shell.reduced-motion .nx-energy-reactor,.app-shell.reduced-motion .nx-energy-reactor *,
@@ -115,6 +119,7 @@
 .app-shell.reduced-motion .nx-store-item,.app-shell.reduced-motion .nx-store-item-art:after,
 .app-shell.reduced-motion .nx-modal-cinematic,.app-shell.reduced-motion .nx-modal-cinematic [role="dialog"]{animation:none!important;transition:none!important;filter:none!important}
 @media(prefers-reduced-motion:reduce){.nx-cinematic-scene,.nx-cinematic-scene *,
+.app-shell[data-screen="home"] .reference-quick-battle:after,
 .nexira-splash:before,.nexira-splash:after,.splash-content,.splash-logo-motion,
 .nx-energy-reactor,.nx-energy-reactor *,.nx-question-cinematic *,.nx-ai-presence:before,
 .nx-store-item,.nx-store-item-art:after,.nx-modal-cinematic,.nx-modal-cinematic [role="dialog"],.nx-quick-reactor,.nx-quick-reactor *, .social-loading-orbit,.social-loading-orbit:before,.social-loading-orbit:after{animation:none!important;transition:none!important;filter:none!important}}
