@@ -17,7 +17,7 @@
 .nexira-splash:before{width:10px;height:10px;background:#d7fbff;box-shadow:0 0 12px 5px #00bfff,0 0 48px 18px rgba(0,191,255,.72),0 0 110px 40px rgba(108,0,245,.3);animation:nx-splash-seed 1.65s ease-out both}
 .nexira-splash:after{width:min(62vw,330px);aspect-ratio:1;border:1px solid rgba(0,191,255,.5);box-shadow:0 0 35px rgba(0,191,255,.25),inset 0 0 35px rgba(108,0,245,.18);animation:nx-splash-ring 1.8s .28s var(--nx-cine-ease) both}
 .splash-content{animation:nx-logo-forge 1.25s .42s var(--nx-cine-ease) both}
-.splash-logo-motion{animation:nx-logo-pulse 2.8s 1.8s ease-in-out 3}
+.splash-logo-motion{animation:nx-logo-pulse .48s 1.55s ease-in-out 3}
 .splash-logo-image{filter:drop-shadow(0 0 16px rgba(0,191,255,.32)) drop-shadow(0 0 30px rgba(108,0,245,.2))}
 .splash-orbit{display:none}
 .splash-loader i{background:linear-gradient(90deg,#00bfff,#b9f8ff);box-shadow:0 0 14px rgba(0,191,255,.75);animation:nx-loader-energy 1.2s ease-in-out infinite}
@@ -25,7 +25,7 @@
 .app-shell[data-screen="home"] .reference-quick-battle:after{content:"";position:absolute;z-index:3;inset:-35% auto -35% -55%;width:30%;pointer-events:none;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(210,249,255,.52),rgba(108,0,245,.22),transparent);filter:blur(2px);animation:nx-energy-sweep 5.8s ease-in-out infinite}
 /* Holographic selection materialization. */
 [data-cinematic-scene="categories"] .category-selection-panel,[data-cinematic-scene="subcategories"] .category-selection-panel{animation:nx-frame-forge .62s .12s var(--nx-cine-ease) both}
-[data-cinematic-scene="categories"] .category-tile,[data-cinematic-scene="subcategories"] .subcategory-grid .category-tile{animation:nx-tile-forge .52s var(--nx-cine-ease) both}
+[data-cinematic-scene="categories"] .category-tile,[data-cinematic-scene="subcategories"] .subcategory-grid .category-tile{animation:nx-tile-forge .52s var(--nx-cine-ease) both;animation-delay:calc(var(--nx-tile-index,0)*42ms)}
 [data-cinematic-scene="categories"] .category-tile:active,[data-cinematic-scene="subcategories"] .category-tile:active{transform:scale(.96);filter:brightness(1.25)}
 /* Matchmaking energy core. */
 .nx-energy-reactor{position:relative;display:grid;width:88px;height:88px;place-items:center;border-radius:50%;background:radial-gradient(circle,#d0fbff 0 3%,rgba(0,191,255,.8) 8%,rgba(108,0,245,.24) 34%,transparent 68%);filter:drop-shadow(0 0 18px rgba(0,191,255,.6));animation:nx-reactor-heartbeat 1.6s ease-in-out infinite}
@@ -89,7 +89,7 @@
 @keyframes nx-logo-pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 12px rgba(0,191,255,.28))}50%{transform:scale(1.025);filter:drop-shadow(0 0 24px rgba(0,191,255,.62))}}
 @keyframes nx-loader-energy{from{opacity:.35;transform:scaleX(.65)}to{opacity:1;transform:scaleX(1)}}
 @keyframes nx-frame-forge{from{opacity:0;clip-path:inset(8% 12%)}to{opacity:1;clip-path:inset(0)}}
-@keyframes nx-tile-forge{from{opacity:0;transform:translateY(12px) scale(.96);filter:brightness(1.5)}to{opacity:1;transform:none;filter:none}}
+@keyframes nx-tile-forge{from{opacity:0;filter:brightness(1.5)}to{opacity:1;filter:none}}
 @keyframes nx-reactor-heartbeat{0%,100%{transform:scale(.94);filter:brightness(.92)}50%{transform:scale(1.06);filter:brightness(1.28)}}
 @keyframes nx-reactor-wave{0%{opacity:.72;transform:scale(.55)}100%{opacity:0;transform:scale(1.65)}}
 @keyframes nx-reactor-rotate{to{transform:rotate(360deg)}}
