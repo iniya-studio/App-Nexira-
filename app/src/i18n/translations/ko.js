@@ -210,6 +210,7 @@ const ko = {
     sign_in_or_create_account: '로그인 또는 계정 만들기',
     sign_in_2: '로그인', create_account_2: '계정 만들기',
     signing_in_replaces_this_device_s_guest_session_: '로그인하면 이 기기의 게스트 세션이 대체됩니다. 게스트 진행 상황은 다른 계정으로 이전되지 않습니다.',
+    session_identity_unverified_sign_in_may_replace_guest_: '현재 세션을 확인할 수 없습니다. 로그인하면 이 기기의 게스트 세션이 대체되며 게스트 진행 상황은 다른 계정으로 이전되지 않습니다. 연결이 복구될 때까지 계정 생성과 게스트 계정 전환이 일시 중지됩니다.',
     email: '이메일', signing_in: '로그인 중…',
     sign_in_to_nexira: 'NEXIRA 로그인', forgot_password: '비밀번호를 잊으셨나요?',
     create_an_independent_account_a_guest_account_is: '독립 계정을 만듭니다. 이 과정에는 게스트 계정이 필요하지 않습니다.',

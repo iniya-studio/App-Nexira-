@@ -210,6 +210,7 @@ const ja = {
     sign_in_or_create_account: 'ログインまたはアカウント作成',
     sign_in_2: 'ログイン', create_account_2: 'アカウントを作成',
     signing_in_replaces_this_device_s_guest_session_: 'ログインすると、この端末のゲストセッションが置き換わります。ゲストの進行状況は別のアカウントへ移行されません。',
+    session_identity_unverified_sign_in_may_replace_guest_: '現在のセッションを確認できませんでした。ログインすると、この端末のゲストセッションが置き換わります。ゲストの進行状況は別のアカウントへ移行されません。接続が復旧するまで、アカウント作成とゲストアカウントへの変換は一時停止されます。',
     email: 'メールアドレス', signing_in: 'ログイン中…',
     sign_in_to_nexira: 'NEXIRAにログイン', forgot_password: 'パスワードをお忘れですか？',
     create_an_independent_account_a_guest_account_is: '独立したアカウントを作成します。この操作にゲストアカウントは必要ありません。',

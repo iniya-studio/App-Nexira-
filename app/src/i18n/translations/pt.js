@@ -212,6 +212,7 @@ const pt = {
     sign_in_or_create_account: 'Entrar ou criar uma conta',
     sign_in_2: 'Entrar', create_account_2: 'Criar conta',
     signing_in_replaces_this_device_s_guest_session_: 'Ao entrar, a sessão de convidado deste dispositivo será substituída. O progresso do convidado não será transferido para a outra conta.',
+    session_identity_unverified_sign_in_may_replace_guest_: 'Não foi possível verificar a sessão atual. Ao entrar, qualquer sessão de convidado neste dispositivo será substituída; o progresso de convidado não será transferido para a outra conta. A criação de contas e a conversão de convidados ficam pausadas até a conexão ser restabelecida.',
     email: 'E-mail', signing_in: 'Entrando…',
     sign_in_to_nexira: 'Entrar no NEXIRA', forgot_password: 'Esqueceu sua senha?',
     create_an_independent_account_a_guest_account_is: 'Crie uma conta independente. Não é necessário ter uma conta de convidado.',
