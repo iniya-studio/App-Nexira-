@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Clock3, LoaderCircle, Send, Trophy, Zap } from 'lucide-react';
+import { ArrowLeft, Clock3, Send, Trophy, Zap } from 'lucide-react';
 import { createQuickBattleApi } from '../api/quickBattleApi.js';
 import { createQuickBattleAdapter } from '../game/quickBattleAdapter.js';
 import './QuickBattleScreen.css';
