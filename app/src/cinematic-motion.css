@@ -1,0 +1,125 @@
+/* NEXIRA shared cinematic motion layer.
+   Effects are attached to wrappers/surfaces, never baked into artwork assets. */
+:root {
+  --nx-motion-fast: 180ms;
+  --nx-motion-standard: 420ms;
+  --nx-motion-cinematic: 760ms;
+  --nx-motion-ease: cubic-bezier(.16,.78,.22,1);
+  --nx-motion-glow-cyan: rgba(0,191,255,.42);
+  --nx-motion-glow-violet: rgba(108,0,245,.32);
+}
+
+/* Reusable wrapper: replace the child artwork without replacing its motion. */
+.nx-cinematic {
+  position: relative;
+  isolation: isolate;
+}
+
+.nx-cinematic--materialize {
+  animation: nx-cinematic-materialize var(--nx-motion-standard) var(--nx-motion-ease) both;
+}
+
+.nx-cinematic--energy-sweep {
+  overflow: hidden;
+}
+
+.nx-cinematic--energy-sweep::after {
+  position: absolute;
+  z-index: 4;
+  inset-block: -35%;
+  inset-inline-start: -55%;
+  width: 30%;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(210,249,255,.42), rgba(108,0,245,.16), transparent);
+  filter: blur(2px);
+  transform: skewX(-22deg);
+  animation: nx-cinematic-energy-sweep 5.8s ease-in-out infinite;
+}
+
+.nx-cinematic--warp-in {
+  animation: nx-cinematic-warp-in 620ms cubic-bezier(.12,.78,.18,1) both;
+}
+
+.nx-cinematic--orbit-reveal {
+  transform-origin: 50% 50%;
+  animation: nx-cinematic-orbit-reveal 720ms var(--nx-motion-ease) both;
+}
+
+.nx-cinematic--core-pulse {
+  animation: nx-cinematic-core-pulse 2.4s ease-in-out infinite;
+}
+
+.nx-cinematic-materialize {
+  animation: nx-cinematic-materialize 480ms var(--nx-motion-ease) both;
+  animation-delay: calc(var(--nx-cinematic-index, 0) * 34ms);
+}
+
+.nx-energy-core {
+  position: relative;
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid rgba(93,220,255,.72);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(180,248,255,.95) 0 7%, rgba(0,191,255,.5) 18%, rgba(108,0,245,.22) 48%, transparent 72%);
+  box-shadow: 0 0 14px var(--nx-motion-glow-cyan), inset 0 0 10px rgba(0,191,255,.38);
+  animation: nx-cinematic-core-pulse 1.65s ease-in-out infinite;
+}
+.nx-energy-core i {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid rgba(0,191,255,.48);
+  border-radius: 50%;
+  animation: nx-cinematic-core-ring 2.1s ease-out infinite;
+}
+.nx-energy-core i:nth-child(2) { animation-delay: .7s; }
+.nx-energy-core i:nth-child(3) { animation-delay: 1.4s; }
+
+@keyframes nx-cinematic-materialize {
+  from { opacity: 0; transform: translate3d(0,12px,0) scale(.985); filter: blur(5px) brightness(1.25); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); filter: none; }
+}
+@keyframes nx-cinematic-energy-sweep {
+  0%, 62% { transform: translateX(0) skewX(-22deg); opacity: 0; }
+  70% { opacity: 1; }
+  100% { transform: translateX(560%) skewX(-22deg); opacity: 0; }
+}
+@keyframes nx-cinematic-warp-in {
+  from { opacity: 0; transform: perspective(900px) translateZ(-90px) scale(.94); filter: blur(7px) brightness(1.8); }
+  65% { opacity: 1; filter: blur(1px) brightness(1.18); }
+  to { opacity: 1; transform: perspective(900px) translateZ(0) scale(1); filter: none; }
+}
+@keyframes nx-cinematic-orbit-reveal {
+  from { opacity: 0; transform: perspective(1000px) rotateY(-12deg) translateX(14px) scale(.97); filter: blur(4px); }
+  to { opacity: 1; transform: perspective(1000px) rotateY(0) translateX(0) scale(1); filter: none; }
+}
+@keyframes nx-cinematic-core-pulse {
+  0%, 100% { transform: scale(.96); filter: brightness(.92); }
+  50% { transform: scale(1.06); filter: brightness(1.22); }
+}
+@keyframes nx-cinematic-core-ring {
+  0% { opacity: .7; transform: scale(.55); }
+  100% { opacity: 0; transform: scale(1.75); }
+}
+
+/* Both the in-app preference and the OS preference disable decorative motion. */
+.app-shell.reduced-motion .nx-cinematic,
+.app-shell.reduced-motion .nx-cinematic::before,
+.app-shell.reduced-motion .nx-cinematic::after,
+.app-shell.reduced-motion .nx-energy-core,
+.app-shell.reduced-motion .nx-energy-core i,
+@media (prefers-reduced-motion: reduce) {
+  .nx-cinematic,
+  .nx-cinematic::before,
+  .nx-cinematic::after,
+  .nx-energy-core,
+  .nx-energy-core i,
+  .nx-cinematic-materialize {
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+}
