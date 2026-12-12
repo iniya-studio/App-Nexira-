@@ -503,3 +503,17 @@ Acceptance: account forms are absent from the inline profile dossier; the accoun
 - The three profile tabs, local/server data distinctions, profile editing, account modal, and all four achievement unlock conditions are preserved.
 
 Acceptance requires frontend tests, production build, Android CI/APK build, and physical-device visual verification at normal and short viewport heights. The implementation does not claim that a device screenshot has been verified by CI.
+
+
+## 2026-12-12 temporary removal of the three-tab profile card
+
+- Removed the profile tab selector and its associated content card containing Player Progress, Battle Honors details, and Your Statistics.
+- Removed the now-unused profile tab state, icon import, and dedicated tab-card CSS. This is a presentation-scope removal only; it does not delete persisted player data, progression records, achievements, or server statistics.
+- Preserved the player identity/friends card, the separate always-visible four-item Battle Honors preview card, and the final Account Management card.
+- Account management entry, session status/retry behavior, accessible account modal, password-reset deep-link handling, and all authentication/session flows remain unchanged.
+- The profile viewport now sizes to its remaining cards while retaining hidden outer overflow; the old tab-content scrolling rules are removed.
+- The three-tab content is intentionally out of the active UI until the replacement independent cards are designed and implemented.
+
+Acceptance for this UI change: the profile structure test asserts the legacy tabs/state are absent and the retained cards/account modal entry remain; frontend tests and Android CI must pass. Physical-device visual verification is still required.
+
+**Scope status:** the temporary removal and retained-card structure can be closed after green CI and APK visual verification. The wider Profile/Account capability is not declared complete: the previously documented live HTTPS backend, account/session end-to-end flows, provider configuration, and physical-device acceptance remain open release gates.
