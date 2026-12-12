@@ -12,18 +12,35 @@ const TRANSITION_MS = 760;
 
 export function HomePromotionCarousel({ reducedMotion = false }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [systemReducedMotion, setSystemReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  );
+  const motionReduced = reducedMotion || systemReducedMotion;
   const [transitionKey, setTransitionKey] = useState(0);
   const [isDissolving, setIsDissolving] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const finishTimer = useRef(null);
   const touchStartX = useRef(null);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = (event) => setSystemReducedMotion(event.matches);
+    setSystemReducedMotion(query.matches);
+    query.addEventListener?.('change', updatePreference);
+    query.addListener?.(updatePreference);
+    return () => {
+      query.removeEventListener?.('change', updatePreference);
+      query.removeListener?.(updatePreference);
+    };
+  }, []);
+
   const changeCard = useCallback((nextIndex) => {
     const normalizedIndex = (nextIndex + PROMOTIONS.length) % PROMOTIONS.length;
     if (normalizedIndex === activeIndex || isDissolving) return;
 
     if (finishTimer.current) window.clearTimeout(finishTimer.current);
-    if (reducedMotion) {
+    if (motionReduced) {
       setActiveIndex(normalizedIndex);
       setTransitionKey((value) => value + 1);
       return;
@@ -36,13 +53,13 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
       setIsDissolving(false);
       finishTimer.current = null;
     }, TRANSITION_MS);
-  }, [activeIndex, isDissolving, reducedMotion]);
+  }, [activeIndex, isDissolving, motionReduced]);
 
   useEffect(() => {
-    if (reducedMotion || isPaused || isDissolving) return undefined;
+    if (motionReduced || isPaused || isDissolving) return undefined;
     const intervalId = window.setInterval(() => changeCard(activeIndex + 1), PROMOTION_INTERVAL_MS);
     return () => window.clearInterval(intervalId);
-  }, [activeIndex, changeCard, isPaused, isDissolving, reducedMotion]);
+  }, [activeIndex, changeCard, isPaused, isDissolving, motionReduced]);
 
   useEffect(() => () => {
     if (finishTimer.current) window.clearTimeout(finishTimer.current);
@@ -88,7 +105,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
           <strong className="home-promotion-title">{promotion.title}</strong>
           <span className="home-promotion-detail">{promotion.detail}</span>
         </span>
-        {!reducedMotion && <span className="home-promotion-particle-field" aria-hidden="true" />}
+        {!motionReduced && <span className="home-promotion-particle-field" aria-hidden="true" />}
         <span className="home-promotion-edge-light" aria-hidden="true" />
       </div>
 
