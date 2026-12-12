@@ -64,8 +64,7 @@
 .language-picker-list .language-picker-option{animation:nx-language-option .26s ease-out both}
 .nx-modal-cinematic{animation:nx-modal-backdrop .18s ease-out both}
 .nx-modal-cinematic [role="dialog"]{animation:nx-modal-dialog .36s var(--nx-cine-ease) both}
-/* Quick Battle uses a fast warp entrance and reactor, not the old spinner. */
-.quick-battle-spinner{display:none!important}
+/* Quick Battle uses a fast warp entrance and reactor. */
 .nx-quick-reactor{position:relative;display:block;width:62px;height:62px;margin:8px auto 18px;border-radius:50%;background:radial-gradient(circle,#d8fbff 0 5%,#00bfff 12%,rgba(108,0,245,.28) 42%,transparent 70%);box-shadow:0 0 24px rgba(0,191,255,.38);animation:nx-reactor-heartbeat 1.3s ease-in-out infinite}
 .nx-quick-reactor i{position:absolute;inset:0;border:1px solid rgba(0,191,255,.55);border-radius:50%;animation:nx-reactor-wave 2.1s ease-out infinite}
 .nx-quick-reactor i:nth-child(2){animation-delay:.7s}.nx-quick-reactor i:nth-child(3){animation-delay:1.4s}
