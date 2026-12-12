@@ -161,6 +161,7 @@ export default function App() {
   const [progressionError, setProgressionError] = useState('');
   const [splashExiting, setSplashExiting] = useState(false);
   const [splashImageReady, setSplashImageReady] = useState(false);
+  const [splashImageFailed, setSplashImageFailed] = useState(false);
   const profileRef = useRef(profile);
   const runRef = useRef(run);
   const timerStartedAt = useRef(Date.now());
@@ -1201,14 +1202,20 @@ export default function App() {
       <div className="splash-orbit splash-orbit--inner" />
       <div className="splash-content">
         <div className="splash-logo-motion">
-          <img
-            className="splash-logo-image"
-            src="/assets/nexira-splash-logo.png"
-            alt="NEXIRA — Play, Compete, Win"
-            draggable="false"
-            onLoad={() => setSplashImageReady(true)}
-            onError={() => setSplashImageReady(true)}
-          />
+          {splashImageFailed
+            ? <span className="splash-logo-fallback" role="img" aria-label="NEXIRA">NEXIRA</span>
+            : <img
+                className="splash-logo-image"
+                src="/assets/nexira-splash-logo.png"
+                alt="NEXIRA — Play, Compete, Win"
+                draggable="false"
+                onLoad={() => setSplashImageReady(true)}
+                onError={() => {
+                  console.error('Unable to load the NEXIRA splash logo.');
+                  setSplashImageFailed(true);
+                  setSplashImageReady(true);
+                }}
+              />}
         </div>
         <span className="splash-loader" aria-hidden="true"><i /><i /><i /></span>
       </div>
