@@ -60,8 +60,8 @@
 /* Calm settings, language reveal, modal transitions. */
 [data-cinematic-scene="settings"] .settings-panel,[data-cinematic-scene="settings"] .settings-hub{animation:nx-soft-arrival .34s ease-out both}
 .settings-language-menu{animation:nx-language-list .28s ease-out both}
-.nx-language-materialize{animation:nx-language-list .28s ease-out both;transform-origin:top center}
-.nx-language-materialize .language-picker-option{animation:nx-language-option .26s ease-out both}
+.language-picker-list{animation:nx-language-list .28s ease-out both;transform-origin:top center}
+.language-picker-list .language-picker-option{animation:nx-language-option .26s ease-out both}
 .nx-modal-cinematic{animation:nx-modal-backdrop .18s ease-out both}
 .nx-modal-cinematic [role="dialog"]{animation:nx-modal-dialog .36s var(--nx-cine-ease) both}
 /* Quick Battle uses a fast warp entrance and reactor, not the old spinner. */
