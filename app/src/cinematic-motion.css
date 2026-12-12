@@ -27,7 +27,11 @@
 [data-cinematic-scene="categories"] .category-selection-panel,[data-cinematic-scene="subcategories"] .category-selection-panel{animation:nx-frame-forge .62s .12s var(--nx-cine-ease) both}
 [data-cinematic-scene="categories"] .category-tile,[data-cinematic-scene="subcategories"] .subcategory-grid .category-tile{animation:nx-tile-forge .52s var(--nx-cine-ease) both;animation-delay:calc(var(--nx-tile-index,0)*42ms)}
 [data-cinematic-scene="categories"] .category-tile:active,[data-cinematic-scene="subcategories"] .category-tile:active{transform:scale(.96);filter:brightness(1.25)}
-/* Matchmaking energy core. */
+/* Matchmaking energy core and server-confirmed opponent-found event. */
+.matchmaking-search-state{position:relative}
+.matchmaking-search-state--found{animation:nx-found-freeze .2s steps(1,end) both}
+.matchmaking-search-state--found:after{content:"";position:absolute;inset:-12px;border-radius:inherit;pointer-events:none;background:rgba(210,249,255,.72);mix-blend-mode:screen;animation:nx-found-flash .28s ease-out both}
+.matchmaking-search-state--found .nx-energy-reactor{animation:nx-found-core .48s ease-out both}
 .nx-energy-reactor{position:relative;display:grid;width:88px;height:88px;place-items:center;border-radius:50%;background:radial-gradient(circle,#d0fbff 0 3%,rgba(0,191,255,.8) 8%,rgba(108,0,245,.24) 34%,transparent 68%);filter:drop-shadow(0 0 18px rgba(0,191,255,.6));animation:nx-reactor-heartbeat 1.6s ease-in-out infinite}
 .nx-energy-reactor:before,.nx-energy-reactor:after,.nx-energy-reactor i{content:"";position:absolute;inset:5px;border:1px solid rgba(0,191,255,.62);border-radius:50%;animation:nx-reactor-wave 2.4s ease-out infinite}
 .nx-energy-reactor:after{animation-delay:.8s;border-color:rgba(108,0,245,.7)}
@@ -48,9 +52,14 @@
 /* Results, podium/table construction, identity and luxury store surfaces. */
 .nx-result-reveal>*{animation:nx-result-item .52s var(--nx-cine-ease) both}
 .nx-result-reveal>*:nth-child(2){animation-delay:120ms}.nx-result-reveal>*:nth-child(3){animation-delay:240ms}.nx-result-reveal>*:nth-child(4){animation-delay:360ms}
-.nx-leaderboard-build .ranking-preview-podium{animation:nx-podium-rise .62s .08s var(--nx-cine-ease) both}
-.nx-leaderboard-build .ranking-preview-table{animation:nx-table-build .72s .28s var(--nx-cine-ease) both}
-.nx-leaderboard-build .ranking-preview-personal{animation:nx-result-item .52s .62s var(--nx-cine-ease) both}
+.nx-match-result-reveal .results-stats{animation:nx-result-item .52s .16s var(--nx-cine-ease) both}
+.nx-match-result-reveal>.panel-note{animation:nx-result-item .46s .34s var(--nx-cine-ease) both}
+.nx-leaderboard-build .ranking-preview-tabs img{animation:nx-identity-layer .42s var(--nx-cine-ease) both}
+.nx-leaderboard-build .ranking-preview-tabs img:nth-child(2){animation-delay:90ms}
+.nx-leaderboard-build .ranking-preview-tabs img:nth-child(3){animation-delay:180ms}
+.nx-leaderboard-build .ranking-preview-podium{animation:nx-podium-rise .62s .24s var(--nx-cine-ease) both}
+.nx-leaderboard-build .ranking-preview-table{animation:nx-table-build .82s .56s var(--nx-cine-ease) both}
+.nx-leaderboard-build .ranking-preview-personal{animation:nx-result-item .52s 1.05s var(--nx-cine-ease) both}
 .nx-identity-reveal>*{animation:nx-identity-layer .46s var(--nx-cine-ease) both}
 .nx-identity-reveal>*:nth-child(2){animation-delay:100ms}.nx-identity-reveal>*:nth-child(3){animation-delay:200ms}
 .nx-store-showcase .store-hero-art{animation:nx-store-orbit 8s linear infinite}
@@ -89,6 +98,9 @@
 @keyframes nx-loader-energy{from{opacity:.35;transform:scaleX(.65)}to{opacity:1;transform:scaleX(1)}}
 @keyframes nx-frame-forge{from{opacity:0;clip-path:inset(8% 12%)}to{opacity:1;clip-path:inset(0)}}
 @keyframes nx-tile-forge{from{opacity:0;filter:brightness(1.5)}to{opacity:1;filter:none}}
+@keyframes nx-found-freeze{0%,100%{filter:none}50%{filter:brightness(1.3)}}
+@keyframes nx-found-flash{0%{opacity:0}22%{opacity:.9}100%{opacity:0}}
+@keyframes nx-found-core{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(.92)}}
 @keyframes nx-reactor-heartbeat{0%,100%{transform:scale(.94);filter:brightness(.92)}50%{transform:scale(1.06);filter:brightness(1.28)}}
 @keyframes nx-reactor-wave{0%{opacity:.72;transform:scale(.55)}100%{opacity:0;transform:scale(1.65)}}
 @keyframes nx-reactor-rotate{to{transform:rotate(360deg)}}
