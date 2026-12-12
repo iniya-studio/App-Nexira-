@@ -90,12 +90,12 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
     finally { setBusyId(''); }
   };
 
-  if (isGuest) return <main className="screen screen-frame social-screen friends-screen">
+  if (isGuest) return <main className="screen screen-frame social-screen friends-screen nx-cinematic-scene" data-cinematic-scene="social">
     <header className="social-screen-header"><button className="social-back-button" type="button" onClick={onBack}><ArrowLeft size={19} /></button><div><span className="social-eyebrow">NEXIRA / COMMUNITY</span><h1>{copy.title}</h1></div><Users className="social-header-icon" size={23} /></header>
     <div className="social-empty-state"><span className="social-empty-icon"><Users size={26} /></span><h2>{copy.accountRequired}</h2><button type="button" className="social-primary-action" onClick={onNavigateProfile}>{copy.accountAction}</button></div>
   </main>;
 
-  return <main className="screen screen-frame social-screen friends-screen">
+  return <main className="screen screen-frame social-screen friends-screen nx-cinematic-scene" data-cinematic-scene="social">
     <header className="social-screen-header">
       <button className="social-back-button" type="button" onClick={onBack} aria-label={copy.back}><ArrowLeft size={19} /></button>
       <div><span className="social-eyebrow">NEXIRA / COMMUNITY</span><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
