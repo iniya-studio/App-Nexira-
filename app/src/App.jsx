@@ -94,9 +94,9 @@ function ScreenHeading({ eyebrow, title, accent, description }) {
   </div>;
 }
 
-function ScreenFrame({ children, className = '' }) {
-  const scene = className.split(/\\s+/).filter(Boolean)[0] || 'default';
-  return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene}>{children}</main>;
+function ScreenFrame({ children, className = '', scene }) {
+  const scene = className.split(/\s+/).filter(Boolean).at(-1) || 'default';
+  return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene || className.split(/\s+/).filter(Boolean).at(-1)}>{children}</main>;
 }
 
 function GlassPanel({ children, className = '', variant = 'info', ...attributes }) {
@@ -1215,7 +1215,7 @@ export default function App() {
       onExit={() => setScreen('home')}
     />}
 
-    {screen === 'home' && <ScreenFrame className="home-screen home-reference-screen">
+    {screen === 'home' && <ScreenFrame scene="home" className="home-screen home-reference-screen">
       <header className="reference-header">
         <div className="reference-brand-button" aria-label={`${text.navHome} · NEXIRA`}>
           <Brand />
@@ -1296,7 +1296,7 @@ export default function App() {
       onNavigateProfile={() => navigate('profile')}
     />}
 
-    {screen === 'categories' && <ScreenFrame className="categories-screen">
+    {screen === 'categories' && <ScreenFrame scene="categories" className="categories-screen">
       <div className="category-brand"><Brand /></div>
       <header className="category-page-header">
         <h1>{text.categoryTitle} <span>{text.categoryAccent}</span></h1>
@@ -1333,7 +1333,7 @@ export default function App() {
       const selectedCategory = run?.category ?? CATEGORY_CATALOG.find((item) => item.id === run?.categoryId) ?? null;
       if (!selectedCategory) return <ScreenFrame className="categories-screen"><GlassPanel><p className="empty-state">{text.challengeUnavailable}</p><button className="secondary-action" onClick={() => navigate('categories')}>{text.back}</button></GlassPanel></ScreenFrame>;
       const Icon = CATEGORY_ICONS[selectedCategory.icon] ?? Activity;
-      return <ScreenFrame className="categories-screen subcategories-screen">
+      return <ScreenFrame scene="subcategories" className="categories-screen subcategories-screen">
         <button className="back-link" onClick={() => navigate('categories')}><ArrowLeft size={15} /> {text.back}</button>
         <ScreenHeading eyebrow={getCategoryTitle(language, selectedCategory.id, selectedCategory.title).toUpperCase()} title={text.subcategoryTitle} accent={text.subcategoryAccent} description={text.subcategoryDescription} />
         <GlassPanel variant="feature" className="category-selection-panel">
@@ -1358,7 +1358,7 @@ export default function App() {
       </ScreenFrame>;
     })()}
 
-    {screen === 'matchmaking' && <ScreenFrame className="categories-screen matchmaking-screen">
+    {screen === 'matchmaking' && <ScreenFrame scene="matchmaking" className="categories-screen matchmaking-screen">
       <ScreenHeading
         eyebrow={text.match.competitiveOnline}
         title={text.match.findingOpponent}
@@ -1383,7 +1383,7 @@ export default function App() {
       </GlassPanel>
     </ScreenFrame>}
 
-    {screen === 'game' && <ScreenFrame className="challenge-screen">
+    {screen === 'game' && <ScreenFrame scene="battle" className="challenge-screen">
       {!playableRun || !question ? <GlassPanel variant="feature" className="game-error-panel" role="alert">
         <span className="game-error-icon"><Activity size={21} /></span>
         <h1>{text.challengeUnavailable}</h1>
@@ -1595,7 +1595,7 @@ export default function App() {
       </>}
     </ScreenFrame>}
 
-    {screen === 'results' && run && <ScreenFrame className="results-screen">
+    {screen === 'results' && run && <ScreenFrame scene="results" className="results-screen">
       <div className="results-heading nx-result-reveal">
         <span className="results-medal"><Medal size={25} /></span><span className="eyebrow"><span className="live-dot" /> {text.battleReport} · {run.categoryTitle.toUpperCase()} · {activeMode.toUpperCase()}</span>
         <h1>{text.resultsTitle} <span>{text.resultsAccent}</span></h1>
@@ -1670,7 +1670,7 @@ export default function App() {
       </div>
     </ScreenFrame>}
 
-    {screen === 'profile' && <ScreenFrame className="info-screen profile-screen">
+    {screen === 'profile' && <ScreenFrame scene="profile" className="info-screen profile-screen">
       <ScreenHeading eyebrow={text.operatorDossierEyebrow} title={text.profileTitle} accent={text.profileAccent} />
       <GlassPanel className="profile-card profile-identity-card nx-identity-reveal">
         <div className="profile-identity">
@@ -1740,7 +1740,7 @@ export default function App() {
       </div>, document.body)}
     </ScreenFrame>}
 
-    {screen === 'rankings' && <ScreenFrame className="ranking-screen">
+    {screen === 'rankings' && <ScreenFrame scene="ranking" className="ranking-screen">
       <div className="ranking-preview-content nx-leaderboard-build" aria-label="Leaderboard visual preview">
         <div className="ranking-preview-tabs" aria-label="Game modes">
           <img src={rankingTab1v1Image} alt="1vs1" draggable="false" />
@@ -1753,7 +1753,7 @@ export default function App() {
       </div>
     </ScreenFrame>}
 
-    {screen === 'store' && <ScreenFrame className="info-screen store-screen">
+    {screen === 'store' && <ScreenFrame scene="store" className="info-screen store-screen">
       <button className="back-link" onClick={() => navigate('home')}><ArrowLeft size={15} /> {text.homeLabel}</button>
       <ScreenHeading
         eyebrow={text.store.eyebrow}
@@ -1866,7 +1866,7 @@ export default function App() {
       termsUrl={import.meta.env.VITE_TERMS_URL ?? ''}
     />}
 
-    {screen === 'language' && <ScreenFrame className="info-screen">
+    {screen === 'language' && <ScreenFrame scene="language" className="info-screen">
       <button className="back-link" onClick={() => navigate('settings')}><ArrowLeft size={15} /> {text.settings}</button>
       <ScreenHeading eyebrow={text.languageEyebrow} title={text.languageTitle} accent={text.languageAccent} description={text.languageDescription} />
       <GlassPanel className="language-options">
