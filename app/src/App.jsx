@@ -130,6 +130,7 @@ export default function App() {
   const screenRef = useRef(screen);
   const settingsSystemBackRef = useRef(null);
   const uiClickAudioRef = useRef(null);
+  const cinematicPressTimersRef = useRef(new WeakMap());
   const registerSettingsSystemBack = useCallback((handler) => {
     settingsSystemBackRef.current = handler;
   }, []);
@@ -1163,6 +1164,27 @@ export default function App() {
     onClickCapture={(event) => {
       if (profileRef.current.settings.sound && isUiClickTarget(event.target)) {
         playUiClick(uiClickAudioRef.current);
+      }
+
+      // Shared cinematic feedback for tactile game surfaces. Keep it delegated
+      // so dynamically rendered cards receive the same Android/WebView behavior.
+      if (!profileRef.current.settings.reducedMotion) {
+        const cinematicCard = event.target.closest?.(
+          '.reference-mode-card--image-only, .reference-quick-battle--image-only, .category-tile, .store-item-card',
+        );
+        if (cinematicCard && !cinematicCard.matches(':disabled, [aria-disabled="true"]')) {
+          const timers = cinematicPressTimersRef.current;
+          const previousTimer = timers.get(cinematicCard);
+          if (previousTimer) window.clearTimeout(previousTimer);
+          cinematicCard.classList.add('nx-cine-pressable');
+          cinematicCard.classList.remove('nx-cine-pressed');
+          void cinematicCard.offsetWidth;
+          cinematicCard.classList.add('nx-cine-pressed');
+          timers.set(cinematicCard, window.setTimeout(() => {
+            cinematicCard.classList.remove('nx-cine-pressed');
+            timers.delete(cinematicCard);
+          }, 760));
+        }
       }
 
       // Delegate offline subcategory selection at the app shell. This keeps
