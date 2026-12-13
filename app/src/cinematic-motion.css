@@ -142,35 +142,61 @@
 .app-shell[data-screen="home"] .home-reference-screen .home-promotion-section{animation:nx-home-layer-rise .62s .42s var(--nx-cine-ease) both}
 @keyframes nx-home-ambient-drift{from{transform:translate3d(-5px,-10px,0) scale(.94)}to{transform:translate3d(22px,28px,0) scale(1.08)}}
 @keyframes nx-home-layer-rise{from{opacity:0;transform:translate3d(0,14px,0) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
-/* Shared cinematic interaction engine: short energy bursts on real card taps. */
-.nx-cine-pressable{position:relative;isolation:isolate;-webkit-tap-highlight-color:transparent}
-.nx-cine-pressable::before{content:"";position:absolute;z-index:8;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:
- radial-gradient(circle at 18% 28%,rgba(220,250,255,.98) 0 1.4px,transparent 3px),
- radial-gradient(circle at 78% 22%,rgba(0,255,225,.95) 0 1.5px,transparent 3.5px),
- radial-gradient(circle at 86% 72%,rgba(190,125,255,.98) 0 1.6px,transparent 3.6px),
- radial-gradient(circle at 24% 78%,rgba(0,191,255,.98) 0 1.5px,transparent 3.5px),
- radial-gradient(circle at 50% 8%,rgba(255,255,255,.9) 0 1px,transparent 3px),
- radial-gradient(circle at 52% 92%,rgba(108,0,245,.95) 0 1.5px,transparent 3.5px),
- radial-gradient(ellipse at 50% 50%,rgba(0,191,255,.28),transparent 66%);
- mix-blend-mode:screen}
-.nx-cine-pressable.nx-cine-pressed::before{animation:nx-card-energy-burst .72s cubic-bezier(.16,.78,.22,1) both}
-@keyframes nx-card-energy-burst{
- 0%{opacity:0;transform:scale(.72);filter:blur(3px)}
- 18%{opacity:1;filter:blur(0)}
- 62%{opacity:.82;transform:scale(1.035)}
- 100%{opacity:0;transform:scale(1.12);filter:blur(2px)}
-}
-.app-shell[data-screen="home"] .reference-mode-card--image-only.nx-cine-pressed,
-.app-shell[data-screen="home"] .reference-quick-battle--image-only.nx-cine-pressed,
-.category-tile.nx-cine-pressed,
-.store-item-card.nx-cine-pressed{filter:brightness(1.16) saturate(1.18)}
+/* True card dissolve/reassembly: the complete artwork fragments, clears, then reforms. */
 .app-shell[data-screen="home"] .reference-mode-card--image-only,
-.app-shell[data-screen="home"] .reference-quick-battle--image-only{transition:filter .22s ease}
-.category-tile.nx-cine-pressed{box-shadow:0 0 0 1px rgba(0,191,255,.72),0 0 22px rgba(0,191,255,.28),inset 0 0 18px rgba(108,0,245,.2)}
-.store-item-card.nx-cine-pressed{box-shadow:0 0 0 1px rgba(0,191,255,.55),0 0 24px rgba(0,191,255,.2),0 10px 25px rgba(0,0,0,.14)}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only{position:relative;isolation:isolate}
+.app-shell[data-screen="home"] .reference-mode-card--image-only.nx-cine-dissolving > img,
+.app-shell[data-screen="home"] .reference-quick-battle--image-only.nx-cine-dissolving > img{
+ -webkit-mask-image:radial-gradient(circle,#000 0 1.8px,transparent 2.8px);
+ mask-image:radial-gradient(circle,#000 0 1.8px,transparent 2.8px);
+ -webkit-mask-repeat:repeat;mask-repeat:repeat;
+ -webkit-mask-position:center;mask-position:center;
+ animation:nx-card-image-dissolve .92s cubic-bezier(.18,.72,.2,1) both;
+ will-change:opacity,filter,transform,-webkit-mask-size,mask-size
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only.nx-cine-dissolving::before,
+.app-shell[data-screen="home"] .reference-quick-battle--image-only.nx-cine-dissolving::before{
+ content:"";position:absolute;z-index:4;inset:0;pointer-events:none;opacity:0;
+ background:
+ radial-gradient(circle at 4% 12%,#e8ffff 0 1.5px,transparent 2.8px),
+ radial-gradient(circle at 12% 72%,#00bfff 0 2px,transparent 3.2px),
+ radial-gradient(circle at 19% 34%,#bca1ff 0 1.5px,transparent 2.8px),
+ radial-gradient(circle at 25% 88%,#00ffcf 0 1.7px,transparent 3px),
+ radial-gradient(circle at 31% 18%,#e8ffff 0 1.4px,transparent 2.7px),
+ radial-gradient(circle at 38% 62%,#8c5cff 0 1.8px,transparent 3px),
+ radial-gradient(circle at 45% 8%,#00d5ff 0 1.6px,transparent 2.8px),
+ radial-gradient(circle at 52% 82%,#e8ffff 0 1.5px,transparent 2.8px),
+ radial-gradient(circle at 60% 28%,#00ffcf 0 1.8px,transparent 3px),
+ radial-gradient(circle at 68% 68%,#9b72ff 0 1.8px,transparent 3px),
+ radial-gradient(circle at 75% 14%,#e8ffff 0 1.5px,transparent 2.8px),
+ radial-gradient(circle at 83% 48%,#00bfff 0 1.8px,transparent 3px),
+ radial-gradient(circle at 91% 82%,#e8ffff 0 1.5px,transparent 2.8px),
+ radial-gradient(circle at 97% 26%,#a67aff 0 1.8px,transparent 3px),
+ radial-gradient(ellipse at 50% 50%,rgba(0,191,255,.35),transparent 68%);
+ mix-blend-mode:screen;animation:nx-card-particle-scatter .92s ease-out both
+}
+@keyframes nx-card-image-dissolve{
+ 0%{opacity:1;filter:brightness(1) saturate(1);transform:scale(1);-webkit-mask-size:5px 5px;mask-size:5px 5px}
+ 32%{opacity:.88;filter:brightness(1.8) saturate(1.7);transform:scale(1.015);-webkit-mask-size:12px 12px;mask-size:12px 12px}
+ 50%{opacity:0;filter:brightness(2.2) blur(2px);transform:scale(1.045);-webkit-mask-size:22px 22px;mask-size:22px 22px}
+ 58%{opacity:0;filter:brightness(2) blur(2px);transform:scale(1.045);-webkit-mask-size:22px 22px;mask-size:22px 22px}
+ 78%{opacity:.78;filter:brightness(1.7);transform:scale(1.01);-webkit-mask-size:11px 11px;mask-size:11px 11px}
+ 100%{opacity:1;filter:none;transform:none;-webkit-mask-size:5px 5px;mask-size:5px 5px}
+}
+@keyframes nx-card-particle-scatter{
+ 0%,100%{opacity:0;transform:scale(.72) rotate(0)}
+ 24%{opacity:1;transform:scale(1) rotate(0)}
+ 52%{opacity:.95;transform:scale(1.18) rotate(8deg);filter:blur(.2px)}
+ 78%{opacity:.5;transform:scale(1.28) rotate(-5deg);filter:blur(1px)}
+}
+.app-shell[data-screen="home"] .home-reference-screen .reference-header{animation:nx-home-layer-rise .78s .12s var(--nx-cine-ease) both}
+.app-shell[data-screen="home"] .home-reference-screen .reference-player-panel{animation:nx-home-layer-rise .82s .28s var(--nx-cine-ease) both}
+.app-shell[data-screen="home"] .home-reference-screen .reference-mode-grid{animation:nx-home-layer-rise .86s .46s var(--nx-cine-ease) both}
+.app-shell[data-screen="home"] .home-reference-screen .reference-quick-battle{animation:nx-home-layer-rise .9s .64s var(--nx-cine-ease) both}
+.app-shell[data-screen="home"] .home-reference-screen .home-promotion-section{animation:nx-home-layer-rise .94s .82s var(--nx-cine-ease) both}
 /* Reduced Motion: all cinematic motion yields to user/system preference. */
 .app-shell.reduced-motion .ambient,.app-shell.reduced-motion .nx-cinematic-scene,.app-shell.reduced-motion .nx-cinematic-scene *,
-.app-shell.reduced-motion .nx-cine-pressable::before,
+.app-shell.reduced-motion .nx-cine-pressable::before,.app-shell.reduced-motion .nx-cine-dissolving::before,.app-shell.reduced-motion .nx-cine-dissolving > img,
 .app-shell.reduced-motion .reference-quick-battle:after,
 .app-shell.reduced-motion .nexira-splash:before,.app-shell.reduced-motion .nexira-splash:after,
 .app-shell.reduced-motion .splash-content,.app-shell.reduced-motion .splash-logo-motion,
@@ -178,7 +204,7 @@
 .app-shell.reduced-motion .nx-question-cinematic *,.app-shell.reduced-motion .nx-ai-presence:before,
 .app-shell.reduced-motion .nx-store-item,.app-shell.reduced-motion .nx-store-item-art:after,
 .app-shell.reduced-motion .nx-modal-cinematic,.app-shell.reduced-motion .nx-modal-cinematic [role="dialog"]{animation:none!important;transition:none!important;filter:none!important}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.nx-cinematic-scene,.nx-cinematic-scene *, .nx-cine-pressable::before,
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.nx-cinematic-scene,.nx-cinematic-scene *, .nx-cine-pressable::before,.nx-cine-dissolving::before,.nx-cine-dissolving > img,
 .app-shell[data-screen="home"] .reference-quick-battle:after,
 .nexira-splash:before,.nexira-splash:after,.splash-content,.splash-logo-motion,
 .nx-energy-reactor,.nx-energy-reactor *,.nx-question-cinematic *,.nx-ai-presence:before,
