@@ -99,21 +99,18 @@ function ScreenFrame({ children, className = '', scene }) {
   return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene || inferredScene}>{children}</main>;
 }
 
-function triggerCinematicCardPress(target, timers) {
-  const cinematicCard = target.closest?.(
-    '.reference-mode-card--image-only, .reference-quick-battle--image-only, .category-tile, .store-item-card',
-  );
-  if (!cinematicCard || cinematicCard.matches(':disabled, [aria-disabled="true"]')) return;
-  const previousTimer = timers.get(cinematicCard);
+function triggerCinematicDissolve(card, onComplete, timers) {
+  if (!card || card.matches(':disabled, [aria-disabled="true"]')) return;
+  const previousTimer = timers.get(card);
   if (previousTimer) window.clearTimeout(previousTimer);
-  cinematicCard.classList.add('nx-cine-pressable');
-  cinematicCard.classList.remove('nx-cine-pressed');
-  void cinematicCard.offsetWidth;
-  cinematicCard.classList.add('nx-cine-pressed');
-  timers.set(cinematicCard, window.setTimeout(() => {
-    cinematicCard.classList.remove('nx-cine-pressed');
-    timers.delete(cinematicCard);
-  }, 760));
+  card.classList.remove('nx-cine-dissolving');
+  void card.offsetWidth;
+  card.classList.add('nx-cine-dissolving');
+  timers.set(card, window.setTimeout(() => {
+    card.classList.remove('nx-cine-dissolving');
+    timers.delete(card);
+    onComplete();
+  }, 920));
 }
 
 function GlassPanel({ children, className = '', variant = 'info', ...attributes }) {
@@ -1178,18 +1175,9 @@ export default function App() {
     data-screen={screen}
     data-session-state={sessionState.status}
     dir={localeConfig.direction}
-    onPointerDownCapture={(event) => {
-      if (!profileRef.current.settings.reducedMotion) {
-        triggerCinematicCardPress(event.target, cinematicPressTimersRef.current);
-      }
-    }}
     onClickCapture={(event) => {
       if (profileRef.current.settings.sound && isUiClickTarget(event.target)) {
         playUiClick(uiClickAudioRef.current);
-      }
-      // Keyboard activation has no pointer-down phase, so provide its feedback here.
-      if (event.detail === 0 && !profileRef.current.settings.reducedMotion) {
-        triggerCinematicCardPress(event.target, cinematicPressTimersRef.current);
       }
 
       // Delegate offline subcategory selection at the app shell. This keeps
@@ -1295,21 +1283,21 @@ export default function App() {
       <section className="reference-mode-grid" aria-label={text.home.matchModes}>
         <button
           className="reference-mode-card reference-mode-card--duel reference-mode-card--image-only"
-          onClick={() => { setEntryMatchMode('1v1'); navigate('categories'); }}
+          onClick={(event) => triggerCinematicDissolve(event.currentTarget, () => { setEntryMatchMode('1v1'); navigate('categories'); }, cinematicPressTimersRef.current)}
           aria-label="1vs1"
         >
           <img className="reference-mode-full-image" src="/new-1vs1.png" alt="1vs1" draggable="false" />
         </button>
         <button
           className="reference-mode-card reference-mode-card--ai reference-mode-card--image-only"
-          onClick={() => { setEntryMatchMode('1vAI'); navigate('categories'); }}
+          onClick={(event) => triggerCinematicDissolve(event.currentTarget, () => { setEntryMatchMode('1vAI'); navigate('categories'); }, cinematicPressTimersRef.current)}
           aria-label="1vsAI"
         >
           <img className="reference-mode-full-image" src="/1vsAi.png" alt="1vsAI" draggable="false" />
         </button>
       </section>
 
-      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={openQuickBattle} aria-label={text.home.quickBattle}>
+      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={(event) => triggerCinematicDissolve(event.currentTarget, openQuickBattle, cinematicPressTimersRef.current)} aria-label={text.home.quickBattle}>
         <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
       </button>
 
