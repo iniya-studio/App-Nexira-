@@ -147,8 +147,8 @@
 .app-shell[data-screen="home"] .reference-quick-battle--image-only{position:relative;isolation:isolate}
 .app-shell[data-screen="home"] .reference-mode-card--image-only.nx-cine-dissolving > img,
 .app-shell[data-screen="home"] .reference-quick-battle--image-only.nx-cine-dissolving > img{
- -webkit-mask-image:radial-gradient(circle,#000 0 1.8px,transparent 2.8px);
- mask-image:radial-gradient(circle,#000 0 1.8px,transparent 2.8px);
+ -webkit-mask-image:radial-gradient(circle,transparent 0 20%,#000 28%);
+ mask-image:radial-gradient(circle,transparent 0 20%,#000 28%);
  -webkit-mask-repeat:repeat;mask-repeat:repeat;
  -webkit-mask-position:center;mask-position:center;
  animation:nx-card-image-dissolve .92s cubic-bezier(.18,.72,.2,1) both;
@@ -176,11 +176,11 @@
  mix-blend-mode:screen;animation:nx-card-particle-scatter .92s ease-out both
 }
 @keyframes nx-card-image-dissolve{
- 0%{opacity:1;filter:brightness(1) saturate(1);transform:scale(1);-webkit-mask-size:5px 5px;mask-size:5px 5px}
- 32%{opacity:.88;filter:brightness(1.8) saturate(1.7);transform:scale(1.015);-webkit-mask-size:12px 12px;mask-size:12px 12px}
- 50%{opacity:0;filter:brightness(2.2) blur(2px);transform:scale(1.045);-webkit-mask-size:22px 22px;mask-size:22px 22px}
+ 0%{opacity:1;filter:brightness(1) saturate(1);transform:scale(1);-webkit-mask-size:2px 2px;mask-size:2px 2px}
+ 32%{opacity:.88;filter:brightness(1.8) saturate(1.7);transform:scale(1.015);-webkit-mask-size:18px 18px;mask-size:18px 18px}
+ 50%{opacity:0;filter:brightness(2.2) blur(2px);transform:scale(1.045);-webkit-mask-size:36px 36px;mask-size:36px 36px}
  58%{opacity:0;filter:brightness(2) blur(2px);transform:scale(1.045);-webkit-mask-size:22px 22px;mask-size:22px 22px}
- 78%{opacity:.78;filter:brightness(1.7);transform:scale(1.01);-webkit-mask-size:11px 11px;mask-size:11px 11px}
+ 78%{opacity:.78;filter:brightness(1.7);transform:scale(1.01);-webkit-mask-size:18px 18px;mask-size:18px 18px}
  100%{opacity:1;filter:none;transform:none;-webkit-mask-size:5px 5px;mask-size:5px 5px}
 }
 @keyframes nx-card-particle-scatter{
