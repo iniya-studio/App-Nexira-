@@ -376,10 +376,10 @@ export default function App() {
     // and the actual brand image are ready. Reduced motion disables movement,
     // not the minimum time the brand remains visible.
     if (screen !== 'splash' || !fontReady || !splashImageReady) return undefined;
-    const fadeTimer = window.setTimeout(() => setSplashExiting(true), 10000);
+    const fadeTimer = window.setTimeout(() => setSplashExiting(true), 10350);
     const finishTimer = window.setTimeout(() => {
       setScreen(hasCompletedLanguageSelection() ? 'home' : 'language');
-    }, 10500);
+    }, 10850);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(finishTimer);
