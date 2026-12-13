@@ -1213,26 +1213,59 @@ export default function App() {
     </header>}
 
     {screen === 'splash' && <div className={`nexira-splash${splashExiting ? ' nexira-splash--exiting' : ''}${prefersReducedMotion ? ' nexira-splash--reduced-motion' : ''}`} role="status" aria-label="NEXIRA">
-      <div className="splash-orbit splash-orbit--outer" />
-      <div className="splash-orbit splash-orbit--inner" />
-      <div className="splash-content">
-        <div className="splash-logo-motion">
-          {splashImageFailed
-            ? <span className="splash-logo-fallback" role="img" aria-label="NEXIRA">NEXIRA</span>
-            : <img
-                className="splash-logo-image"
-                src="/assets/nexira-splash-logo.png"
-                alt="NEXIRA — Play, Compete, Win"
-                draggable="false"
-                onLoad={() => setSplashImageReady(true)}
-                onError={() => {
-                  console.error('Unable to load the NEXIRA splash logo.');
-                  setSplashImageFailed(true);
-                  setSplashImageReady(true);
-                }}
-              />}
+      <div className="splash-energy-field" aria-hidden="true">
+        <i key={0} style={{ '--particle-x': '118px', '--particle-y': '0px', '--particle-delay': '0ms', '--particle-size': '4px' }} />
+        <i key={1} style={{ '--particle-x': '161px', '--particle-y': '32px', '--particle-delay': '22ms', '--particle-size': '3px' }} />
+        <i key={2} style={{ '--particle-x': '194px', '--particle-y': '80px', '--particle-delay': '44ms', '--particle-size': '3px' }} />
+        <i key={3} style={{ '--particle-x': '213px', '--particle-y': '142px', '--particle-delay': '66ms', '--particle-size': '2px' }} />
+        <i key={4} style={{ '--particle-x': '83px', '--particle-y': '83px', '--particle-delay': '88ms', '--particle-size': '3px' }} />
+        <i key={5} style={{ '--particle-x': '91px', '--particle-y': '136px', '--particle-delay': '110ms', '--particle-size': '4px' }} />
+        <i key={6} style={{ '--particle-x': '80px', '--particle-y': '194px', '--particle-delay': '132ms', '--particle-size': '2px' }} />
+        <i key={7} style={{ '--particle-x': '50px', '--particle-y': '251px', '--particle-delay': '154ms', '--particle-size': '3px' }} />
+        <i key={8} style={{ '--particle-x': '0px', '--particle-y': '118px', '--particle-delay': '0ms', '--particle-size': '3px' }} />
+        <i key={9} style={{ '--particle-x': '-32px', '--particle-y': '161px', '--particle-delay': '22ms', '--particle-size': '2px' }} />
+        <i key={10} style={{ '--particle-x': '-80px', '--particle-y': '194px', '--particle-delay': '44ms', '--particle-size': '4px' }} />
+        <i key={11} style={{ '--particle-x': '-142px', '--particle-y': '213px', '--particle-delay': '66ms', '--particle-size': '3px' }} />
+        <i key={12} style={{ '--particle-x': '-83px', '--particle-y': '83px', '--particle-delay': '88ms', '--particle-size': '2px' }} />
+        <i key={13} style={{ '--particle-x': '-136px', '--particle-y': '91px', '--particle-delay': '110ms', '--particle-size': '3px' }} />
+        <i key={14} style={{ '--particle-x': '-194px', '--particle-y': '80px', '--particle-delay': '132ms', '--particle-size': '3px' }} />
+        <i key={15} style={{ '--particle-x': '-251px', '--particle-y': '50px', '--particle-delay': '154ms', '--particle-size': '4px' }} />
+        <i key={16} style={{ '--particle-x': '-118px', '--particle-y': '0px', '--particle-delay': '0ms', '--particle-size': '3px' }} />
+        <i key={17} style={{ '--particle-x': '-161px', '--particle-y': '-32px', '--particle-delay': '22ms', '--particle-size': '3px' }} />
+        <i key={18} style={{ '--particle-x': '-194px', '--particle-y': '-80px', '--particle-delay': '44ms', '--particle-size': '2px' }} />
+        <i key={19} style={{ '--particle-x': '-213px', '--particle-y': '-142px', '--particle-delay': '66ms', '--particle-size': '3px' }} />
+        <i key={20} style={{ '--particle-x': '-83px', '--particle-y': '-83px', '--particle-delay': '88ms', '--particle-size': '4px' }} />
+        <i key={21} style={{ '--particle-x': '-91px', '--particle-y': '-136px', '--particle-delay': '110ms', '--particle-size': '2px' }} />
+        <i key={22} style={{ '--particle-x': '-80px', '--particle-y': '-194px', '--particle-delay': '132ms', '--particle-size': '3px' }} />
+        <i key={23} style={{ '--particle-x': '-50px', '--particle-y': '-251px', '--particle-delay': '154ms', '--particle-size': '3px' }} />
+        <i key={24} style={{ '--particle-x': '0px', '--particle-y': '-118px', '--particle-delay': '0ms', '--particle-size': '2px' }} />
+        <i key={25} style={{ '--particle-x': '32px', '--particle-y': '-161px', '--particle-delay': '22ms', '--particle-size': '4px' }} />
+        <i key={26} style={{ '--particle-x': '80px', '--particle-y': '-194px', '--particle-delay': '44ms', '--particle-size': '3px' }} />
+        <i key={27} style={{ '--particle-x': '142px', '--particle-y': '-213px', '--particle-delay': '66ms', '--particle-size': '2px' }} />
+        <i key={28} style={{ '--particle-x': '83px', '--particle-y': '-83px', '--particle-delay': '88ms', '--particle-size': '3px' }} />
+        <i key={29} style={{ '--particle-x': '136px', '--particle-y': '-91px', '--particle-delay': '110ms', '--particle-size': '3px' }} />
+        <i key={30} style={{ '--particle-x': '194px', '--particle-y': '-80px', '--particle-delay': '132ms', '--particle-size': '4px' }} />
+        <i key={31} style={{ '--particle-x': '251px', '--particle-y': '-50px', '--particle-delay': '154ms', '--particle-size': '3px' }} />
+      </div>
+      <div className="splash-camera">
+        <div className="splash-content">
+          <div className="splash-logo-motion">
+            {splashImageFailed
+              ? <span className="splash-logo-fallback" role="img" aria-label="NEXIRA">NEXIRA</span>
+              : <img
+                  className="splash-logo-image"
+                  src="/assets/nexira-splash-logo.png"
+                  alt="NEXIRA — Play, Compete, Win"
+                  draggable="false"
+                  onLoad={() => setSplashImageReady(true)}
+                  onError={() => {
+                    console.error('Unable to load the NEXIRA splash logo.');
+                    setSplashImageFailed(true);
+                    setSplashImageReady(true);
+                  }}
+                />}
+          </div>
         </div>
-        <span className="splash-loader" aria-hidden="true"><i /><i /><i /></span>
       </div>
     </div>}
 
