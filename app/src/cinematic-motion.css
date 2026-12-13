@@ -167,7 +167,7 @@
   to{perspective-origin:50% 44%}
 }
 @keyframes nx-home-camera-orbit{
-  from{opacity:0;transform:translate3d(-13%,1%,-500px) rotateY(-34deg) rotateX(7deg) scale(.98)}
+  from{opacity:0;transform:translate3d(-14.5%,1.2%,-620px) rotateY(-37deg) rotateX(8deg) scale(.97)}
   to{opacity:1;transform:translate3d(0,0,0) rotateY(0deg) rotateX(0deg) scale(1)}
 }
 /* True card dissolve/reassembly: the complete artwork fragments, clears, then reforms. */
