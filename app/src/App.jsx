@@ -1213,6 +1213,7 @@ export default function App() {
     </header>}
 
     {screen === 'splash' && <div className={`nexira-splash${splashExiting ? ' nexira-splash--exiting' : ''}${prefersReducedMotion ? ' nexira-splash--reduced-motion' : ''}`} role="status" aria-label="NEXIRA">
+      <div className="splash-backdrop" aria-hidden="true" />
       <div className="splash-energy-field" aria-hidden="true">
         <i key={0} style={{ '--particle-x': '118px', '--particle-y': '0px', '--particle-delay': '0ms', '--particle-size': '4px' }} />
         <i key={1} style={{ '--particle-x': '161px', '--particle-y': '32px', '--particle-delay': '22ms', '--particle-size': '3px' }} />
