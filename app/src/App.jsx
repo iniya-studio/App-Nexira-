@@ -99,6 +99,23 @@ function ScreenFrame({ children, className = '', scene }) {
   return <main className={`screen screen-frame nx-cinematic-scene ${className}`} data-cinematic-scene={scene || inferredScene}>{children}</main>;
 }
 
+function triggerCinematicCardPress(target, timers) {
+  const cinematicCard = target.closest?.(
+    '.reference-mode-card--image-only, .reference-quick-battle--image-only, .category-tile, .store-item-card',
+  );
+  if (!cinematicCard || cinematicCard.matches(':disabled, [aria-disabled="true"]')) return;
+  const previousTimer = timers.get(cinematicCard);
+  if (previousTimer) window.clearTimeout(previousTimer);
+  cinematicCard.classList.add('nx-cine-pressable');
+  cinematicCard.classList.remove('nx-cine-pressed');
+  void cinematicCard.offsetWidth;
+  cinematicCard.classList.add('nx-cine-pressed');
+  timers.set(cinematicCard, window.setTimeout(() => {
+    cinematicCard.classList.remove('nx-cine-pressed');
+    timers.delete(cinematicCard);
+  }, 760));
+}
+
 function GlassPanel({ children, className = '', variant = 'info', ...attributes }) {
   const panelClass = variant === 'info' ? 'info-panel glass-panel' : 'design-panel glass-panel';
   return <section {...attributes} className={`${panelClass} ${className}`}>{children}</section>;
@@ -1161,30 +1178,18 @@ export default function App() {
     data-screen={screen}
     data-session-state={sessionState.status}
     dir={localeConfig.direction}
+    onPointerDownCapture={(event) => {
+      if (!profileRef.current.settings.reducedMotion) {
+        triggerCinematicCardPress(event.target, cinematicPressTimersRef.current);
+      }
+    }}
     onClickCapture={(event) => {
       if (profileRef.current.settings.sound && isUiClickTarget(event.target)) {
         playUiClick(uiClickAudioRef.current);
       }
-
-      // Shared cinematic feedback for tactile game surfaces. Keep it delegated
-      // so dynamically rendered cards receive the same Android/WebView behavior.
-      if (!profileRef.current.settings.reducedMotion) {
-        const cinematicCard = event.target.closest?.(
-          '.reference-mode-card--image-only, .reference-quick-battle--image-only, .category-tile, .store-item-card',
-        );
-        if (cinematicCard && !cinematicCard.matches(':disabled, [aria-disabled="true"]')) {
-          const timers = cinematicPressTimersRef.current;
-          const previousTimer = timers.get(cinematicCard);
-          if (previousTimer) window.clearTimeout(previousTimer);
-          cinematicCard.classList.add('nx-cine-pressable');
-          cinematicCard.classList.remove('nx-cine-pressed');
-          void cinematicCard.offsetWidth;
-          cinematicCard.classList.add('nx-cine-pressed');
-          timers.set(cinematicCard, window.setTimeout(() => {
-            cinematicCard.classList.remove('nx-cine-pressed');
-            timers.delete(cinematicCard);
-          }, 760));
-        }
+      // Keyboard activation has no pointer-down phase, so provide its feedback here.
+      if (event.detail === 0 && !profileRef.current.settings.reducedMotion) {
+        triggerCinematicCardPress(event.target, cinematicPressTimersRef.current);
       }
 
       // Delegate offline subcategory selection at the app shell. This keeps
