@@ -1282,6 +1282,7 @@ export default function App() {
     />}
 
     {screen === 'home' && <ScreenFrame scene="home" className="home-screen home-reference-screen">
+      <div className="home-camera-world">
       <header className="reference-header">
         <div className="reference-brand-button" aria-label={`${text.navHome} · NEXIRA`}>
           <Brand />
@@ -1336,6 +1337,7 @@ export default function App() {
       </button>
 
       <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
+      </div>
     </ScreenFrame>}
 
     {screen === 'notifications' && <NotificationsScreen
