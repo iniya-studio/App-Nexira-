@@ -121,8 +121,35 @@
 @keyframes nx-modal-backdrop{from{opacity:0}to{opacity:1}}
 @keyframes nx-modal-dialog{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes nx-warp-arrival{from{opacity:0;transform:scale(1.08);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+/* Shared cinematic interaction engine: short energy bursts on real card taps. */
+.nx-cine-pressable{position:relative;isolation:isolate;-webkit-tap-highlight-color:transparent}
+.nx-cine-pressable::before{content:"";position:absolute;z-index:8;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:
+ radial-gradient(circle at 18% 28%,rgba(220,250,255,.98) 0 1.4px,transparent 3px),
+ radial-gradient(circle at 78% 22%,rgba(0,255,225,.95) 0 1.5px,transparent 3.5px),
+ radial-gradient(circle at 86% 72%,rgba(190,125,255,.98) 0 1.6px,transparent 3.6px),
+ radial-gradient(circle at 24% 78%,rgba(0,191,255,.98) 0 1.5px,transparent 3.5px),
+ radial-gradient(circle at 50% 8%,rgba(255,255,255,.9) 0 1px,transparent 3px),
+ radial-gradient(circle at 52% 92%,rgba(108,0,245,.95) 0 1.5px,transparent 3.5px),
+ radial-gradient(ellipse at 50% 50%,rgba(0,191,255,.28),transparent 66%);
+ mix-blend-mode:screen}
+.nx-cine-pressable.nx-cine-pressed::before{animation:nx-card-energy-burst .72s cubic-bezier(.16,.78,.22,1) both}
+@keyframes nx-card-energy-burst{
+ 0%{opacity:0;transform:scale(.72);filter:blur(3px)}
+ 18%{opacity:1;filter:blur(0)}
+ 62%{opacity:.82;transform:scale(1.035)}
+ 100%{opacity:0;transform:scale(1.12);filter:blur(2px)}
+}
+.app-shell[data-screen="home"] .reference-mode-card--image-only.nx-cine-pressed,
+.app-shell[data-screen="home"] .reference-quick-battle--image-only.nx-cine-pressed,
+.category-tile.nx-cine-pressed,
+.store-item-card.nx-cine-pressed{filter:brightness(1.16) saturate(1.18)}
+.app-shell[data-screen="home"] .reference-mode-card--image-only,
+.app-shell[data-screen="home"] .reference-quick-battle--image-only{transition:filter .22s ease}
+.category-tile.nx-cine-pressed{box-shadow:0 0 0 1px rgba(0,191,255,.72),0 0 22px rgba(0,191,255,.28),inset 0 0 18px rgba(108,0,245,.2)}
+.store-item-card.nx-cine-pressed{box-shadow:0 0 0 1px rgba(0,191,255,.55),0 0 24px rgba(0,191,255,.2),0 10px 25px rgba(0,0,0,.14)}
 /* Reduced Motion: all cinematic motion yields to user/system preference. */
 .app-shell.reduced-motion .nx-cinematic-scene,.app-shell.reduced-motion .nx-cinematic-scene *,
+.app-shell.reduced-motion .nx-cine-pressable::before,
 .app-shell.reduced-motion .reference-quick-battle:after,
 .app-shell.reduced-motion .nexira-splash:before,.app-shell.reduced-motion .nexira-splash:after,
 .app-shell.reduced-motion .splash-content,.app-shell.reduced-motion .splash-logo-motion,
@@ -130,7 +157,7 @@
 .app-shell.reduced-motion .nx-question-cinematic *,.app-shell.reduced-motion .nx-ai-presence:before,
 .app-shell.reduced-motion .nx-store-item,.app-shell.reduced-motion .nx-store-item-art:after,
 .app-shell.reduced-motion .nx-modal-cinematic,.app-shell.reduced-motion .nx-modal-cinematic [role="dialog"]{animation:none!important;transition:none!important;filter:none!important}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.nx-cinematic-scene,.nx-cinematic-scene *,
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.nx-cinematic-scene,.nx-cinematic-scene *, .nx-cine-pressable::before,
 .app-shell[data-screen="home"] .reference-quick-battle:after,
 .nexira-splash:before,.nexira-splash:after,.splash-content,.splash-logo-motion,
 .nx-energy-reactor,.nx-energy-reactor *,.nx-question-cinematic *,.nx-ai-presence:before,
