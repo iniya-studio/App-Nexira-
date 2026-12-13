@@ -148,14 +148,16 @@
  bottom:13%;inset-inline-start:-7rem;width:19rem;height:19rem;background:#6c00f5;opacity:.12;
  animation:nx-home-ambient-drift 21s ease-in-out -5s infinite alternate-reverse
 }
-/* Staged Home arrival: each major layer enters in sequence, not as one flat fade. */
-.app-shell[data-screen="home"] .home-reference-screen .reference-header{animation:nx-home-layer-rise .52s .04s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .reference-player-panel{animation:nx-home-layer-rise .56s .13s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .reference-mode-grid{animation:nx-home-layer-rise .58s .22s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .reference-quick-battle{animation:nx-home-layer-rise .6s .32s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .home-promotion-section{animation:nx-home-layer-rise .62s .42s var(--nx-cine-ease) both}
+/* Home camera fly-through: start behind the mode cards, arc around them, settle in front. */
+.nx-cinematic-scene[data-cinematic-scene="home"]{animation:none;perspective:1280px;perspective-origin:50% 44%}
+.home-camera-world{position:relative;transform-style:preserve-3d;transform-origin:50% 48%;animation:nx-home-camera-flythrough 1.72s cubic-bezier(.16,.78,.18,1) both}
 @keyframes nx-home-ambient-drift{from{transform:translate3d(-5px,-10px,0) scale(.94)}to{transform:translate3d(22px,28px,0) scale(1.08)}}
-@keyframes nx-home-layer-rise{from{opacity:0;transform:translate3d(0,14px,0) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes nx-home-camera-flythrough{
+  0%{opacity:0;transform:translate3d(-7%,3%, -620px) rotateY(-27deg) rotateX(8deg) scale(.9)}
+  38%{opacity:1;transform:translate3d(-3%,1%,-360px) rotateY(-17deg) rotateX(5deg) scale(.94)}
+  72%{opacity:1;transform:translate3d(1%,0,-105px) rotateY(6deg) rotateX(-1.5deg) scale(.985)}
+  100%{opacity:1;transform:translate3d(0,0,0) rotateY(0) rotateX(0) scale(1)}
+}
 /* True card dissolve/reassembly: the complete artwork fragments, clears, then reforms. */
 .app-shell[data-screen="home"] .reference-mode-card--image-only,
 .app-shell[data-screen="home"] .reference-quick-battle--image-only{position:relative;isolation:isolate}
@@ -203,11 +205,11 @@
  52%{opacity:.95;transform:scale(1.18) rotate(8deg);filter:blur(.2px)}
  78%{opacity:.5;transform:scale(1.28) rotate(-5deg);filter:blur(1px)}
 }
-.app-shell[data-screen="home"] .home-reference-screen .reference-header{animation:nx-home-layer-rise .78s .12s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .reference-player-panel{animation:nx-home-layer-rise .82s .28s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .reference-mode-grid{animation:nx-home-layer-rise .86s .46s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .reference-quick-battle{animation:nx-home-layer-rise .9s .64s var(--nx-cine-ease) both}
-.app-shell[data-screen="home"] .home-reference-screen .home-promotion-section{animation:nx-home-layer-rise .94s .82s var(--nx-cine-ease) both}
+/* Foreground mode cards hold their depth as the camera completes its arc. */
+.app-shell[data-screen="home"] .reference-mode-grid{transform-style:preserve-3d}
+.app-shell[data-screen="home"] .reference-mode-card--image-only{backface-visibility:hidden}
+.app-shell.reduced-motion .home-camera-world{animation:none!important;transform:none!important;opacity:1!important}
+@media(prefers-reduced-motion:reduce){.home-camera-world{animation:none!important;transform:none!important;opacity:1!important}}
 /* Reduced Motion: all cinematic motion yields to user/system preference. */
 .app-shell.reduced-motion .ambient,.app-shell.reduced-motion .nx-cinematic-scene,.app-shell.reduced-motion .nx-cinematic-scene *,
 .app-shell.reduced-motion .nx-cine-pressable::before,.app-shell.reduced-motion .nx-cine-dissolving::before,.app-shell.reduced-motion .nx-cine-dissolving > img,
