@@ -24,11 +24,11 @@
  .splash-energy-field i{position:absolute;left:50%;top:50%;display:block;width:var(--particle-size,3px);height:var(--particle-size,3px);border-radius:50%;opacity:0;background:#d9fbff;box-shadow:0 0 8px 2px #00bfff,0 0 18px rgba(108,0,245,.8);transform:translate(-50%,-50%);animation:nx-splash-particle 1.35s var(--particle-delay,0ms) cubic-bezier(.12,.72,.22,1) both}
 .splash-energy-field i:nth-child(3n){background:#bda7ff;box-shadow:0 0 8px 2px #8b5cff,0 0 18px rgba(108,0,245,.85)}
 .splash-energy-field i:nth-child(4n){width:2px;height:var(--particle-size,3px);border-radius:2px}
-.splash-camera{position:relative;z-index:4;display:grid;place-items:center;transform-origin:50% 50%;animation:nx-camera-push-in 1.25s 1.55s cubic-bezier(.18,.72,.18,1) both}
+.splash-camera{position:relative;z-index:4;display:grid;place-items:center;transform-origin:50% 50%;transform:translateZ(0)}
 .splash-content{position:relative;display:grid;place-items:center;animation:nx-logo-forge 1.35s 1.12s cubic-bezier(.16,.72,.24,1) both}
-.splash-logo-motion{transform-origin:50% 50%;animation:nx-logo-shrink-final-pulse 2.8s 1.8s cubic-bezier(.2,.72,.24,1) 1 both}
-.splash-logo-image{display:block;width:min(78vw,360px);max-width:100%;max-height:48svh;height:auto;object-fit:contain;filter:drop-shadow(0 0 16px rgba(0,191,255,.42)) drop-shadow(0 0 34px rgba(108,0,245,.34))}
-.splash-logo-fallback{display:block;color:#eef7ff;font-family:var(--font-display);font-size:clamp(28px,8vw,48px);font-weight:800;letter-spacing:.18em;text-shadow:0 0 18px rgba(0,191,255,.7),0 0 36px rgba(108,0,245,.6)}
+.splash-logo-motion{transform-origin:50% 50%;transform-style:preserve-3d;backface-visibility:hidden;animation:nx-logo-advance-retreat 3.2s 2.48s cubic-bezier(.38,.04,.62,.96) 1 both}
+.splash-logo-image{display:block;width:min(78vw,360px);max-width:100%;max-height:48svh;height:auto;object-fit:contain;filter:none}
+.splash-logo-fallback{display:block;color:#eef7ff;font-family:var(--font-display);font-size:clamp(28px,8vw,48px);font-weight:800;letter-spacing:.18em;text-shadow:none}
 .nexira-splash--reduced-motion:before,.nexira-splash--reduced-motion:after,.nexira-splash--reduced-motion .splash-energy-field,.nexira-splash--reduced-motion .splash-energy-field *,.nexira-splash--reduced-motion .splash-camera,.nexira-splash--reduced-motion .splash-content,.nexira-splash--reduced-motion .splash-logo-motion,.nexira-splash--reduced-motion .splash-backdrop{animation:none!important;transition:none!important;filter:none!important}
 .nexira-splash--reduced-motion .splash-backdrop{opacity:1}
 .nexira-splash--reduced-motion:before,.nexira-splash--reduced-motion:after,.nexira-splash--reduced-motion .splash-energy-field{display:none}
@@ -105,8 +105,7 @@
 @keyframes nx-splash-wave{0%{opacity:0;transform:translate(-50%,-50%) scale(.12)}24%{opacity:.82}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
 @keyframes nx-splash-particle{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}14%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--particle-x)),calc(-50% + var(--particle-y))) scale(.12)}}
 @keyframes nx-logo-forge{0%{opacity:0;transform:translateY(10px) scale(.68);filter:blur(16px) brightness(2.8);clip-path:inset(48% 48% 48% 48%)}58%{opacity:1;filter:blur(2px) brightness(1.9);clip-path:inset(8% 3% 8% 3%)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0) brightness(1);clip-path:inset(0)}}
-@keyframes nx-camera-push-in{0%{transform:perspective(900px) translateZ(-180px) scale(.82);filter:brightness(1.35)}100%{transform:perspective(900px) translateZ(0) scale(1);filter:brightness(1)}}
-@keyframes nx-logo-shrink-final-pulse{0%{transform:scale(1);filter:drop-shadow(0 0 16px rgba(0,191,255,.42)) drop-shadow(0 0 34px rgba(108,0,245,.34))}58%{transform:scale(.88);filter:drop-shadow(0 0 10px rgba(0,191,255,.28)) drop-shadow(0 0 22px rgba(108,0,245,.2))}78%{transform:scale(1.12);filter:drop-shadow(0 0 34px rgba(0,191,255,.95)) drop-shadow(0 0 62px rgba(108,0,245,.72))}100%{transform:scale(1);filter:drop-shadow(0 0 18px rgba(0,191,255,.58)) drop-shadow(0 0 38px rgba(108,0,245,.4))}}
+@keyframes nx-logo-advance-retreat{0%{transform:perspective(1100px) translate3d(0,0,-170px) scale(.84)}48%{transform:perspective(1100px) translate3d(0,0,64px) scale(1.08)}100%{transform:perspective(1100px) translate3d(0,0,-118px) scale(.88)}}
 @keyframes nx-loader-energy{from{opacity:.35;transform:scaleX(.65)}to{opacity:1;transform:scaleX(1)}}
 @keyframes nx-frame-forge{from{opacity:0;clip-path:inset(8% 12%)}to{opacity:1;clip-path:inset(0)}}
 @keyframes nx-tile-forge{from{opacity:0;filter:brightness(1.5)}to{opacity:1;filter:none}}
