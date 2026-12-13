@@ -12,7 +12,7 @@
   background-size:cover;
   background-repeat:no-repeat;
 }
-.app-shell[data-screen="home"] .ambient { display:none; }
+.app-shell[data-screen="home"] .ambient { display:block !important; }
 .app-shell[data-screen="home"] .home-reference-screen {
   display:flex;
   flex:1 1 auto;
