@@ -169,7 +169,7 @@
 .category-tile.nx-cine-pressed{box-shadow:0 0 0 1px rgba(0,191,255,.72),0 0 22px rgba(0,191,255,.28),inset 0 0 18px rgba(108,0,245,.2)}
 .store-item-card.nx-cine-pressed{box-shadow:0 0 0 1px rgba(0,191,255,.55),0 0 24px rgba(0,191,255,.2),0 10px 25px rgba(0,0,0,.14)}
 /* Reduced Motion: all cinematic motion yields to user/system preference. */
-.app-shell.reduced-motion .nx-cinematic-scene,.app-shell.reduced-motion .nx-cinematic-scene *,
+.app-shell.reduced-motion .ambient,.app-shell.reduced-motion .nx-cinematic-scene,.app-shell.reduced-motion .nx-cinematic-scene *,
 .app-shell.reduced-motion .nx-cine-pressable::before,
 .app-shell.reduced-motion .reference-quick-battle:after,
 .app-shell.reduced-motion .nexira-splash:before,.app-shell.reduced-motion .nexira-splash:after,
