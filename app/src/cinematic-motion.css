@@ -146,13 +146,32 @@
  bottom:13%;inset-inline-start:-7rem;width:19rem;height:19rem;background:#6c00f5;opacity:.12;
  animation:nx-home-ambient-drift 21s ease-in-out -5s infinite alternate-reverse
 }
-/* Home camera fly-through: one continuous forward arc, with no lateral or rotational reversal. */
-.nx-cinematic-scene[data-cinematic-scene="home"]{animation:none;perspective:1280px;perspective-origin:50% 44%}
-.home-camera-world{position:relative;transform-style:preserve-3d;transform-origin:50% 50%;backface-visibility:hidden;animation:nx-home-camera-flythrough 1.55s cubic-bezier(.2,.72,.24,1) both}
+/* Home camera orbit: layered 3D parallax makes the camera pass around the mode cards, not simply zoom in. */
+.nx-cinematic-scene[data-cinematic-scene="home"]{
+ animation:nx-home-camera-perspective 1.9s cubic-bezier(.2,.72,.24,1) both;
+ perspective:1180px;perspective-origin:12% 48%
+}
+.home-camera-world{
+ position:relative;transform-style:preserve-3d;transform-origin:50% 50%;
+ backface-visibility:hidden;animation:nx-home-camera-orbit 1.9s cubic-bezier(.2,.72,.24,1) both
+}
+.home-camera-world>.reference-header{position:relative;transform:translateZ(-34px);transform-style:preserve-3d}
+.home-camera-world>.reference-player-panel{position:relative;transform:translateZ(8px);transform-style:preserve-3d}
+.home-camera-world>.reference-mode-grid{position:relative;transform:translateZ(112px);transform-style:preserve-3d}
+.home-camera-world>.reference-quick-battle{position:relative;transform:translateZ(68px);transform-style:preserve-3d}
+.home-camera-world>.home-promotion-carousel,
+.home-camera-world>[class*="promotion"]{transform:translateZ(-28px);transform-style:preserve-3d}
 @keyframes nx-home-ambient-drift{from{transform:translate3d(-5px,-10px,0) scale(.94)}to{transform:translate3d(22px,28px,0) scale(1.08)}}
-@keyframes nx-home-camera-flythrough{
-  from{opacity:0;transform:translate3d(-4%,1%,-560px) rotateY(-18deg) rotateX(5deg) scale(.93)}
-  to{opacity:1;transform:translate3d(0,0,0) rotateY(0deg) rotateX(0deg) scale(1)}
+@keyframes nx-home-camera-perspective{
+  from{perspective-origin:12% 48%}
+  52%{perspective-origin:37% 45%}
+  to{perspective-origin:50% 44%}
+}
+@keyframes nx-home-camera-orbit{
+  0%{opacity:0;transform:translate3d(-13%,1%,-500px) rotateY(-34deg) rotateX(7deg) scale(.98)}
+  42%{opacity:1;transform:translate3d(-7%,.5%,-310px) rotateY(-22deg) rotateX(4deg) scale(.99)}
+  76%{opacity:1;transform:translate3d(1%,0,-88px) rotateY(-6deg) rotateX(1deg) scale(1)}
+  100%{opacity:1;transform:translate3d(0,0,0) rotateY(0deg) rotateX(0deg) scale(1)}
 }
 /* True card dissolve/reassembly: the complete artwork fragments, clears, then reforms. */
 .app-shell[data-screen="home"] .reference-mode-card--image-only,
