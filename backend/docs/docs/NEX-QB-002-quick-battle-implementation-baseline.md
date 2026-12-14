@@ -1,6 +1,6 @@
 # NEX-QB-002 — Quick Battle Architecture & Implementation Baseline
 
-Status: Stages 1–3 implemented and verified on `main`; dedicated question-generation pipeline passed unit and PostgreSQL integration CI
+Status: Stages 1–5 implemented; Stage 9 API/adapter integration implemented; UI-level acceptance, event design, and beta hardening remain open (see Section 10)
 Working branch: `main`
 Implementation base: `f94e22460e98296931e12c17a6acbc1bf702f6c6`
 
@@ -205,53 +205,79 @@ Use the existing access-token guard/principal contract. Do not expose another us
 - Do not reveal canonical answer, grading rubric, internal provider prompt, judge rationale or other players' private data before allowed result disclosure.
 - Technical provider failure must not become a loss or a zero-score player penalty.
 - Log structured identifiers and safe error codes; do not log credentials, raw secrets or unnecessary personal answer content.
-- Test concurrency, duplicate requests, stale leases, worker crashes, invalid AI output, duplicate questions, timeout races, reconnect, guest identity conversion and cross-mode regression.
+- Test concurrency, duplicate requests, stale leases, worker crashes, invalid AI output, duplicate questions, timeout races, reconnect, guest identity conversion and ## 10. Implementation status and remaining work
 
-## 10. Implementation sequence
+Status is separated by evidence boundary. "Implemented" means code exists; "CI-verified" means the relevant automated checks actually ran; neither means live-provider or deployed-production acceptance.
 
-### Stage 1 — architecture and contract freeze
-- Completed: this document defines the independent aggregate, lifecycle, API direction, worker boundaries and guardrails.
-- Completed by code inspection: existing 1vAI workers are tied to Match/QuestionGenerationJob and cannot select QuickBattle tables.
+### Stage 1 — architecture and contract freeze — COMPLETE
+- The independent aggregate, lifecycle, API boundaries, worker ownership, security rules and separation from 1v1/1vAI are defined in this document and the later stage contracts.
 
-### Stage 2 — independent backend foundation
-- Implemented on `main`: dedicated Prisma models/migration, module, service, controller, DTOs and active-match recovery.
-- Implemented database owner XOR and per-principal active-match partial unique indexes.
-- Added focused service tests for ten-round creation, category diversity, difficulty plan, guest ownership, duplicate start recovery and registered-user locale authority.
-- A prior backend CI run passed Prisma validation/migration, Nest build, Jest, ESLint and Docker validation/build on its tested commit. Re-run CI against the current `main` head after the latest Quick Battle changes; add integration tests for database concurrency and authorization.
+### Stage 2 — independent backend foundation — IMPLEMENTED
+- Dedicated Prisma models and additive migration, QuickBattleModule, service, controller, DTOs and active-match recovery are present on `main`.
+- Database constraints enforce owner XOR, ten-round match structure and per-principal active-match uniqueness.
+- Service tests cover match creation, category/difficulty planning, guest ownership, duplicate-start recovery and registered-user locale authority.
+- The current backend CI run listed below passed Prisma formatting/validation/generation, PostgreSQL migration deployment, NestJS build, the full unit/PostgreSQL integration suite, ESLint, Compose validation and staging Docker image build.
 
-### Stage 3 — independent question pipeline — COMPLETED
-- Implemented and verified: versioned category/difficulty plan, server-selected subcategory, dedicated generation queue and worker.
-- Implemented and verified: reuse of the shared question-generator port/adapter and pure validation/fingerprint utilities without routing Quick Battle through the existing Match workers.
-- Implemented and verified: first-three readiness gate, background generation after READY, same-match duplicate fingerprint rejection and bounded retries with technical void on exhaustion.
-- Implemented and verified: stale-lease recovery, database lease fencing against stale worker results, and per-principal recent-history exclusion for USER and GUEST owners. History is limited to the 100 most recently served Quick Battle questions; generated-but-unserved rounds are excluded. IDs, fingerprints and canonical prompts are merged with same-match exclusions and deduplicated.
-- Added focused unit tests and PostgreSQL integration tests for the worker lifecycle and concurrency/recovery behavior. All checks passed in CI run `45894347755` on commit `59482863c0f6659733727fa5c2d5e746f7d569e7`.
-- Verification boundary: CI uses a deterministic test generator. Live provider availability, production AI content quality, load testing and operational monitoring remain outside this stage and must be covered during provider QA and beta hardening.
+### Stage 3 — independent question pipeline — IMPLEMENTED AND CI-VERIFIED
+- Dedicated generation jobs/workers, server-selected category/subcategory and versioned difficulty plan are implemented.
+- The first-three readiness gate, background generation, duplicate detection, bounded retries, technical void, stale-lease recovery and lease fencing are implemented.
+- Recent-served-question exclusions are scoped to the same USER/GUEST principal and Quick Battle history.
+- Unit and PostgreSQL integration coverage passed in CI run [45894347755](https://github.com/iniya-studio/App-Nexira-/actions/runs/45894347755), commit `59482863c0f6659733727fa5c2d5e746f7d569e7`.
+- Verification boundary: deterministic test providers verify worker/database behavior, not live AI availability or generated-content quality.
 
-### Stage 4 — gameplay and judging
-- Add dedicated round publication, answer submission, deadline, reconnect and round finalization.
-- Reuse AI Judge port/adapter through a dedicated Quick Battle judge worker.
-- Add tests for authoritative clock, duplicate answer, deadline races, AI judge failure, disconnect/reconnect and technical void.
+### Stage 4 — gameplay and judging — IMPLEMENTED AND CI-VERIFIED
+- Dedicated round publication, PostgreSQL-authoritative deadlines, immutable/idempotent answer submission, Quick Battle judge worker, retry/lease handling, deadline finalization, technical void and reconnect recovery are implemented.
+- PostgreSQL tests cover concurrent publication and answers, answer/deadline races, judge failures, stale leases, reconnect deadline preservation and the complete ten-round lifecycle.
+- Evidence: [CI run 45900270750](https://github.com/iniya-studio/App-Nexira-/actions/runs/45900270750). The later full Backend CI run #1186 also passed on the backend code commit recorded below.
+- Verification boundary: deterministic test generator/judge doubles are used; live provider smoke testing remains deferred until the Armenia account/payment dependency is resolved.
 
-### Stage 5 — independent scoring and result
-- Obtain product approval for scoring policy before implementing competitive points.
-- Add dedicated result finalization and idempotency tests.
-- Keep XP and standard Ranking untouched unless a separately approved integration is defined.
+### Stage 5 — independent scoring and result — IMPLEMENTED AND CI-VERIFIED
+- Product approval for `quick-battle-score-v1` is recorded in NEX-QB-004.
+- Integer-safe speed bonus, terminal-outcome validation, ten-round score aggregation, immutable result persistence, reconciliation and concurrent/idempotent finalization are implemented.
+- Unit tests cover scoring boundaries and invalid timing/judge states. PostgreSQL integration tests cover full-match scoring, exactly-one result, concurrent finalization, technical void and immutability.
+- The complete Backend CI run #1186 ([49171477973](https://github.com/iniya-studio/App-Nexira-/actions/runs/49171477973)) passed on backend code commit `fae5d9733d447cb34f1d8db7d7b81a8c1a4373a4`. The current `main` head `2bc92c6db676c7795962f446b315253e67d373e6` contains only subsequent frontend cinematic CSS changes; no Backend code changed after the tested backend commit.
 
-### Stage 6 — competitive events
-- Define event model, windows, eligibility, ranking, ties and historical honors.
-- Implement independently of standard RankingSeason.
+### Stage 6 — competitive events and event ranking — OPEN; PRODUCT RULES REQUIRED
+- The immutable Quick Battle result is available as the source for a separate event-ranking system.
+- Event cadence, event duration, eligibility, ranking aggregation, tie-breakers, completion rules and historical honors have not been finalized or implemented.
+- This work does not require a live AI provider or production server to design, implement and test against local/CI PostgreSQL. It must not be postponed on the Armenia payment dependency.
+- Do not infer the final event rules or write event-ranking behavior until the product rules are confirmed. Entry fees, prizes and payouts remain outside this stage.
 
-### Stage 7 — payment and rewards
-- Only after product, legal and payment-provider feasibility decisions.
-- Design a proper immutable financial ledger, idempotent payment/refund/payout workflows and reconciliation.
+### Stage 7 — payment and rewards — DEFERRED BY PRODUCT/LEGAL/PAYMENT DEPENDENCY
+- Entry fees, prize pools, refunds, payouts and financial ledger remain out of scope until product, legal and payment-provider feasibility are approved.
+- No payment or cash-prize behavior is implied by the existing Quick Battle score/result implementation.
 
-### Stage 8 — security and beta hardening
-- Abuse controls, anti-cheat signals, collusion review, observability, load/concurrency tests and failure drills.
+### Stage 8 — security and beta hardening — OPEN; SPLIT BY DEPENDENCY
+Work that can be completed without live services remains in the current engineering scope:
+- Review authorization and ownership checks, input bounds, idempotency, rate limits and abuse controls.
+- Add deterministic tests for adversarial requests, repeated submissions, state-transition races, worker failure/recovery and cross-mode isolation.
+- Add local/CI load and concurrency tests with documented capacity targets where feasible.
+- Ensure structured operational events, stable error codes and safe logging are defined and tested.
+Only production monitoring, real-provider behavior, deployed-service capacity and live incident/recovery drills require the later operational environment.
 
-### Stage 9 — client integration
-- Replace local fixture preview with the dedicated Quick Battle API.
-- Implement preparation state, match, reconnect, result, event and ranking screens.
-- Verify 1v1/1vAI and Android regressions.
+### Stage 9 — Android/client integration — API AND ADAPTER IMPLEMENTED; UI ACCEPTANCE OPEN
+- Android uses the dedicated Quick Battle API and adapter for create/recover, current-round restore, answer submission/retry and immutable result retrieval. Local fixture scoring is not used in this flow.
+- API and adapter tests exist and passed in the full frontend test/build workflow.
+- No dedicated interactive component test for `QuickBattleScreen.jsx` was found in the current `main` tree. Add component-level tests for preparation, question display, countdown/expiry, answer submission, same-answer retry, waiting-for-judge, completed result, technical void, unavailable-session and navigation states.
+- The guest registration gate is implemented in the Home entry flow; add a focused regression test proving guest users cannot enter Quick Battle and are directed to registration, while authenticated users can enter.
+- Full Android-to-deployed-backend acceptance, live provider verification and physical-device end-to-end testing remain dependent on the deployed environment. They must be recorded as deferred operational acceptance, not as completed CI tests.
+
+## 11. Current verification and delivery rules
+
+**Latest verified Backend CI:** run #1186 (`49171477973`), successful on `fae5d9733d447cb34f1d8db7d7b81a8c1a4373a4`. Passed: Prisma format/validation/client generation, PostgreSQL migration deployment, NestJS production build, full unit and PostgreSQL integration tests, ESLint, staging Compose validation and staging Docker image build.
+
+**Current main at this audit:** `2bc92c6db676c7795962f446b315253e67d373e6`. The commits after the Backend-tested code commit changed only frontend cinematic CSS; backend implementation was unchanged.
+
+- Follow the repository's `AGENTS.md` as the mandatory source of truth for branch and delivery policy.
+- Routine, low-risk and independently verifiable work is performed directly on `main`.
+- Never create any branch without the product owner's explicit prior approval.
+- Never force-push, rewrite shared history, delete unrelated branches or change repository settings without explicit authorization.
+- Inspect the latest target-ref files before editing; do not rely on stale summaries.
+- Every code change must include focused tests. Run relevant tests, Prisma validation/generation, build and lint as appropriate; report only commands actually executed and their real outcomes.
+- Do not claim a test passed unless it ran successfully.
+- Keep commits focused and document architectural decisions.
+- Do not implement event schedules, tie-breakers, entry fees, prizes or payment behavior by inference.
+.
 
 ## 11. Delivery rules
 
