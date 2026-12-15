@@ -15,7 +15,18 @@ export function QuickBattleScreen({ language, text, sessionReady, sessionStatus,
   const startRef = useRef(null);
 
   useEffect(() => {
-    if (!canAccessQuickBattle(sessionStatus) || !sessionReady || !http || startRef.current) return undefined;
+    if (!canAccessQuickBattle(sessionStatus)) {
+      adapterRef.current?.reset();
+      adapterRef.current = null;
+      startRef.current = null;
+      setView(null);
+      setAnswer('');
+      setBusy(false);
+      setRemainingMs(0);
+      setError(null);
+      return undefined;
+    }
+    if (!sessionReady || !http || startRef.current) return undefined;
     const adapter = createQuickBattleAdapter(createQuickBattleApi(http));
     adapterRef.current = adapter;
     startRef.current = adapter.start(language).then((next) => {
