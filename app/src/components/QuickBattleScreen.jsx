@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Clock3, Send, Trophy, Zap } from 'lucide-react';
 import { createQuickBattleApi } from '../api/quickBattleApi.js';
 import { createQuickBattleAdapter } from '../game/quickBattleAdapter.js';
+import { canAccessQuickBattle } from '../game/quickBattleAccess.js';
 import './QuickBattleScreen.css';
 
-export function QuickBattleScreen({ language, text, sessionReady, sessionStatus, sessionErrorCode, http, onExit, onRetrySession }) {
+export function QuickBattleScreen({ language, text, sessionReady, sessionStatus, sessionErrorCode, http, onExit, onRetrySession, onRegister }) {
   const [view, setView] = useState(null);
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
@@ -14,7 +15,7 @@ export function QuickBattleScreen({ language, text, sessionReady, sessionStatus,
   const startRef = useRef(null);
 
   useEffect(() => {
-    if (!sessionReady || !http || startRef.current) return undefined;
+    if (!canAccessQuickBattle(sessionStatus) || !sessionReady || !http || startRef.current) return undefined;
     const adapter = createQuickBattleAdapter(createQuickBattleApi(http));
     adapterRef.current = adapter;
     startRef.current = adapter.start(language).then((next) => {
@@ -24,7 +25,7 @@ export function QuickBattleScreen({ language, text, sessionReady, sessionStatus,
       setError(failure);
       return null;
     });
-  }, [http, language, sessionReady]);
+  }, [http, language, sessionReady, sessionStatus]);
 
   useEffect(() => {
     if (!view?.matchId || !adapterRef.current) return undefined;
@@ -107,13 +108,20 @@ export function QuickBattleScreen({ language, text, sessionReady, sessionStatus,
       <p>{text.match.matchStateBackend}</p>
     </header>
 
+    {sessionStatus === 'guest' && <section className="quick-battle-panel" role="status">
+      <h2>{text.quickBattleRegistration.title}</h2>
+      <p>{text.quickBattleRegistration.description}</p>
+      <button type="button" className="quick-battle-primary" onClick={onRegister}>{text.quickBattleRegistration.register}</button>
+      <button type="button" className="back-link" onClick={onExit}>{text.quickBattleRegistration.dismiss}</button>
+    </section>}
+
     {!sessionReady && ['offline', 'error', 'signed-out', 'unsupported'].includes(sessionStatus) && <section className="quick-battle-panel" role="alert">
       <h2>{text.match.unavailable}</h2>
       <p>{sessionErrorCode || 'SESSION_NOT_READY'}</p>
       <button type="button" className="quick-battle-primary" onClick={() => void onRetrySession?.()}>{text.match.retrySynchronization}</button>
     </section>}
 
-    {!sessionReady && !['offline', 'error', 'signed-out', 'unsupported'].includes(sessionStatus) && <section className="quick-battle-panel" role="status">
+    {!sessionReady && sessionStatus !== 'guest' && !['offline', 'error', 'signed-out', 'unsupported'].includes(sessionStatus) && <section className="quick-battle-panel" role="status">
       <span className="nx-quick-reactor" aria-hidden="true"><i /><i /><i /></span>
       <h2>{text.match.aiPreparingMatch}</h2>
     </section>}
