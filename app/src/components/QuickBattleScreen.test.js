@@ -150,6 +150,72 @@ test('authenticated sessions initialize Quick Battle and render the server quest
 
   assert.ok(await screen.findByText('What is 2 + 2?'));
   assert.equal(calls.filter(([method, path]) => method === 'POST' && path === '/quick-battles').length, 1);
-  assert.ok(screen.getByRole('textbox', { name: '' }) || screen.getByPlaceholderText('Type your answer'));
+  assert.ok(screen.getByPlaceholderText('Type your answer'));
   result.unmount();
+});
+
+test('a failed answer submission retries the exact same response with the same idempotency key', async () => {
+  const submitted = [];
+  let submitAttempts = 0;
+  const deadlineAt = new Date(Date.now() + 60_000).toISOString();
+  const http = {
+    post: async (path, body) => {
+      if (path === '/quick-battles') {
+        return { id: 'qb-retry-1', status: 'ACTIVE', language: 'en', currentRound: 1, roundsTarget: 10 };
+      }
+      if (path === '/quick-battles/qb-retry-1/rounds/1/answers') {
+        submitted.push(body);
+        submitAttempts += 1;
+        if (submitAttempts === 1) {
+          const failure = new Error('Temporary network failure');
+          failure.code = 'NETWORK_ERROR';
+          throw failure;
+        }
+        return { accepted: true };
+      }
+      throw new Error(`Unexpected POST path: ${path}`);
+    },
+    get: async (path) => {
+      if (path === '/quick-battles/qb-retry-1') {
+        return { id: 'qb-retry-1', status: 'ACTIVE', currentRound: 1, roundsTarget: 10 };
+      }
+      if (path === '/quick-battles/qb-retry-1/current-round') {
+        return {
+          serverNow: new Date().toISOString(),
+          currentRound: 1,
+          roundsTarget: 10,
+          matchStatus: 'ACTIVE',
+          state: 'ACTIVE',
+          round: {
+            roundNumber: 1,
+            state: 'ACTIVE',
+            question: { prompt: 'Name the red planet.' },
+            deadlineAt,
+          },
+        };
+      }
+      throw new Error(`Unexpected GET path: ${path}`);
+    },
+  };
+
+  render(React.createElement(QuickBattleScreen, {
+    language: 'en',
+    text: copy,
+    sessionReady: true,
+    sessionStatus: 'authenticated',
+    http,
+    onExit: () => {},
+  }));
+
+  assert.ok(await screen.findByText('Name the red planet.'));
+  fireEvent.change(screen.getByPlaceholderText('Type your answer'), { target: { value: '  Mars  ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
+  assert.ok(await screen.findByRole('heading', { name: 'Answer needs retry' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry same answer' }));
+  assert.ok(await screen.findByText('Waiting for judge'));
+  assert.equal(submitted.length, 2);
+  assert.deepEqual(submitted[0], submitted[1]);
+  assert.equal(submitted[0].responseText, 'Mars');
+  assert.equal(typeof submitted[0].idempotencyKey, 'string');
+  assert.ok(submitted[0].idempotencyKey.length > 10);
 });
