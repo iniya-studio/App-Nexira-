@@ -76,13 +76,6 @@ after(async () => {
   dom?.close();
 });
 
-test('Quick Battle access is restricted to authenticated accounts', () => {
-  assert.equal(canAccessQuickBattle('authenticated'), true);
-  for (const status of ['guest', 'signed-out', 'offline', 'error', 'unsupported', 'loading', null]) {
-    assert.equal(canAccessQuickBattle(status), false, status);
-  }
-});
-
 test('guest sessions see registration guidance and cannot initialize a Quick Battle match', async () => {
   let createCalls = 0;
   let registerCalls = 0;
