@@ -184,7 +184,8 @@ test('Quick Battle home entry requires an authenticated account and offers guest
   const appSource = await readFile(new URL('./App.jsx', import.meta.url), 'utf8');
   const quickBattleSource = await readFile(new URL('./components/QuickBattleScreen.jsx', import.meta.url), 'utf8');
   assert.match(appSource, /const openQuickBattle = useCallback\(\(\) =>/);
-  assert.match(appSource, /sessionState\.status !== 'authenticated'/);
+  assert.match(appSource, /canAccessQuickBattle\(sessionState\.status\)/);
+  assert.match(quickBattleSource, /!canAccessQuickBattle\(sessionStatus\)/);
   assert.match(appSource, /navigate\('quick-battle'\)/);
   assert.match(appSource, /onClick=\{\(event\) => triggerCinematicDissolve\(event\.currentTarget, openQuickBattle, cinematicPressTimersRef\.current\)\}/);
   assert.match(appSource, /showQuickBattleRegistrationPrompt &&/);
