@@ -18,6 +18,7 @@ import { createOfflineOneVsAiChallenge } from './game/offlineOneVsAi.js';
 import { createOnlineMatchAdapter } from './game/onlineMatchAdapter.js';
 import { createMatchApi } from './api/matchApi.js';
 import { QuickBattleScreen } from './components/QuickBattleScreen.jsx';
+import { canAccessQuickBattle } from './game/quickBattleAccess.js';
 import { createProgressionApi } from './api/progressionApi.js';
 import { createMatchmakingApi } from './api/matchmakingApi.js';
 import { createOnlineMatchmakingAdapter } from './game/onlineMatchmakingAdapter.js';
@@ -499,7 +500,7 @@ export default function App() {
   const navigate = useCallback((destination) => setScreen(destination), []);
 
   const openQuickBattle = useCallback(() => {
-    if (sessionState.status !== 'authenticated') {
+    if (!canAccessQuickBattle(sessionState.status)) {
       setShowQuickBattleRegistrationPrompt(true);
       return;
     }
@@ -1273,11 +1274,12 @@ export default function App() {
     {screen === 'quick-battle' && <QuickBattleScreen
       language={language}
       text={text}
-      sessionReady={['guest', 'authenticated'].includes(sessionState.status)}
+      sessionReady={canAccessQuickBattle(sessionState.status)}
       sessionStatus={sessionState.status}
       sessionErrorCode={sessionState.error?.code}
-      http={['guest', 'authenticated'].includes(sessionState.status) ? appSessionLifecycle.getHttpClient() : null}
+      http={canAccessQuickBattle(sessionState.status) ? appSessionLifecycle.getHttpClient() : null}
       onRetrySession={() => appSessionLifecycle.retry()}
+      onRegister={() => setScreen('profile')}
       onExit={() => setScreen('home')}
     />}
 
