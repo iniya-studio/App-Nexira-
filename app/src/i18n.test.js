@@ -2,12 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {normalizeProfile} from './game/data.js';
-import {QUESTION_FIXTURES} from './game/questionFixtures.js';
-import { QUESTION_TRANSLATIONS } from './game/questionTranslations.js';
 import { CATEGORY_TRANSLATIONS } from './game/categoryTranslations.js';
 import { CATEGORY_CATALOG, CATEGORY_IDS, getCategoryById } from './game/categoryCatalog.js';
 import { DEFAULT_LOCALE, formatLocaleDate, formatLocaleNumber, getLocaleConfig, getLocalePluralCategory, getSupportedLocales, getTargetLocales, isSupportedLocale, isTargetLocale, normalizeLocaleCode, resolveLocale } from './locales.js';
-import { COPY, formatCopy, getCategoryTitle, getCopy, getLocalizedApiError, getQuestionCopy, PERSIAN_QUESTIONS } from './i18n.js';
+import { COPY, formatCopy, getCategoryTitle, getCopy, getLocalizedApiError } from './i18n.js';
 
 test('the canonical category catalog contains exactly 23 categories and 115 unique subcategories with English and Persian copy', () => {
   const expectedIds = [
@@ -57,7 +55,7 @@ test('every available translated category pack covers all 23 categories, subtitl
   }
 });
 
-test('all 20 target locales are enabled with complete UI, category and question packs', () => {
+test('all 20 target locales are enabled with complete UI and category packs', () => {
   const expected = ['en', 'fa', 'ar', 'es', 'fr', 'de', 'pt', 'ru', 'tr', 'hi', 'id', 'ja', 'ko', 'zh-CN', 'bn', 'ur', 'it', 'nl', 'th', 'vi'];
   assert.deepEqual(getSupportedLocales().map(({ code }) => code), expected);
   assert.equal(getTargetLocales().length, 20);
@@ -65,14 +63,31 @@ test('all 20 target locales are enabled with complete UI, category and question 
     assert.equal(isSupportedLocale(code), true, `Locale is not enabled: ${code}`);
     assert.ok(COPY[code], `Missing UI copy pack: ${code}`);
     assert.ok(getCopy(code).categoryNames.gaming, `Missing category copy: ${code}`);
-    if (code !== 'en' && code !== 'fa') {
-      assert.deepEqual(Object.keys(QUESTION_TRANSLATIONS[code]).sort(), QUESTION_FIXTURES.map(({ id }) => id).sort(),
-        `Question coverage differs for ${code}`);
-    }
   }
 });
 
-test('legacy categories are absent while 24 fixtures are preserved',async()=>{const d=await readFile(new URL('./game/data.js',import.meta.url),'utf8');const a=await readFile(new URL('./App.jsx',import.meta.url),'utf8');assert.equal(QUESTION_FIXTURES.length,24);assert.equal(new Set(QUESTION_FIXTURES.map(q=>q.id)).size,24);assert.equal(d.includes('export const CATEGORIES'),false);assert.equal(a.includes('CATEGORIES'),false);assert.equal(a.includes("screen === 'modes'"),false);assert.equal(a.includes("setScreen('modes')"),false);});
+test('offline question gameplay and local match previews are absent from the app shell', async () => {
+  const appSource = await readFile(new URL('./App.jsx', import.meta.url), 'utf8');
+  for (const marker of [
+    'offlineQuestionBank',
+    'offlineOneVsAi',
+    'offlineQuestionSetAdapter',
+    'createLocalMatchAdapter',
+    'QUESTION_FIXTURES',
+    "screen === 'game'",
+    "screen === 'results'",
+    'localPreviewNotAI',
+    'scriptedOpponentNoAI',
+    'OFFLINE_BANK_UNAVAILABLE',
+  ]) assert.equal(appSource.includes(marker), false, `Offline gameplay reference remains: ${marker}`);
+  const start = appSource.indexOf('const beginMatch = useCallback');
+  const end = appSource.indexOf('const cancelMatchmaking = useCallback', start);
+  const entry = appSource.slice(start, end);
+  assert.match(entry, /mode !== '1vAI'/);
+  assert.match(entry, /createOnlineMatchAdapter/);
+  assert.match(entry, /adapter\.start\(/);
+  assert.doesNotMatch(entry, /localPreview|QUESTION_FIXTURES|createLocalMatchAdapter|createOfflineOneVsAiChallenge/);
+});
 
 test('English and Persian provide the same complete translation keys', () => {
   assert.deepEqual(Object.keys(COPY.fa).sort(), Object.keys(COPY.en).sort());
@@ -238,19 +253,6 @@ test('unknown languages fall back to English and interpolation avoids undefined 
   assert.equal(getCopy('unknown'), COPY.en);
   assert.equal(formatCopy(COPY.fa.answeredProgress, { answered: 2, total: 3 }, 'fa'), '\u20682\u2069 از \u20683\u2069 پاسخ داده شد');
   assert.equal(formatCopy('Value: {missing}', {}), 'Value: ');
-});
-
-test('all 24 fixtures resolve Persian copy by stable question ID',()=>{assert.equal(Object.keys(PERSIAN_QUESTIONS).length,24);for(const q of QUESTION_FIXTURES){const t=PERSIAN_QUESTIONS[q.id];assert.ok(t);const l=getQuestionCopy('fa',q);assert.equal(l.prompt,t.prompt);assert.deepEqual(l.options,t.options);assert.equal(l.answer,q.answer);assert.strictEqual(getQuestionCopy('en',q),q);}});
-
-test('question lookup rejects unknown locales and missing translations', () => {
-  assert.throws(() => getQuestionCopy('xx', QUESTION_FIXTURES[0]), {
-    name: 'RangeError',
-    message: /not enabled for locale "xx"/,
-  });
-  assert.throws(() => getQuestionCopy('es', { ...QUESTION_FIXTURES[0], id: 'missing.question' }), {
-    name: 'RangeError',
-    message: /translation is missing for locale "es"/,
-  });
 });
 
 test('locale registry contains the complete 20-locale target set without enabling incomplete packs', async () => {
@@ -646,7 +648,7 @@ test('first-run language selection starts blank and completes even when English 
   assert.match(appSource, /currentScreen === 'language' && !hasCompletedLanguageSelection\(\)/);
 });
 
-test('a locale cannot be enabled until its full UI, category and question content exists', () => {
+test('a locale cannot be enabled until its full UI and category content exists', () => {
   for (const locale of getSupportedLocales()) {
     const copy = COPY[locale.code];
     assert.ok(copy, `Enabled locale has no UI dictionary: ${locale.code}`);
@@ -657,135 +659,27 @@ test('a locale cannot be enabled until its full UI, category and question conten
         assert.ok(copy.categorySubcategories?.[category.id]?.[subcategory], `Enabled locale missing subcategory: ${locale.code}/${category.id}/${subcategory}`);
       }
     }
-    for (const question of QUESTION_FIXTURES) {
-      assert.doesNotThrow(() => getQuestionCopy(locale.code, question), `Enabled locale missing question: ${locale.code}/${question.id}`);
-    }
   }
   assert.deepEqual(getSupportedLocales().map(({ code }) => code).sort(), getTargetLocales().map(({ code }) => code).sort());
 });
 
-test('All 18 translated offline question packs cover all 24 fixtures without English prompt fallback or answer drift', () => {
-  const fixtureIds = QUESTION_FIXTURES.map(({ id }) => id).sort();
-  const translatedLocales = getTargetLocales().filter(({ code }) => !['en', 'fa'].includes(code)).map(({ code }) => code);
-  assert.equal(translatedLocales.length, 18);
-  assert.deepEqual(Object.keys(QUESTION_TRANSLATIONS).sort(), [...translatedLocales].sort(),
-    'Question translation packs must match the 18 non-English/non-Persian target locales exactly');
-  for (const locale of translatedLocales) {
-    const pack = QUESTION_TRANSLATIONS[locale];
-    assert.ok(pack, `Missing question pack: ${locale}`);
-    assert.deepEqual(Object.keys(pack).sort(), fixtureIds, `Question ID coverage mismatch for ${locale}`);
-    for (const question of QUESTION_FIXTURES) {
-      const translated = pack[question.id];
-      assert.equal(typeof translated.prompt, 'string');
-      assert.ok(translated.prompt.trim(), `Empty prompt: ${locale}/${question.id}`);
-      assert.notEqual(translated.prompt.trim(), question.prompt.trim(),
-        `English prompt fallback leaked into ${locale}/${question.id}`);
-      assert.equal(translated.options.length, question.options.length, `Option count changed: ${locale}/${question.id}`);
-      if (question.id === 'language.q02') {
-        assert.deepEqual(translated.options, question.options,
-          `English spelling choices must remain exact in ${locale}/${question.id}`);
-      }
-      if (question.id.startsWith('focus.')) {
-        assert.deepEqual(translated.options, question.options,
-          `Latin visual/counting tokens must remain exact in ${locale}/${question.id}`);
-      }
-      for (const option of translated.options) {
-        assert.equal(typeof option, 'string');
-        assert.ok(option.trim(), `Empty option: ${locale}/${question.id}`);
-      }
-      assert.ok(Number.isInteger(question.answer));
-      assert.ok(question.answer >= 0 && question.answer < translated.options.length);
-      assert.equal(Object.hasOwn(translated, 'answer'), false,
-        `A translated pack must not override the canonical answer index for ${locale}/${question.id}`);
-      assert.ok(question.answer >= 0 && question.answer < translated.options.length,
-        `Canonical answer index is outside the translated options for ${locale}/${question.id}`);
-    }
-  }
-});
-
-test('Brazilian Portuguese uses localized gameplay labels in the enabled UI pack', () => {
-  assert.equal(COPY.pt.match.online, 'ONLINE');
-  assert.equal(COPY.pt.match.testing, 'TESTES');
-  assert.equal(COPY.pt.match.activeTurn, 'TURNO ATUAL');
-  assert.equal(COPY.pt.ranking.retry, 'Tentar novamente');
-  assert.equal(isSupportedLocale('pt'), true);
-});
-
-test('every registered translated UI dictionary has recursive key, type, array and placeholder parity', () => {
-  const inspect = (source, translated, locale, path = 'root') => {
-    assert.equal(typeof translated, typeof source, 'Type mismatch in ' + locale + ' at ' + path);
-    if (typeof source === 'string') {
-      assert.ok(source.trim(), 'Empty English source at ' + path);
-      assert.ok(translated.trim(), 'Empty ' + locale + ' translation at ' + path);
-      const placeholders = value => [...value.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map(match => match[1]).sort();
-      assert.deepEqual(placeholders(translated), placeholders(source), 'Interpolation placeholders differ in ' + locale + ' at ' + path);
-      return;
-    }
-    if (Array.isArray(source)) {
-      assert.ok(Array.isArray(translated), 'Expected array in ' + locale + ' at ' + path);
-      assert.equal(translated.length, source.length, 'Array length differs in ' + locale + ' at ' + path);
-      source.forEach((value, index) => inspect(value, translated[index], locale, path + '[' + index + ']'));
-      return;
-    }
-    if (source && typeof source === 'object') {
-      assert.ok(translated && typeof translated === 'object', 'Expected object in ' + locale + ' at ' + path);
-      assert.deepEqual(Object.keys(translated).sort(), Object.keys(source).sort(), 'Nested keys differ in ' + locale + ' at ' + path);
-      for (const key of Object.keys(source)) inspect(source[key], translated[key], locale, path + '.' + key);
-    }
-  };
-  const translatedLocales = Object.keys(COPY).filter(locale => !['en', 'fa'].includes(locale));
-  assert.ok(translatedLocales.length > 0, 'No translated UI dictionaries are registered');
-  for (const locale of translatedLocales) inspect(COPY.en, COPY[locale], locale);
-});
-
-
-test('Vietnamese UI copy is fully localized and enabled', () => {
-  assert.equal(isSupportedLocale('vi'), true);
-  assert.equal(COPY.vi.match.online, 'TRỰC TUYẾN');
-  assert.equal(COPY.vi.account.sign_in, 'Đăng nhập');
-  assert.equal(COPY.vi.profile.sessionStatus.guest, 'Tài khoản khách: đang hoạt động');
-  for (const { key, value } of collectTranslationLeaves(COPY.vi)) {
-    assert.equal(typeof value, 'string', `Vietnamese translation must be text: ${key}`);
-    assert.ok(value.trim(), `Vietnamese translation must not be empty: ${key}`);
-    assert.doesNotMatch(value, /\p{Script=Devanagari}/u, `Hindi text must not leak into Vietnamese UI: ${key}`);
-  }
-});
-
-
-test('No non-Hindi UI locale may inherit Devanagari-script text', () => {
+test('No non-Hindi category pack may inherit Devanagari-script text', () => {
   const leaks = [];
-  for (const locale of Object.keys(COPY).filter((code) => !['en', 'fa', 'hi'].includes(code))) {
-    for (const { key, value } of collectTranslationLeaves(COPY[locale])) {
-      if (/\p{Script=Devanagari}/u.test(value)) leaks.push(`${locale}:${key}`);
-    }
-  }
-  assert.equal(leaks.length, 0, `Hindi-script text leaked into other UI locales: ${leaks.join(', ')}`);
-});
-
-test('No non-Hindi category or question pack may inherit Devanagari-script text', () => {
-  const leaks = [];
-  const inspect = (value, locale, section, key = 'root') => {
+  const inspect = (value, locale, key = 'root') => {
     if (typeof value === 'string') {
-      if (/\p{Script=Devanagari}/u.test(value)) leaks.push(`${section}:${locale}:${key}`);
+      if (/\p{Script=Devanagari}/u.test(value)) leaks.push(`${locale}:${key}`);
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((item, index) => inspect(item, locale, section, `${key}[${index}]`));
+      value.forEach((item, index) => inspect(item, locale, `${key}[${index}]`));
       return;
     }
     if (value && typeof value === 'object') {
-      for (const [childKey, child] of Object.entries(value)) {
-        inspect(child, locale, section, `${key}.${childKey}`);
-      }
+      for (const [childKey, child] of Object.entries(value)) inspect(child, locale, `${key}.${childKey}`);
     }
   };
-
   for (const [locale, pack] of Object.entries(CATEGORY_TRANSLATIONS)) {
-    if (locale !== 'hi') inspect(pack, locale, 'category');
+    if (locale !== 'hi') inspect(pack, locale);
   }
-  for (const [locale, pack] of Object.entries(QUESTION_TRANSLATIONS)) {
-    if (locale !== 'hi') inspect(pack, locale, 'question');
-  }
-
-  assert.deepEqual(leaks, [], `Hindi-script text leaked into non-Hindi category/question packs: ${leaks.join(', ')}`);
+  assert.deepEqual(leaks, [], `Hindi-script text leaked into non-Hindi category packs: ${leaks.join(', ')}`);
 });

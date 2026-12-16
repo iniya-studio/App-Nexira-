@@ -20,8 +20,6 @@ export const DEFAULT_PROFILE = {
   settings: { language: 'en', reducedMotion: false, sound: false },
 };
 
-export const MODE_TIMES = [7, 9, 10];
-
 export function normalizeProfile(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return { ...DEFAULT_PROFILE, settings: { ...DEFAULT_PROFILE.settings } };
   const safeInt = (input, fallback = 0) => Number.isSafeInteger(input) && input >= 0 ? input : fallback;

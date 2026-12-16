@@ -7,14 +7,10 @@ import {
   Trophy, UserRound, Users, Zap, Atom, House, Store, ShieldCheck, X,
 } from 'lucide-react';
 import {
-  MODE_TIMES, completeLanguageSelection, hasCompletedLanguageSelection, loadProfile, saveProfile,
+  completeLanguageSelection, hasCompletedLanguageSelection, loadProfile, saveProfile,
 } from './game/data.js';
-import { awardRun, categoryById, isValidAnswer, remainingTime, xpForNextLevel } from './game/scoring.js';
+import { categoryById, remainingTime, xpForNextLevel } from './game/scoring.js';
 import { CATEGORY_CATALOG } from './game/categoryCatalog.js';
-import { QUESTION_FIXTURES } from './game/questionFixtures.js';
-import { advanceChallenge, createChallenge, isPlayableChallenge, recordAnswer } from './game/session.js';
-import { createLocalMatchAdapter } from './game/localMatchAdapter.js';
-import { createOfflineOneVsAiChallenge } from './game/offlineOneVsAi.js';
 import { createOnlineMatchAdapter } from './game/onlineMatchAdapter.js';
 import { createMatchApi } from './api/matchApi.js';
 import { QuickBattleScreen } from './components/QuickBattleScreen.jsx';
@@ -24,7 +20,7 @@ import { createMatchmakingApi } from './api/matchmakingApi.js';
 import { createOnlineMatchmakingAdapter } from './game/onlineMatchmakingAdapter.js';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { formatCopy, getCategoryTitle, getCopy, getLocalizedApiError, getQuestionCopy } from './i18n.js';
+import { formatCopy, getCategoryTitle, getCopy, getLocalizedApiError } from './i18n.js';
 import { getLocaleConfig, getSupportedLocales } from './locales.js';
 import { loadLocaleFont } from './localeFonts.js';
 import uiClickSoundUrl from './assets/nexira-premium-ui-click.mp3';
@@ -141,7 +137,6 @@ export default function App() {
   const accountModalOpenRef = useRef(false);
   const accountModalCloseRef = useRef(null);
   accountModalOpenRef.current = showAccountModal;
-  const [resultsView, setResultsView] = useState('summary');
   const screenRef = useRef(screen);
   const settingsSystemBackRef = useRef(null);
   const uiClickAudioRef = useRef(null);
@@ -157,7 +152,6 @@ export default function App() {
   const [matchError, setMatchError] = useState('');
   const [matchBusy, setMatchBusy] = useState(false);
   const [onlineAnswerText, setOnlineAnswerText] = useState('');
-  const [remaining, setRemaining] = useState(10);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showQuickBattleRegistrationPrompt, setShowQuickBattleRegistrationPrompt] = useState(false);
   const [isPageVisible, setIsPageVisible] = useState(() => !document.hidden);
@@ -180,10 +174,6 @@ export default function App() {
   const [splashImageFailed, setSplashImageFailed] = useState(false);
   const profileRef = useRef(profile);
   const runRef = useRef(run);
-  const timerStartedAt = useRef(Date.now());
-  const timerRemainingRef = useRef(10);
-  const timerQuestionIndexRef = useRef(null);
-  const matchAdapterRef = useRef(null);
   const onlineMatchAdapterRef = useRef(null);
   const onlineMatchmakingAdapterRef = useRef(null);
   const matchmakingTransitionRef = useRef(null);
@@ -194,7 +184,6 @@ export default function App() {
   const matchTimerKeyRef = useRef(null);
   const progressionRequestRef = useRef(0);
   const languageChangeRequestRef = useRef(0);
-  if (!matchAdapterRef.current) matchAdapterRef.current = createLocalMatchAdapter();
 
   const language = profile.settings.language;
   const text = getCopy(language);
@@ -215,11 +204,6 @@ export default function App() {
   const storePreviewCopy = storePreviewItem ? text.store.items[storePreviewItem.id] : null;
   const StorePreviewIcon = storePreviewItem?.Icon ?? Sparkles;
   const accuracy = profile.totalAnswers ? Math.round(profile.correctAnswers / profile.totalAnswers * 100) : 0;
-  const playableRun = isPlayableChallenge(run);
-  const question = playableRun
-    ? getQuestionCopy(language, run.questions[run.questionIndex])
-    : null;
-  const activeMode = run ? text.modeNames[run.categoryId]?.[run.modeIndex] ?? run.mode : '';
 
   useEffect(() => {
     if (typeof Audio === 'undefined') return undefined;
@@ -421,7 +405,7 @@ export default function App() {
         void cancelMatchmakingRef.current?.();
         return;
       }
-      if (currentScreen === 'game' || currentScreen === 'match-game') {
+      if (currentScreen === 'match-game') {
         setShowExitConfirm(true);
         return;
       }
@@ -436,8 +420,7 @@ export default function App() {
         return;
       }
       if (currentScreen === 'match-results') {
-        matchAdapterRef.current.reset();
-        onlineMatchAdapterRef.current?.reset();
+            onlineMatchAdapterRef.current?.reset();
         setMatchView(null);
         setScreen('categories');
         return;
@@ -536,36 +519,6 @@ export default function App() {
     }
   }, [isInitialLanguageSelection, navigate, updateProfile]);
 
-  const beginChallenge = useCallback((category, mode, modeIndex) => {
-    matchAdapterRef.current.reset();
-    setMatchView(null);
-    setMatchError('');
-    if (!category || !Array.isArray(category.modes)
-        || !Number.isInteger(modeIndex)
-        || category.modes[modeIndex] !== mode
-        || !Array.isArray(category.questions)
-        || category.questions.length === 0) {
-      runRef.current = null;
-      setRun(null);
-      setScreen('game');
-      return;
-    }
-    const next = createChallenge(category, mode, modeIndex, makeRunId());
-    if (!isPlayableChallenge(next)) {
-      runRef.current = null;
-      setRun(null);
-      setScreen('game');
-      return;
-    }
-    runRef.current = next;
-    setRun(next);
-    setRemaining(next.timeLimit);
-    timerRemainingRef.current = next.timeLimit;
-    timerQuestionIndexRef.current = 0;
-    timerStartedAt.current = Date.now();
-    setScreen('game');
-  }, []);
-
   const openMatchedOnlineMatch = useCallback(async (queueState) => {
     const matchId = queueState?.matchId;
     if (!matchId || matchmakingTransitionRef.current === matchId) return;
@@ -614,37 +567,11 @@ export default function App() {
     onlineMatchAdapterRef.current?.reset();
     onlineMatchAdapterRef.current = null;
     try {
-      if (mode === '1vAI') {
-        const result = createOfflineOneVsAiChallenge({
-          category,
-          language: profileRef.current.settings.language,
-          runId: makeRunId(),
-        });
-        if (!result.available) {
-          setMatchError({ code: 'OFFLINE_BANK_UNAVAILABLE' });
-          setScreen('match-game');
-          return;
+      if (mode === '1v1') {
+        if (!publicOneVsOneEnabled) {
+          throw new Error('Online 1v1 matchmaking is not enabled in this build.');
         }
-
-        matchAdapterRef.current.reset();
-        const next = result.challenge;
-        runRef.current = next;
-        setRun(next);
-        setMatchView(null);
-        setMatchError('');
-        setRemaining(next.timeLimit);
-        timerRemainingRef.current = next.timeLimit;
-        timerQuestionIndexRef.current = 0;
-        timerStartedAt.current = Date.now();
-        setShowExitConfirm(false);
-        setScreen('game');
-        return;
-      }
-
-      if (mode === '1v1' && publicOneVsOneEnabled) {
-        const adapter = createOnlineMatchmakingAdapter(
-          createMatchmakingApi(appSessionLifecycle.getHttpClient()),
-        );
+        const adapter = createOnlineMatchmakingAdapter(createMatchmakingApi(appSessionLifecycle.getHttpClient()));
         onlineMatchmakingAdapterRef.current = adapter;
         matchmakingTransitionRef.current = null;
         const queue = await adapter.start({
@@ -658,54 +585,26 @@ export default function App() {
           subcategoryId: queue.subcategoryId ?? category?.subcategoryId ?? null,
         });
         setMatchError('');
-        if (queue.status === 'MATCHED' && queue.matchId) {
-          await openMatchedOnlineMatch(queue);
-        } else {
-          setScreen('matchmaking');
-        }
+        if (queue.status === 'MATCHED' && queue.matchId) await openMatchedOnlineMatch(queue);
+        else setScreen('matchmaking');
         return;
       }
-      if (import.meta.env.PROD) {
-        if (mode !== '1vAI') {
-          throw new Error('Public 1v1 remains disabled until automated and two-device acceptance gates pass.');
-        }
-        const adapter = createOnlineMatchAdapter(
-          createMatchApi(appSessionLifecycle.getHttpClient()),
-        );
-        onlineMatchAdapterRef.current = adapter;
-        const next = await adapter.start({
-          category: category?.id ?? 'general',
-          subcategoryId: category?.subcategoryId,
-          language: profileRef.current.settings.language,
-        });
-        setMatchView({ ...next, categoryId: category?.id ?? 'general', subcategoryId: category?.subcategoryId ?? null, categoryTitle: getCategoryTitle(profileRef.current.settings.language, category?.id ?? 'general', category?.title ?? category?.id ?? 'General') });
-        setOnlineAnswerText('');
-        setMatchError('');
-        setShowExitConfirm(false);
-        setScreen('match-game');
-        return;
-      }
-
-      // New catalog categories intentionally have no bundled question bank yet.
-      // Use a small legacy sample set only for local preview/testing until the
-      // live AI question service is integrated; never treat it as production data.
-      const localPreviewCategory = Array.isArray(category?.questions) && category.questions.length > 0
-        ? category
-        : {
-            ...category,
-            questions: QUESTION_FIXTURES.slice(0, 5),
-          };
-      const next = matchAdapterRef.current.start({
-        category: localPreviewCategory,
-        mode,
-        matchId: makeRunId(),
+      if (mode !== '1vAI') throw new TypeError('Unsupported competitive match mode.');
+      const adapter = createOnlineMatchAdapter(createMatchApi(appSessionLifecycle.getHttpClient()));
+      onlineMatchAdapterRef.current = adapter;
+      const next = await adapter.start({
+        category: category?.id ?? 'general',
+        subcategoryId: category?.subcategoryId,
         language: profileRef.current.settings.language,
       });
-      setMatchView({ ...next, categoryId: category?.id ?? 'general', categoryTitle: category?.title ?? 'General' });
+      setMatchView({
+        ...next,
+        categoryId: category?.id ?? 'general',
+        subcategoryId: category?.subcategoryId ?? null,
+        categoryTitle: getCategoryTitle(profileRef.current.settings.language, category?.id ?? 'general', category?.title ?? category?.id ?? 'General'),
+      });
+      setOnlineAnswerText('');
       setMatchError('');
-      matchTimerKeyRef.current = `${next.matchId}:${next.roundIndex}:${next.activeParticipantId}`;
-      matchTimerRemainingRef.current = next.timeLimit;
-      setMatchRemaining(next.timeLimit);
       setShowExitConfirm(false);
       setScreen('match-game');
     } catch (error) {
@@ -731,7 +630,6 @@ export default function App() {
       }
       setMatchView(onlineMatchAdapterRef.current?.getView() ?? null);
       setMatchError(error);
-      // Keep the obsolete mode/challenge picker out of the competitive flow.
       setScreen(mode === '1v1' ? 'subcategories' : 'match-game');
     } finally {
       setMatchBusy(false);
@@ -881,30 +779,21 @@ export default function App() {
   }, [language, matchmakingRecoveryRetry, openMatchedOnlineMatch, publicOneVsOneEnabled, screen, sessionState.principal?.principalId, sessionState.status]);
 
   const handleMatchOption = useCallback(async (optionId) => {
+    const adapter = onlineMatchAdapterRef.current;
+    if (!adapter || matchBusy) return;
+    setMatchBusy(true);
+    setMatchError('');
     try {
-      if (onlineMatchAdapterRef.current) {
-        setMatchBusy(true);
-        const next = await onlineMatchAdapterRef.current.submitAnswer(optionId);
-        setMatchView(next);
-        if (next.phase === 'complete') setScreen('match-results');
-        return;
-      }
-      const current = matchAdapterRef.current.getView();
-      if (!current || current.phase !== 'question') return;
-      const elapsedMs = Math.min(
-        current.timeLimit * 1000,
-        Math.max(0, (current.timeLimit - matchTimerRemainingRef.current) * 1000),
-      );
-      const next = matchAdapterRef.current.submitOption(optionId, elapsedMs);
+      const next = await adapter.submitAnswer(optionId);
       setMatchView(next);
-      if (next.status === 'complete') setScreen('match-results');
+      if (next.phase === 'complete') setScreen('match-results');
     } catch (error) {
-      setMatchView(onlineMatchAdapterRef.current?.getView() ?? matchAdapterRef.current.getView());
+      setMatchView(adapter.getView());
       setMatchError(error);
     } finally {
       setMatchBusy(false);
     }
-  }, []);
+  }, [matchBusy]);
 
   const handleOnlineAnswer = useCallback(async () => {
     const adapter = onlineMatchAdapterRef.current;
@@ -925,27 +814,23 @@ export default function App() {
   }, [matchBusy, onlineAnswerText]);
 
   const handleMatchTimeout = useCallback(async () => {
+    const adapter = onlineMatchAdapterRef.current;
+    if (!adapter) return;
     try {
-      if (onlineMatchAdapterRef.current) {
-        const next = await onlineMatchAdapterRef.current.refresh();
-        if (next) setMatchView(next);
-        if (next?.phase === 'complete') setScreen('match-results');
-        return;
-      }
-      const next = matchAdapterRef.current.submitNoResponse();
-      setMatchView(next);
-      if (next.status === 'complete') setScreen('match-results');
+      const next = await adapter.refresh();
+      if (next) setMatchView(next);
+      if (next?.phase === 'complete') setScreen('match-results');
     } catch (error) {
-      setMatchView(onlineMatchAdapterRef.current?.getView() ?? matchAdapterRef.current.getView());
+      setMatchView(adapter.getView());
       setMatchError(error);
     }
   }, []);
 
   const continueMatch = useCallback(async () => {
     try {
-      const next = onlineMatchAdapterRef.current
-        ? await onlineMatchAdapterRef.current.continue()
-        : matchAdapterRef.current.continue();
+      const adapter = onlineMatchAdapterRef.current;
+      if (!adapter) return;
+      const next = await adapter.continue();
       setMatchView(next);
       setMatchError('');
       if (next?.phase === 'complete') setScreen('match-results');
@@ -955,7 +840,6 @@ export default function App() {
   }, []);
 
   const leaveMatch = useCallback((destination = 'categories') => {
-    matchAdapterRef.current.reset();
     onlineMatchAdapterRef.current?.reset();
     onlineMatchAdapterRef.current = null;
     setMatchView(null);
@@ -966,35 +850,6 @@ export default function App() {
     setScreen(destination);
   }, []);
 
-  const handleAnswer = useCallback((answerIndex, timedOut = false) => {
-    const current = runRef.current;
-    if (!current || current.status !== 'active' || current.lastAnswer) return;
-    const question = current.questions[current.questionIndex];
-    if (!question || !Array.isArray(question.options)) return;
-    if (!timedOut && !isValidAnswer(question, answerIndex)) return;
-    const elapsed = timedOut
-      ? current.timeLimit
-      : Math.min(current.timeLimit, Math.max(0, current.timeLimit - timerRemainingRef.current));
-    const expired = timedOut || elapsed >= current.timeLimit;
-    const next = recordAnswer(current, expired ? null : answerIndex, elapsed, expired);
-    if (next === current) return;
-    runRef.current = next;
-    setRun(next);
-    setRemaining(remainingTime(current.timeLimit, elapsed));
-  }, []);
-
-  const finishOrAdvance = useCallback(() => {
-    const current = runRef.current;
-    const next = advanceChallenge(current);
-    if (next === current) return;
-    runRef.current = next;
-    setRun(next);
-    if (next.status === 'complete') {
-      updateProfile((saved) => awardRun(saved, next));
-      setScreen('results');
-    }
-  }, [updateProfile]);
-
   useEffect(() => {
     const syncVisibility = () => setIsPageVisible(!document.hidden);
     document.addEventListener('visibilitychange', syncVisibility);
@@ -1002,28 +857,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (screen !== 'game' || !run || run.status !== 'active' || run.lastAnswer || showExitConfirm || !isPageVisible) return undefined;
-    if (timerQuestionIndexRef.current !== run.questionIndex) {
-      timerQuestionIndexRef.current = run.questionIndex;
-      timerRemainingRef.current = run.timeLimit;
-    }
-    const started = Date.now();
-    const startingRemaining = timerRemainingRef.current;
-    timerStartedAt.current = started;
-    const interval = window.setInterval(() => {
-      const timeLeft = remainingTime(startingRemaining, (Date.now() - started) / 1000);
-      timerRemainingRef.current = timeLeft;
-      setRemaining(timeLeft);
-      if (timeLeft <= 0) {
-        window.clearInterval(interval);
-        handleAnswer(null, true);
-      }
-    }, 100);
-    return () => window.clearInterval(interval);
-  }, [handleAnswer, isPageVisible, run?.lastAnswer, run?.questionIndex, run?.runId, run?.status, run?.timeLimit, screen, showExitConfirm]);
-
-  useEffect(() => {
-    if (screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking') return undefined;
+    if (screen !== 'match-game' && screen !== 'matchmaking') return undefined;
     window.history.pushState({ nexiraGame: true }, '', window.location.href);
     const handleHardwareBack = () => {
       if (screenRef.current === 'matchmaking') {
@@ -1160,17 +994,6 @@ export default function App() {
     };
   }, [language, openMatchedOnlineMatch, screen]);
 
-  useEffect(() => {
-    if (screen !== 'game' || !run?.lastAnswer || run.status !== 'active') return undefined;
-    const advanceTimer = window.setTimeout(() => {
-      finishOrAdvance();
-    }, 650);
-    return () => window.clearTimeout(advanceTimer);
-  }, [finishOrAdvance, run?.lastAnswer, run?.questionIndex, run?.status, screen]);
-
-  const category = run ? (run.category ?? categoryById(run.categoryId)) : null;
-  const currentAnswer = run?.lastAnswer;
-
   return <div
     className={`app-shell${prefersReducedMotion ? ' reduced-motion' : ''}`}
     data-screen={screen}
@@ -1181,7 +1004,7 @@ export default function App() {
         playUiClick(uiClickAudioRef.current);
       }
 
-      // Delegate offline subcategory selection at the app shell. This keeps
+      // Delegate online subcategory selection at the app shell. This keeps
       // the match-entry action reliable on Android WebView touch interactions.
       const subcategoryButton = event.target.closest?.('[data-nexira-subcategory]');
       if (!subcategoryButton) return;
@@ -1454,91 +1277,9 @@ export default function App() {
       </GlassPanel>
     </ScreenFrame>}
 
-    {screen === 'game' && <ScreenFrame scene="battle" className="challenge-screen">
-      {!playableRun || !question ? <GlassPanel variant="feature" className="game-error-panel" role="alert">
-        <span className="game-error-icon"><Activity size={21} /></span>
-        <h1>{text.challengeUnavailable}</h1>
-        <p>{text.invalidChallenge}</p>
-        <button className="primary-button" onClick={() => {
-          const selectedCategory = run?.category ?? CATEGORY_CATALOG.find((item) => item.id === run?.categoryId) ?? categoryById(run?.categoryId);
-          const selection = selectedCategory ? { categoryId: selectedCategory.id, category: selectedCategory, subcategoryId: run?.subcategoryId } : null;
-          runRef.current = null;
-          setRun(selection);
-          navigate(selection ? 'subcategories' : 'categories');
-        }}>
-          <span className="primary-label">{text.backToChallenges}</span><ArrowRight className="primary-arrow" size={17} />
-        </button>
-      </GlassPanel> : <>
-      <div className="challenge-head">
-        <button className="back-link" onClick={() => setShowExitConfirm(true)}><ArrowLeft size={15} /> {text.backToChallenges}</button>
-        <p>{category?.title ?? run.categoryTitle} <span>·</span> {activeMode}</p>
-      </div>
-      <div className="gameplay-hud">
-        <div className="arena-timer">
-          <div className={`arena-timer-ring${remaining <= 5 ? ' arena-timer-ring--urgent' : ''}`} style={{ '--timer-progress': `${Math.max(0, Math.min(100, remaining / run.timeLimit * 100))}%` }} role="timer" aria-label={formatCopy(text.timerLabel, { label: text.timeRemaining, seconds: `${Math.ceil(remaining)} ${text.secondsUnit}` }, language)}>
-            <span><small>{text.timeRemaining}</small><strong>{Math.ceil(remaining)}<i>{text.secondsShort}</i></strong></span>
-          </div>
-        </div>
-        <div className="combatant-pair">
-          <GlassPanel variant="feature" className="combatant-card combatant-card--player">
-            <span className="combatant-avatar"><UserRound size={18} /></span>
-            <span className="combatant-copy"><small>{text.navProfile}</small><strong>{playerName}</strong><i>{text.level} {profile.level}</i></span>
-            <span className="combatant-score"><small>{text.score}</small><strong>{run.score}</strong><i>{text.correctAnswers}: {run.correct} · {text.incorrect}: {run.answers.filter((answer) => !answer.correct).length}</i></span>
-          </GlassPanel>
-          {run.questionSource !== 'offline-bank' && <>
-            <span className="combatant-divider" aria-hidden="true">{text.versus}</span>
-            <GlassPanel variant="feature" className="combatant-card combatant-card--solo">
-              <span className="combatant-avatar"><Activity size={18} /></span>
-              <span className="combatant-copy"><small>{text.localSession}</small><strong>{text.soloTraining}</strong><i>{text.localOnly}</i></span>
-            </GlassPanel>
-          </>}
-        </div>
-      </div>
-      <GlassPanel key={run.questionIndex} variant="feature" className="question-panel nx-question-cinematic">
-        <div className="question-panel-top">
-          <span><span className="live-dot" /> {text.round} <i>{String(run.questionIndex + 1).padStart(2, '0')} / {String(run.total).padStart(2, '0')}</i></span>
-        </div>
-        <div className="round-track" aria-label={formatCopy(text.answeredProgress, { answered: run.answers.length, total: run.total }, language)}>
-          {run.questions.map((_, index) => <i key={index} className={index < run.answers.length ? (run.answers[index].correct ? 'round-correct' : 'round-wrong') : ''} />)}
-        </div>
-        {run.questions[run.questionIndex].imageAsset && <img
-          className="question-media"
-          src={`/${run.questions[run.questionIndex].imageAsset}`}
-          alt={question.prompt}
-          loading="eager"
-          style={{ display: 'block', width: '100%', maxHeight: 230, objectFit: 'contain', margin: '0 auto 18px', borderRadius: 14 }}
-        />}
-        <div className="question-copy">
-          <span className="question-kicker"><Sparkles size={13} /> {text.chooseAnswer} <i>·</i> {text.answerHelp}</span>
-          <h2>{question.prompt}</h2><p>{activeMode.toUpperCase()}</p>
-        </div>
-        <div className="answer-list">
-          {question.options.map((option, index) => {
-            const selected = currentAnswer?.answerIndex === index;
-            const correct = currentAnswer?.correctIndex === index;
-            const className = currentAnswer
-              ? `answer-button${correct ? ' answer-button--correct' : selected ? ' answer-button--wrong' : ''}`
-              : 'answer-button';
-            return <button className={className} key={`${run.questionIndex}-${index}`} disabled={Boolean(currentAnswer)} onClick={() => handleAnswer(index)}>
-              <span className="answer-key">{String.fromCharCode(65 + index)}</span><span className="answer-text">{option}</span>
-              {currentAnswer && correct && <Check size={17} />}
-            </button>;
-          })}
-        </div>
-        {currentAnswer && <div className={`answer-feedback ${currentAnswer.correct ? 'feedback--correct' : 'feedback--wrong'}`} role="status">
-          <strong>{currentAnswer.timedOut ? text.timedOut : currentAnswer.correct ? text.correct : text.incorrect}</strong>
-          {!currentAnswer.correct && <span>{text.correct}: {question.options[currentAnswer.correctIndex]}</span>}
-          <span>{currentAnswer.points > 0 ? `+${currentAnswer.points}` : currentAnswer.points} {text.score.toLowerCase()}{currentAnswer.speedBonus > 0 && ` · +${currentAnswer.speedBonus} ${text.speedBonus.toUpperCase()}`}</span>
-        </div>}
-        {currentAnswer && run.questions[run.questionIndex].explanation && <p className="challenge-note">{run.questions[run.questionIndex].explanation}</p>}
-        {currentAnswer && <p className="challenge-note" role="status">{text.continue}…</p>}
-      </GlassPanel>
-      </>}
-    </ScreenFrame>}
-
     {screen === 'match-game' && <ScreenFrame scene="match-game" className="challenge-screen">
       {!matchView ? <GlassPanel variant="feature" role="alert">
-        <p>{matchError?.code === 'OFFLINE_BANK_UNAVAILABLE' ? text.match.unavailable : matchError ? getLocalizedApiError(matchError, text.account) : text.match.unavailable}</p>
+        <p>{matchError ? getLocalizedApiError(matchError, text.account) : text.match.unavailable}</p>
         <button className="secondary-action" onClick={() => {
           const selectedCategory = run?.category ?? CATEGORY_CATALOG.find((item) => item.id === run?.categoryId) ?? categoryById(run?.categoryId);
           if (selectedCategory) void beginMatch({ ...selectedCategory, subcategoryId: run?.subcategoryId }, '1vAI');
@@ -1548,7 +1289,7 @@ export default function App() {
       </GlassPanel> : <>
         <div className="challenge-head">
           <button className="back-link" onClick={() => setShowExitConfirm(true)}><ArrowLeft size={15} /> {text.backToChallenges}</button>
-          <p>{matchView.isOnline ? `${matchView.mode === '1v1' ? '1vs1' : '1vsAI'} · ONLINE` : matchView.mode === '1v1' ? '1vs1 · ' + text.match.localPreview : '1vsAI · ' + text.match.localPreview} <span>·</span> {matchView.isOnline ? (text.match.serverMatch) : text.localOnly}</p>
+          <p>{`${matchView.mode === '1v1' ? '1vs1' : '1vsAI'} · ONLINE`} <span>·</span> {text.match.serverMatch}</p>
         </div>
         {matchError && <p className="empty-state" role="alert">{getLocalizedApiError(matchError, text.account)}</p>}
         {['waiting-question', 'waiting-result', 'submitting'].includes(matchView.phase) && <GlassPanel variant="feature" className="question-panel" role="status">
@@ -1606,7 +1347,7 @@ export default function App() {
                 tone={result.decision === 'correct' ? 'green' : 'cyan'} />;
             })}
           </div>
-          <p className="panel-note">{matchView.isOnline ? (text.match.onlineRoundSettled) : (text.match.scriptedOpponentNoAI)}</p>
+          <p className="panel-note">{text.match.onlineRoundSettled}</p>
           <button className="primary-button" onClick={continueMatch}><span className="primary-label">{text.continue}</span><ArrowRight className="primary-arrow" size={18} /></button>
         </GlassPanel>}
         {matchView.phase === 'question' && matchView.question && <>
@@ -1619,11 +1360,7 @@ export default function App() {
             <div className="combatant-pair">
               {matchView.participants.map((participant) => <GlassPanel key={participant.id} variant="feature" className="combatant-card">
                 <span className={`combatant-avatar${participant.type === 'ai' ? ' nx-ai-presence' : ''}`}>{participant.type === 'ai' ? <Activity size={18} /> : <UserRound size={18} />}</span>
-                <span className="combatant-copy"><small>{matchView.isOnline
-                  ? (participant.isSelf ? (text.match.you) : (text.match.opponent))
-                  : participant.id === matchView.activeParticipantId
-                    ? (text.match.activeTurn)
-                    : text.localSession}</small><strong>{participant.displayName}</strong></span>
+                <span className="combatant-copy"><small>{participant.isSelf ? text.match.you : text.match.opponent}</small><strong>{participant.displayName}</strong></span>
                 <span className="combatant-score"><small>{text.score}</small><strong>{participant.score ?? '—'}</strong></span>
               </GlassPanel>)}
             </div>
@@ -1658,69 +1395,22 @@ export default function App() {
                 <span className="answer-key">{String.fromCharCode(65 + index)}</span><span className="answer-text">{optionText}</span>
               </button>)}
             </div>}
-            <p className="panel-note">{matchView.isOnline
-              ? (text.match.backendAiJudge)
-              : (text.match.localPreviewNotAI)}</p>
+            <p className="panel-note">{text.match.backendAiJudge}</p>
           </GlassPanel>
         </>}
       </>}
     </ScreenFrame>}
 
-    {screen === 'results' && run && <ScreenFrame scene="results" className="results-screen">
-      <div className="results-heading nx-result-reveal">
-        <span className="results-medal"><Medal size={25} /></span><span className="eyebrow"><span className="live-dot" /> {text.battleReport} · {run.categoryTitle.toUpperCase()} · {activeMode.toUpperCase()}</span>
-        <h1>{text.resultsTitle} <span>{text.resultsAccent}</span></h1>
-        <p>{run.correct} / {run.total} {text.correctAnswers.toLowerCase()} · {run.answers.filter((answer) => answer.timedOut).length} {text.timedOut.toLowerCase()}</p>
-      </div>
-      <GlassPanel variant="feature" className="results-panel" data-view={resultsView}>
-        <div className="screen-tabs" role="group" aria-label={text.battleReport}>
-          <button type="button" className={resultsView === 'summary' ? 'is-selected' : ''} aria-pressed={resultsView === 'summary'} onClick={() => setResultsView('summary')}>{text.finalScore}</button>
-          <button type="button" className={resultsView === 'review' ? 'is-selected' : ''} aria-pressed={resultsView === 'review'} onClick={() => setResultsView('review')}>{text.answerReview}</button>
-        </div>
-        <div className="results-summary" hidden={resultsView !== 'summary'}>
-          <div className="panel-top"><span className="eyebrow"><Trophy size={13} /> {text.finalScore}</span><strong className="final-score">{run.score}</strong></div>
-          <div className="results-stats">
-            <StatCard icon={Check} label={text.correctAnswers} value={`${run.correct}/${run.total}`} tone="green" />
-            <StatCard icon={Target} label={text.accuracy} value={`${run.total ? Math.round(run.correct / run.total * 100) : 0}%`} tone="cyan" />
-            <StatCard icon={Zap} label={text.speedBonus} value={`+${run.answers.reduce((sum, answer) => sum + answer.speedBonus, 0)}`} tone="pink" />
-            <StatCard icon={Sparkles} label={text.xpEarned} value={`+${Math.max(0, Math.floor(run.score / 5))}`} tone="gold" />
-          </div>
-          <div className="level-update"><span className="level-emblem"><Sparkles size={17} /></span><span className="level-copy"><strong>{text.level} {profile.level}</strong><small>{profile.xp} / {localThreshold} XP · {text.nextLevel}</small><i className="rank-track"><span style={{ width: `${Math.min(100, profile.xp / localThreshold * 100)}%` }} /></i></span></div>
-        </div>
-        <div className="answer-review" hidden={resultsView !== 'review'}>
-          {run.questions.map((item, index) => {
-            const answer = run.answers[index];
-            const localizedItem = getQuestionCopy(language, item);
-            return <div className={`review-row${answer?.correct ? ' review-correct' : ' review-wrong'}`} key={index}>
-              <span>{String(index + 1).padStart(2, '0')}</span><span>{localizedItem.prompt}<small>{answer?.correct ? localizedItem.options[answer.answerIndex] : `${answer?.timedOut ? text.timedOut : text.incorrect} · ${localizedItem.options[item.answer]}`}</small></span>
-              <strong>{answer?.points > 0 ? `+${answer.points}` : answer?.points ?? 0}</strong>
-            </div>;
-          })}
-        </div>
-        <p className="saved-note"><Check size={13} /> {storageFailed ? text.saveNotice : text.saved}</p>
-      </GlassPanel>
-      <div className="results-actions">
-        <button className="primary-button" onClick={() => { const again=run.categoryId==='quick-battle-preview'?quickBattlePreviewCategory:categoryById(run.categoryId);if(again)beginChallenge(again,run.mode,run.modeIndex); }}>
-          <span className="play-mark"><RotateCcw size={16} /></span><span className="primary-label">{text.replay}</span><ArrowRight className="primary-arrow" size={18} />
-        </button>
-        <button className="secondary-action" onClick={() => navigate('home')}>{text.homeLabel}</button>
-      </div>
-    </ScreenFrame>}
-
     {screen === 'match-results' && matchView && <ScreenFrame scene="results" className="results-screen">
       <div className="results-heading nx-result-reveal">
         <span className="results-medal"><Trophy size={25} /></span>
-        <span className="eyebrow">{matchView.mode} · {matchView.categoryTitle ?? categoryById(matchView.categoryId)?.title ?? ''} · {matchView.isOnline ? (text.match.serverResult) : (text.match.localResult)}</span>
+        <span className="eyebrow">{matchView.mode} · {matchView.categoryTitle ?? categoryById(matchView.categoryId)?.title ?? ''} · {text.match.serverResult}</span>
         <h1>{matchView.winnerId === 'human-1'
           ? (text.match.youWin)
           : matchView.winnerId === 'human-2'
-            ? (matchView.isOnline
-              ? (text.match.opponentWins)
-              : (text.match.playerTwoWins))
+            ? (text.match.opponentWins)
             : matchView.winnerId === 'scripted-opponent'
-              ? (matchView.isOnline
-                ? (text.match.nexiraAiWins)
-                : (text.match.scriptedOpponentWins))
+              ? (text.match.nexiraAiWins)
               : (text.match.draw)}</h1>
       </div>
       <GlassPanel key={matchView.matchId} variant="feature" className="results-panel nx-match-result-reveal">
@@ -1728,9 +1418,7 @@ export default function App() {
           {matchView.participants.map((participant) => <StatCard key={participant.id} icon={participant.type === 'ai' ? Activity : UserRound}
             label={participant.displayName} value={participant.score} tone={participant.id === matchView.winnerId ? 'green' : 'cyan'} />)}
         </div>
-        <p className="panel-note">{matchView.isOnline
-          ? text.match.authoritativeResult
-          : text.match.localResultNotSaved}</p>
+        <p className="panel-note">{text.match.authoritativeResult}</p>
       </GlassPanel>
       <div className="results-actions">
         <button className="primary-button" onClick={() => {
@@ -1981,7 +1669,7 @@ export default function App() {
       </GlassPanel>
     </ScreenFrame>}
 
-    {screen !== 'splash' && screen !== 'game' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
+    {screen !== 'splash' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
       <img className="bottom-nav-art" src="/navigation-bar-design.png" alt="" aria-hidden="true" draggable="false" />
       {[
         ['settings', text.navSettings, Settings],
@@ -1993,12 +1681,12 @@ export default function App() {
         <span className="nav-icon-frame"><Icon className="nav-icon" size={21} strokeWidth={1.9} /></span><span className="nav-label">{label}</span>
       </button>)}
     </nav>}
-    {(screen === 'home' || screen === 'game' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center nx-modal-cinematic" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
+    {(screen === 'home' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center nx-modal-cinematic" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>
       <section className="confirm-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
         <span className="confirm-icon"><Activity size={22} /></span>
         <h2 id="exit-confirm-title">{screen === 'home'
           ? (text.exitConfirmation.appTitle ?? 'Exit NEXIRA?')
-          : screen === 'match-game' ? text.exitConfirmation.matchTitle : text.exitConfirmation.challengeTitle}</h2>
+          : text.exitConfirmation.matchTitle}</h2>
         <p>{screen === 'home'
           ? (text.exitConfirmation.appDescription ?? 'Are you sure you want to exit the game?')
           : text.exitConfirmation.description}</p>
@@ -2008,13 +1696,8 @@ export default function App() {
             if (screen === 'home') {
               setShowExitConfirm(false);
               void CapacitorApp.exitApp().catch((error) => console.error('Unable to exit the app.', error));
-            } else if (screen === 'match-game') {
-              leaveMatch();
             } else {
-              setShowExitConfirm(false);
-              runRef.current = null;
-              setRun(null);
-              navigate('categories');
+              leaveMatch();
             }
           }}>{text.exitConfirmation.leave}</button>
         </div>
