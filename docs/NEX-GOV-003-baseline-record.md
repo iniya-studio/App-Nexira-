@@ -64,6 +64,31 @@
 
 **طبقه‌بندی اولیه:** مانع محیط آزمون/راه‌اندازی Emulator؛ نه نقص اثبات‌شده در پیاده‌سازی رمزنگاری. این مورد باید در دفتر شکاف‌ها با معیار پذیرش «اجرای واقعی تست Instrumentation و مشاهده نتیجه موفق تست» ثبت شود.
 
+
+### 3.3 Backend CI
+
+**نتیجه: موفق**
+
+| فیلد | مقدار |
+|---|---|
+| Workflow | `Backend CI` |
+| Run #1190 | `49773089528` |
+| Commit | `0de30231928419b0774be0b38f749bf02b911644` |
+| نتیجه | **success** |
+| لینک | https://github.com/iniya-studio/App-Nexira-/actions/runs/49773089528 |
+
+تمام مراحل کیفیت بک‌اند موفق شدند: Prisma format/validation/client generation، اعمال Migrationها روی PostgreSQL 16، NestJS production build، تست‌های واحد و یکپارچه PostgreSQL، ESLint، اعتبارسنجی staging Compose و ساخت staging Docker image.
+
+شمارش مستقیم لاگ Jest:
+
+- فایل‌های spec اجراشده: **63 از 63 موفق**
+- تست‌ها: **428 از 428 موفق**
+- تست ناموفق: **0**
+
+پس از ثبت Baseline Record، اجرای مستنداتی Backend CI شماره #1192 نیز روی commit `ce65ecc3aa3f62efd899321f7d06282af4f0e3f2` با نتیجه success کامل شد: 63 فایل spec و 428 تست موفق، به‌همراه تمام مراحل کیفیت و ساخت Image. این commit فقط سند Baseline Record را اضافه کرد و کد برنامه را تغییر نداد.
+
+**تفسیر:** Backend CI شماره #1190 روی همان commit فنی `0de3023` موفق است. Backend CI شماره #1192 نیز اجرای مستنداتی موفق روی کد بدون تغییر است. این نتایج، شکست جداگانه Android Instrumentation در Run #1066 را رفع یا جایگزین نمی‌کنند.
+
 ## 4. شواهد تست‌های خودکار
 
 از لاگ Job ساخت APK:
