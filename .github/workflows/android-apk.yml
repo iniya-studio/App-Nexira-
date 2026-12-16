@@ -107,6 +107,8 @@ jobs:
     name: Verify Android Keystore encrypted session storage
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     defaults:
       run:
         working-directory: app
