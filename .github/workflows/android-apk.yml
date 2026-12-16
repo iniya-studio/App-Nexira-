@@ -105,7 +105,7 @@ jobs:
 
   android-keystore-instrumentation:
     name: Verify Android Keystore encrypted session storage
-    runs-on: macos-15-intel
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
       run:
@@ -145,12 +145,12 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_2
-          cores: 2
-          ram-size: 2048M
-          heap-size: 512M
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: false
+          disable-animations: true
           working-directory: app/android
           script: |
             bash -c 'set +e; mkdir -p build/android-instrumentation-diagnostics; ./gradlew connectedDebugAndroidTest --stacktrace; TEST_EXIT=$?; adb devices -l > build/android-instrumentation-diagnostics/adb-devices.txt 2>&1 || true; adb logcat -d -b all -v threadtime > build/android-instrumentation-diagnostics/logcat-all.txt 2>&1 || true; adb shell dumpsys activity processes > build/android-instrumentation-diagnostics/activity-processes.txt 2>&1 || true; adb shell dumpsys activity lastanr > build/android-instrumentation-diagnostics/last-anr.txt 2>&1 || true; adb shell dumpsys dropbox --print data_app_anr > build/android-instrumentation-diagnostics/dropbox-data-app-anr.txt 2>&1 || true; adb shell dumpsys package com.nexira.prototype > build/android-instrumentation-diagnostics/package-info.txt 2>&1 || true; exit "$TEST_EXIT"'
