@@ -48,13 +48,13 @@ export class AuthController {
   resetPassword(@Body() body: PasswordResetDto) { return this.passwords.resetPassword(body.token, body.newPassword); }
 
   @Post('email/verify')
-  verifyEmail(@Body() body: EmailVerificationDto) {
-    return this.emailVerification.verify(body.token);
+  verifyEmail(@Body() body: EmailVerificationDto, @Ip() ip: string) {
+    return this.emailVerification.verify(body.token, ip);
   }
 
   @UseGuards(AccessTokenGuard)
   @Post('email/resend')
-  resendVerification(@Req() request: PrincipalRequest) {
-    return this.emailVerification.resend(request.principal);
+  resendVerification(@Req() request: PrincipalRequest, @Ip() ip: string) {
+    return this.emailVerification.resend(request.principal, ip);
   }
 }

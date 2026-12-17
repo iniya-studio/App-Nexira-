@@ -3,20 +3,19 @@ import { ConfigService } from '@nestjs/config';
 import { PrincipalType, UserStatus } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { EmailDeliveryService } from './email-delivery.service';
 
 type DeliveryStatus = 'SENT' | 'NOT_CONFIGURED' | 'FAILED';
-type RateEntry = { count: number; resetAt: number };
 
 @Injectable()
 export class EmailVerificationService {
-  private readonly resendAttempts = new Map<string, RateEntry>();
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly delivery: EmailDeliveryService,
+    private readonly sharedRateLimit: SharedRateLimitService,
   ) {}
 
   async issueAndSend(userId: string): Promise<DeliveryStatus> {
@@ -30,9 +29,29 @@ export class EmailVerificationService {
     return this.createAndSend(user.id, user.email);
   }
 
-  async resend(principal: AuthenticatedPrincipal) {
+  async resend(principal: AuthenticatedPrincipal, ipAddress: string) {
     if (principal.principalType !== PrincipalType.USER) throw new ForbiddenException('Registered account required');
-    this.enforceResendLimit(principal.principalId);
+    const ip = this.ipSubject(ipAddress);
+    const [userLimit, ipLimit] = await Promise.all([
+      this.sharedRateLimit.consume(
+        'email.verification.resend.user',
+        principal.principalId,
+        this.positiveInteger('EMAIL_VERIFICATION_RESEND_MAX_ATTEMPTS', 3),
+        this.positiveInteger('EMAIL_VERIFICATION_RESEND_WINDOW_SECONDS', 3600),
+      ),
+      this.sharedRateLimit.consume(
+        'email.verification.resend.ip',
+        ip,
+        this.positiveInteger('EMAIL_VERIFICATION_RESEND_IP_MAX_ATTEMPTS', 10),
+        this.positiveInteger('EMAIL_VERIFICATION_RESEND_IP_WINDOW_SECONDS', 3600),
+      ),
+    ]);
+    this.throwIfLimited(
+      userLimit.allowed && ipLimit.allowed,
+      Math.max(userLimit.retryAfterSeconds, ipLimit.retryAfterSeconds),
+      'Too many verification email requests',
+    );
+
     const user = await this.prisma.user.findUnique({
       where: { id: principal.principalId },
       select: { id: true, email: true, emailVerifiedAt: true, status: true },
@@ -41,7 +60,15 @@ export class EmailVerificationService {
     return { accepted: true, delivery: await this.issueAndSend(user.id) };
   }
 
-  async verify(token: string) {
+  async verify(token: string, ipAddress: string) {
+    const ipLimit = await this.sharedRateLimit.consume(
+      'email.verification.verify.ip',
+      this.ipSubject(ipAddress),
+      this.positiveInteger('EMAIL_VERIFICATION_VERIFY_IP_MAX_ATTEMPTS', 30),
+      this.positiveInteger('EMAIL_VERIFICATION_VERIFY_IP_WINDOW_SECONDS', 900),
+    );
+    this.throwIfLimited(ipLimit.allowed, ipLimit.retryAfterSeconds, 'Too many email verification attempts');
+
     const now = new Date();
     const record = await this.prisma.emailVerificationToken.findUnique({
       where: { tokenHash: this.hashToken(token) },
@@ -97,20 +124,18 @@ export class EmailVerificationService {
     }
   }
 
-  private enforceResendLimit(userId: string): void {
-    const max = this.positiveInteger('EMAIL_VERIFICATION_RESEND_MAX_ATTEMPTS', 3);
-    const windowSeconds = this.positiveInteger('EMAIL_VERIFICATION_RESEND_WINDOW_SECONDS', 3600);
-    const now = Date.now();
-    const current = this.resendAttempts.get(userId);
-    if (this.resendAttempts.size > 10000) {
-      for (const [key, entry] of this.resendAttempts) if (entry.resetAt <= now) this.resendAttempts.delete(key);
+  private throwIfLimited(allowed: boolean, retryAfterSeconds: number, message: string): void {
+    if (!allowed) {
+      throw new HttpException(
+        { statusCode: HttpStatus.TOO_MANY_REQUESTS, message, retryAfterSeconds },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
-    if (!current || current.resetAt <= now) {
-      this.resendAttempts.set(userId, { count: 1, resetAt: now + windowSeconds * 1000 });
-      return;
-    }
-    if (current.count >= max) throw new HttpException('Too many verification email requests', HttpStatus.TOO_MANY_REQUESTS);
-    current.count += 1;
+  }
+
+  private ipSubject(ipAddress: string): string {
+    const ip = typeof ipAddress === 'string' ? ipAddress.trim() : '';
+    return ip.length > 0 && ip.length <= 512 ? ip : 'unknown';
   }
 
   private async writeDeliveryFailureAudit(userId: string): Promise<void> {

@@ -363,3 +363,28 @@
 - تست هم‌زمانی تقویت شد: اکنون دو نمونه مستقل `PrismaService` و دو pool اتصال مجزا برای بررسی اتمیک بودن شمارنده استفاده می‌شوند، نه صرفاً دو نمونه Service روی یک Client.
 - کلید مستقل HMAC در `.env.staging.example` نیز مستند شد.
 - نتیجه CI اصلاح‌شده پس از اجرای مجدد در همین دفتر ثبت خواهد شد.
+
+
+### 2026-12-18 — GAP-SEC001-01: یکپارچه‌سازی Rate Limit ارسال/مصرف تأیید ایمیل
+
+**دامنه محدود این مرحله:** فقط EmailVerificationService.resend و EmailVerificationService.verify؛ هیچ مسیر Forgot Password، Password Reset، Session یا Profile در این commit تغییر نکرده است.
+
+**تغییرات:**
+- شمارنده Map محلی ارسال مجدد ایمیل حذف شد.
+- ارسال مجدد اکنون از Adapter مشترک PostgreSQL با دو کلید مستقل استفاده می‌کند: شناسه کاربر (پیش‌فرض ۳ درخواست در ساعت) و IP (پیش‌فرض ۱۰ درخواست در ساعت).
+- مصرف توکن تأیید، پیش از lookup توکن، بر اساس IP محدود می‌شود (پیش‌فرض ۳۰ تلاش در ۱۵ دقیقه).
+- توکن خام تأیید ایمیل هرگز به‌عنوان subject یا کلید Rate Limit استفاده نمی‌شود.
+- در عبور از سقف، HTTP 429 همراه retryAfterSeconds برگردانده می‌شود.
+- تنظیمات جدید در backend/.env.example ثبت شدند.
+- آزمون‌های Unit برای اتصال هر دو scope، رد درخواست پیش از lookup، حفظ رفتار توکن، انقضا و عدم پذیرش Guest اضافه/به‌روزرسانی شدند.
+
+**فایل‌های تغییرکرده:**
+- backend/src/modules/auth/email-verification.service.ts
+- backend/src/modules/auth/email-verification.service.spec.ts
+- backend/src/modules/auth/auth.controller.ts
+- backend/.env.example
+- docs/NEX-BE-005-email-verification-delivery.md
+
+**Commit پایه:** 384237e9fc598e6c77b59b7ddcec752081d81cac
+**وضعیت:** تغییرات آماده CI هستند؛ تا ثبت نتیجه نهایی Backend CI، این مرحله تأییدشده یا GAP-SEC001-01 بسته تلقی نمی‌شود.
+**گام بعدی:** بررسی نتیجه کامل CI؛ در صورت موفقیت، ممیزی مرحله بعدی GAP-SEC001-01 انجام می‌شود.

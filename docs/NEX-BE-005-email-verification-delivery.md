@@ -23,7 +23,7 @@ Complete the registered email/password verification loop without changing the ap
 - Issuing a new token consumes previous outstanding tokens.
 - Verification atomically consumes the token, updates `User.emailVerifiedAt`, consumes other outstanding tokens, and writes an audit event.
 - Invalid, expired, or consumed tokens receive a generic error.
-- Resend defaults to 3 requests/user/hour. This initial process-local limit must be replaced by shared enforcement before multi-instance production.
+- Resend uses the shared PostgreSQL fixed-window limiter: default 3 requests/user/hour plus 10 requests/IP/hour. Verification-token consumption is limited to 30 attempts/IP/15 minutes before token lookup. All subjects are HMAC-keyed by the shared limiter; raw verification tokens are never used as rate-limit keys. Limits are configurable through the EMAIL_VERIFICATION_* settings.
 
 ## 4. SMTP delivery
 Nodemailer provides a provider-independent SMTP adapter. Any SMTP-compatible provider can be configured.
@@ -42,7 +42,7 @@ The existing `EmailVerificationToken` model and initial migration already contai
 2. Configure the deployed frontend verification URL.
 3. Configure and verify SPF, DKIM, and DMARC for the sender domain.
 4. Complete a live inbox delivery and verification test.
-5. Replace process-local resend limiting before multi-instance production.
+5. Keep NEXIRA_RATE_LIMIT_HMAC_SECRET configured in every Backend instance and verify shared PostgreSQL rate-limit behavior under multi-instance load.
 6. Wire and test the frontend verification page.
 7. CI must pass Prisma validation/generation, PostgreSQL migration deployment, build, tests, and ESLint.
 
@@ -54,3 +54,13 @@ The existing `EmailVerificationToken` model and initial migration already contai
 - Backend CI run [45053997097](https://github.com/iniya-studio/App-Nexira-/actions/runs/45053997097) completed successfully on commit `a339d8b5f68bd5d60fb913aaadd0e911da296ac9`, including PostgreSQL migrations, unit/integration tests, build, lint, Compose validation, and backend image build.
 - Live delivery is **not** verified: `SMTP_HOST`, sender credentials, `EMAIL_FROM`, and `EMAIL_VERIFICATION_URL` remain deployment configuration inputs. The app-link domain/asset association must also be configured and validated against the deployed domain.
 - Therefore the previous “CI verification pending” status is superseded, but the release gates for real inbox delivery, deployed app-link resolution, and end-to-end device verification remain open.
+
+
+## 2026-12-18 shared rate-limit hardening
+
+- Replaced the process-local resend Map with the shared PostgreSQL fixed-window limiter.
+- Resend is limited independently by authenticated user (3 requests/hour by default) and client IP (10 requests/hour by default).
+- Verification-token consumption is limited by client IP (30 attempts/15 minutes by default), before token lookup.
+- The raw verification token is never passed to the rate limiter; only the IP subject is used for verify attempts.
+- The API returns HTTP 429 with a bounded retryAfterSeconds value when a shared limit is exceeded.
+- CI evidence for this change is recorded in NEX-GOV-007 after the workflow completes.
