@@ -58,7 +58,8 @@ describe('Guest identity and session integration', () => {
   const accessTokens = new AccessTokenService(config);
   const sessions = new SessionService(prisma, config, accessTokens);
   const emailVerification = { issueAndSend: async () => 'SENT' };
-  const auth = new AuthService(prisma, sessions, config, {} as never, emailVerification as never);
+  const sharedRateLimit = { consume: jest.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 60 }) } as never;
+  const auth = new AuthService(prisma, sessions, config, {} as never, emailVerification as never, sharedRateLimit);
   const guests = new GuestIdentityService(prisma, sessions, config, emailVerification as never, auth);
   const matchmaking = new MatchmakingService(prisma, new MatchService(prisma), {
     notifyMatchFound: jest.fn().mockResolvedValue(undefined),
