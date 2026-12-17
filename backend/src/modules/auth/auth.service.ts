@@ -170,7 +170,7 @@ export class AuthService {
   }
 
   async googleSignIn(idToken: string, ipAddress: string, nonce: string) {
-    await this.enforceLimit('auth.google.sign-in.ip', ipAddress || 'unknown', 'AUTH_GOOGLE_MAX_ATTEMPTS', 'AUTH_GOOGLE_WINDOW_SECONDS', 20, 900);
+    await this.enforceLimit('auth.google.sign-in.ip', ipAddress || 'unknown', 'AUTH_LOGIN_MAX_ATTEMPTS', 'AUTH_LOGIN_WINDOW_SECONDS', 10, 900);
     const claims = await this.google.verify(idToken, nonce);
     const providerSubject = claims.sub;
     const email = this.normalizeEmail(claims.email!);
