@@ -283,3 +283,59 @@
 - در Job ساخت APK، متغیر مخزن `API_BASE_URL` خالی بود. هشدار Workflow صریحاً اعلام کرده که این APK برای آزمون UI قابل استفاده است، اما قابلیت‌های وابسته به Backend از جمله Account/Profile تا تنظیم HTTPS API origin قابل پذیرش زنده نیستند.
 
 **نتیجه اصلاحیه:** GAP-SEC001-04 بسته شد. GAP-SEC001-06 همچنان برای پذیرش فیزیکی Account UI باز است. وضعیت Instrumentation در خط مبنای فعلی «نیازمند اجرای مجدد به‌علت Emulator crash» است. وابستگی API/SMTP/OAuth همچنان فقط برای آزمون زنده همان اتصال‌ها BLOCKED است.
+
+
+### 2026-12-17 — ممیزی تفصیلی GAP-SEC001-01 پیش از اصلاح
+
+**دامنه:** Rate Limiting تمام عملیات حساس هویت، حساب، پروفایل و نشست  
+**روش:** بررسی فقط‌خواندنی کد، Controllerها، سرویس‌ها، قرارداد NEX-FE-002، سند NEX-BE-003، مدل‌های Prisma، Migrationها، تنظیمات نمونه و تست‌های موجود.  
+**نتیجه:** موجودی مسیرها تکمیل شد؛ در این مرحله هیچ کد اجرایی تغییر نکرده است.
+
+**ماتریس وضعیت مسیرها روی main:**
+
+| مسیر/عملیات | وضعیت فعلی مشاهده‌شده | نتیجه ممیزی |
+|---|---|---|
+| Guest start | شمارنده Map درون‌فرایندی در GuestIdentityService | نیازمند انتقال به limiter مشترک |
+| Guest conversion | دو شمارنده PostgreSQL اتمیک برای guest و IP در جدول GuestConversionRateLimit | از نظر توزیع‌شدن موجود؛ باید به Adapter مشترک منتقل/یکپارچه شود، بدون تغییر تراکنش تبدیل |
+| Guest conversion retry | شمارنده‌های PostgreSQL اتمیک برای fingerprint توکن و IP | از نظر توزیع‌شدن موجود؛ باید به Adapter مشترک منتقل/یکپارچه شود |
+| Registration | شمارنده Map در AuthService | نیازمند limiter مشترک |
+| Login | شمارنده Map در AuthService با کلید IP و ایمیل نرمال‌شده | نیازمند limiter مشترک؛ کلید ایمیل باید HMAC/هش کلیددار باشد |
+| Google challenge / sign-in | شمارنده Map در AuthService | نیازمند limiter مشترک |
+| Google identity link | در مسیر Controller/Service بررسی‌شده limiter صریح مشاهده نشد | نیازمند limiter مشترک |
+| Email verification resend | شمارنده Map در EmailVerificationService بر اساس User ID | نیازمند limiter مشترک و کنترل ثانویه IP |
+| Email verification consume | در مسیر verify limiter صریح مشاهده نشد | نیازمند کنترل درخواست بر اساس IP؛ توکن خام نباید وارد کلید شود |
+| Forgot password | شمارنده Map در PasswordLifecycleService بر اساس IP و هش ایمیل | نیازمند limiter مشترک |
+| Password reset | limiter صریح پیش از lookup و Argon2 مشاهده نشد | نیازمند limiter مشترک، به‌ویژه کنترل IP |
+| Password change | limiter صریح پیش از بررسی رمز فعلی و Argon2 مشاهده نشد | نیازمند limiter مشترک بر اساس principal و IP |
+| Refresh session | limiter صریح پیش از lookup/چرخش Refresh Token مشاهده نشد | نیازمند limiter مشترک؛ کلید توکن فقط با fingerprint امن و همراه با کنترل IP |
+| Profile update | limiter صریح در ProfileService مشاهده نشد | نیازمند limiter مشترک بر اساس principal |
+| Session list / logout / logout-all / revoke | limiter صریح در SessionService مشاهده نشد | نیازمند limiter مشترک برای عملیات مدیریت نشست |
+| Account summary read | مسیر فقط‌خواندنی؛ الزام صریحی برای limiter اختصاصی در قرارداد بررسی‌شده احراز نشد | خارج از تغییر اولیه، مگر اینکه ممیزی تکمیلی abuse دلیل مشخصی ارائه کند |
+
+**زیرساخت و شواهد موجود:**
+- MatchRateLimitService از upsert اتمیک PostgreSQL با ساعت دیتابیس و کلید SHA-256 استفاده می‌کند و تست Integration هم‌زمانی بین دو instance مستقل دارد؛ این سرویس در حال حاضر برای عملیات Match استفاده می‌شود و رفتار Match نباید در این کار تغییر کند.
+- تبدیل مهمان و retry آن از جدول جداگانه GuestConversionRateLimit و upsert اتمیک PostgreSQL استفاده می‌کنند؛ پس گزارش «تمام مسیرها حافظه‌ای‌اند» نادرست است.
+- پاک‌سازی هفتگی داده‌های قدیمی برای جدول Match وجود دارد؛ پاک‌سازی جدول Guest Conversion در مسیر سرویس تبدیل انجام می‌شود.
+- مسیرهای Auth، Guest start، resend و Password reset هنوز از Mapهای محلی استفاده می‌کنند؛ آزمون‌های فعلی عمدتاً منطق محدودکننده‌های محلی را پوشش می‌دهند و تست جامع Adapter مشترک برای تمام مسیرها مشاهده نشد.
+- تنظیمات موجود در backend/.env.example و .env.staging.example بخشی از سقف‌ها/پنجره‌ها را تعریف می‌کنند؛ برای مسیرهای جدید پروفایل، نشست، refresh، reset و Google link تنظیمات جامع وجود ندارد.
+- Controllerهای مهمان از IP مبتنی بر Request/Socket استفاده می‌کنند و TRUST_PROXY_HOPS در پیکربندی برنامه کنترل می‌شود؛ همه مسیرهای موردنیاز باید از یک منبع IP قابل اعتماد استفاده کنند و به Headerهای Forwarded دلخواه اعتماد نکنند.
+- سند NEX-BE-003 در حال حاضر دامنه محدودتری (Guest creation، Guest conversion و Email resend) و پیش‌فرض Redis را ذکر می‌کند؛ این متن با معماری واقعی PostgreSQL و دامنه وسیع‌تر NEX-FE-002/SEC-001 هم‌راستا نیست و باید پس از تثبیت پیاده‌سازی اصلاح شود.
+
+**تصمیم فنی برای مرحله طراحی:**
+1. یک قرارداد/Adapter واحد برای limiter مشترک لازم است؛ انتخاب زیرساخت باید با معماری فعلی و شواهد موجود سازگار باشد.
+2. PostgreSQL از قبل منبع داده مشترک و دارای الگوی upsert اتمیک بین چند instance است؛ پیش از افزودن Redis یا سرویس جدید، استفاده از همین زیرساخت و یک جدول/سرویس عمومی مشترک ارزیابی می‌شود. افزودن زیرساخت جدید بدون ضرورت اثبات‌شده مجاز نیست.
+3. کلیدها باید scope-specific و مبتنی بر شناسه پایدار باشند؛ هیچ ایمیل خام، رمز، Access Token، Refresh Token، توکن تأیید یا payload شخصی در جدول/لاگ ذخیره نمی‌شود. برای شناسه‌های قابل حدس، HMAC با کلید سروری مستقل یا سازوکار معادل امن بررسی می‌شود.
+4. شمارنده باید fixed-window اتمیک، مبتنی بر ساعت PostgreSQL، دارای TTL و پاک‌سازی کنترل‌شده باشد. خطای Store در Production نباید به fallback درون‌فرایندی منجر شود؛ رفتار باید fail-closed و قابل مشاهده باشد.
+5. محدودسازی باید پیش از عملیات پرهزینه مانند Argon2، ارسال ایمیل و lookupهای غیرضروری اجرا شود؛ پاسخ 429 باید با قرارداد خطای عمومی Backend سازگار باشد و در صورت امکان Retry-After ارائه کند.
+6. محدودکننده موجود Match و منطق Match، تراکنش Guest conversion، مالکیت حساب و چرخه Refresh Token بازطراحی نمی‌شوند؛ فقط Adapter مشترک و نقاط اتصال با تست رگرسیون محافظت می‌شوند.
+
+**معیارهای پذیرش GAP-SEC001-01:**
+- تمام مسیرهای جدول بالا که نیازمند limiter شناخته شده‌اند از Adapter مشترک استفاده کنند؛ مسیرهای Guest conversion/retry و Match نیز از نظر رفتار فعلی حفظ شوند.
+- دو یا چند instance مستقل با PostgreSQL مشترک نتوانند با race condition از سقف عبور کنند.
+- threshold، مرز انقضای پنجره، جداسازی scope/subject، restart، cleanup، کلیدهای HMAC، رفتار 429/Retry-After و اختلال دیتابیس تست شوند.
+- هیچ مسیر production به Map محلی یا fallback تک‌نمونه‌ای متکی نباشد.
+- آزمون‌های unit، PostgreSQL integration و regression مسیرهای Auth/Guest/Session/Profile/Match موفق باشند.
+- سند NEX-BE-003 و نمونه تنظیمات با کد نهایی منطبق شوند؛ شواهد CI و commit در همین دفتر ثبت شوند.
+
+**وضعیت:** ممیزی تفصیلی این شکاف انجام شد؛ اصلاح کد هنوز آغاز نشده است.  
+**گام بعدی:** طراحی Adapter مشترک PostgreSQL-backed و جدول/کلیدهای scope، سپس پیاده‌سازی مرحله‌ای در همین GAP؛ بدون تغییر مسیرهای خارج از SEC-001.
