@@ -6,6 +6,7 @@ import { SessionService } from '../session/session.service';
 import { ConfigService } from '@nestjs/config';
 import { GoogleIdentityVerifier } from './google-identity-verifier';
 import { EmailVerificationService } from './email-verification.service';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 
 describe('AuthService', () => {
   const user = {
@@ -43,6 +44,8 @@ describe('AuthService', () => {
   let sessions: { createSessionInTransaction: jest.Mock };
   let google: { verify: jest.Mock; createChallenge: jest.Mock };
   let emailVerification: { issueAndSend: jest.Mock };
+  let sharedRateLimit: { consume: jest.Mock };
+  const rateCounts = new Map<string, number>();
 
   beforeEach(() => {
     tx = {
@@ -58,6 +61,13 @@ describe('AuthService', () => {
     sessions = { createSessionInTransaction: jest.fn().mockResolvedValue(sessionResponse) };
     google = { verify: jest.fn(), createChallenge: jest.fn().mockResolvedValue({ nonce: 'n'.repeat(43), expiresAt: '2030-01-01T00:05:00.000Z' }) };
     emailVerification = { issueAndSend: jest.fn().mockResolvedValue('NOT_CONFIGURED') };
+    rateCounts.clear();
+    sharedRateLimit = { consume: jest.fn(async (scope: string, subject: string, limit: number) => {
+      const key = `${scope}:${subject}`;
+      const count = (rateCounts.get(key) ?? 0) + 1;
+      rateCounts.set(key, count);
+      return { allowed: count <= limit, limit, remaining: Math.max(0, limit - count), retryAfterSeconds: 60, resetAt: new Date() };
+    }) };
     const config = {
       get: jest.fn((key: string) => ({
         ARGON2_MEMORY_COST_KIB: '1024',
@@ -71,6 +81,7 @@ describe('AuthService', () => {
       config as unknown as ConfigService,
       google as unknown as GoogleIdentityVerifier,
       emailVerification as unknown as EmailVerificationService,
+      sharedRateLimit as unknown as SharedRateLimitService,
     );
   });
 
@@ -217,5 +228,6 @@ describe('AuthService', () => {
     await expect(service.createGoogleChallenge('198.51.100.10'))
       .rejects.toThrow('Too many authentication attempts');
     expect(google.createChallenge).toHaveBeenCalledTimes(20);
+    expect(sharedRateLimit.consume).toHaveBeenLastCalledWith('auth.google.challenge.ip', '198.51.100.10', 20, 900);
   });
 });
