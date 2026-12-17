@@ -14,12 +14,10 @@ import { SessionService } from '../session/session.service';
 import { GoogleIdentityVerifier } from './google-identity-verifier';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationService } from './email-verification.service';
-
-type RateEntry = { count: number; resetAt: number };
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 
 @Injectable()
 export class AuthService {
-  private readonly attempts = new Map<string, RateEntry>();
   private readonly dummyHash: Promise<string>;
 
   constructor(
@@ -28,6 +26,7 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly google: GoogleIdentityVerifier,
     private readonly emailVerification: EmailVerificationService,
+    private readonly sharedRateLimit: SharedRateLimitService,
   ) {
     this.dummyHash = this.hashPassword('NEXIRA_DUMMY_PASSWORD_DO_NOT_USE');
   }
@@ -68,7 +67,7 @@ export class AuthService {
     const email = this.normalizeEmail(input.email);
     const username = input.username.trim().toLowerCase();
     const displayName = input.displayName.trim();
-    this.enforceLimit('register', ipAddress || 'unknown');
+    await this.enforceLimit('auth.register.ip', ipAddress || 'unknown', 'AUTH_REGISTER_MAX_ATTEMPTS', 'AUTH_REGISTER_WINDOW_SECONDS', 5, 3600);
 
     const passwordHash = await this.hashPassword(input.password);
     try {
@@ -117,8 +116,8 @@ export class AuthService {
 
   async login(input: { email: string; password: string }, ipAddress: string) {
     const email = this.normalizeEmail(input.email);
-    const rateKey = `${ipAddress || 'unknown'}:${email}`;
-    this.enforceLimit('login', rateKey);
+    const rateSubject = JSON.stringify([ipAddress || 'unknown', email]);
+    await this.enforceLimit('auth.login.ip-email', rateSubject, 'AUTH_LOGIN_MAX_ATTEMPTS', 'AUTH_LOGIN_WINDOW_SECONDS', 10, 900);
 
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -137,7 +136,6 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    this.attempts.delete(`login:${rateKey}`);
     return this.prisma.$transaction(async (tx) => {
       const session = await this.sessions.createSessionInTransaction(tx, {
         principalType: PrincipalType.USER,
@@ -167,12 +165,12 @@ export class AuthService {
   }
 
   async createGoogleChallenge(ipAddress: string) {
-    this.enforceLimit('google-challenge', ipAddress || 'unknown');
+    await this.enforceLimit('auth.google.challenge.ip', ipAddress || 'unknown', 'AUTH_GOOGLE_CHALLENGE_MAX_ATTEMPTS', 'AUTH_GOOGLE_CHALLENGE_WINDOW_SECONDS', 20, 900);
     return this.google.createChallenge();
   }
 
   async googleSignIn(idToken: string, ipAddress: string, nonce: string) {
-    this.enforceLimit('google', ipAddress || 'unknown');
+    await this.enforceLimit('auth.google.sign-in.ip', ipAddress || 'unknown', 'AUTH_GOOGLE_MAX_ATTEMPTS', 'AUTH_GOOGLE_WINDOW_SECONDS', 20, 900);
     const claims = await this.google.verify(idToken, nonce);
     const providerSubject = claims.sub;
     const email = this.normalizeEmail(claims.email!);
@@ -303,37 +301,19 @@ export class AuthService {
     return email.trim().toLowerCase();
   }
 
-  private enforceLimit(kind: 'login' | 'google' | 'google-challenge' | 'register', key: string): void {
-    const isRegister = kind === 'register';
-    const isGoogleChallenge = kind === 'google-challenge';
-    const maxKey = isRegister
-      ? 'AUTH_REGISTER_MAX_ATTEMPTS'
-      : isGoogleChallenge
-        ? 'AUTH_GOOGLE_CHALLENGE_MAX_ATTEMPTS'
-        : 'AUTH_LOGIN_MAX_ATTEMPTS';
-    const windowKey = isRegister
-      ? 'AUTH_REGISTER_WINDOW_SECONDS'
-      : isGoogleChallenge
-        ? 'AUTH_GOOGLE_CHALLENGE_WINDOW_SECONDS'
-        : 'AUTH_LOGIN_WINDOW_SECONDS';
-    const max = this.positiveInteger(maxKey, isRegister ? 5 : isGoogleChallenge ? 20 : 10);
-    const windowSeconds = this.positiveInteger(windowKey, isRegister ? 3600 : 900);
-    const mapKey = `${kind}:${key}`;
-    const now = Date.now();
-    const current = this.attempts.get(mapKey);
-    if (this.attempts.size > 10000) {
-      for (const [entryKey, entry] of this.attempts) {
-        if (entry.resetAt <= now) this.attempts.delete(entryKey);
-      }
+  private async enforceLimit(scope: string, subject: string, maxKey: string, windowKey: string, defaultMax: number, defaultWindowSeconds: number): Promise<void> {
+    const decision = await this.sharedRateLimit.consume(
+      scope,
+      subject,
+      this.positiveInteger(maxKey, defaultMax),
+      this.positiveInteger(windowKey, defaultWindowSeconds),
+    );
+    if (!decision.allowed) {
+      throw new HttpException({
+        message: 'Too many authentication attempts',
+        retryAfterSeconds: decision.retryAfterSeconds,
+      }, HttpStatus.TOO_MANY_REQUESTS);
     }
-    if (!current || current.resetAt <= now) {
-      this.attempts.set(mapKey, { count: 1, resetAt: now + windowSeconds * 1000 });
-      return;
-    }
-    if (current.count >= max) {
-      throw new HttpException('Too many authentication attempts', HttpStatus.TOO_MANY_REQUESTS);
-    }
-    current.count += 1;
   }
 
   private async generateAvailableUsername(email: string): Promise<string> {
