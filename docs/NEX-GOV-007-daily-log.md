@@ -339,3 +339,18 @@
 
 **وضعیت:** ممیزی تفصیلی این شکاف انجام شد؛ اصلاح کد هنوز آغاز نشده است.  
 **گام بعدی:** طراحی Adapter مشترک PostgreSQL-backed و جدول/کلیدهای scope، سپس پیاده‌سازی مرحله‌ای در همین GAP؛ بدون تغییر مسیرهای خارج از SEC-001.
+
+
+### 2026-12-17 — GAP-SEC001-01: پیاده‌سازی اولیه Adapter مشترک
+
+**تغییرات ایجادشده:**
+- سرویس `SharedRateLimitService` با شمارنده fixed-window اتمیک PostgreSQL، ساعت دیتابیس، کلید HMAC-SHA256 و تفکیک scope/subject/window ایجاد شد.
+- هر فراخوانی Adapter به‌صورت statement مستقل در PostgreSQL commit می‌شود تا خطای عملیات پایین‌دستی نتواند شمارنده را rollback کند.
+- برای خطای دیتابیس یا نبود کلید HMAC هیچ fallback درون‌فرایندی تعریف نشده است؛ خطا به caller منتقل می‌شود (fail-closed).
+- خروجی Adapter شامل allowed، limit، remaining، resetAt و retryAfterSeconds است.
+- Worker پاک‌سازی داده‌های قدیمی‌تر از ۷ روز ایجاد شد.
+- ماژول سراسری در AppModule ثبت شد؛ هنوز هیچ مسیر Auth/Guest/Session/Profile به Adapter جدید متصل نشده است.
+- مدل Prisma و Migration مستقل `SharedRateLimitBucket` و تنظیم مستقل `NEXIRA_RATE_LIMIT_HMAC_SECRET` به نمونه محیط اضافه می‌شود.
+- تست Integration برای هم‌زمانی دو instance، سقف مشترک، تفکیک scope/subject و نبود secret اضافه شد.
+
+**محدودیت وضعیت:** این تغییر فقط زیرساخت Adapter را ایجاد می‌کند. تا اجرای موفق Prisma generate/validate، تست PostgreSQL integration، build/lint و بررسی CI، آن را تأییدشده یا آماده اتصال مسیرها تلقی نمی‌کنیم. GAP-SEC001-01 باز می‌ماند.

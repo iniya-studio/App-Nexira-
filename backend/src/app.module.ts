@@ -15,6 +15,7 @@ import { FriendsModule } from './modules/friends/friends.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SessionModule } from './modules/session/session.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { SharedRateLimitModule } from './common/rate-limit/shared-rate-limit.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { PrismaModule } from './prisma/prisma.module';
       envFilePath: '.env',
     }),
     PrismaModule,
+    SharedRateLimitModule,
     IdentityModule,
     SessionModule,
     GuestIdentityModule,
