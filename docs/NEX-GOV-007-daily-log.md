@@ -159,13 +159,14 @@
 - ارسال مجدد ایمیل تأیید در `EmailVerificationService` نیز هنوز از `Map` درون‌فرایندی استفاده می‌کند.
 - تبدیل حساب مهمان و تلاش مجدد آن از شمارنده اتمیک PostgreSQL در جدول `GuestConversionRateLimit` استفاده می‌کنند؛ بنابراین این دو مسیر نباید به‌اشتباه «کاملاً حافظه‌ای» گزارش شوند.
 - محدودسازی مسیرهای تبدیل، پیاده‌سازی مشترک/Adapter واحدی با مسیرهای دیگر نیست و در کد `GuestIdentityService` قرار دارد.
+- برای عملیات مسابقه نیز `MatchRateLimitService` جداگانه با upsert اتمیک PostgreSQL روی جدول `MatchRateLimit` وجود دارد؛ این سرویس در محدوده مستقیم NEX-BE-003 نیست و نباید بی‌دلیل در این اصلاح بازطراحی شود.
 - سند فنی `docs/operations/NEX-BE-003-Distributed-Rate-Limiting-Hardening.md` وضعیت کلی «محدودسازی موقت درون‌فرایندی» را بیان می‌کند؛ این توصیف با وضعیت فعلی مسیر تبدیل مهمان کاملاً منطبق نیست و باید پس از تکمیل ممیزی، دقیق‌سازی شود.
-- کنترل IP در Controller مهمان از `request.ip` و سپس `socket.remoteAddress` استفاده می‌کند و کامنت کد تصریح می‌کند که به Headerهای Forwarded بدون پیکربندی Proxy مورد اعتماد اتکا نشود.
+- کنترل IP در Controller مهمان از `request.ip` و سپس `socket.remoteAddress` استفاده می‌کند و کامنت کد تصریح می‌کند که به Headerهای Forwarded بدون پیکربندی Proxy مورد اعتماد اتکا نشود. تنظیم `TRUST_PROXY_HOPS` در `main.ts` اعمال می‌شود؛ مقدار پیش‌فرض نمونه توسعه `0` و مقدار نمونه staging برابر `1` است، پس مقدار محیط استقرار باید با توپولوژی واقعی Proxy تطبیق داده شود.
 
 **شواهد کد بررسی‌شده:**
 - `backend/src/modules/guest-identity/guest-identity.service.ts` — Blob SHA: `930109dc7cef1e236d0154b223fc609543b0ab15`
 - `backend/src/modules/auth/email-verification.service.ts` — Blob SHA: `eb2813dc391408e1b09912c3fa59897c9f91b562`
-- `backend/src/common/rate-limit/match-rate-limit.service.ts` — Blob SHA: `d8cc1974cc70deaa3101be45137eaedf6bbe7199`
+- `backend/src/common/rate-limit/match-rate-limit.service.ts` — Blob SHA: `d8cc1974cc70deaa3101be45137eaedf6bbe7199` (سرویس مجزای محدودسازی عملیات مسابقه)
 - `backend/src/modules/guest-identity/guest-identity.controller.ts` — Blob SHA: `6557d228d36a758dfb46ce92215cc612b16ae903`
 - `backend/src/modules/auth/auth.controller.ts` — Blob SHA: `c1ec3e0da717c292117c3bbb4ef1cf9251d6c6c3`
 - [سند فنی فعلی Rate Limiting](https://github.com/iniya-studio/App-Nexira-/blob/main/docs/operations/NEX-BE-003-Distributed-Rate-Limiting-Hardening.md)
