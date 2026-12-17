@@ -202,6 +202,7 @@ describe('Guest conversion during an active public 1v1 match integration', () =>
       config as unknown as ConfigService,
       {} as never,
       emailVerification as unknown as EmailVerificationService,
+      { consume: jest.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 60 }) } as never,
     );
     const conversion = new GuestIdentityService(
       prisma,
