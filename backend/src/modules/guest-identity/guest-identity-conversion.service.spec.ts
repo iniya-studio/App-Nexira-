@@ -137,6 +137,7 @@ describe('GuestIdentityService conversion', () => {
       config as unknown as ConfigService,
       emailVerification as unknown as EmailVerificationService,
       auth as unknown as AuthService,
+      { consume: jest.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 60 }) } as never,
     );
   });
 

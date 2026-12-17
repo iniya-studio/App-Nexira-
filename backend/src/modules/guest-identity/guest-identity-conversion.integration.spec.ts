@@ -210,6 +210,7 @@ describe('Guest conversion during an active public 1v1 match integration', () =>
       config as unknown as ConfigService,
       emailVerification as unknown as EmailVerificationService,
       auth,
+      { consume: jest.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 60 }) } as never,
     );
 
     await expect(conversion.retryConversion(sourceRefreshToken, idempotencyKey)).rejects.toBeInstanceOf(ConflictException);

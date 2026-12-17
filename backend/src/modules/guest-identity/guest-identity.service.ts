@@ -10,6 +10,7 @@ import { EmailVerificationService } from '../auth/email-verification.service';
 import { AuthService } from '../auth/auth.service';
 import { GuestConversionDto } from './dto/guest-conversion.dto';
 import { GuestConversionReplayCrypto, GuestConversionReplayAad } from './guest-conversion-replay-crypto';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 
 type GuestConversionResponse = {
   user: { id: string; email: string | null; username: string; displayName: string; preferredLanguage: string; emailVerifiedAt: Date | null };
@@ -21,7 +22,6 @@ type GuestConversionResponse = {
 
 @Injectable()
 export class GuestIdentityService {
-  private readonly attempts = new Map<string, { count: number; resetAt: number }>();
   private readonly replayCrypto: GuestConversionReplayCrypto;
 
   constructor(
@@ -30,10 +30,11 @@ export class GuestIdentityService {
     private readonly config: ConfigService,
     private readonly emailVerification: EmailVerificationService,
     private readonly auth: AuthService,
+    private readonly sharedRateLimit: SharedRateLimitService,
   ) { this.replayCrypto = new GuestConversionReplayCrypto(config); }
 
   async start(clientKey: string) {
-    this.enforceStartLimit(clientKey);
+    await this.enforceStartLimit(clientKey);
     return this.prisma.$transaction(async (tx) => {
       const guest = await tx.guestIdentity.create({
         data: { status: GuestIdentityStatus.ACTIVE },
@@ -553,30 +554,21 @@ export class GuestIdentityService {
     }
   }
 
-  private enforceStartLimit(clientKey: string): void {
-    const max = Number(this.config.get<string>('GUEST_START_MAX_ATTEMPTS', '10'));
-    const windowMs = Number(this.config.get<string>('GUEST_START_WINDOW_SECONDS', '60')) * 1000;
-    if (!Number.isSafeInteger(max) || max < 1 || !Number.isSafeInteger(windowMs) || windowMs < 1000) {
-      throw new Error('Invalid guest start rate-limit configuration');
+  private async enforceStartLimit(clientKey: string): Promise<void> {
+    const max = this.positiveInteger('GUEST_START_MAX_ATTEMPTS', 10);
+    const windowSeconds = this.positiveInteger('GUEST_START_WINDOW_SECONDS', 60);
+    const decision = await this.sharedRateLimit.consume(
+      'guest.start.ip',
+      clientKey || 'unknown',
+      max,
+      windowSeconds,
+    );
+    if (!decision.allowed) {
+      throw new HttpException({
+        message: 'Guest start rate limit exceeded',
+        retryAfterSeconds: decision.retryAfterSeconds,
+      }, HttpStatus.TOO_MANY_REQUESTS);
     }
-    this.enforceLimit(clientKey, max, windowMs, 'Guest start rate limit exceeded');
-  }
-
-  private enforceLimit(key: string, max: number, windowMs: number, message: string): void {
-    const now = Date.now();
-    const current = this.attempts.get(key);
-    if (this.attempts.size >= 10000) {
-      for (const [entryKey, value] of this.attempts) if (value.resetAt <= now) this.attempts.delete(entryKey);
-      if (this.attempts.size >= 10000 && !this.attempts.has(key)) {
-        throw new HttpException('Guest identity limiter is at capacity', HttpStatus.TOO_MANY_REQUESTS);
-      }
-    }
-    if (!current || current.resetAt <= now) {
-      this.attempts.set(key, { count: 1, resetAt: now + windowMs });
-      return;
-    }
-    if (current.count >= max) throw new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
-    current.count += 1;
   }
 
   private positiveInteger(key: string, fallback: number): number {
