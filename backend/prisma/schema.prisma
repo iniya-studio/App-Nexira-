@@ -1145,7 +1145,6 @@ model Notification {
   @@index([guestIdentityId, readAt, createdAt])
 }
 
-
 // Shared PostgreSQL-backed abuse counters for account, identity, profile and session operations.
 // Subjects are HMACed before persistence; raw identifiers and credentials are never stored.
 model SharedRateLimitBucket {

@@ -4,17 +4,18 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SharedRateLimitService } from './shared-rate-limit.service';
 
 describe('Shared rate limit PostgreSQL integration', () => {
-  const prisma = new PrismaService();
+  const firstPrisma = new PrismaService();
+  const secondPrisma = new PrismaService();
   const secret = 'integration-test-secret-'.padEnd(48, 'x');
   const config = {
     get: (key: string) => key === 'NEXIRA_RATE_LIMIT_HMAC_SECRET' ? secret : undefined,
   } as unknown as ConfigService;
-  const firstInstance = new SharedRateLimitService(prisma, config);
-  const secondInstance = new SharedRateLimitService(prisma, config);
+  const firstInstance = new SharedRateLimitService(firstPrisma, config);
+  const secondInstance = new SharedRateLimitService(secondPrisma, config);
   const subject = `integration:${randomUUID()}`;
 
   beforeAll(async () => {
-    await prisma.$connect();
+    await Promise.all([firstPrisma.$connect(), secondPrisma.$connect()]);
   });
 
   afterAll(async () => {
@@ -26,8 +27,8 @@ describe('Shared rate limit PostgreSQL integration', () => {
     ].map(([scope, keySubject]) => createHmac('sha256', secret)
       .update(`nexira:shared-rate-limit:v1:${scope}:3600:${keySubject}`)
       .digest('hex'));
-    await prisma.sharedRateLimitBucket.deleteMany({ where: { bucketKey: { in: keys } } });
-    await prisma.$disconnect();
+    await firstPrisma.sharedRateLimitBucket.deleteMany({ where: { bucketKey: { in: keys } } });
+    await Promise.all([firstPrisma.$disconnect(), secondPrisma.$disconnect()]);
   });
 
   it('enforces one atomic fixed-window counter across independent service instances', async () => {
@@ -64,7 +65,7 @@ describe('Shared rate limit PostgreSQL integration', () => {
 
   it('fails closed when the independent HMAC secret is missing or too short', async () => {
     const invalidConfig = { get: () => 'short' } as unknown as ConfigService;
-    const invalidInstance = new SharedRateLimitService(prisma, invalidConfig);
+    const invalidInstance = new SharedRateLimitService(firstPrisma, invalidConfig);
     await expect(invalidInstance.consume('integration.invalid-secret', subject, 1, 60))
       .rejects.toThrow('NEXIRA_RATE_LIMIT_HMAC_SECRET must contain at least 32 bytes');
   });
