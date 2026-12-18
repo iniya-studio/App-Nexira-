@@ -242,18 +242,19 @@ describe('Guest identity and session integration', () => {
   it('slides refresh expiry by 30 days while keeping the 90-day absolute session deadline fixed', async () => {
     const started = await startGuest();
     const absoluteExpiresAt = Date.parse(started.session.expiresAt);
+    const firstRotationStartedAt = Date.now();
     const firstRotation = await sessions.refresh(
       started.tokens.refreshToken,
       randomBytes(32).toString('base64url'),
       `refresh-sliding-first-${randomUUID()}`,
     );
-    const firstRotationAt = Date.now();
+    const firstRotationCompletedAt = Date.now();
     const firstRefreshExpiresAt = Date.parse(firstRotation.tokens.refreshTokenExpiresAt);
     const thirtyDays = 30 * 24 * 60 * 60 * 1000;
 
     expect(Date.parse(firstRotation.session.expiresAt)).toBe(absoluteExpiresAt);
-    expect(firstRefreshExpiresAt - firstRotationAt).toBeGreaterThanOrEqual(thirtyDays);
-    expect(firstRefreshExpiresAt - firstRotationAt).toBeLessThanOrEqual(thirtyDays);
+    expect(firstRefreshExpiresAt - firstRotationStartedAt).toBeGreaterThanOrEqual(thirtyDays);
+    expect(firstRefreshExpiresAt - firstRotationCompletedAt).toBeLessThanOrEqual(thirtyDays);
 
     const cappedAbsoluteExpiry = new Date(Date.now() + 5 * 60 * 1000);
     await prisma.userSession.update({
