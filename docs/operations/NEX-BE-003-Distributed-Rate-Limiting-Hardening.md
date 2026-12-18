@@ -53,7 +53,7 @@ The following operations remain subject to the SEC-001 audit and acceptance proc
 
 1. Refresh Session — accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Shared PostgreSQL IP and keyed token-fingerprint scopes execute before credential format validation and before any refresh transaction; raw refresh tokens and idempotency keys are never bucket subjects.
 2. Session list, logout, logout-all and session revoke — accepted by Backend CI #1271 (Run ID 50320042117; commit `926051ea3c981e8b4af13bafc4d476709d8a507a`). Shared PostgreSQL principal and trusted-IP scopes, UUID v4 validation for Revoke, and atomic Logout All session/refresh-token revocation passed; PostgreSQL integration 24/24, Controller unit 5/5, Service unit 10/10, and Refresh Rate Limit unit 4/4.
-3. Profile update — read-only audit completed; no shared limiter is currently invoked. Principal-scoped implementation and path-specific acceptance remain pending; findings and acceptance criteria are recorded in NEX-GOV-007.
+3. Profile update — principal-scoped shared PostgreSQL limiter integrated at `PATCH /profile/me`: 10 attempts per principal per 900 seconds, independent USER/GUEST subjects; CI/PostgreSQL acceptance pending.
 4. Any additional sensitive path discovered by the section-wide audit.
 
 Each path must be audited, have its gaps recorded, be implemented independently, pass unit/integration/regression tests, and have evidence recorded in NEX-GOV-007 before moving to the next sub-scope.
@@ -66,6 +66,7 @@ Each path must be audited, have its gaps recorded, be implemented independently,
 - Keep scopes and subjects separated to prevent cross-operation counter collisions.
 - Enforce limits before expensive password hashing, token lookup where applicable, and email delivery.
 - Refresh Session defaults: 30 attempts per trusted IP per 15 minutes; 10 attempts per valid token fingerprint per 15 minutes. Values are configurable through `REFRESH_SESSION_IP_*` and `REFRESH_SESSION_TOKEN_*` environment variables.
+- Profile Update default: 10 attempts per authenticated principal per 15 minutes, with separate `USER:<id>` and `GUEST:<id>` subjects and no IP scope. Configure through `PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS` and `PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS`.
 - Session management defaults (each scope uses a 15-minute window): List — 60 per principal / 120 per IP; Logout — 30 per principal / 60 per IP; Logout All — 10 per principal / 30 per IP; Revoke — 30 per principal / 60 per IP. Each operation has independent `SESSION_<OPERATION>_PRINCIPAL_*` and `SESSION_<OPERATION>_IP_*` configuration values in the development and staging examples.
 - Return stable HTTP 429 responses with `retryAfterSeconds` when blocked.
 - Shared-store errors must fail closed; never silently fall back to per-instance Maps in production.
