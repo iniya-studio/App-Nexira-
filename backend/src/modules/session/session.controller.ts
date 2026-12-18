@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Ip, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { RefreshSessionDto } from './refresh-session.dto';
@@ -11,8 +11,8 @@ export class SessionController {
   constructor(private readonly sessions: SessionService) {}
 
   @Post('refresh')
-  refresh(@Body() body: RefreshSessionDto) {
-    return this.sessions.refresh(body.refreshToken, body.idempotencyKey);
+  refresh(@Body() body: RefreshSessionDto, @Ip() ip: string) {
+    return this.sessions.refresh(body.refreshToken, body.idempotencyKey, ip);
   }
 
   @UseGuards(AccessTokenGuard)
