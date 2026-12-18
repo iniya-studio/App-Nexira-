@@ -160,7 +160,7 @@ describe('GuestIdentityService conversion', () => {
       'guest-1',
     );
     expect(tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ displayName: 'Player-guest-' }),
+      data: expect.objectContaining({ displayName: 'Player One' }),
     }));
     expect(tx.companionProfile.updateMany).toHaveBeenCalledWith({
       where: { guestIdentityId: 'guest-1', userId: null },
