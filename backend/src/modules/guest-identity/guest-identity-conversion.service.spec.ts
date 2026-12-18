@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GuestIdentityStatus, PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -53,7 +53,7 @@ describe('GuestIdentityService conversion', () => {
     tx = {
       guestIdentity: {
         findUnique: jest.fn().mockResolvedValue({
-          id: 'guest-1', status: GuestIdentityStatus.ACTIVE, convertedToUserId: null,
+          id: 'guest-1', status: GuestIdentityStatus.ACTIVE, convertedToUserId: null, displayName: null,
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -159,6 +159,9 @@ describe('GuestIdentityService conversion', () => {
       'SELECT "id" FROM "GuestIdentity" WHERE "id" = $1::uuid FOR UPDATE',
       'guest-1',
     );
+    expect(tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ displayName: 'Player-guest-' }),
+    }));
     expect(tx.companionProfile.updateMany).toHaveBeenCalledWith({
       where: { guestIdentityId: 'guest-1', userId: null },
       data: { guestIdentityId: null, userId: 'user-1' },
@@ -191,6 +194,29 @@ describe('GuestIdentityService conversion', () => {
     expect(result.emailVerification).toEqual({ required: true, verified: false });
   });
 
+
+  it('normalizes an explicitly supplied guest display name before account creation', async () => {
+    await service.convert(principal, { ...input, displayName: ' Cafe\u0301 ' }, 'B'.repeat(43));
+    expect(tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ displayName: 'Café' }),
+    }));
+  });
+
+  it('rejects an invalid explicit guest display name before opening a conversion transaction', async () => {
+    await expect(service.convert(principal, { ...input, displayName: 'Bad\u200BName' }, 'B'.repeat(43)))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.user.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a legacy guest display name that violates the canonical contract instead of transferring it', async () => {
+    tx.guestIdentity.findUnique.mockResolvedValue({
+      id: 'guest-1', status: GuestIdentityStatus.ACTIVE, convertedToUserId: null, displayName: 'Legacy\u202EName',
+    });
+    await expect(service.convert(principal, { ...input, displayName: undefined }, 'B'.repeat(43)))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.user.create).not.toHaveBeenCalled();
+  });
 
   it('transfers guest XP snapshot and immutable ledger entries into the new user atomically', async () => {
     const createdAt = new Date('2026-11-13T10:00:00.000Z');

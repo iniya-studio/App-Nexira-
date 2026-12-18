@@ -64,6 +64,24 @@ describe('ProfileService', () => {
     expect(prisma.user.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: { displayName: 'Café' } }));
     expect(result.profile.displayName).toBe('Café');
   });
+  it('rejects control and invisible characters without persisting a profile name', async () => {
+    await expect(service.updateMyProfile(user, { displayName: 'Bad\u202EName' }))
+      .rejects.toThrow('Display name contains unsupported control or invisible characters');
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('accepts RTL names through the shared validator', async () => {
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+    prisma.user.findFirst.mockResolvedValue({
+      id: 'user-1', username: 'player_1', displayName: 'میلاد', preferredLanguage: 'en', createdAt: new Date(),
+    });
+    prisma.matchParticipant.findMany.mockResolvedValue([]);
+    await service.updateMyProfile(user, { displayName: ' میلاد ' });
+    expect(prisma.user.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: { displayName: 'میلاد' },
+    }));
+  });
+
   it('canonicalizes a registered profile locale before persistence', async () => {
     prisma.user.updateMany.mockResolvedValue({ count: 1 });
     prisma.user.findFirst.mockResolvedValue({

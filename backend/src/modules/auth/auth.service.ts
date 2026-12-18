@@ -15,6 +15,7 @@ import { GoogleIdentityVerifier } from './google-identity-verifier';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationService } from './email-verification.service';
 import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
+import { normalizeDisplayName } from '../../common/validation/display-name';
 
 @Injectable()
 export class AuthService {
@@ -66,7 +67,7 @@ export class AuthService {
   async register(input: RegisterDto, ipAddress: string) {
     const email = this.normalizeEmail(input.email);
     const username = input.username.trim().toLowerCase();
-    const displayName = input.displayName.trim();
+    const displayName = normalizeDisplayName(input.displayName);
     await this.enforceLimit('auth.register.ip', ipAddress || 'unknown', 'AUTH_REGISTER_MAX_ATTEMPTS', 'AUTH_REGISTER_WINDOW_SECONDS', 5, 3600);
 
     const passwordHash = await this.hashPassword(input.password);
@@ -225,7 +226,7 @@ export class AuthService {
     }
 
     const username = await this.generateAvailableUsername(email);
-    const displayName = claims.name?.trim().slice(0, 40) || username;
+    const displayName = this.googleDisplayName(claims.name, username);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
@@ -295,6 +296,16 @@ export class AuthService {
       throw new Error(`${key} must be a positive integer`);
     }
     return value;
+  }
+
+  private googleDisplayName(value: string | undefined, fallback: string): string {
+    if (typeof value !== 'string' || value.trim().length === 0) return fallback;
+    try {
+      return normalizeDisplayName(value);
+    } catch {
+      // Provider profile names are optional; never truncate malformed text into a new name.
+      return fallback;
+    }
   }
 
   private normalizeEmail(email: string): string {

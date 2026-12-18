@@ -517,3 +517,14 @@ Acceptance requires frontend tests, production build, Android CI/APK build, and 
 Acceptance for this UI change: the profile structure test asserts the legacy tabs/state are absent and the retained cards/account modal entry remain; frontend tests and Android CI must pass. Physical-device visual verification is still required.
 
 **Scope status:** the temporary removal and retained-card structure can be closed after green CI and APK visual verification. The wider Profile/Account capability is not declared complete: the previously documented live HTTPS backend, account/session end-to-end flows, provider configuration, and physical-device acceptance remain open release gates.
+
+
+## 2026-12-18 canonical Display Name implementation clarification
+
+The V1 Display Name contract in section 2.2 is implemented through one shared server-side normalizer used by Registration, Guest Conversion, new Google account creation, and Profile Update.
+
+- The canonical allowed punctuation set is period (.), underscore (_), ASCII apostrophe ('), right single quotation mark (’), and hyphen (-), in addition to international Unicode letters/marks, numbers, and ordinary spaces.
+- Emoji and other symbols are rejected. Google sign-up does not truncate unsupported provider text; it uses the generated username as the display-name fallback when the provider name is absent, blank, or invalid.
+- Unicode NFC normalization is applied before the 1–40 Unicode code-point length check. Control, format/invisible, surrogate, private-use, and unassigned code points are rejected before trimming, so leading/trailing control characters cannot be silently stripped.
+- DTOs enforce string shape; the shared service-level normalizer is the authoritative policy and prevents entry-point-specific validation drift.
+- A guest conversion with no explicit replacement preserves the guest's canonical display name. A legacy stored guest name that violates the current policy is not silently transferred; conversion requires a valid replacement display name.

@@ -20,7 +20,5 @@ export class GuestConversionDto {
 
   @ValidateIf((_object, value) => value !== undefined)
   @IsString()
-  @Length(1, 80)
-  @Matches(/^[\p{L}\p{M}\p{N} ._'’-]+$/u)
   displayName?: string;
 }

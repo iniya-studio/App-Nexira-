@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { normalizeDisplayName } from '../../common/validation/display-name';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
@@ -66,7 +67,7 @@ export class ProfileService {
     if (input.displayName === undefined && input.preferredLanguage === undefined) {
       throw new BadRequestException('At least one supported profile field is required');
     }
-    const displayName = input.displayName === undefined ? undefined : this.normalizeDisplayName(input.displayName);
+    const displayName = input.displayName === undefined ? undefined : normalizeDisplayName(input.displayName);
     const preferredLanguage = input.preferredLanguage === undefined ? undefined : normalizeLocaleCode(input.preferredLanguage);
     if (preferredLanguage !== undefined && !isEnabledLocale(preferredLanguage)) {
       throw new BadRequestException('Unsupported profile language');
@@ -119,24 +120,6 @@ export class ProfileService {
     const value = raw === undefined || raw === '' ? fallback : Number(raw);
     if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${key} must be a positive integer`);
     return value;
-  }
-
-  private normalizeDisplayName(value: string): string {
-    const normalized = value.normalize('NFC').trim();
-    const codePoints = Array.from(normalized);
-    if (codePoints.length < 1 || codePoints.length > 40) {
-      throw new BadRequestException('Display name must contain 1 to 40 Unicode code points');
-    }
-    const hasUnsupportedCharacters = codePoints.some((character) => {
-      const point = character.codePointAt(0) ?? 0;
-      return point <= 0x1f || (point >= 0x7f && point <= 0x9f)
-        || (point >= 0x200b && point <= 0x200f) || (point >= 0x202a && point <= 0x202e)
-        || point === 0x2060 || (point >= 0x2066 && point <= 0x2069) || point === 0xfeff;
-    });
-    if (hasUnsupportedCharacters) {
-      throw new BadRequestException('Display name contains unsupported invisible or control characters');
-    }
-    return normalized;
   }
 
   private guestFallback(id: string): string {

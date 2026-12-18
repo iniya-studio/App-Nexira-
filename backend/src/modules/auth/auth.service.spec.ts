@@ -109,6 +109,24 @@ describe('AuthService', () => {
     });
   });
 
+  it('normalizes display names to NFC before registration persistence', async () => {
+    await service.register({
+      email: 'cafe@example.com', password: 'a-long-and-strong-password', username: 'cafe_player',
+      displayName: ' Cafe\u0301 ',
+    }, '127.0.0.1');
+    expect(tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ displayName: 'Café' }),
+    }));
+  });
+
+  it('rejects unsupported display names before creating an account', async () => {
+    await expect(service.register({
+      email: 'bad-name@example.com', password: 'a-long-and-strong-password', username: 'bad_name',
+      displayName: 'Bad\u202EName',
+    }, '127.0.0.1')).rejects.toThrow('Display name contains unsupported control or invisible characters');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects duplicate email or username without creating a session', async () => {
     prisma.$transaction.mockRejectedValue({ code: 'P2002' });
     await expect(service.register({
@@ -210,7 +228,23 @@ describe('AuthService', () => {
         },
       }),
     }));
+    expect(tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ displayName: 'New Player' }),
+    }));
     expect(sessions.createSessionInTransaction).toHaveBeenCalled();
+  });
+
+  it('uses the generated username when the Google profile name is unsupported', async () => {
+    prisma.externalIdentity.findUnique.mockResolvedValue(null);
+    prisma.user.findUnique.mockResolvedValue(null);
+    google.verify.mockResolvedValue({
+      sub: 'google-subject-invalid-name', email: 'invalid-name@example.com',
+      email_verified: true, name: 'Unsafe\u202EName',
+    });
+    await service.googleSignIn('signed-google-id-token', '127.0.0.1', 'n'.repeat(43));
+    expect(tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ displayName: expect.stringMatching(/^invalidname_[a-f0-9]{6}$/) }),
+    }));
   });
 
   it('issues a one-time Google challenge with IP-based rate limiting', async () => {

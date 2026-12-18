@@ -11,6 +11,7 @@ import { AuthService } from '../auth/auth.service';
 import { GuestConversionDto } from './dto/guest-conversion.dto';
 import { GuestConversionReplayCrypto, GuestConversionReplayAad } from './guest-conversion-replay-crypto';
 import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
+import { normalizeDisplayName } from '../../common/validation/display-name';
 
 type GuestConversionResponse = {
   user: { id: string; email: string | null; username: string; displayName: string; preferredLanguage: string; emailVerifiedAt: Date | null };
@@ -74,7 +75,7 @@ export class GuestIdentityService {
 
     const email = input.email.trim().toLowerCase();
     const username = input.username.trim().toLowerCase();
-    const requestedDisplayName = input.displayName?.normalize('NFC').trim();
+    const requestedDisplayName = input.displayName === undefined ? undefined : normalizeDisplayName(input.displayName);
     const passwordHash = await this.auth.hashGuestConversionPassword(input.password);
 
     let converted: { response: GuestConversionResponse; replayed: boolean } | { recoveryExpired: true } | { invalidReplay: true };
@@ -217,10 +218,13 @@ export class GuestIdentityService {
           throw new UnauthorizedException('Guest refresh token is no longer active');
         }
 
+        const inheritedDisplayName = guest.displayName
+          ? normalizeDisplayName(guest.displayName)
+          : `Player-${guest.id.slice(0, 6)}`;
         const user = await this.auth.createGuestConversionUser(tx, {
           email,
           username,
-          displayName: requestedDisplayName || guest.displayName || `Player-${guest.id.slice(0, 6)}`,
+          displayName: requestedDisplayName ?? inheritedDisplayName,
           passwordHash,
         });
 

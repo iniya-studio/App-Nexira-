@@ -14,6 +14,5 @@ export class RegisterDto {
   username!: string;
 
   @IsString()
-  @Length(1, 40)
   displayName!: string;
 }
