@@ -21,12 +21,18 @@ import { MatchmakingService } from '../matchmaking/matchmaking.service';
 import { MatchSettlementService } from '../match/match-settlement.service';
 import { SessionService } from './session.service';
 import { AuthService } from '../auth/auth.service';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 
 describe('Guest identity and session integration', () => {
   const values: Record<string, string> = {
     JWT_SECRET: Buffer.alloc(32, 11).toString('base64'),
     JWT_ISSUER: 'https://integration.nexira.test',
     JWT_AUDIENCE: 'nexira-integration',
+    NEXIRA_RATE_LIMIT_HMAC_SECRET: Buffer.alloc(32, 31).toString('base64'),
+    REFRESH_SESSION_IP_MAX_ATTEMPTS: '100',
+    REFRESH_SESSION_IP_WINDOW_SECONDS: '900',
+    REFRESH_SESSION_TOKEN_MAX_ATTEMPTS: '100',
+    REFRESH_SESSION_TOKEN_WINDOW_SECONDS: '900',
     ACCESS_TOKEN_TTL_SECONDS: '900',
     SESSION_ABSOLUTE_TTL_SECONDS: '3600',
     REFRESH_TOKEN_TTL_SECONDS: '1800',
@@ -56,9 +62,9 @@ describe('Guest identity and session integration', () => {
 
   const prisma = new PrismaService();
   const accessTokens = new AccessTokenService(config);
-  const sessions = new SessionService(prisma, config, accessTokens);
+  const sharedRateLimit = new SharedRateLimitService(prisma, config);
+  const sessions = new SessionService(prisma, config, accessTokens, sharedRateLimit);
   const emailVerification = { issueAndSend: async () => 'SENT' };
-  const sharedRateLimit = { consume: jest.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 60 }) } as never;
   const auth = new AuthService(prisma, sessions, config, {} as never, emailVerification as never, sharedRateLimit);
   const guests = new GuestIdentityService(prisma, sessions, config, emailVerification as never, auth, sharedRateLimit);
   const matchmaking = new MatchmakingService(prisma, new MatchService(prisma), {
@@ -116,6 +122,34 @@ describe('Guest identity and session integration', () => {
     return result;
   }
 
+  it('counts malformed refresh credentials against the shared PostgreSQL IP limit before opening a transaction', async () => {
+    const ip = `refresh-malformed-${randomUUID()}`;
+    values.REFRESH_SESSION_IP_MAX_ATTEMPTS = '1';
+    try {
+      await expect(sessions.refresh('malformed-token', 'malformed-key', ip))
+        .rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(sessions.refresh('another-malformed-token', 'another-malformed-key', ip))
+        .rejects.toMatchObject({ status: 429 });
+    } finally {
+      values.REFRESH_SESSION_IP_MAX_ATTEMPTS = '100';
+    }
+  });
+
+  it('allows only one concurrent refresh rotation for a token', async () => {
+    const started = await startGuest();
+    const ip = `refresh-concurrency-${randomUUID()}`;
+    const outcomes = await Promise.allSettled([
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), ip),
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), ip),
+    ]);
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const oldToken = await prisma.refreshToken.findUnique({
+      where: { tokenHash: require('node:crypto').createHash('sha256').update(started.tokens.refreshToken).digest('hex') },
+    });
+    expect(oldToken?.consumedAt).toBeInstanceOf(Date);
+  });
+
   it('creates a guest session, rotates refresh credentials, and returns the same response for a safe retry', async () => {
     const started = await startGuest();
     expect(started.principal.principalType).toBe(PrincipalType.GUEST);
@@ -127,13 +161,13 @@ describe('Guest identity and session integration', () => {
     });
 
     const idempotencyKey = randomBytes(32).toString('base64url');
-    const rotated = await sessions.refresh(started.tokens.refreshToken, idempotencyKey);
+    const rotated = await sessions.refresh(started.tokens.refreshToken, idempotencyKey, 'refresh-integration-primary');
     const retried = await sessions.refresh(started.tokens.refreshToken, idempotencyKey);
     expect(retried).toEqual(rotated);
     expect(rotated.tokens.refreshToken).not.toBe(started.tokens.refreshToken);
 
     await expect(
-      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url')),
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), 'refresh-integration-secondary'),
     ).rejects.toThrow('Refresh token reuse detected');
     const revoked = await prisma.userSession.findUnique({ where: { id: started.session.sessionId } });
     expect(revoked?.revokedAt).not.toBeNull();
