@@ -186,7 +186,8 @@ export class SessionService {
     return outcome.response;
   }
 
-  async logout(principal: AuthenticatedPrincipal): Promise<{ success: true }> {
+  async logout(principal: AuthenticatedPrincipal, ipAddress: string): Promise<{ success: true }> {
+    await this.applySessionManagementRateLimit('logout', principal, ipAddress, 'SESSION_LOGOUT', 30, 60);
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       await tx.userSession.updateMany({
@@ -216,8 +217,9 @@ export class SessionService {
     return { success: true };
   }
 
-  async listSessions(principal: AuthenticatedPrincipal) {
+  async listSessions(principal: AuthenticatedPrincipal, ipAddress: string) {
     this.requireRegisteredUser(principal);
+    await this.applySessionManagementRateLimit('list', principal, ipAddress, 'SESSION_LIST', 60, 120);
     const now = new Date();
     const recentSince = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     const sessions = await this.prisma.userSession.findMany({
@@ -238,24 +240,38 @@ export class SessionService {
     };
   }
 
-  async logoutAll(principal: AuthenticatedPrincipal): Promise<{ success: true; revokedSessions: number }> {
+  async logoutAll(principal: AuthenticatedPrincipal, ipAddress: string): Promise<{ success: true; revokedSessions: number }> {
     this.requireRegisteredUser(principal);
+    await this.applySessionManagementRateLimit('logout-all', principal, ipAddress, 'SESSION_LOGOUT_ALL', 10, 30);
     const now = new Date();
     return this.prisma.$transaction(async (tx) => {
-      const owned = await tx.userSession.findMany({
-        where: { userId: principal.principalId, revokedAt: null },
-        select: { id: true },
-      });
-      const sessionIds = owned.map((session) => session.id);
-      const revoked = await tx.userSession.updateMany({
-        where: { userId: principal.principalId, revokedAt: null },
-        data: { revokedAt: now },
-      });
-      if (sessionIds.length > 0) {
-        await tx.refreshToken.updateMany({
-          where: { sessionId: { in: sessionIds }, revokedAt: null },
-          data: { revokedAt: now, retryResponseCiphertext: null, retryResponseExpiresAt: null },
-        });
+      // One PostgreSQL statement defines the logout-all snapshot and updates
+      // exactly the refresh tokens belonging to sessions revoked by that statement.
+      // This avoids the read-IDs-then-update race when a new session is created concurrently.
+      const rows = await tx.$queryRaw<Array<{ revokedSessions: number }>>`
+        WITH revoked_sessions AS (
+          UPDATE "UserSession"
+          SET "revokedAt" = ${now}
+          WHERE "userId" = ${principal.principalId}::uuid
+            AND "revokedAt" IS NULL
+          RETURNING "id"
+        ),
+        revoked_refresh_tokens AS (
+          UPDATE "RefreshToken" AS token
+          SET
+            "revokedAt" = ${now},
+            "retryResponseCiphertext" = NULL,
+            "retryResponseExpiresAt" = NULL
+          WHERE token."sessionId" IN (SELECT "id" FROM revoked_sessions)
+            AND token."revokedAt" IS NULL
+          RETURNING token."id"
+        )
+        SELECT COUNT(*)::int AS "revokedSessions"
+        FROM revoked_sessions
+      `;
+      const revokedSessions = rows[0]?.revokedSessions;
+      if (!Number.isSafeInteger(revokedSessions) || revokedSessions < 0) {
+        throw new Error('Logout-all did not return a valid revoked session count');
       }
       await tx.identityAuditEvent.create({
         data: {
@@ -264,15 +280,16 @@ export class SessionService {
           principalId: principal.principalId,
           sessionId: principal.sessionId,
           result: 'SUCCESS',
-          metadata: { revokedSessions: revoked.count },
+          metadata: { revokedSessions },
         },
       });
-      return { success: true as const, revokedSessions: revoked.count };
+      return { success: true as const, revokedSessions };
     });
   }
 
-  async revokeSession(principal: AuthenticatedPrincipal, sessionId: string): Promise<{ success: true; revoked: boolean }> {
+  async revokeSession(principal: AuthenticatedPrincipal, sessionId: string, ipAddress: string): Promise<{ success: true; revoked: boolean }> {
     this.requireRegisteredUser(principal);
+    await this.applySessionManagementRateLimit('revoke', principal, ipAddress, 'SESSION_REVOKE', 30, 60);
     const now = new Date();
     return this.prisma.$transaction(async (tx) => {
       const owned = await tx.userSession.findFirst({
@@ -303,12 +320,41 @@ export class SessionService {
     });
   }
 
-  private throwIfLimited(allowed: boolean, retryAfterSeconds: number): void {
+  private async applySessionManagementRateLimit(
+    operation: 'list' | 'logout' | 'logout-all' | 'revoke',
+    principal: AuthenticatedPrincipal,
+    ipAddress: string,
+    configPrefix: string,
+    principalDefault: number,
+    ipDefault: number,
+  ): Promise<void> {
+    const ipLimit = await this.sharedRateLimit.consume(
+      `session.${operation}.ip`,
+      this.ipSubject(ipAddress),
+      this.positiveInteger(`${configPrefix}_IP_MAX_ATTEMPTS`, ipDefault),
+      this.positiveInteger(`${configPrefix}_IP_WINDOW_SECONDS`, 900),
+    );
+    this.throwIfLimited(ipLimit.allowed, ipLimit.retryAfterSeconds, 'Too many session management requests');
+
+    const principalLimit = await this.sharedRateLimit.consume(
+      `session.${operation}.principal`,
+      `${principal.principalType}:${principal.principalId}`,
+      this.positiveInteger(`${configPrefix}_PRINCIPAL_MAX_ATTEMPTS`, principalDefault),
+      this.positiveInteger(`${configPrefix}_PRINCIPAL_WINDOW_SECONDS`, 900),
+    );
+    this.throwIfLimited(principalLimit.allowed, principalLimit.retryAfterSeconds, 'Too many session management requests');
+  }
+
+  private throwIfLimited(
+    allowed: boolean,
+    retryAfterSeconds: number,
+    message = 'Too many refresh attempts',
+  ): void {
     if (!allowed) {
       throw new HttpException(
         {
           statusCode: HttpStatus.TOO_MANY_REQUESTS,
-          message: 'Too many refresh attempts',
+          message,
           retryAfterSeconds,
         },
         HttpStatus.TOO_MANY_REQUESTS,
