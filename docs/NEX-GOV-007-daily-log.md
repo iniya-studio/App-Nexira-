@@ -1000,3 +1000,36 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت GAP-SEC001-03:** **هنوز باز؛ نزدیک به تکمیل، اما بسته نشده است.** ۲۲ سناریوی تعاملی و اجرای کامل CI موفق‌اند؛ تنها معیار A1 مربوط به دسترسی scroll در viewport کوچک نیازمند پوشش مستقیم و قابل اتکاست. پس از تکمیل آن، A1 دوباره ارزیابی می‌شود؛ A3 و A4 به‌عنوان معیارهای مستقل در GAP-06 و GAP-07 باقی می‌مانند.
 
 **گام بعدی:** افزودن آزمون معتبر برای scroll در viewport کوچک، اجرای مجدد Android CI روی commit جدید و سپس تصمیم‌گیری مستند درباره وضعیت A1/GAP-03.
+
+
+### 2026-12-18 — GAP-SEC001-03 / A1 Account UI interaction acceptance تکمیل شد
+
+**Commit آزموده‌شده:** `be1303ee6ca2efa771cf63c19ece2aa683102f1c` روی `main`.
+
+**تکمیل معیار compact viewport و scroll:**
+- آزمون جدید `compact profile viewport configures touch scrolling without clipping long account content` به `app/src/components/AccountSessionPanel.interaction.test.js` اضافه شد.
+- آزمون CSS واقعی پروژه را بارگذاری می‌کند، ساختار viewport و profile panel را mount می‌کند و وجود ۸ ردیف نشست را بررسی می‌کند.
+- قراردادهای بررسی‌شده: `overflow-y: auto`، محدودیت ارتفاع مبتنی بر `100dvh`، `overscroll-behavior-y: contain`، `-webkit-overflow-scrolling: touch`، `touch-action: pan-y` و عدم clip شدن محتوا توسط `.profile-panel`.
+- این آزمون، قرارداد DOM/CSS برای A1 را بررسی می‌کند؛ شبیه‌سازی حرکت انگشت یا پذیرش واقعی scroll روی دستگاه نیست. آزمون فیزیکی همچنان در A3/GAP-SEC001-06 انجام می‌شود.
+- تعداد تست‌های اختصاصی تعاملی AccountSessionPanel: **۲۳**؛ همه سناریوهای A1 از جمله ثبت‌نام، ورود، Guest conversion، Google challenge/cancellation، verification، password flows، session controls، busy/duplicate-submit، safe errors، accessibility و compact viewport پوشش داده شده‌اند.
+
+**شواهد Android CI #1078:**
+- Run ID: `50371783942`
+- Commit: `be1303ee6ca2efa771cf63c19ece2aa683102f1c`
+- [Android CI #1078](https://github.com/iniya-studio/App-Nexira-/actions/runs/50371783942)
+- هر دو Job با نتیجه **success**:
+  - Build and verify Android debug APK — Job ID: `155400346805`
+  - Verify Android Keystore encrypted session storage — Job ID: `155400347363`
+- Frontend و Match Engine: **231/231** تست موفق؛ 0 شکست، 0 لغو، 0 skipped و 0 todo. تست compact viewport در این اجرا با نتیجه موفق ثبت شده است.
+- Web build، Android package build، APK verification و upload همگی موفق؛ Gradle گزارش `BUILD SUCCESSFUL`.
+- APK artifact: `NEXIRA-Android-debug`، Artifact ID: `17259844184`، حجم دقیق: **41,551,605 bytes**؛ SHA-256 فایل ZIP آپلودشده: `dc0ac6cbaad07a76fd06269a2052839d5e22918b1e929618fe7c8cb961281f40`.
+- Android Keystore instrumentation: **2/2** تست روی Emulator؛ `connectedDebugAndroidTest` و Gradle build موفق.
+- Diagnostics artifact ID: `17260197535`.
+
+**محدودیت پیکربندی APK:** در لاگ Build هشدار ثبت شده که Repository Variable به نام `API_BASE_URL` خالی است. بنابراین این APK برای بررسی UI قابل استفاده است، اما قابلیت‌های وابسته به سرور (حساب، پروفایل، matchmaking و Quick Battle) تا استقرار Backend و تنظیم HTTPS API origin قابل پذیرش عملیاتی نیستند. این هشدار، موفقیت Build را نقض نمی‌کند و نباید به‌عنوان تست سرور واقعی تلقی شود.
+
+**تفکیک Backend CI:** Backend CI **#1309** نیز روی همین commit با Run ID `50372921232` موفق شد؛ ۶۸ Test Suite و **501/501** تست موفق و تمام مراحل Prisma، PostgreSQL migrations، NestJS build، ESLint، staging Compose و staging image build موفق بودند. این Workflow مستقل از Android CI #1078 است.
+
+**وضعیت GAP-SEC001-03:** **بسته‌شده برای معیار A1 با شواهد آزمون تعاملی DOM/CSS و CI #1078.** این بسته‌شدن فقط به پوشش خودکار رابط حساب مربوط است؛ پذیرش فیزیکی A3/GAP-SEC001-06 و آزمون زنده Providerها در A4/GAP-SEC001-07 همچنان باز و مستقل هستند. نبود `API_BASE_URL` نیز محدودیت تست سرورمحور APK را صریحاً حفظ می‌کند.
+
+**گام بعدی طبق ترتیب مصوب:** آغاز GAP-SEC001-06 — نصب APK دقیق همین commit روی گوشی واقعی Android 12 و ثبت نتیجه هر سناریوی A3؛ هیچ نتیجه‌ای برای نصب/رفتار فیزیکی از Emulator یا CI استنتاج نمی‌شود.
