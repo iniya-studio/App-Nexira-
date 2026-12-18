@@ -52,7 +52,7 @@
 
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
-| SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01، GAP-SEC001-02 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-03/05/06/07 همچنان باز هستند. بسته‌شدن هر GAP فقط به محدوده و معیارهای پذیرش همان شکاف مربوط است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
+| SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01، GAP-SEC001-02 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-05 پیاده‌سازی و آزمون اصلی آن موفق شده و در انتظار راستی‌آزمایی نهایی پس از هم‌ترازسازی مستندات است؛ GAP-SEC001-03/06/07 باز هستند. بسته‌شدن هر GAP فقط به محدوده و معیارهای پذیرش همان شکاف مربوط است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
 | SEC-002 | مسابقه 1v1 | ارزیابی‌نشده | صحت جریان و نتیجه باید بررسی شود |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
@@ -869,3 +869,42 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت GAP-SEC001-02:** **بسته‌شده با مدرک CI #1294** برای یکپارچگی نرمال‌سازی Display Name در چهار مسیر هویتی مشخص‌شده. این پذیرش به‌معنای بسته‌شدن کل SEC-001 نیست؛ GAP-SEC001-03/05/06/07 همچنان باز هستند.
 
 **گام بعدی:** انتخاب و ممیزی شکاف باز بعدی SEC-001 با دامنه مستقل؛ هیچ شکاف دیگری با این رکورد بسته تلقی نمی‌شود.
+
+### 2026-12-18 — GAP-SEC001-05: اجرای سیاست عمر Access/Refresh/Session و آزمون PostgreSQL
+
+**سیاست مصوب مالک محصول:** Access Token برابر ۱۵ دقیقه (۹۰۰ ثانیه)؛ Refresh Token برابر ۳۰ روز (۲٬۵۹۲٬۰۰۰ ثانیه) با انقضای لغزان در هر refresh موفق؛ Absolute Session برابر ۹۰ روز (۷٬۷۷۶٬۰۰۰ ثانیه) با deadline ثابت. انقضای Refresh Token در هر چرخش به deadline مطلق Session محدود می‌شود. پس از ۳۰ روز عدم refresh موفق یا رسیدن به سقف مطلق ۹۰ روز، ورود مجدد لازم است. این سیاست در V1 برای USER و GUEST یکسان است.
+
+**یافته ممیزی:** منطق SessionService از قبل انقضای لغزان Refresh را به absolute session expiry محدود می‌کرد؛ بنابراین تغییر منطق Production لازم نبود. اصلاحات در این GAP بر هم‌ترازسازی پیکربندی نمونه، قرارداد رسمی و آزمون‌های واقعی متمرکز شد.
+
+**Commitهای پیکربندی و قرارداد:**
+- مقدارهای نمونه Backend .env.example: Access 900، Absolute Session 7776000 و Refresh 2592000 — commit 52a8966 (در تاریخچه main).
+- مقدار Absolute Session در .env.staging.example: 7776000 — commit 7564231 (در تاریخچه main).
+- قرارداد Identity & Access، نسخه 1.4، با TTLهای مصوب و رفتار sliding/cap و سیاست مشترک USER/GUEST — commit 7494538 (در تاریخچه main).
+- آزمون‌های integration واقعی PostgreSQL برای TTL مصوب و انقضای لغزان با سقف ثابت — commit 55c8f84714549136faab69b1fa28a2c0c9b0afa9.
+- اصلاح اندازه‌گیری بازه sliding در آزمون — commit 98633774458349158b4867316840ef0e5f19db44.
+- اصلاح دقت ثانیه‌ای assertion انقضای JWT — commit 64c28ca006f5d4b47211a779e13f74091793ec24.
+- هم‌ترازسازی توضیح .env.example با سیاست مصوب — commit 875417cc2b562ba483624b606db4dfbf4f422451.
+- اصلاح متن تصمیم مالک در NEX-BE-002 از «مقادیر deferred» به مقادیر صریح مصوب — commit 4ee8d06923d637cb37c686448a1ef1b79226f47a.
+
+**شواهد CI روی commit کد/آزمون:**
+- Workflow: Backend CI #1301
+- Run ID: 50361875969
+- Job: Backend Quality Checks — Job ID: 155365931749
+- Commit اجراشده: 64c28ca006f5d4b47211a779e13f74091793ec24
+- نتیجه Run و Job: **success**
+- تمام مراحل موفق: PostgreSQL service initialization، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting، Prisma schema validation، Prisma Client generation، migration روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، staging Compose validation، staging backend image build و cleanup.
+- [Backend CI #1301](https://github.com/iniya-studio/App-Nexira-/actions/runs/50361875969)
+
+**نتایج مستقیم آزمون‌های مرتبط:**
+- session.integration.spec.ts با PostgreSQL: **27/27**
+  - آزمون TTL مصوب ۱۵ دقیقه/۳۰ روز/۹۰ روز: موفق
+  - آزمون sliding refresh با حفظ deadline مطلق ۹۰ روز و cap شدن در deadline: موفق
+- session.service.spec.ts: **10/10**
+- session.refresh-rate-limit.spec.ts: **4/4**
+- session.controller.spec.ts: **5/5**
+
+**مرزهای تغییر:** هیچ منطق Production در SessionService تغییر نکرد؛ هیچ تفاوت TTL برای USER و GUEST اضافه نشد؛ رفتار Refresh rotation و session absolute expiry تغییر ماهوی نکرد. این GAP صرفاً سیاست مصوب را در تنظیمات نمونه، قرارداد و آزمون‌های قابل تکرار تثبیت می‌کند. لاگ PostgreSQL شامل خطاهای مورد انتظار تست‌های منفی سایر ماژول‌ها بود؛ این موارد مانع نبودند و کل Job موفق شد.
+
+**وضعیت GAP-SEC001-05:** پیاده‌سازی و آزمون اصلی روی commit 64c28ca006f5d4b47211a779e13f74091793ec24 موفق است. به‌دلیل دو commit بعدی برای اصلاح توضیحات نمونه و قرارداد، اجرای CI روی آخرین main و راستی‌آزمایی نهایی آن پیش از اعلام بسته‌شدن لازم است. تا آن زمان GAP باز باقی می‌ماند.
+
+**گام بعدی:** تأیید آخرین CI روی آخرین commit main؛ سپس ثبت نتیجه نهایی و بستن فقط GAP-SEC001-05. GAP-SEC001-03/06/07 همچنان مستقل و باز باقی می‌مانند.
