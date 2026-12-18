@@ -162,7 +162,7 @@ describe('Guest identity and session integration', () => {
 
     const idempotencyKey = randomBytes(32).toString('base64url');
     const rotated = await sessions.refresh(started.tokens.refreshToken, idempotencyKey, 'refresh-integration-primary');
-    const retried = await sessions.refresh(started.tokens.refreshToken, idempotencyKey);
+    const retried = await sessions.refresh(started.tokens.refreshToken, idempotencyKey, 'refresh-integration-primary');
     expect(retried).toEqual(rotated);
     expect(rotated.tokens.refreshToken).not.toBe(started.tokens.refreshToken);
 
@@ -182,7 +182,7 @@ describe('Guest identity and session integration', () => {
     });
     await expect(accessGuard.authenticate(started.tokens.accessToken)).rejects.toThrow();
     await expect(
-      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url')),
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), 'refresh-integration-secondary'),
     ).rejects.toThrow();
   });
 
@@ -466,7 +466,7 @@ describe('Guest identity and session integration', () => {
     });
     await expect(accessGuard.authenticate(started.tokens.accessToken)).rejects.toThrow();
     await expect(
-      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url')),
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), 'refresh-integration-secondary'),
     ).rejects.toThrow('Session is not active');
   });
   it('converts an active guest in PostgreSQL, transfers Companion, revokes guest credentials, and issues a USER session', async () => {
@@ -566,7 +566,7 @@ describe('Guest identity and session integration', () => {
 
     await expect(accessGuard.authenticate(started.tokens.accessToken)).rejects.toThrow();
     await expect(
-      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url')),
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), 'refresh-integration-secondary'),
     ).rejects.toThrow();
     expect(result.emailVerification).toEqual({ required: true, verified: false });
   });
