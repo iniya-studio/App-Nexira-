@@ -158,7 +158,7 @@ describe('PasswordLifecycleService', () => {
   it('rejects password changes from guests', async () => {
     await expect(service.changePassword(
       { principalType: PrincipalType.GUEST, principalId: 'guest-1', sessionId: 'guest-session' },
-      'current-password', 'a-long-and-strong-password',
+      'current-password', 'a-long-and-strong-password', '203.0.113.9',
     )).rejects.toBeInstanceOf(ForbiddenException);
     expect(sharedRateLimit.consume).not.toHaveBeenCalled();
   });
