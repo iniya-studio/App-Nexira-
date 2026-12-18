@@ -240,6 +240,14 @@ Apple uses the same provider-independent contract when added for the iOS release
 5. Session returns a new access token and refresh token.
 6. Concurrent refresh attempts must be serialized or guarded by a transaction / conditional update so only one rotation wins, with the same-key retry exception defined in section 4.2.
 
+### 5.6.1 Refresh endpoint abuse controls
+
+- Apply the shared PostgreSQL-backed rate limiter before refresh-token format validation, token lookup, cleanup, hashing/rotation work, or opening the refresh transaction.
+- Enforce an IP scope using trusted client IP resolution (TRUST_PROXY_HOPS): REFRESH_SESSION_IP_MAX_ATTEMPTS=30, REFRESH_SESSION_IP_WINDOW_SECONDS=900.
+- For syntactically valid refresh tokens, enforce a second token-specific scope: REFRESH_SESSION_TOKEN_MAX_ATTEMPTS=10, REFRESH_SESSION_TOKEN_WINDOW_SECONDS=900. Derive the bucket subject with a purpose-separated HMAC fingerprint; never pass or persist the raw refresh token or idempotency key as a bucket subject.
+- Keep DTO type and maximum-length validation, but perform Base64URL/high-entropy format validation in Session after the IP limiter so malformed credential attempts are counted.
+- Return HTTP 429 with retryAfterSeconds when blocked. A shared-store or HMAC configuration failure must fail closed; no in-memory fallback is permitted.
+- These limits do not alter refresh-token rotation, same-key retry, replay detection, revocation, or the approved session lifetime policy.
 A refresh token is never accepted as an API access token.
 
 ### 5.7 Logout and revocation
