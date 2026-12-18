@@ -11,7 +11,7 @@ import {
   ParticipantType,
   PrincipalType,
 } from '@prisma/client';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AccessTokenService } from '../identity/access-token.service';
@@ -145,7 +145,7 @@ describe('Guest identity and session integration', () => {
     expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(outcomes.filter((result) => result.status === 'rejected')).toHaveLength(1);
     const oldToken = await prisma.refreshToken.findUnique({
-      where: { tokenHash: require('node:crypto').createHash('sha256').update(started.tokens.refreshToken).digest('hex') },
+      where: { tokenHash: createHash('sha256').update(started.tokens.refreshToken).digest('hex') },
     });
     expect(oldToken?.consumedAt).toBeInstanceOf(Date);
   });
