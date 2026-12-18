@@ -46,18 +46,17 @@ export class EmailVerificationService {
         this.positiveInteger('EMAIL_VERIFICATION_RESEND_IP_WINDOW_SECONDS', 3600),
       ),
     ]);
+    const retryAfterSeconds = Math.max(
+      userLimit.allowed ? 0 : userLimit.retryAfterSeconds,
+      ipLimit.allowed ? 0 : ipLimit.retryAfterSeconds,
+    );
     this.throwIfLimited(
       userLimit.allowed && ipLimit.allowed,
-      Math.max(userLimit.retryAfterSeconds, ipLimit.retryAfterSeconds),
+      retryAfterSeconds,
       'Too many verification email requests',
     );
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: principal.principalId },
-      select: { id: true, email: true, emailVerifiedAt: true, status: true },
-    });
-    if (!user || user.status !== UserStatus.ACTIVE || !user.email || user.emailVerifiedAt) return { accepted: true };
-    return { accepted: true, delivery: await this.issueAndSend(user.id) };
+    return { accepted: true, delivery: await this.issueAndSend(principal.principalId) };
   }
 
   async verify(token: string, ipAddress: string) {
