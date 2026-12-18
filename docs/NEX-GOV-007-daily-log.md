@@ -731,3 +731,45 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت GAP:** مسیرهای Refresh Session و Session List/Logout/Logout All/Revoke دارای شواهد CI path-specific هستند. GAP-SEC001-01 همچنان **باز** می‌ماند تا Profile update نیز ممیزی، اصلاح و با آزمون و CI پذیرفته شود. این شواهد جایگزین آزمون نصب/اجرای واقعی Android یا آزمون زنده providerها نیست.
 
 **گام بعدی:** ممیزی فقط‌خواندنی Profile update در محدوده SEC-001؛ ثبت یافته‌ها و معیارهای پذیرش پیش از هر تغییر اجرایی.
+
+### 2026-12-18 — GAP-SEC001-01: ممیزی Profile Update
+
+**دامنه:** فقط مسیر `PATCH /api/v1/profile/me` و اتصال Controller/Service/DTO/Rate Limit/آزمون‌ها. این ممیزی فقط‌خواندنی است؛ هیچ کد اجرایی یا مقدار پیکربندی تغییر نکرده است.
+
+**نسخه فایل‌های بررسی‌شده در main:**
+- `backend/src/modules/profile/profile.controller.ts` — `90b51d76c5335ba0ddcad9aa8bf622592272ef1f`
+- `backend/src/modules/profile/profile.service.ts` — `48f3c5cd5cdcc8aea686267e6f698a52adc6cb85`
+- `backend/src/modules/profile/profile.module.ts` — `ae1836598146363c77b4c2ee099d02ee349ea7a2`
+- `backend/src/modules/profile/dto/update-profile.dto.ts` — `50d08d60aba79291c4392716af6498811ff1e0ca`
+- `backend/src/modules/profile/profile.service.spec.ts` — `1afc596a602f10a231bb65c7138b23a00eb95399`
+- `backend/src/common/rate-limit/shared-rate-limit.service.ts` — `8624df9d6c083edb3e19a789f87b4e2cdfefd716`
+- `backend/src/common/rate-limit/shared-rate-limit.module.ts` — `594fe948dab00f2e7a53fa53f498730680a9f852`
+- `backend/src/main.ts` — `7fcdc569325001f00067ca13e55479ac7d8c9874`
+- `backend/.env.example` — `f21dea9c63d2f128e0a1e8cd1e8a88524573514a`
+- `.env.staging.example` — `6bd9ea91ef1840b9f75c0cb8227cc460d2b4c29a`
+
+**کنترل‌های موجود:**
+1. `ProfileController` در سطح Controller از `AccessTokenGuard` استفاده می‌کند و principal احراز‌شده را از request می‌گیرد؛ شناسه مالک از body پذیرفته نمی‌شود.
+2. `ProfileService.updateMyProfile` فقط فیلدهای displayName و preferredLanguage را می‌پذیرد؛ برای USER هر دو فیلد و برای GUEST فقط displayName مجاز است. به‌روزرسانی با principal ID و وضعیت ACTIVE انجام می‌شود.
+3. DTO با ValidationPipe سراسری (transform + whitelist + forbidNonWhitelisted) اعتبارسنجی می‌شود؛ payloadهای دارای فیلد ناشناخته رد می‌شوند.
+4. `SharedRateLimitService` سراسری و در دسترس ماژول‌هاست و بر PostgreSQL/HMAC متکی است؛ خطای ذخیره‌ساز را به caller منتقل می‌کند و fallback حافظه‌ای ندارد.
+
+**شکاف‌های تأییدشده:**
+1. **Profile update هیچ limiter مشترکی اجرا نمی‌کند.** `ProfileService` فقط `PrismaService` تزریق می‌کند؛ `SharedRateLimitService` و `ConfigService` ندارد و قبل از write هیچ شمارنده‌ای مصرف نمی‌شود.
+2. **تنظیمات اختصاصی Profile Update وجود ندارد.** در `backend/.env.example` و `.env.staging.example` کلیدهای `PROFILE_UPDATE_*` مشاهده نشدند.
+3. **پوشش آزمون محدود به Unit Service است.** فایل `profile.service.spec.ts` شش تست دارد؛ برای limiter، threshold/429 و `retryAfterSeconds`، fail-closed، عدم write پس از رد limiter، Controller/HTTP contract و PostgreSQL Integration اختصاصی Profile Update مدرک آزمون در مسیرهای بررسی‌شده وجود ندارد. آزمون صریح ذخیره displayName برای GUEST نیز در این فایل دیده نشد.
+4. **Controller، IP را دریافت نمی‌کند؛ اما معیار NEX-BE-003 برای این مسیر principal-scoped است.** بنابراین این مورد به‌خودی‌خود نقص نیست و نباید بی‌دلیل IP scope به سیاست افزوده شود؛ limiter باید از `principalType + principalId` به‌عنوان subject پایدار استفاده کند، نه از displayName یا داده payload.
+5. **نکته قراردادی برای حفظ مرزها:** NEX-FE-002 صراحتاً اجازه ویرایش displayName برای GUEST را می‌دهد و preferredLanguage را برای Guest device preference می‌داند؛ NEX-BE-002 عبارت «registered-only profile management» دارد. این دو باید در تفسیر مستندات با هم سازگار نگه داشته شوند: محدودیت Guest به مدیریت حساب/فیلدهای USER-only است و مجوز محدود ویرایش displayName خودش باقی می‌ماند. این ممیزی مجوز فعلی Guest را تغییر نمی‌دهد.
+6. **DisplayName validation parity خارج از این patch است.** DTO و ProfileService قواعد طول/نرمال‌سازی دارند؛ یکسان‌سازی validator بین Registration، Guest Conversion، Google و Profile متعلق به GAP-SEC001-02 است و نباید به‌صورت ناخواسته در اصلاح Rate Limit تغییر کند.
+
+**معیارهای پذیرش مرحله اصلاح:**
+- افزودن principal-scoped shared PostgreSQL rate limit فقط به `PATCH /profile/me`؛ subject باید principal type و principal ID را از principal احراز‌شده بسازد.
+- تعیین و مستندسازی threshold/window مصوب و افزودن کلیدهای توسعه و staging متناظر؛ مقادیر نباید حدس زده شوند.
+- اجرای limiter پیش از هر write دیتابیس؛ در صورت 429، پاسخ پایدار با `retryAfterSeconds` و بدون write؛ در صورت خطای PostgreSQL/HMAC، fail-closed و بدون fallback حافظه‌ای.
+- Unit tests برای عبور threshold، 429، retryAfterSeconds، ترتیب اجرا پیش از write، fail-closed، جداسازی USER/GUEST principal و عدم مصرف داده payload به‌عنوان subject.
+- PostgreSQL Integration برای افزایش اتمیک شمارنده در چند درخواست/اتصال و اثبات عدم تغییر پروفایل هنگام محدودشدن؛ Controller/HTTP test برای Guard، DTO و قرارداد پاسخ.
+- حفظ semantics فعلی USER/GUEST و فیلدهای مجاز؛ عدم تغییر TTL، normalization/validator، guest conversion یا سایر عملیات حساب در همین patch.
+
+**وضعیت:** ممیزی Profile Update ثبت شد؛ هیچ کد اجرایی تغییر نکرده و این مسیر هنوز پذیرفته نشده است. `GAP-SEC001-01` تا تکمیل پیاده‌سازی و پذیرش Profile Update باز می‌ماند.
+
+**گام بعدی:** اجرای اصلاح محدود Profile Update طبق معیارهای بالا، بدون گسترش دامنه به GAP-SEC001-02 یا تغییر قرارداد Guest.
