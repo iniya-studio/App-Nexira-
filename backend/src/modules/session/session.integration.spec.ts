@@ -53,8 +53,8 @@ describe('Guest identity and session integration', () => {
     PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS: '100',
     PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS: '900',
     ACCESS_TOKEN_TTL_SECONDS: '900',
-    SESSION_ABSOLUTE_TTL_SECONDS: '3600',
-    REFRESH_TOKEN_TTL_SECONDS: '1800',
+    SESSION_ABSOLUTE_TTL_SECONDS: '7776000',
+    REFRESH_TOKEN_TTL_SECONDS: '2592000',
     REFRESH_RETRY_WINDOW_SECONDS: '60',
     REFRESH_RETRY_ENCRYPTION_KEY: Buffer.alloc(32, 19).toString('base64'),
     GUEST_CONVERSION_REPLAY_ENCRYPTION_KEY: Buffer.alloc(32, 23).toString('base64'),
@@ -220,6 +220,54 @@ describe('Guest identity and session integration', () => {
     ).rejects.toThrow('Refresh token reuse detected');
     const revoked = await prisma.userSession.findUnique({ where: { id: started.session.sessionId } });
     expect(revoked?.revokedAt).not.toBeNull();
+  });
+
+  it('uses the approved 15-minute access, 30-day refresh, and 90-day absolute session lifetimes', async () => {
+    const startedAt = Date.now();
+    const started = await startGuest();
+    const completedAt = Date.now();
+    const sessionExpiresAt = Date.parse(started.session.expiresAt);
+    const refreshExpiresAt = Date.parse(started.tokens.refreshTokenExpiresAt);
+    const accessExpiresAt = Date.parse(started.tokens.accessTokenExpiresAt);
+    const day = 24 * 60 * 60 * 1000;
+
+    expect(sessionExpiresAt - startedAt).toBeGreaterThanOrEqual(90 * day);
+    expect(sessionExpiresAt - completedAt).toBeLessThanOrEqual(90 * day);
+    expect(refreshExpiresAt - startedAt).toBeGreaterThanOrEqual(30 * day);
+    expect(refreshExpiresAt - completedAt).toBeLessThanOrEqual(30 * day);
+    expect(accessExpiresAt - startedAt).toBeGreaterThanOrEqual(15 * 60 * 1000);
+    expect(accessExpiresAt - completedAt).toBeLessThanOrEqual(15 * 60 * 1000);
+  });
+
+  it('slides refresh expiry by 30 days while keeping the 90-day absolute session deadline fixed', async () => {
+    const started = await startGuest();
+    const absoluteExpiresAt = Date.parse(started.session.expiresAt);
+    const firstRotation = await sessions.refresh(
+      started.tokens.refreshToken,
+      randomBytes(32).toString('base64url'),
+      `refresh-sliding-first-${randomUUID()}`,
+    );
+    const firstRotationAt = Date.now();
+    const firstRefreshExpiresAt = Date.parse(firstRotation.tokens.refreshTokenExpiresAt);
+    const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+
+    expect(Date.parse(firstRotation.session.expiresAt)).toBe(absoluteExpiresAt);
+    expect(firstRefreshExpiresAt - firstRotationAt).toBeGreaterThanOrEqual(thirtyDays);
+    expect(firstRefreshExpiresAt - firstRotationAt).toBeLessThanOrEqual(thirtyDays);
+
+    const cappedAbsoluteExpiry = new Date(Date.now() + 5 * 60 * 1000);
+    await prisma.userSession.update({
+      where: { id: started.session.sessionId },
+      data: { expiresAt: cappedAbsoluteExpiry },
+    });
+    const finalRotation = await sessions.refresh(
+      firstRotation.tokens.refreshToken,
+      randomBytes(32).toString('base64url'),
+      `refresh-sliding-cap-${randomUUID()}`,
+    );
+
+    expect(Date.parse(finalRotation.session.expiresAt)).toBe(cappedAbsoluteExpiry.getTime());
+    expect(Date.parse(finalRotation.tokens.refreshTokenExpiresAt)).toBe(cappedAbsoluteExpiry.getTime());
   });
 
   it('rejects an expired, unconsumed refresh token without issuing a successor', async () => {
