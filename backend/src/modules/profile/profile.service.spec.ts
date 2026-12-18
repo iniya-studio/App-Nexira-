@@ -1,4 +1,3 @@
-import { HttpException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MatchStatus, PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
