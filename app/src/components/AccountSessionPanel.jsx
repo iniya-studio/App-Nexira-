@@ -15,6 +15,7 @@ export function AccountSessionPanel({
   language,
   resetToken = null,
   onResetTokenConsumed = () => {},
+  googleAuthAdapter = googleAuth,
 }) {
   const copy = getCopy(language);
   const [mode, setMode] = useState(resetToken ? 'reset' : ['signed-out', 'offline', 'error'].includes(sessionState.status) ? 'login' : 'convert');
@@ -91,7 +92,7 @@ export function AccountSessionPanel({
         ? (copy.account.account_created_a_verification_email_was_sent)
         : next.emailVerification?.delivery === 'NOT_CONFIGURED'
           ? (copy.account.account_created_email_delivery_is_not_configured)
-          : (copy.account.account_created_check_the_email_delivery_status));
+          : (copy.account.account_created_check_your_email_delivery_status));
     } catch (cause) {
       setError(getLocalizedAccountError(cause, copy.account));
     } finally {
@@ -127,7 +128,7 @@ export function AccountSessionPanel({
     setGoogleBusy(true);
     try {
       const challenge = await lifecycle.createGoogleChallenge();
-      const identity = await googleAuth.getIdentity(challenge.nonce);
+      const identity = await googleAuthAdapter.getIdentity(challenge.nonce);
       await lifecycle.signInWithGoogle(identity);
       setNotice(copy.account.you_are_signed_in_with_google);
     } catch (cause) {
@@ -142,7 +143,7 @@ export function AccountSessionPanel({
     setGoogleBusy(true);
     try {
       const challenge = await lifecycle.createGoogleChallenge();
-      const identity = await googleAuth.getIdentity(challenge.nonce);
+      const identity = await googleAuthAdapter.getIdentity(challenge.nonce);
       const result = await lifecycle.linkGoogleIdentity(identity);
       setNotice(result.alreadyLinked
         ? (copy.account.this_google_account_is_already_linked)
