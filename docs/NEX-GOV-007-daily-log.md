@@ -52,7 +52,7 @@
 
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
-| SEC-001 | حساب، هویت و نشست | در حال انجام | ممیزی کامل و فهرست GAPها ثبت شده؛ Email Verification (#1220)، Forgot/Reset (#1224) و Password Change (#1228) با CI تأیید شده‌اند؛ ممیزی Refresh Session ثبت شده و اصلاح آن هنوز آغاز نشده؛ مسیرهای Session/Profile و سایر GAPهای SEC-001 باز هستند |
+| SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-04 بسته؛ GAP-SEC001-01 تا حدی اصلاح و مسیرهای Guest start، Auth، Email Verification، Forgot/Reset، Password Change و Refresh Session با CI پذیرفته شده‌اند؛ Session list/logout/logout-all/revoke و Profile هنوز در GAP-SEC001-01 بازند؛ GAP-SEC001-02/03/05/06/07 باز هستند |
 | SEC-002 | مسابقه 1v1 | ارزیابی‌نشده | صحت جریان و نتیجه باید بررسی شود |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
@@ -622,3 +622,40 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 **وضعیت:** ممیزی Refresh Session کامل و یافته‌ها ثبت شد؛ هیچ اصلاح کدی هنوز انجام نشده است. آستانه‌های نهایی limiter باید در طراحی اجرایی همین زیرمرحله تثبیت شوند.
 **گام بعدی:** اصلاح صرفاً Refresh Session بر اساس معیارهای بالا؛ پس از پذیرش CI، سپس ممیزی Session list/logout/logout-all/revoke.
+
+
+### 2026-12-18 — به‌روزرسانی وضعیت هفت شکاف ممیزی SEC-001 و پذیرش Refresh Session
+
+**مبنای شمارش:** فهرست هفت‌گانه ثبت‌شده در ممیزی یکپارچه SEC-001 مورخ 2026-12-17؛ ممیزی جدیدی انجام نشده و این رکورد صرفاً وضعیت اصلاحات و شواهد بعد از ممیزی را به‌روزرسانی می‌کند.
+
+**نتیجه تجمیعی در تاریخ این ثبت:**
+- **۱ شکاف بسته‌شده:** GAP-SEC001-04.
+- **۱ شکاف با پیشرفت جزئی:** GAP-SEC001-01.
+- **۵ شکاف باز:** GAP-SEC001-02، GAP-SEC001-03، GAP-SEC001-05، GAP-SEC001-06 و GAP-SEC001-07.
+- بنابراین از ۷ شکاف، فقط ۱ مورد به‌طور کامل بسته شده است؛ GAP-SEC001-01 با وجود پذیرش چند مسیر، باز می‌ماند.
+
+**جزئیات وضعیت هر شکاف:**
+
+| شناسه | وضعیت فعلی | مبنای تعیین وضعیت |
+|---|---|---|
+| GAP-SEC001-01 | **پیشرفت جزئی — باز** | Guest start و Auth با Backend CI #1218 و #1217؛ Email Verification با #1220؛ Forgot Password و Password Reset با #1224؛ Password Change با #1228 پذیرفته شده‌اند. Refresh Session نیز طبق شواهد زیر با #1251 پذیرفته شد. با این حال Session list، logout، logout-all، revoke و Profile update هنوز پذیرش مسیرمحور ندارند؛ بنابراین معیار پوشش تمام عملیات حساس برآورده نشده و GAP بسته نیست. |
+| GAP-SEC001-02 | **باز** | در کد فعلی Auth ثبت‌نام همچنان از trim ساده Display Name استفاده می‌کند؛ Guest conversion از NFC و trim استفاده می‌کند؛ اعتبارسنجی پروفایل در مسیر مستقل قرار دارد. شواهدی از نرمال‌ساز و اعتبارسنج مشترک میان ثبت‌نام، تبدیل مهمان، Google و Profile به‌همراه آزمون‌های مرزی Unicode در این دفتر ثبت نشده است. |
+| GAP-SEC001-03 | **باز** | AccountSessionPanel.test.js همچنان از renderToStaticMarkup استفاده می‌کند؛ شواهدی از مهاجرت به تست DOM تعاملی با Testing Library و اجرای سناریوهای submit/busy/duplicate-submit/lifecycle ثبت نشده است. |
+| GAP-SEC001-04 | **بسته‌شده با شواهد CI** | اصلاح parity ترجمه و Android workflow #1065 ثبت شده است؛ Build APK و 208/208 تست Frontend/Match Engine موفق بوده‌اند. این بسته‌شدن فقط همین شکاف ترجمه است و جایگزین پذیرش فیزیکی GAP-SEC001-06 نیست. |
+| GAP-SEC001-05 | **باز** | سیاست مصوب مالک: Access Token برابر ۹۰۰ ثانیه، Refresh sliding برابر ۳۰ روز و Absolute Session برابر ۹۰ روز. در .env.staging.example فعلی هر دو SESSION_ABSOLUTE_TTL_SECONDS و REFRESH_TOKEN_TTL_SECONDS برابر ۲۵۹۲۰۰۰ ثانیه (۳۰ روز) هستند؛ بنابراین مقدار Absolute با سیاست مصوب ۹۰روزه هم‌راستا نیست. آزمون مرز انقضا/تمدید/عدم عبور از عمر مطلق و ابطال نیز باید با همین سیاست تأیید شود. هیچ TTL در این ثبت تغییر داده نشده است. |
+| GAP-SEC001-06 | **باز** | هنوز مدرک ثبت‌شده‌ای از نصب APK جاری و اجرای سناریوهای Account روی دستگاه Android واقعی، شامل چرخه ورود/ثبت‌نام، Guest conversion، بازیابی نشست، مدیریت نشست و Deep Linkهای warm/cold وجود ندارد. موفقیت Build یا CI به‌تنهایی معیار این شکاف نیست. |
+| GAP-SEC001-07 | **باز — وابسته به پیکربندی واقعی برای آزمون زنده** | شواهد اجرای زنده Google OAuth، SMTP و Android App Links با شناسه‌ها/اعتبارنامه‌ها و دامنه HTTPS واقعی ثبت نشده است. این وابستگی آزمون زنده را متوقف می‌کند، نه اصلاحات مستقل را؛ Mock به‌عنوان اتصال واقعی پذیرفته نمی‌شود. |
+
+**پذیرش مسیر Refresh Session در GAP-SEC001-01:**
+- پیاده‌سازی Rate Limit مشترک PostgreSQL و انتقال IP معتبر، با scopeهای مستقل IP و token fingerprint؛ سقف‌ها: ۳۰ درخواست/IP در ۱۵ دقیقه و ۱۰ درخواست/token fingerprint در ۱۵ دقیقه.
+- Commit پیاده‌سازی Refresh: 18dbccefa385cf3d8ecea8481d850686717343fe.
+- Commit آزمون‌های تکمیلی انقضای Refresh Token، انقضای Session و retry پس از انقضای پنجره idempotency: 00a101d6e09b32e54f2c644dbda85da88739993b.
+- Backend CI #1251، Run ID 50311472020، روی commit آزمون‌های تکمیلی: success؛ Job اصلی موفق.
+- شواهد تست: PostgreSQL Integration 19/19 PASS؛ Refresh Rate Limit Unit 4/4 PASS؛ Session Service Unit 5/5 PASS؛ هر سه تست جدید انقضا/retry صریحاً موفق.
+- مراحل Prisma format/schema validation، client generation، migration روی PostgreSQL CI، Nest production build، unit/integration tests، ESLint، staging Compose validation و staging backend image build موفق بودند.
+- https://github.com/iniya-studio/App-Nexira-/actions/runs/50311472020
+- دامنه تغییر تست تکمیلی: فقط backend/src/modules/session/session.integration.spec.ts؛ ۸۶ خط افزوده و بدون حذف؛ منطق تولیدی و مقادیر TTL تغییر نکرده‌اند.
+
+**محدودیت پذیرش:** پذیرش Refresh Session فقط همین مسیر و آزمون‌های ثبت‌شده را پوشش می‌دهد. این نتیجه به‌معنای پذیرش Session list/logout/logout-all/revoke یا Profile نیست و GAP-SEC001-01 همچنان باز است. GAP-SEC001-05 نیز خارج از دامنه این اصلاح باقی می‌ماند.
+
+**گام بعدی:** ادامه GAP-SEC001-01 از Session list، logout، logout-all و revoke؛ پس از پذیرش این مسیرها، Profile update. سپس رسیدگی مستقل به GAP-SEC001-02 و GAP-SEC001-03 و تکمیل آزمون‌های مستقل GAP-SEC001-05/06؛ آزمون زنده GAP-SEC001-07 پس از فراهم‌شدن پیکربندی واقعی.
