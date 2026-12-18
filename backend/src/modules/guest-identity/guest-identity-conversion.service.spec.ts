@@ -218,6 +218,16 @@ describe('GuestIdentityService conversion', () => {
     expect(tx.user.create).not.toHaveBeenCalled();
   });
 
+  it('allows a valid replacement to override an invalid legacy guest display name', async () => {
+    tx.guestIdentity.findUnique.mockResolvedValue({
+      id: 'guest-1', status: GuestIdentityStatus.ACTIVE, convertedToUserId: null, displayName: 'Legacy\\u202EName',
+    });
+    await service.convert(principal, { ...input, displayName: 'Valid Replacement' }, 'B'.repeat(43));
+    expect(tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ displayName: 'Valid Replacement' }),
+    }));
+  });
+
   it('transfers guest XP snapshot and immutable ledger entries into the new user atomically', async () => {
     const createdAt = new Date('2026-11-13T10:00:00.000Z');
     tx.guestProgress.findUnique.mockResolvedValue({
