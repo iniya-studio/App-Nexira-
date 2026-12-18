@@ -1,10 +1,11 @@
-import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, PrincipalType } from '@prisma/client';
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessTokenService } from '../identity/access-token.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 
 type SessionOwner = { principalType: PrincipalType; principalId: string };
 type TokenResponse = {
@@ -19,6 +20,7 @@ export class SessionService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly accessTokens: AccessTokenService,
+    private readonly sharedRateLimit: SharedRateLimitService,
   ) {}
 
   async createSessionInTransaction(tx: Prisma.TransactionClient, owner: SessionOwner): Promise<TokenResponse> {
@@ -65,8 +67,25 @@ export class SessionService {
     };
   }
 
-  async refresh(rawToken: string, idempotencyKey: string): Promise<TokenResponse> {
+  async refresh(rawToken: string, idempotencyKey: string, ipAddress: string): Promise<TokenResponse> {
+    const ipLimit = await this.sharedRateLimit.consume(
+      'session.refresh.ip',
+      this.ipSubject(ipAddress),
+      this.positiveInteger('REFRESH_SESSION_IP_MAX_ATTEMPTS', 30),
+      this.positiveInteger('REFRESH_SESSION_IP_WINDOW_SECONDS', 900),
+    );
+    this.throwIfLimited(ipLimit.allowed, ipLimit.retryAfterSeconds);
+
     const highEntropyTokenPattern = /^[A-Za-z0-9_-]{43,128}$/;
+    if (highEntropyTokenPattern.test(rawToken)) {
+      const tokenLimit = await this.sharedRateLimit.consume(
+        'session.refresh.token',
+        this.refreshTokenFingerprint(rawToken),
+        this.positiveInteger('REFRESH_SESSION_TOKEN_MAX_ATTEMPTS', 10),
+        this.positiveInteger('REFRESH_SESSION_TOKEN_WINDOW_SECONDS', 900),
+      );
+      this.throwIfLimited(tokenLimit.allowed, tokenLimit.retryAfterSeconds);
+    }
     if (!highEntropyTokenPattern.test(rawToken) || !highEntropyTokenPattern.test(idempotencyKey)) {
       throw new UnauthorizedException('Invalid refresh credentials');
     }
@@ -282,6 +301,42 @@ export class SessionService {
       }
       return { success: true as const, revoked: revoked.count === 1 };
     });
+  }
+
+  private throwIfLimited(allowed: boolean, retryAfterSeconds: number): void {
+    if (!allowed) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          message: 'Too many refresh attempts',
+          retryAfterSeconds,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  private ipSubject(ipAddress: string): string {
+    const ip = typeof ipAddress === 'string' ? ipAddress.trim() : '';
+    return ip.length > 0 && ip.length <= 512 ? ip : 'unknown';
+  }
+
+  private refreshTokenFingerprint(rawToken: string): string {
+    const secret = this.config.get<string>('NEXIRA_RATE_LIMIT_HMAC_SECRET');
+    if (!secret || Buffer.byteLength(secret, 'utf8') < 32) {
+      throw new Error('NEXIRA_RATE_LIMIT_HMAC_SECRET must contain at least 32 bytes');
+    }
+    return createHmac('sha256', secret)
+      .update('nexira:refresh-token-rate-limit:v1:')
+      .update(rawToken)
+      .digest('hex');
+  }
+
+  private positiveInteger(key: string, fallback: number): number {
+    const raw = this.config.get<string>(key);
+    const value = raw === undefined || raw === '' ? fallback : Number(raw);
+    if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${key} must be a positive integer`);
+    return value;
   }
 
   private requireRegisteredUser(principal: AuthenticatedPrincipal): void {
