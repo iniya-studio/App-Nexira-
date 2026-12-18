@@ -506,3 +506,39 @@
 **وضعیت پذیرش:** زیرمرحله Forgot Password و Password Reset از نظر CI پذیرفته شد. این پذیرش صرفاً این دو مسیر و تست‌های CI را پوشش می‌دهد؛ به معنی بسته‌شدن GAP-SEC001-01 یا SEC-001 نیست. Live SMTP و آزمون‌های وابسته به پیکربندی واقعی هنوز جداگانه باقی می‌مانند.
 
 **گام بعدی در همان GAP-SEC001-01:** ممیزی مسیر Password Change؛ تا تکمیل و پذیرش آن، وارد Refresh، Session یا Profile نمی‌شویم.
+
+
+### 2026-12-18 — GAP-SEC001-01: ممیزی Password Change پیش از اصلاح
+
+**دامنه ممیزی:** فقط مسیر احرازشده `POST /api/v1/account/password/change` شامل `AccountController`، `PasswordLifecycleService.changePassword`، DTO، قراردادهای NEX-BE-011 و NEX-FE-002، آزمون‌های Unit و PostgreSQL Integration. در این مرحله هیچ کد اجرایی تغییر نکرده است.
+
+**فایل‌ها و نسخه‌های بررسی‌شده در شاخه main:**
+- `backend/src/modules/auth/password-lifecycle.service.ts` — blob `833d498e138ac6c486e405a8dbac8b5b93375310`
+- `backend/src/modules/auth/password-lifecycle.service.spec.ts` — blob `8f64151ba349a3fcb23f6c32beb83c996c430818`
+- `backend/src/modules/account/account.controller.ts` — blob `332ade0cb0edb51fbc9fb30c19fd2349d0476700`
+- `backend/src/modules/account/dto/password-change.dto.ts` — blob `25bee8916778149197afa085a5f93cce089efd3d`
+- `backend/src/modules/account/account.module.ts` — blob `46ec0fada9edbd11e4d9f75fc1176275b6455cc5`
+- `backend/src/modules/auth/password-lifecycle.integration.spec.ts` — blob `113c0a05c340a24c9b839a661d36f7ddbc49ebb6`
+- `docs/NEX-BE-011-password-recovery-credential-lifecycle.md` — contract version 1.0
+- `docs/NEX-FE-002-profile-account-contract.md` — contract version 1.0
+
+**یافته‌ها و شکاف‌های این زیرمرحله:**
+
+1. **هیچ Rate Limit در Password Change وجود ندارد.** `changePassword` پس از رد Guest مستقیماً User/Credential را lookup می‌کند و سپس `argon2.verify` و `argon2.hash` را اجرا می‌کند. حمله‌ی حدس رمز فعلی یا درخواست‌های پرتکرار می‌تواند lookup و CPU پرهزینه ایجاد کند.
+2. **Controller، IP معتبر درخواست را به سرویس منتقل نمی‌کند.** `AccountController.changePassword` فقط principal و دو فیلد رمز را ارسال می‌کند؛ برخلاف مسیرهای Auth که `@Ip()` را به سرویس می‌دهند. بنابراین کنترل IP در سطح سرویس ممکن نیست.
+3. **کنترل principal و IP به‌صورت مستقل تعریف نشده است.** برای جلوگیری از حمله‌ی توزیع‌شده علیه یک حساب و نیز سوءاستفاده از یک IP علیه حساب‌های متعدد، دو scope مستقل لازم است. شناسه‌ی principal باید از `AuthenticatedPrincipal` گرفته شود و با HMAC در Adapter کلید شود؛ رمز فعلی/جدید یا token نباید وارد subject شوند.
+4. **آزمون Unit پوشش limiter ندارد.** تست فعلی فقط رد Guest و حفظ نشست جاری/لغو نشست‌های دیگر را بررسی می‌کند؛ فراخوانی دو scope، ترتیب قبل از DB/Argon2، پاسخ 429، retryAfter و fail-closed را بررسی نمی‌کند.
+5. **آزمون PostgreSQL Integration مسیر تغییر رمز را بدون IP و بدون assertions مربوط به limiter اجرا می‌کند.** لازم است تست با SharedRateLimitService واقعی و IP آزمایشی یکتا اجرا شود و حفظ نشست فعلی، لغو نشست‌های دیگر و invalidation توکن‌های reset همچنان regression-protected بمانند.
+6. **قراردادها رفتارهای پایه را تعریف می‌کنند اما Rate Limit این endpoint را صریحاً تعیین نکرده‌اند.** NEX-BE-011 احراز کاربر، Argon2id، تغییر اتمیک و لغو نشست‌های دیگر را مشخص می‌کند؛ این زیرمرحله باید شرط abuse-control پیش از lookup و Argon2 و scopeهای آن را نیز به قرارداد اضافه کند.
+
+**معیار پذیرش این زیرمرحله:**
+- پس از بررسی USER principal و پیش از هر lookup یا Argon2، دو scope مشترک PostgreSQL مصرف شوند: principal ID و IP؛ هیچ رمز یا token در subject استفاده نشود.
+- مقادیر پیشنهادی اجرایی: ۵ تلاش برای هر USER در ۱۵ دقیقه و ۲۰ تلاش برای هر IP در ۱۵ دقیقه؛ پاسخ ردشده HTTP 429 همراه `retryAfterSeconds` باشد.
+- `AccountController` IP درخواست را با `@Ip()` به سرویس منتقل کند؛ اعتماد به IP همچنان تابع `TRUST_PROXY_HOPS` باشد.
+- رد هر scope پیش از lookup کاربر و اجرای Argon2 رخ دهد؛ خطای PostgreSQL/HMAC نیز fail-closed باشد و هیچ fallback محلی مجاز نباشد.
+- آزمون Unit هر دو scope، ترتیب اجرا، 429، retryAfter و Guest rejection را پوشش دهد.
+- آزمون PostgreSQL Integration واقعی از Adapter استفاده کند و رفتار حفظ نشست جاری، لغو نشست‌های دیگر، refresh tokenها و reset tokenهای معلق را حفظ کند.
+- NEX-BE-011 و `.env.staging.example` با تنظیمات نهایی هم‌راستا شوند.
+
+**وضعیت:** ممیزی این زیرمرحله کامل و یافته‌ها ثبت شد؛ هیچ اصلاح کدی هنوز انجام نشده است.
+**گام بعدی:** پیاده‌سازی فقط Password Change و آزمون‌های آن؛ پس از پذیرش این مرحله، به Refresh Session می‌رویم.
