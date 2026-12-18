@@ -53,8 +53,13 @@ describe('SessionService refresh rate limiting', () => {
     sharedRateLimit.consume
       .mockResolvedValueOnce({ allowed: true, limit: 30, remaining: 29, retryAfterSeconds: 60, resetAt: new Date() })
       .mockResolvedValueOnce({ allowed: false, limit: 10, remaining: 0, retryAfterSeconds: 60, resetAt: new Date() });
-    await expect(service.refresh(token, 'i'.repeat(43), '203.0.113.10'))
-      .rejects.toMatchObject({ status: 429 });
+    try {
+      await service.refresh(token, 'i'.repeat(43), '203.0.113.10');
+      throw new Error('Expected token-specific rate limit rejection');
+    } catch (error) {
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(429);
+    }
     const tokenScope = sharedRateLimit.consume.mock.calls[1];
     expect(tokenScope[0]).toBe('session.refresh.token');
     expect(tokenScope[1]).not.toBe(token);
