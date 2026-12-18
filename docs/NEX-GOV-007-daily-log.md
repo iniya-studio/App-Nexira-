@@ -52,7 +52,7 @@
 
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
-| SEC-001 | حساب، هویت و نشست | در حال انجام | ممیزی کامل و فهرست GAPها ثبت شده؛ اصلاح GAP-SEC001-01 مرحله‌ای در جریان است؛ مسیر Email Verification با CI #1220 تأیید شده، سایر مسیرها و معیارهای پذیرش SEC-001 باز هستند |
+| SEC-001 | حساب، هویت و نشست | در حال انجام | ممیزی کامل و فهرست GAPها ثبت شده؛ Email Verification (#1220)، Forgot/Reset (#1224) و Password Change (#1228) با CI تأیید شده‌اند؛ GAP-SEC001-01 هنوز به‌علت مسیرهای Refresh/Session/Profile باز است؛ گام بعدی ممیزی Refresh Session است |
 | SEC-002 | مسابقه 1v1 | ارزیابی‌نشده | صحت جریان و نتیجه باید بررسی شود |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
@@ -542,3 +542,42 @@
 
 **وضعیت:** ممیزی این زیرمرحله کامل و یافته‌ها ثبت شد؛ هیچ اصلاح کدی هنوز انجام نشده است.
 **گام بعدی:** پیاده‌سازی فقط Password Change و آزمون‌های آن؛ پس از پذیرش این مرحله، به Refresh Session می‌رویم.
+
+
+### 2026-12-18 — پذیرش CI زیرمرحله Password Change در GAP-SEC001-01
+
+**Commit اجراشده:** `279cc4656ce2cef5ef290d0663c673fc5b012128`  
+**Backend CI:** `#1228` — Run ID: `50304459496`  
+**نتیجه نهایی:** `success` — Workflow و Job هر دو با موفقیت خاتمه یافتند.  
+**لینک شواهد:** https://github.com/iniya-studio/App-Nexira-/actions/runs/50304459496
+
+**مراحل اصلی Job — همگی موفق:**
+1. Initialize containers
+2. Checkout repository
+3. Set up Node.js 24
+4. Install dependencies
+5. Verify Prisma formatting
+6. Validate Prisma schema
+7. Generate Prisma Client
+8. Apply migrations to CI PostgreSQL
+9. Build NestJS for production
+10. Run unit and PostgreSQL integration tests
+11. Run ESLint
+12. Validate staging Compose configuration
+13. Build staging backend image
+
+Setup، cleanup و توقف کانتینرها نیز موفق بودند.
+
+**دامنه پیاده‌سازی پذیرفته‌شده:**
+- `PasswordLifecycleService.changePassword` پس از رد Guest و پیش از lookup کاربر/اجرای Argon2، دو scope مستقل limiter مشترک PostgreSQL را اعمال می‌کند: `password.change.user` با سقف ۵ تلاش در ۱۵ دقیقه و `password.change.ip` با سقف ۲۰ تلاش در ۱۵ دقیقه.
+- `AccountController` IP درخواست را از طریق `@Ip()` به سرویس منتقل می‌کند؛ اعتبار IP همچنان تابع `TRUST_PROXY_HOPS` است.
+- در رد هر scope پاسخ HTTP 429 با `retryAfterSeconds` صادر می‌شود؛ خطای Store/HMAC بدون fallback حافظه‌ای fail-closed باقی می‌ماند.
+- تست‌های Unit ترتیب limiter قبل از lookup، هر دو scope، رد 429، retryAfter، fail-closed و رد Guest را پوشش می‌دهند.
+- تست PostgreSQL Integration با IP آزمایشی یکتا اجرا می‌شود و رفتار نشست جاری، لغو نشست‌های دیگر و invalidation توکن‌های reset را حفظ می‌کند.
+- تنظیمات `PASSWORD_CHANGE_USER_MAX_ATTEMPTS=5`، `PASSWORD_CHANGE_USER_WINDOW_SECONDS=900`، `PASSWORD_CHANGE_IP_MAX_ATTEMPTS=20` و `PASSWORD_CHANGE_IP_WINDOW_SECONDS=900` در نمونه‌های محیط ثبت شده‌اند؛ NEX-BE-011 نیز به‌روزرسانی شده است.
+
+**اصلاح پیش از پذیرش نهایی:** تست واحد رد Guest پس از تغییر امضای متد، با IP صریح به‌روز شد. اجرای قبلی #1227 superseded/cancelled بود و به‌عنوان مدرک پذیرش استفاده نمی‌شود؛ فقط Run #1228 مبنای پذیرش است.
+
+**وضعیت پذیرش:** زیرمرحله Password Change با CI #1228 پذیرفته شد. این پذیرش به همین مسیر و آزمون‌های CI محدود است و به‌معنای بسته‌شدن GAP-SEC001-01 یا SEC-001 نیست.
+
+**گام بعدی در ترتیب مصوب:** ممیزی کامل مسیر Refresh Session پیش از هرگونه اصلاح؛ تا ثبت یافته‌ها و معیارهای پذیرش آن، مسیرهای Session operations و Profile آغاز نمی‌شوند.
