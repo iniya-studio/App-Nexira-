@@ -1240,7 +1240,7 @@ describe('Guest identity and session integration', () => {
     }
   });
 
-  it('logs out a registered user's current session and invalidates its access and refresh credentials', async () => {
+  it("logs out a registered user's current session and invalidates its access and refresh credentials", async () => {
     const created = await createRegisteredUser();
     const principal = {
       principalType: PrincipalType.USER,
