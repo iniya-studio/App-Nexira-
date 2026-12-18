@@ -37,12 +37,12 @@ describe('Password lifecycle PostgreSQL integration', () => {
   } as unknown as ConfigService;
   const prisma = new PrismaService();
   const accessTokens = new AccessTokenService(config);
-  const sessions = new SessionService(prisma, config, accessTokens);
+  const sharedRateLimit = new SharedRateLimitService(prisma, config);
+  const sessions = new SessionService(prisma, config, accessTokens, sharedRateLimit);
   const delivery = {
     isPasswordResetConfigured: () => true,
     sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
   } as unknown as EmailDeliveryService;
-  const sharedRateLimit = new SharedRateLimitService(prisma, config);
   const passwords = new PasswordLifecycleService(prisma, config, delivery, sharedRateLimit);
   const userIds: string[] = [];
 
