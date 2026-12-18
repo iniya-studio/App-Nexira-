@@ -919,3 +919,35 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت GAP-SEC001-05:** **بسته‌شده با مدرک CI #1304.** پیکربندی نمونه، قرارداد رسمی، تصمیم مالک محصول و آزمون‌های PostgreSQL با یکدیگر هم‌راستا هستند. پذیرش فقط به سیاست عمر نشست در V1 مربوط است و به‌معنای بسته‌شدن کل SEC-001 یا پذیرش سایر شکاف‌ها نیست.
 
 **گام بعدی:** طبق اولویت مصوب، آغاز بررسی GAP-SEC001-03 (آزمون‌های تعاملی UI حساب). GAP-SEC001-06 و GAP-SEC001-07 مستقل و باز باقی می‌مانند.
+
+### 2026-12-18 — GAP-SEC001-03 / آغاز آزمون‌های تعاملی AccountSessionPanel
+
+**دامنه:** جایگزینی اتکای صرف به رندر ایستا با آزمون واقعی DOM برای تعاملات رابط حساب؛ بدون بازطراحی UI و بدون تغییر قراردادهای احراز هویت/نشست.
+
+**یافته ممیزی روی main:**
+- فایل موجود `app/src/components/AccountSessionPanel.test.js` از `renderToStaticMarkup` استفاده می‌کرد؛ بنابراین فقط HTML تولیدشده را بررسی می‌کرد و submit، کلیک، callbackهای lifecycle، حالت busy و مسیر خطا را اجرا نمی‌کرد.
+- وابستگی‌های `happy-dom` و `@testing-library/react` از قبل در `app/package.json` و `app/package-lock.json` وجود داشتند؛ وابستگی جدیدی اضافه نشد.
+- جریان‌های واقعی component شامل login، registration، Guest conversion، Google sign-in/link، resend verification، password recovery/reset/setup/change، session revoke، logout-all و logout هستند.
+
+**تغییرات ثبت‌شده روی main:**
+- `AccountSessionPanel.jsx`: افزودن prop اختیاری `googleAuthAdapter` با پیش‌فرض همان adapter عملیاتی موجود؛ صرفاً برای تزریق adapter آزمون و بدون تغییر رفتار پیش‌فرض Production.
+- فایل جدید `AccountSessionPanel.interaction.test.js`: افزودن ۱۴ سناریوی تعاملی DOM با happy-dom و Testing Library، شامل ارسال فرم‌ها، payloadهای نرمال‌شده، جلوگیری از ارسال تکراری در حالت busy، Google adapter، مدیریت نشست، تأیید خروج، پاک‌سازی فرم و نمایش خطای امن.
+- تست‌های رندر ایستای موجود حذف یا تضعیف نشدند.
+
+**Commits:**
+- seam تزریق Google adapter: `e39d3a382f393689b57fe7b1e0349123ec4fffb8`
+- اصلاح حفظ کلید copy ثبت‌نام: `5c3438a72ddf75f7eb6dc09fff462c9080b8f096`
+- افزودن تست‌های تعاملی: `0ba2309de6cc995e704a56ec8c7604251bfed739`
+- اصلاح انتخاب اعلان‌های هم‌زمان در assertionها: `afe000e9c81eba9c034b94274e7ab9efd5b2ea2b`
+
+**شواهد CI در زمان ثبت این رکورد:**
+- Workflow: **NEXIRA Android APK #1073**
+- Run ID: `50367052699`
+- Commit آزموده‌شده: `afe000e9c81eba9c034b94274e7ab9efd5b2ea2b`
+- Job «Build and verify Android debug APK» — ID: `155383817107`: مرحله «Run frontend and match-engine tests» با نتیجه **success**؛ مرحله ساخت APK در زمان ثبت هنوز در حال اجرا بود.
+- Job «Verify Android Keystore encrypted session storage» — ID: `155383816233`: در زمان ثبت در حال اجرا بود.
+- [Android Workflow #1073](https://github.com/iniya-studio/App-Nexira-/actions/runs/50367052699)
+
+**وضعیت GAP-SEC001-03:** **در حال انجام؛ بسته نشده است.** موفقیت مرحله تست Frontend ثبت شد، اما نتیجه نهایی Workflow، گزارش تعداد تست‌ها، Build/Verification/Upload APK و بررسی کامل لاگ‌ها هنوز باید راستی‌آزمایی شوند. این تست‌های DOM جایگزین پذیرش فیزیکی روی دستگاه یا آزمون زنده OAuth/SMTP نیستند؛ آن موارد در GAP-SEC001-06 و GAP-SEC001-07 باقی می‌مانند.
+
+**گام بعدی:** دریافت نتیجه نهایی Run #1073 و بررسی لاگ مرحله تست؛ رفع هر شکست احتمالی و تکرار CI تا موفقیت کامل، سپس تکمیل معیارهای باقی‌مانده GAP-SEC001-03 با شواهد.
