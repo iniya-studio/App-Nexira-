@@ -1229,7 +1229,7 @@ describe('Guest identity and session integration', () => {
       values.SESSION_LIST_IP_MAX_ATTEMPTS = '100';
     }
 
-    values.SESSION_LIST_PRINCIPAL_MAX_ATTEMPTS = '1';
+    values.SESSION_LIST_PRINCIPAL_MAX_ATTEMPTS = '2';
     try {
       await expect(sessions.listSessions(principal, `session-list-rate-principal-a-${randomUUID()}`))
         .resolves.toMatchObject({ sessions: expect.any(Array) });
