@@ -700,7 +700,7 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Unit tests برای هر چهار عملیات، ترتیب limiter، 429/`retryAfterSeconds`، fail-closed، Guest denial، مالکیت، لغو Refresh Token و پاک‌سازی retry ciphertext/expiry.
 - PostgreSQL Integration tests واقعی برای USER session list/logout/logout-all/revoke، عدم افشای نشست حساب دیگر، لغو Access/Refresh، رویدادهای audit، رفتار idempotent/تکرار لغو و race بین ایجاد نشست و Logout All.
 - Controller/HTTP tests برای guard و قرارداد پاسخ‌ها؛ اجرای Backend CI و بررسی لاگ تست‌ها.
-- عدم تغییر Refresh Session، TTLها، Guest Conversion، Profile أو سایر عملیات حساب در همین patch؛ هر وابستگی خارج از دامنه باید به‌صورت جداگانه ثبت شود.
+- عدم تغییر Refresh Session، TTLها، Guest Conversion، Profile یا سایر عملیات حساب در همین patch؛ هر وابستگی خارج از دامنه باید به‌صورت جداگانه ثبت شود.
 
 **وضعیت:** ممیزی این چهار مسیر ثبت شد؛ هیچ کد اجرایی تغییر نکرده و هیچ‌یک از این چهار مسیر هنوز در این رکورد به‌عنوان اصلاح‌شده/پذیرفته‌شده اعلام نمی‌شود. کنترل‌های پایه مالکیت و ابطال در کد موجودند، اما موارد بالا باید اصلاح یا با آزمون کافی اثبات شوند. `GAP-SEC001-01` همچنان باز است.
 
