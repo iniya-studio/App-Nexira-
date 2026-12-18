@@ -30,6 +30,7 @@ The adapter returns `allowed`, `limit`, `remaining`, `retryAfterSeconds` and `re
 | Forgot Password | Normalized-email and IP scopes before user lookup | Backend CI #1224, Run ID 50302318613 |
 | Password Reset | IP scope before token shape validation, lookup and Argon2 | Backend CI #1224, Run ID 50302318613 |
 | Password Change | Authenticated-principal and IP scopes before user lookup and Argon2; fail-closed | Backend CI #1228, Run ID 50304459496 |
+| Refresh Session | Shared PostgreSQL IP and HMAC token-fingerprint scopes before credential format validation and refresh transaction | Backend CI #1251, Run ID 50311472020 |
 
 CI references:
 - https://github.com/iniya-studio/App-Nexira-/actions/runs/50147219086
@@ -49,8 +50,8 @@ These are path-specific CI acceptances. They do not establish that every SEC-001
 
 The following operations remain subject to the SEC-001 audit and acceptance process before this hardening task can be closed:
 
-1. Refresh Session — shared PostgreSQL IP and keyed token-fingerprint scopes are implemented; path-specific unit/PostgreSQL acceptance and CI evidence are pending. The limiter runs before credential format validation and before any refresh transaction; raw refresh tokens and idempotency keys are never bucket subjects.
-2. Session list, logout, logout-all and session revoke — controls appropriate to authenticated principal and IP.
+1. Refresh Session — accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Shared PostgreSQL IP and keyed token-fingerprint scopes execute before credential format validation and before any refresh transaction; raw refresh tokens and idempotency keys are never bucket subjects.
+2. Session list, logout, logout-all and session revoke — implementation is now integrated with shared PostgreSQL IP and principal scopes. Revoke validates the path identifier as UUID v4. Logout All uses one PostgreSQL data-modifying CTE so the refresh tokens updated are exactly those for sessions revoked by the same statement; path-specific CI/PostgreSQL acceptance remains pending.
 3. Profile update — principal-scoped abuse control.
 4. Any additional sensitive path discovered by the section-wide audit.
 
@@ -64,6 +65,7 @@ Each path must be audited, have its gaps recorded, be implemented independently,
 - Keep scopes and subjects separated to prevent cross-operation counter collisions.
 - Enforce limits before expensive password hashing, token lookup where applicable, and email delivery.
 - Refresh Session defaults: 30 attempts per trusted IP per 15 minutes; 10 attempts per valid token fingerprint per 15 minutes. Values are configurable through `REFRESH_SESSION_IP_*` and `REFRESH_SESSION_TOKEN_*` environment variables.
+- Session management defaults (each scope uses a 15-minute window): List — 60 per principal / 120 per IP; Logout — 30 per principal / 60 per IP; Logout All — 10 per principal / 30 per IP; Revoke — 30 per principal / 60 per IP. Each operation has independent `SESSION_<OPERATION>_PRINCIPAL_*` and `SESSION_<OPERATION>_IP_*` configuration values in the development and staging examples.
 - Return stable HTTP 429 responses with `retryAfterSeconds` when blocked.
 - Shared-store errors must fail closed; never silently fall back to per-instance Maps in production.
 - Maintain bounded cardinality and cleanup for expired buckets.
@@ -84,4 +86,4 @@ GAP-SEC001-01 and this document may be marked complete only when:
 - all required regression tests pass without changing Guest Conversion or Match behavior;
 - the evidence and exact commits/CI runs are recorded in NEX-GOV-007.
 
-**Current state:** Guest start, Auth, Email Verification, Forgot Password, Password Reset and Password Change have CI evidence. Password Change was accepted by Backend CI #1228 (Run ID 50304459496; commit 279cc4656ce2cef5ef290d0663c673fc5b012128). Refresh Session implementation is present but awaits its path-specific CI/PostgreSQL acceptance; Session operations and Profile update remain unaccepted. GAP-SEC001-01 remains open.
+**Current state:** Guest start, Auth, Email Verification, Forgot Password, Password Reset and Password Change have CI evidence. Refresh Session was accepted by Backend CI #1251 (Run ID 50311472020; commit 00a101d6e09b32e54f2c644dbda85da88739993b). Session list/logout/logout-all/revoke implementation is integrated but awaits its path-specific Backend CI and PostgreSQL integration acceptance. Profile update remains unaccepted. GAP-SEC001-01 remains open.
