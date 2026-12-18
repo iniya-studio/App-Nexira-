@@ -1211,6 +1211,35 @@ describe('Guest identity and session integration', () => {
     expect(result.sessions.find((session) => session.isCurrent)?.sessionId).toBe(first.credentials.session.sessionId);
   });
 
+  it('enforces the real PostgreSQL IP and principal limits for session listing', async () => {
+    const created = await createRegisteredUser();
+    const principal = {
+      principalType: PrincipalType.USER,
+      principalId: created.user.id,
+      sessionId: created.credentials.session.sessionId,
+    };
+    const ip = `session-list-rate-ip-${randomUUID()}`;
+
+    values.SESSION_LIST_PRINCIPAL_MAX_ATTEMPTS = '100';
+    values.SESSION_LIST_IP_MAX_ATTEMPTS = '1';
+    try {
+      await expect(sessions.listSessions(principal, ip)).resolves.toMatchObject({ sessions: expect.any(Array) });
+      await expect(sessions.listSessions(principal, ip)).rejects.toMatchObject({ status: 429 });
+    } finally {
+      values.SESSION_LIST_IP_MAX_ATTEMPTS = '100';
+    }
+
+    values.SESSION_LIST_PRINCIPAL_MAX_ATTEMPTS = '1';
+    try {
+      await expect(sessions.listSessions(principal, `session-list-rate-principal-a-${randomUUID()}`))
+        .resolves.toMatchObject({ sessions: expect.any(Array) });
+      await expect(sessions.listSessions(principal, `session-list-rate-principal-b-${randomUUID()}`))
+        .rejects.toMatchObject({ status: 429 });
+    } finally {
+      values.SESSION_LIST_PRINCIPAL_MAX_ATTEMPTS = '100';
+    }
+  });
+
   it('logs out a registered user's current session and invalidates its access and refresh credentials', async () => {
     const created = await createRegisteredUser();
     const principal = {
