@@ -52,7 +52,7 @@ The following operations remain subject to the SEC-001 audit and acceptance proc
 
 1. Refresh Session — accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Shared PostgreSQL IP and keyed token-fingerprint scopes execute before credential format validation and before any refresh transaction; raw refresh tokens and idempotency keys are never bucket subjects.
 2. Session list, logout, logout-all and session revoke — accepted by Backend CI #1271 (Run ID 50320042117; commit `926051ea3c981e8b4af13bafc4d476709d8a507a`). Shared PostgreSQL principal and trusted-IP scopes, UUID v4 validation for Revoke, and atomic Logout All session/refresh-token revocation passed; PostgreSQL integration 24/24, Controller unit 5/5, Service unit 10/10, and Refresh Rate Limit unit 4/4.
-3. Profile update — principal-scoped abuse control.
+3. Profile update — read-only audit completed; no shared limiter is currently invoked. Principal-scoped implementation and path-specific acceptance remain pending; findings and acceptance criteria are recorded in NEX-GOV-007.
 4. Any additional sensitive path discovered by the section-wide audit.
 
 Each path must be audited, have its gaps recorded, be implemented independently, pass unit/integration/regression tests, and have evidence recorded in NEX-GOV-007 before moving to the next sub-scope.
@@ -86,4 +86,4 @@ GAP-SEC001-01 and this document may be marked complete only when:
 - all required regression tests pass without changing Guest Conversion or Match behavior;
 - the evidence and exact commits/CI runs are recorded in NEX-GOV-007.
 
-**Current state:** Guest start, Auth, Email Verification, Forgot Password, Password Reset and Password Change have CI evidence. Refresh Session was accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Session list/logout/logout-all/revoke were accepted by Backend CI #1271 (Run ID 50320042117; commit `926051ea3c981e8b4af13bafc4d476709d8a507a`), including PostgreSQL integration 24/24, Controller unit 5/5, Service unit 10/10 and Refresh Rate Limit unit 4/4. Profile update remains unaccepted. GAP-SEC001-01 remains open.
+**Current state:** Guest start, Auth, Email Verification, Forgot Password, Password Reset and Password Change have CI evidence. Refresh Session was accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Session list/logout/logout-all/revoke were accepted by Backend CI #1271 (Run ID 50320042117; commit `926051ea3c981e8b4af13bafc4d476709d8a507a`), including PostgreSQL integration 24/24, Controller unit 5/5, Service unit 10/10 and Refresh Rate Limit unit 4/4. Profile update has been audited but remains unimplemented/unaccepted. GAP-SEC001-01 remains open.
