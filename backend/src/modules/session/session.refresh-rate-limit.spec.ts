@@ -50,8 +50,11 @@ describe('SessionService refresh rate limiting', () => {
 
   it('uses a keyed fingerprint, never the raw refresh token, for the token-specific scope', async () => {
     const token = 'r'.repeat(43);
+    sharedRateLimit.consume
+      .mockResolvedValueOnce({ allowed: true, limit: 30, remaining: 29, retryAfterSeconds: 60, resetAt: new Date() })
+      .mockResolvedValueOnce({ allowed: false, limit: 10, remaining: 0, retryAfterSeconds: 60, resetAt: new Date() });
     await expect(service.refresh(token, 'i'.repeat(43), '203.0.113.10'))
-      .rejects.toBeInstanceOf(UnauthorizedException);
+      .rejects.toMatchObject({ status: 429 });
     const tokenScope = sharedRateLimit.consume.mock.calls[1];
     expect(tokenScope[0]).toBe('session.refresh.token');
     expect(tokenScope[1]).not.toBe(token);
