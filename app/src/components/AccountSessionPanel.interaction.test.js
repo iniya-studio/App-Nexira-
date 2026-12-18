@@ -1,4 +1,5 @@
 import test, { after, afterEach, before } from 'node:test';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { Window } from 'happy-dom';
@@ -540,4 +541,48 @@ test('account actions are keyboard-focusable in the rendered interaction flow', 
   assert.equal(submit.tabIndex, 0);
   submit.focus();
   assert.equal(document.activeElement, submit);
+});
+
+
+test('compact profile viewport configures touch scrolling without clipping long account content', async () => {
+  const stylesheet = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  const styleElement = document.createElement('style');
+  styleElement.textContent = stylesheet;
+  document.head.append(styleElement);
+
+  const viewport = document.createElement('main');
+  viewport.className = 'screen info-screen';
+  const profilePanel = document.createElement('section');
+  profilePanel.className = 'profile-panel';
+  viewport.append(profilePanel);
+  document.body.append(viewport);
+
+  const { cleanup: unmount } = render(React.createElement(AccountSessionPanel, {
+    lifecycle: createLifecycle(),
+    sessionState: authenticatedState({
+      sessions: Array.from({ length: 8 }, (_, index) => ({
+        sessionId: `session-${index}`,
+        status: 'ACTIVE',
+        isCurrent: index === 0,
+        deviceLabel: `Device ${index + 1}`,
+      })),
+    }),
+    language: 'en',
+  }), { container: profilePanel });
+
+  const viewportStyle = getComputedStyle(viewport);
+  const panelStyle = getComputedStyle(profilePanel);
+
+  assert.equal(viewportStyle.overflowY, 'auto');
+  assert.match(viewportStyle.maxHeight, /100dvh/);
+  assert.equal(viewportStyle.overscrollBehaviorY, 'contain');
+  assert.equal(viewportStyle.webkitOverflowScrolling, 'touch');
+  assert.equal(viewportStyle.touchAction, 'pan-y');
+  assert.equal(panelStyle.maxHeight, 'none');
+  assert.equal(panelStyle.overflow, 'visible');
+  assert.equal(profilePanel.querySelectorAll('.account-session-row').length, 8);
+
+  unmount();
+  styleElement.remove();
+  viewport.remove();
 });
