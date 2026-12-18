@@ -659,3 +659,49 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **محدودیت پذیرش:** پذیرش Refresh Session فقط همین مسیر و آزمون‌های ثبت‌شده را پوشش می‌دهد. این نتیجه به‌معنای پذیرش Session list/logout/logout-all/revoke یا Profile نیست و GAP-SEC001-01 همچنان باز است. GAP-SEC001-05 نیز خارج از دامنه این اصلاح باقی می‌ماند.
 
 **گام بعدی:** ادامه GAP-SEC001-01 از Session list، logout، logout-all و revoke؛ پس از پذیرش این مسیرها، Profile update. سپس رسیدگی مستقل به GAP-SEC001-02 و GAP-SEC001-03 و تکمیل آزمون‌های مستقل GAP-SEC001-05/06؛ آزمون زنده GAP-SEC001-07 پس از فراهم‌شدن پیکربندی واقعی.
+
+
+### 2026-12-18 — GAP-SEC001-01: ممیزی Session List / Logout / Logout All / Revoke
+
+**دامنه:** فقط endpointهای `GET /api/v1/sessions`، `POST /api/v1/sessions/logout`، `POST /api/v1/sessions/logout-all` و `DELETE /api/v1/sessions/:sessionId` و سرویس، Guard، آزمون‌ها و اثر ابطال روی Access/Refresh. این ثبت ادامه ممیزی قبلی SEC-001 است؛ ممیزی هفت شکاف از نو انجام نشده است. در این مرحله فقط‌خوانی انجام شد و هیچ کد اجرایی تغییر نکرد.
+
+**نسخه فایل‌های بررسی‌شده در main:**
+- `backend/src/modules/session/session.controller.ts` — `cb77bcc699214c9ed0044cd7249eca05ba9696e2`
+- `backend/src/modules/session/session.service.ts` — `4d841a58bf6419d8010c35af5d4b13963bcce18a`
+- `backend/src/modules/session/session.service.spec.ts` — `3f607aec648a553a6356cc803a4bf2b86ddb4f6d`
+- `backend/src/modules/session/session.integration.spec.ts` — `e1cd612eb2a7c93af7a577d02b935dffc1e0f7a4`
+- `backend/src/modules/identity/access-token.guard.ts` — `2165a9df9e1b7c00402ed51787a7ca06dfef6f6b`
+- `backend/src/modules/matchmaking/matchmaking.gateway.ts` — `9187f433ac903eeadfcb5372b0320f0c3b38b700`
+- `backend/prisma/schema.prisma` — `9cf4cb87f31d11b98463066249705c8ee773a8a7`
+
+**کنترل‌های موجود و تأییدشده در کد:**
+1. هر چهار endpoint با `AccessTokenGuard` محافظت می‌شوند.
+2. Guard امضای Access Token را بررسی می‌کند و نشست فاقد رکورد، لغوشده یا منقضی را رد می‌کند؛ تطبیق principal با مالک USER/GUEST و وضعیت ACTIVE نیز انجام می‌شود.
+3. `listSessions`، `logoutAll` و `revokeSession` فقط برای USER مجازند؛ Guest برای enumerate یا مدیریت نشست‌های حساب ثبت‌شده رد می‌شود.
+4. `listSessions` فقط نشست‌های متعلق به `principalId` را می‌خواند، حداکثر ۲۰ مورد از ۹۰ روز اخیر را برمی‌گرداند و نشست جاری و وضعیت را مشخص می‌کند.
+5. `revokeSession` مالکیت را با ترکیب session ID و user ID بررسی می‌کند و برای نشست متعلق به حساب دیگر `NotFoundException` می‌دهد؛ سپس نشست و Refresh Tokenهای مرتبط را در transaction لغو و داده retry رمز‌شده/expiry را پاک می‌کند.
+6. `logout` نشست جاری principal را با شرط مالکیت لغو می‌کند و Refresh Tokenهای همان نشست را لغو و داده retry را پاک می‌کند.
+7. `logoutAll` نشست‌های فعال متعلق به USER را در transaction لغو می‌کند، Refresh Tokenهای شناسه‌های جمع‌آوری‌شده را لغو می‌کند و رویداد audit ثبت می‌کند.
+8. AccessTokenGuard و Matchmaking Gateway هر دو وضعیت revoked/expiry نشست را در زمان استفاده بررسی می‌کنند؛ بنابراین توکن Access مربوط به نشست لغوشده در درخواست محافظت‌شده بعدی پذیرفته نمی‌شود.
+
+**یافته‌ها و موارد نیازمند اصلاح/اثبات:**
+1. **Rate Limit مشترک برای این چهار عملیات اعمال نشده است.** `SessionService` سرویس مشترک Rate Limit را برای Refresh دریافت می‌کند، اما متدهای `listSessions`، `logout`، `logoutAll` و `revokeSession` آن را فراخوانی نمی‌کنند. این مسیرها فعلاً کنترل اختصاصی abuse/rate-limit در سطح سرویس ندارند.
+2. **IP درخواست به این عملیات منتقل نمی‌شود.** Controller برای Refresh از `@Ip()` استفاده می‌کند، اما برای چهار endpoint این ممیزی فقط principal را می‌گیرد؛ در نتیجه scope مبتنی بر IP در این مسیرها قابل اعمال نیست. سیاست اعتماد به IP باید همچنان تابع `TRUST_PROXY_HOPS` بماند.
+3. **اعتبارسنجی قالب UUID برای `:sessionId` در Controller دیده نشد.** پارامتر مستقیم به سرویس می‌رسد و در query Prisma استفاده می‌شود. باید در مرز HTTP با pipe/DTO مناسب اعتبارسنجی شود و ورودی نامعتبر پاسخ کنترل‌شده بدهد، نه خطای داخلی/ORM.
+4. **پوشش PostgreSQL Integration برای چهار عملیات ناقص است.** Integration موجود logout مهمان و اثر آن بر اعتبار Access/Refresh را بررسی می‌کند؛ اما برای USER، شواهد Integration مستقل و کافی از فهرست نشست‌ها، logout جاری، logout-all و revoke نشست دیگر در این فایل مشاهده نشد. آزمون‌های فعلی این عملیات عمدتاً Unit با Mock هستند.
+5. **پوشش Unit موجود محدود است.** پنج تست در `session.service.spec.ts` وجود دارد: list و Guest denial، logout-all، revoke مالک و رد نشست متعلق به حساب دیگر. تست مستقل `logout` در این فایل وجود ندارد. تست logout-all نیز شناسه‌های دو نشست را از `findMany` mock می‌کند اما `updateMany.count` را با مقدار پیش‌فرض ۱ برمی‌گرداند؛ بنابراین شمارش و هم‌خوانی خروجی با تعداد واقعاً لغوشده به‌طور معنادار assert نشده است.
+6. **رفتار هم‌زمانی Logout All باید با PostgreSQL اثبات شود.** کد ابتدا شناسه نشست‌های فعال را می‌خواند، سپس همه نشست‌های فعال کاربر را update می‌کند و Refresh Tokenهای شناسه‌های مرحله اول را پاک‌سازی می‌کند. آزمون رقابتی باید ایجاد نشست هم‌زمان با Logout All را پوشش دهد و تضمین کند هیچ Refresh Token فعال/باقی‌مانده‌ای برای نشست لغوشده置 باقی نمی‌ماند. این مورد در این مرحله نقص قطعی اعلام نمی‌شود؛ یک شرط پذیرش اثبات‌نشده است.
+7. **آزمون HTTP/Controller برای قرارداد endpointها در فایل‌های بررسی‌شده مشاهده نشد.** آزمون‌های Controller باید guard، پارامتر UUID نامعتبر، پاسخ‌های مالکیت/Guest و status/bodyهای نهایی را در سطح HTTP پوشش دهند.
+
+**معیارهای پذیرش مرحله اصلاح:**
+- تعریف scopeها و threshold/windowهای مناسب برای هر endpoint و اتصال آن‌ها به `SharedRateLimitService` مشترک PostgreSQL؛ مقادیر نهایی باید با سیاست abuse-control مصوب و قرارداد backend هم‌راستا شوند، نه اینکه در این ثبت حدس زده شوند.
+- انتقال IP معتبر از Controller با `@Ip()` و اعمال scopeهای IP/principal در ترتیب مستند؛ عدم استفاده از raw token، رمز یا داده محرمانه به‌عنوان limiter subject؛ fail-closed و بدون fallback حافظه‌ای.
+- اعتبارسنجی UUID در مرز HTTP برای Revoke و آزمون پاسخ کنترل‌شده برای ورودی نامعتبر.
+- Unit tests برای هر چهار عملیات، ترتیب limiter، 429/`retryAfterSeconds`، fail-closed، Guest denial، مالکیت، لغو Refresh Token و پاک‌سازی retry ciphertext/expiry.
+- PostgreSQL Integration tests واقعی برای USER session list/logout/logout-all/revoke، عدم افشای نشست حساب دیگر، لغو Access/Refresh، رویدادهای audit، رفتار idempotent/تکرار لغو و race بین ایجاد نشست و Logout All.
+- Controller/HTTP tests برای guard و قرارداد پاسخ‌ها؛ اجرای Backend CI و بررسی لاگ تست‌ها.
+- عدم تغییر Refresh Session، TTLها، Guest Conversion، Profile أو سایر عملیات حساب در همین patch؛ هر وابستگی خارج از دامنه باید به‌صورت جداگانه ثبت شود.
+
+**وضعیت:** ممیزی این چهار مسیر ثبت شد؛ هیچ کد اجرایی تغییر نکرده و هیچ‌یک از این چهار مسیر هنوز در این رکورد به‌عنوان اصلاح‌شده/پذیرفته‌شده اعلام نمی‌شود. کنترل‌های پایه مالکیت و ابطال در کد موجودند، اما موارد بالا باید اصلاح یا با آزمون کافی اثبات شوند. `GAP-SEC001-01` همچنان باز است.
+
+**گام بعدی:** طراحی و اجرای اصلاحات محدود به همین چهار عملیات، سپس اجرای تست‌های Unit و PostgreSQL Integration و Backend CI؛ پس از پذیرش این چهار مسیر، ادامه بررسی Profile طبق ترتیب ثبت‌شده.
