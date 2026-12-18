@@ -423,3 +423,37 @@
 **وضعیت پذیرش این زیرمرحله:** پیاده‌سازی Email Verification و کنترل‌های Rate Limit آن با شواهد کامل Backend CI تأیید شد. این تأیید محدود به همین مسیر و آزمون‌های CI است؛ به‌معنای بسته‌شدن GAP-SEC001-01 یا SEC-001 نیست و جایگزین آزمون زنده SMTP نمی‌شود.
 
 **گام بعدی:** ممیزی و یکپارچه‌سازی Rate Limit مسیرهای Forgot Password و Password Reset، بدون ورود به مسیرهای Session/Profile تا تکمیل و پذیرش این زیرمرحله.
+
+
+### 2026-12-18 — GAP-SEC001-01: ممیزی Forgot Password و Password Reset پیش از اصلاح
+
+**دامنه ممیزی:** فقط دو مسیر عمومی `POST /auth/password/forgot` و `POST /auth/password/reset`، سرویس `PasswordLifecycleService`، DTOها، Controller، تنظیمات محیطی و آزمون‌های Unit مرتبط. در این مرحله هیچ کد اجرایی تغییر نکرده است.
+
+**فایل‌ها و نسخه‌های بررسی‌شده در شاخه main:**
+- `backend/src/modules/auth/password-lifecycle.service.ts` — blob `fd8da6c73611735ab2fe5c9ab29a0ed17623cc95`
+- `backend/src/modules/auth/password-lifecycle.service.spec.ts` — blob `33daa0b262cc5a954a87dc8d11c354c0e6bb446c`
+- `backend/src/modules/auth/auth.controller.ts` — blob `820a1d25dc22892548808c74fa30d873011149bf`
+- `backend/src/modules/auth/dto/password-forgot.dto.ts` — blob `82889d7ac1f6730eb6823d178f4a6c552415e81c`
+- `backend/src/modules/auth/dto/password-reset.dto.ts` — blob `c7d1b69051e858ea532a5f430888678cd6b13ed8`
+- `backend/src/common/rate-limit/shared-rate-limit.service.ts` — blob `8624df9d6c083edb3e19a789f87b4e2cdfefd716`
+- `backend/src/modules/auth/email-verification.service.ts` — blob `96fe63202c26168b142aed16729b2bb133a6a966`
+- `backend/.env.example` — blob `cd3028b8151ad292afb289d0b1338da5373fcaa2`
+
+**یافته‌ها و شکاف‌های این زیرمرحله:**
+
+1. **Forgot Password هنوز از محدودکننده‌ی محلی استفاده می‌کند.** متد `requestReset` کلید ترکیبی IP و SHA-256 ایمیل را در `Map` درون‌فرایندی نگه می‌دارد. شمارنده بین instanceها مشترک نیست و با restart/deploy پاک می‌شود؛ بنابراین کنترل Production-grade نیست. همچنین دو سقف مستقل برای IP و هویت ایمیل وجود ندارد.
+2. **Password Reset فاقد Rate Limit است.** متد `resetPassword` پس از بررسی قالب توکن، مستقیماً توکن را lookup می‌کند و سپس Argon2 را اجرا می‌کند. هیچ کنترل مشترک IP پیش از این عملیات وجود ندارد؛ توکن نامعتبر می‌تواند به lookupهای پرتعداد و مصرف CPU منجر شود.
+3. **تنظیمات عملیاتی دو مسیر ناقص است.** در `.env.example` برای limiter مشترک این دو مسیر، scope-specific threshold/window تعریف نشده است. تنظیمات قدیمی `PASSWORD_RESET_MAX_ATTEMPTS` و `PASSWORD_RESET_WINDOW_SECONDS` فقط به Map محلی تعلق دارند و پس از حذف آن نباید به‌عنوان کنترل Production باقی بمانند.
+4. **پوشش آزمون محدودکننده وجود ندارد.** تست‌های فعلی رفتار ناشناس‌بودن پاسخ Forgot، عدم ساخت توکن در نبود سرویس ایمیل، hash-only storage، اعتبارسنجی/مصرف یک‌باره توکن و لغو نشست‌ها را بررسی می‌کنند؛ اما اتصال به SharedRateLimitService، اولویت اجرای limiter قبل از lookup/Argon2، تفکیک scopeها، 429/Retry-After، و fail-closed در خطای Store را پوشش نمی‌دهند.
+5. **مرز امنیتی حفظ‌شدنی:** توکن reset تصادفی ۳۲ بایتی است و فقط SHA-256 آن ذخیره می‌شود؛ پاسخ Forgot برای ایمیل ناموجود/غیرفعال/عدم پیکربندی ایمیل همچنان `{ accepted: true }` است. این رفتار ضد account-enumeration، تراکنش مصرف یک‌باره، لغو تمام نشست‌ها و refresh tokenها، و audit eventها نباید در اصلاح Rate Limit تغییر ناموجه کنند.
+
+**معیار پذیرش این زیرمرحله:**
+- Forgot Password از SharedRateLimitService مبتنی بر PostgreSQL استفاده کند و قبل از lookup کاربر، هم scope ایمیل نرمال‌شده و هم scope IP را اعمال کند؛ هیچ ایمیل خامی در bucket ذخیره نشود (Adapter فعلی subject را با HMAC-SHA256 کلید می‌کند).
+- Password Reset قبل از اعتبارسنجی قالب، lookup توکن و Argon2 حداقل scope مشترک IP را اعمال کند تا درخواست‌های نامعتبر نیز شمارش شوند.
+- محدودیت‌ها با scopeهای مستقل، تنظیمات نمونه محیط، پاسخ 429 و retryAfterSeconds روشن تعریف شوند؛ در خطای دیتابیس هیچ fallback محلی مجاز نباشد.
+- آزمون‌ها ترتیب اجرا، هر دو scope در Forgot، IP در Reset، مرز سقف، پاسخ 429، عدم lookup/Argon2 پس از رد limiter، و fail-closed را پوشش دهند.
+- رفتارهای ضد enumeration، hash-only token storage، مصرف اتمیک یک‌باره، لغو نشست‌ها و audit حفظ و با regression test محافظت شوند.
+- پس از پیاده‌سازی، `NEX-BE-003` و تنظیمات staging با معماری واقعی PostgreSQL هم‌راستا شوند؛ تا آن زمان این زیرمرحله باز می‌ماند.
+
+**وضعیت:** ممیزی این دو مسیر کامل؛ پنج مورد بالا ثبت شد. هنوز هیچ اصلاح کدی اعمال نشده است.
+**گام بعدی:** یکپارچه‌سازی صرفاً همین دو مسیر با Adapter مشترک، سپس تست هدفمند و Backend CI.
