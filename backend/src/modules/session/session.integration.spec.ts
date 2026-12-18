@@ -324,7 +324,7 @@ describe('Guest identity and session integration', () => {
       principalId: started.principal.principalId,
       sessionId: started.session.sessionId,
     };
-    await sessions.logout(principal, `logout-race-${ordering}`);
+    await sessions.logout(principal, `logout-revoked-${randomUUID()}`);
     const email = `revoked-${randomUUID()}@example.test`;
     await expect(guests.convert(principal, {
       email,
