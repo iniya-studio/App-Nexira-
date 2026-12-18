@@ -52,7 +52,7 @@
 
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
-| SEC-001 | حساب، هویت و نشست | در حال انجام | ممیزی کامل و فهرست GAPها ثبت شده؛ Email Verification (#1220)، Forgot/Reset (#1224) و Password Change (#1228) با CI تأیید شده‌اند؛ GAP-SEC001-01 هنوز به‌علت مسیرهای Refresh/Session/Profile باز است؛ گام بعدی ممیزی Refresh Session است |
+| SEC-001 | حساب، هویت و نشست | در حال انجام | ممیزی کامل و فهرست GAPها ثبت شده؛ Email Verification (#1220)، Forgot/Reset (#1224) و Password Change (#1228) با CI تأیید شده‌اند؛ ممیزی Refresh Session ثبت شده و اصلاح آن هنوز آغاز نشده؛ مسیرهای Session/Profile و سایر GAPهای SEC-001 باز هستند |
 | SEC-002 | مسابقه 1v1 | ارزیابی‌نشده | صحت جریان و نتیجه باید بررسی شود |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
@@ -581,3 +581,44 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت پذیرش:** زیرمرحله Password Change با CI #1228 پذیرفته شد. این پذیرش به همین مسیر و آزمون‌های CI محدود است و به‌معنای بسته‌شدن GAP-SEC001-01 یا SEC-001 نیست.
 
 **گام بعدی در ترتیب مصوب:** ممیزی کامل مسیر Refresh Session پیش از هرگونه اصلاح؛ تا ثبت یافته‌ها و معیارهای پذیرش آن، مسیرهای Session operations و Profile آغاز نمی‌شوند.
+
+
+### 2026-12-18 — GAP-SEC001-01: ممیزی Refresh Session پیش از اصلاح
+
+**دامنه ممیزی:** فقط مسیر عمومی `POST /api/v1/sessions/refresh` شامل `SessionController.refresh`، `SessionService.refresh`، DTO، ماژول Session، آزمون‌های Unit/Integration و قرارداد NEX-BE-002. این ممیزی فقط‌خواندنی بود؛ در این مرحله هیچ کد اجرایی تغییر نکرده است.
+
+**فایل‌ها و نسخه‌های بررسی‌شده در شاخه main:**
+- `backend/src/modules/session/session.service.ts` — blob `f2494fbf53ebe7fe762e40182e80ca1e69feaf99`
+- `backend/src/modules/session/session.controller.ts` — blob `e055eeceee970fd7e50598eb3dc572d226d9704f`
+- `backend/src/modules/session/refresh-session.dto.ts` — blob `ba1bc667b34b5c69ccf1e469e593f0c20462577a`
+- `backend/src/modules/session/session.service.spec.ts` — blob `d522f3df1ed2b01e313d2f845020b584b94f4dd8`
+- `backend/src/modules/session/session.integration.spec.ts` — blob `c1bffaea44fe9a5e24f7bde5266af725c1578afe`
+- `backend/src/modules/session/session.module.ts` — blob `a355e7c3a622f7534c05236c2905b848dd940b49`
+- `backend/src/common/rate-limit/shared-rate-limit.service.ts` — blob `8624df9d6c083edb3e19a789f87b4e2cdfefd716`
+- `docs/NEX-BE-002-identity-access-contracts.md` — blob `806c50e56389be1bd6cb8acae6fe26df5fada961`
+- `backend/.env.example` — blob `ce264f50ba24757f90e1e2b741d479bf02b17844`
+- `.env.staging.example` — blob `4537ddcebfb9ccc964bf2a69de46324198f107f4`
+
+**یافته‌ها و شکاف‌های این زیرمرحله:**
+
+1. **Refresh هیچ Rate Limit مشترکی ندارد.** سازنده `SessionService` فقط Prisma، Config و AccessTokenService می‌گیرد؛ `SharedRateLimitService` تزریق نشده و `refresh` پیش از عملیات دیتابیس هیچ limiterای اجرا نمی‌کند.
+2. **IP درخواست به سرویس منتقل نمی‌شود.** `SessionController.refresh` فقط Body را می‌گیرد و `refreshToken` و `idempotencyKey` را ارسال می‌کند؛ `@Ip()` یا منبع IP معتبر دیگری در این مسیر وجود ندارد. بنابراین scope مبتنی بر IP در سرویس قابل اعمال نیست.
+3. **اعتبارسنجی DTO قبل از سرویس می‌تواند limiter را دور بزند.** `RefreshSessionDto` با `@Matches` قالب Base64URL توکن و کلید را پیش از اجرای متد سرویس رد می‌کند؛ در نتیجه تلاش‌های malformed به limiter سطح سرویس نمی‌رسند. برای شمارش امن درخواست‌های نامعتبر، اعتبارسنجی شکل باید پس از کنترل IP در سرویس انجام شود، در حالی که محدودیت نوع/طول درخواست در لایه DTO حفظ شود.
+4. **Limiter باید پیش از تمام عملیات پرهزینه و تراکنش اجرا شود.** در حال حاضر `refresh` پیش از lookup، داخل تراکنش `updateMany` برای پاک‌کردن ciphertextهای منقضی اجرا می‌کند و سپس `findUnique`، بررسی مالک/وضعیت نشست، replay handling و rotation را انجام می‌دهد. کنترل abuse باید پیش از شروع این تراکنش و پیش از token lookup/cleanup باشد.
+5. **مرز محرمانگی توکن باید حفظ شود.** کد فعلی توکن خام را در DB ذخیره نمی‌کند و برای lookup از SHA-256 استفاده می‌کند؛ idempotency key نیز hash می‌شود. هیچ raw refresh token یا idempotency key نباید در subject یا log ذخیره شود. اگر scope دوم مبتنی بر fingerprint توکن انتخاب شود، فقط fingerprint یک‌طرفه/کلیددار مجاز است؛ scope IP نیز مستقل باقی بماند.
+6. **پوشش Unit برای Refresh وجود ندارد.** `session.service.spec.ts` فقط کنترل‌های فهرست/لغو نشست را پوشش می‌دهد و تستی برای `refresh`، limiter، ترتیب اجرا، 429، Retry-After یا fail-closed ندارد.
+7. **Integration بخشی از چرخه را پوشش می‌دهد، اما concurrency و limiter را نه.** تست PostgreSQL موجود چرخش توکن مهمان، پاسخ یکسان در retry با همان idempotency key، تشخیص reuse با کلید متفاوت و لغو نشست را بررسی می‌کند؛ اما rate-limit behavior و دو درخواست هم‌زمان refresh را به‌طور مستقیم اثبات نمی‌کند.
+8. **تنظیمات و قرارداد Rate Limit این endpoint ناقص‌اند.** در `backend/.env.example` و `.env.staging.example` تنظیمات scope-specific برای Refresh وجود ندارد؛ NEX-BE-002 الزامات rotation/idempotency را تعریف می‌کند اما آستانه و ترتیب limiter این endpoint را مشخص نکرده است.
+9. **وابستگی مرتبط خارج از دامنه این زیرمرحله:** مقادیر فعلی `.env.staging.example` برای `SESSION_ABSOLUTE_TTL_SECONDS` و `REFRESH_TOKEN_TTL_SECONDS` هر دو ۳۰ روز هستند؛ این با سیاست TTL مصوب مالک (Access=۱۵ دقیقه، Refresh sliding=۳۰ روز، Absolute=۹۰ روز) منطبق نیست. این مورد در GAP-SEC001-05 قرار می‌گیرد و در اصلاح Refresh Rate Limit نباید بی‌اجازه یا خارج از محدوده تغییر کند.
+
+**معیارهای پذیرش پیشنهادی برای زیرمرحله Refresh Session:**
+- تزریق و استفاده از `SharedRateLimitService` مبتنی بر PostgreSQL؛ fail-closed در خطای Store/HMAC و بدون fallback حافظه‌ای.
+- انتقال IP معتبر از Controller با `@Ip()` و اعمال scope مستقل IP قبل از هر transaction، cleanup، lookup یا hash/rotation پرهزینه.
+- تعیین scope دوم با شناسه‌ای غیرخام و امن (در صورت نیاز، fingerprint یک‌طرفه refresh token)؛ scopeها و threshold/windowها باید مستقل و قابل پیکربندی باشند.
+- جابه‌جایی بررسی قالب high-entropy به بعد از limiter در سرویس؛ DTO همچنان نوع رشته و حداکثر طول را محدود کند تا malformed attempts نیز تحت کنترل IP شمارش شوند.
+- تست Unit برای ترتیب limiter قبل از هر DB call، scopeها، 429/Retry-After، fail-closed، malformed token، و عدم اجرای transaction پس از رد limiter.
+- تست PostgreSQL Integration برای حفظ rotation، same-key retry، different-key replay/revocation، expiry/logout، و رقابت دو refresh هم‌زمان؛ هیچ raw token یا key در DB/log/bucket ظاهر نشود.
+- افزودن تنظیمات scope-specific به نمونه‌های محیط و به‌روزرسانی NEX-BE-003/NEX-BE-002 در حد قرارداد مربوط؛ سیاست TTL مصوب در GAP-SEC001-05 جداگانه پیگیری شود.
+
+**وضعیت:** ممیزی Refresh Session کامل و یافته‌ها ثبت شد؛ هیچ اصلاح کدی هنوز انجام نشده است. آستانه‌های نهایی limiter باید در طراحی اجرایی همین زیرمرحله تثبیت شوند.
+**گام بعدی:** اصلاح صرفاً Refresh Session بر اساس معیارهای بالا؛ پس از پذیرش CI، سپس ممیزی Session list/logout/logout-all/revoke.
