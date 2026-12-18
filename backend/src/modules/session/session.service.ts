@@ -218,8 +218,8 @@ export class SessionService {
   }
 
   async listSessions(principal: AuthenticatedPrincipal, ipAddress: string) {
-    this.requireRegisteredUser(principal);
     await this.applySessionManagementRateLimit('list', principal, ipAddress, 'SESSION_LIST', 60, 120);
+    this.requireRegisteredUser(principal);
     const now = new Date();
     const recentSince = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     const sessions = await this.prisma.userSession.findMany({
@@ -241,8 +241,8 @@ export class SessionService {
   }
 
   async logoutAll(principal: AuthenticatedPrincipal, ipAddress: string): Promise<{ success: true; revokedSessions: number }> {
-    this.requireRegisteredUser(principal);
     await this.applySessionManagementRateLimit('logout-all', principal, ipAddress, 'SESSION_LOGOUT_ALL', 10, 30);
+    this.requireRegisteredUser(principal);
     const now = new Date();
     return this.prisma.$transaction(async (tx) => {
       // One PostgreSQL statement defines the logout-all snapshot and updates
@@ -288,8 +288,8 @@ export class SessionService {
   }
 
   async revokeSession(principal: AuthenticatedPrincipal, sessionId: string, ipAddress: string): Promise<{ success: true; revoked: boolean }> {
-    this.requireRegisteredUser(principal);
     await this.applySessionManagementRateLimit('revoke', principal, ipAddress, 'SESSION_REVOKE', 30, 60);
+    this.requireRegisteredUser(principal);
     const now = new Date();
     return this.prisma.$transaction(async (tx) => {
       const owned = await tx.userSession.findFirst({
