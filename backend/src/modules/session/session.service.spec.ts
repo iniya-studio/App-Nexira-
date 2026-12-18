@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, HttpException, NotFoundException } from '@nestjs/common';
 import { PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessTokenService } from '../identity/access-token.service';
@@ -13,21 +13,30 @@ describe('SessionService account controls', () => {
     userSession: { findMany: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
     refreshToken: { updateMany: jest.fn() },
     identityAuditEvent: { create: jest.fn() },
+    $queryRaw: jest.fn(),
   };
   const prisma = {
     userSession: { findMany: jest.fn() },
     $transaction: jest.fn((callback: (transaction: typeof tx) => unknown) => callback(tx)),
   };
+  const sharedRateLimit = { consume: jest.fn() };
   let service: SessionService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new SessionService(prisma as unknown as PrismaService, {} as never, {} as unknown as AccessTokenService, {} as unknown as SharedRateLimitService);
+    sharedRateLimit.consume.mockResolvedValue({ allowed: true, retryAfterSeconds: 45 });
+    service = new SessionService(
+      prisma as unknown as PrismaService,
+      { get: jest.fn(() => undefined) } as never,
+      {} as unknown as AccessTokenService,
+      sharedRateLimit as unknown as SharedRateLimitService,
+    );
     tx.userSession.findMany.mockResolvedValue([]);
-    tx.userSession.findFirst.mockResolvedValue({ id: 'other-session' });
+    tx.userSession.findFirst.mockResolvedValue({ id: 'owned-session' });
     tx.userSession.updateMany.mockResolvedValue({ count: 1 });
     tx.refreshToken.updateMany.mockResolvedValue({ count: 1 });
     tx.identityAuditEvent.create.mockResolvedValue({});
+    tx.$queryRaw.mockResolvedValue([{ revokedSessions: 2 }]);
   });
 
   it('lists only the authenticated user sessions and marks the current one', async () => {
@@ -36,7 +45,7 @@ describe('SessionService account controls', () => {
     prisma.userSession.findMany.mockResolvedValue([
       { id: 'current-session', createdAt, expiresAt, revokedAt: null },
     ]);
-    await expect(service.listSessions(user)).resolves.toEqual({
+    await expect(service.listSessions(user, '203.0.113.10')).resolves.toEqual({
       sessions: [{
         sessionId: 'current-session', createdAt, expiresAt, revokedAt: null, isCurrent: true, status: 'ACTIVE',
       }],
@@ -44,40 +53,84 @@ describe('SessionService account controls', () => {
     expect(prisma.userSession.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ userId: 'user-1' }),
     }));
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'session.list.ip', '203.0.113.10', 120, 900);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.list.principal', 'USER:user-1', 60, 900);
   });
 
-  it('does not allow guests to enumerate sessions', async () => {
-    await expect(service.listSessions(guest)).rejects.toBeInstanceOf(ForbiddenException);
+  it('does not allow guests to enumerate sessions or consume a registered-user limiter', async () => {
+    await expect(service.listSessions(guest, '203.0.113.11')).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.userSession.findMany).not.toHaveBeenCalled();
+    expect(sharedRateLimit.consume).not.toHaveBeenCalled();
   });
 
-  it('revokes all owned sessions and their refresh credentials atomically', async () => {
-    tx.userSession.findMany.mockResolvedValue([{ id: 'current-session' }, { id: 'session-2' }]);
-    await expect(service.logoutAll(user)).resolves.toEqual({ success: true, revokedSessions: 1 });
+  it('logs out only the current principal session and revokes its refresh credentials', async () => {
+    await expect(service.logout(guest, '203.0.113.12')).resolves.toEqual({ success: true });
     expect(tx.userSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { userId: 'user-1', revokedAt: null },
+      where: { id: 'guest-session', revokedAt: null, guestIdentityId: 'guest-1' },
     }));
     expect(tx.refreshToken.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { sessionId: { in: ['current-session', 'session-2'] }, revokedAt: null },
+      where: { sessionId: 'guest-session', revokedAt: null },
+      data: expect.objectContaining({ retryResponseCiphertext: null, retryResponseExpiresAt: null }),
     }));
-    expect(tx.identityAuditEvent.create).toHaveBeenCalled();
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'session.logout.ip', '203.0.113.12', 60, 900);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.logout.principal', 'GUEST:guest-1', 30, 900);
+  });
+
+  it('revokes all user sessions and refresh tokens in one PostgreSQL statement', async () => {
+    await expect(service.logoutAll(user, '203.0.113.13')).resolves.toEqual({ success: true, revokedSessions: 2 });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.identityAuditEvent.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        eventType: 'USER_SESSIONS_LOGOUT_ALL',
+        metadata: { revokedSessions: 2 },
+      }),
+    }));
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'session.logout-all.ip', '203.0.113.13', 30, 900);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.logout-all.principal', 'USER:user-1', 10, 900);
+  });
+
+  it('rejects logout-all for guests before database access', async () => {
+    await expect(service.logoutAll(guest, '203.0.113.14')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(sharedRateLimit.consume).not.toHaveBeenCalled();
   });
 
   it('revokes only a session owned by the authenticated user', async () => {
-    await expect(service.revokeSession(user, 'other-session')).resolves.toEqual({ success: true, revoked: true });
+    await expect(service.revokeSession(user, 'owned-session', '203.0.113.15')).resolves.toEqual({ success: true, revoked: true });
     expect(tx.userSession.findFirst).toHaveBeenCalledWith({
-      where: { id: 'other-session', userId: 'user-1' },
+      where: { id: 'owned-session', userId: 'user-1' },
       select: { id: true },
     });
     expect(tx.refreshToken.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { sessionId: 'other-session', revokedAt: null },
+      where: { sessionId: 'owned-session', revokedAt: null },
+      data: expect.objectContaining({ retryResponseCiphertext: null, retryResponseExpiresAt: null }),
     }));
   });
 
   it('does not reveal or revoke another account session', async () => {
     tx.userSession.findFirst.mockResolvedValue(null);
-    await expect(service.revokeSession(user, 'foreign-session')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.revokeSession(user, 'foreign-session', '203.0.113.16')).rejects.toBeInstanceOf(NotFoundException);
     expect(tx.userSession.updateMany).not.toHaveBeenCalled();
     expect(tx.refreshToken.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a rate-limited session operation before touching the database', async () => {
+    sharedRateLimit.consume.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 37 });
+    let error: unknown;
+    try {
+      await service.listSessions(user, '203.0.113.17');
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(429);
+    expect((error as HttpException).getResponse()).toMatchObject({ retryAfterSeconds: 37 });
+    expect(prisma.userSession.findMany).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the shared PostgreSQL rate limiter is unavailable', async () => {
+    sharedRateLimit.consume.mockRejectedValueOnce(new Error('PostgreSQL unavailable'));
+    await expect(service.logoutAll(user, '203.0.113.18')).rejects.toThrow('PostgreSQL unavailable');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
