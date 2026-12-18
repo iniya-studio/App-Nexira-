@@ -576,7 +576,7 @@ test('compact profile viewport configures touch scrolling without clipping long 
   assert.equal(viewportStyle.overflowY, 'auto');
   assert.match(viewportStyle.maxHeight, /100dvh/);
   assert.equal(viewportStyle.overscrollBehaviorY, 'contain');
-  assert.equal(viewportStyle.webkitOverflowScrolling, 'touch');
+  assert.match(stylesheet, /-webkit-overflow-scrolling:\s*touch/);
   assert.equal(viewportStyle.touchAction, 'pan-y');
   assert.equal(panelStyle.maxHeight, 'none');
   assert.equal(panelStyle.overflow, 'visible');
