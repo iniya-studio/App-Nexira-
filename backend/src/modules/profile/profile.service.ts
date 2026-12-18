@@ -1,13 +1,19 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { MatchStatus, PrincipalType, Prisma, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 import { isEnabledLocale, normalizeLocaleCode } from '../../common/localization/locale-registry';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class ProfileService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+    private readonly sharedRateLimit: SharedRateLimitService,
+  ) {}
 
   async getMyProfile(principal: AuthenticatedPrincipal) {
     if (principal.principalType === PrincipalType.USER) {
@@ -41,6 +47,22 @@ export class ProfileService {
   }
 
   async updateMyProfile(principal: AuthenticatedPrincipal, input: UpdateProfileDto) {
+    const limit = await this.sharedRateLimit.consume(
+      'profile.update.principal',
+      `${principal.principalType}:${principal.principalId}`,
+      this.positiveInteger('PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS', 10),
+      this.positiveInteger('PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS', 900),
+    );
+    if (!limit.allowed) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          message: 'Too many profile update requests',
+          retryAfterSeconds: limit.retryAfterSeconds,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     if (input.displayName === undefined && input.preferredLanguage === undefined) {
       throw new BadRequestException('At least one supported profile field is required');
     }
@@ -90,6 +112,13 @@ export class ProfileService {
       else losses += 1;
     }
     return { matchesPlayed: participants.length, wins, losses, draws, availability: 'AVAILABLE' as const };
+  }
+
+  private positiveInteger(key: string, fallback: number): number {
+    const raw = this.config.get<string>(key);
+    const value = raw === undefined || raw === '' ? fallback : Number(raw);
+    if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${key} must be a positive integer`);
+    return value;
   }
 
   private normalizeDisplayName(value: string): string {
