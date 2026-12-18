@@ -1,4 +1,4 @@
-import { ParseUUIDPipe } from '@nestjs/common';
+import { BadRequestException, ParseUUIDPipe } from '@nestjs/common';
 import { SessionController } from './session.controller';
 import { SessionService } from './session.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
@@ -51,6 +51,6 @@ describe('SessionController session management routes', () => {
   it('rejects malformed session identifiers with the UUID validation pipe', async () => {
     const pipe = new ParseUUIDPipe({ version: '4' });
     await expect(pipe.transform('not-a-uuid', { type: 'param', data: 'sessionId', metatype: String }))
-      .rejects.toMatchObject({ status: 400 });
+      .rejects.toBeInstanceOf(BadRequestException);
   });
 });
