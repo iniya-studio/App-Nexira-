@@ -557,7 +557,7 @@ test('compact profile viewport configures touch scrolling without clipping long 
   viewport.append(profilePanel);
   document.body.append(viewport);
 
-  const { cleanup: unmount } = render(React.createElement(AccountSessionPanel, {
+  const view = render(React.createElement(AccountSessionPanel, {
     lifecycle: createLifecycle(),
     sessionState: authenticatedState({
       sessions: Array.from({ length: 8 }, (_, index) => ({
@@ -582,7 +582,7 @@ test('compact profile viewport configures touch scrolling without clipping long 
   assert.equal(panelStyle.overflow, 'visible');
   assert.equal(profilePanel.querySelectorAll('.account-session-row').length, 8);
 
-  unmount();
+  view.unmount();
   styleElement.remove();
   viewport.remove();
 });
