@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Ip, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Ip, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { RefreshSessionDto } from './refresh-session.dto';
@@ -17,25 +17,29 @@ export class SessionController {
 
   @UseGuards(AccessTokenGuard)
   @Get()
-  list(@Req() request: PrincipalRequest) {
-    return this.sessions.listSessions(request.principal);
+  list(@Req() request: PrincipalRequest, @Ip() ip: string) {
+    return this.sessions.listSessions(request.principal, ip);
   }
 
   @UseGuards(AccessTokenGuard)
   @Post('logout-all')
-  logoutAll(@Req() request: PrincipalRequest) {
-    return this.sessions.logoutAll(request.principal);
+  logoutAll(@Req() request: PrincipalRequest, @Ip() ip: string) {
+    return this.sessions.logoutAll(request.principal, ip);
   }
 
   @UseGuards(AccessTokenGuard)
   @Delete(':sessionId')
-  revoke(@Req() request: PrincipalRequest, @Param('sessionId') sessionId: string) {
-    return this.sessions.revokeSession(request.principal, sessionId);
+  revoke(
+    @Req() request: PrincipalRequest,
+    @Param('sessionId', new ParseUUIDPipe({ version: '4' })) sessionId: string,
+    @Ip() ip: string,
+  ) {
+    return this.sessions.revokeSession(request.principal, sessionId, ip);
   }
 
   @UseGuards(AccessTokenGuard)
   @Post('logout')
-  logout(@Req() request: PrincipalRequest) {
-    return this.sessions.logout(request.principal);
+  logout(@Req() request: PrincipalRequest, @Ip() ip: string) {
+    return this.sessions.logout(request.principal, ip);
   }
 }
