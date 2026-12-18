@@ -52,7 +52,7 @@
 
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
-| SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-02/03/05/06/07 همچنان باز هستند. بسته‌شدن GAP-SEC001-01 فقط ناظر به یکپارچه‌سازی Rate Limit مسیرهای حساس حساب و نشست است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
+| SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01، GAP-SEC001-02 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-03/05/06/07 همچنان باز هستند. بسته‌شدن هر GAP فقط به محدوده و معیارهای پذیرش همان شکاف مربوط است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
 | SEC-002 | مسابقه 1v1 | ارزیابی‌نشده | صحت جریان و نتیجه باید بررسی شود |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
@@ -830,3 +830,42 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت GAP-SEC001-01:** **بسته‌شده با مدرک CI.** مسیرهای Guest start، Auth، Email Verification، Forgot/Reset، Password Change، Refresh Session، Session list/logout/logout-all/revoke و Profile Update دارای شواهد پذیرش ثبت‌شده‌اند. این بسته‌شدن صرفاً به شکاف Rate Limit در SEC-001 مربوط است و شکاف‌های مستقل GAP-SEC001-02/03/05/06/07 را نمی‌بندد؛ آزمون دستگاه واقعی و providerهای زنده نیز همچنان در محدوده شکاف‌های مستقل خود باقی می‌مانند.
 
 **گام بعدی:** ادامه کار روی شکاف باز بعدی SEC-001 طبق ممیزی ثبت‌شده؛ بدون گسترش ناخواسته دامنه یا تغییر TTL و رفتارهای خارج از محدوده.
+
+
+### 2026-12-18 — GAP-SEC001-02: پذیرش یکپارچگی نرمال‌سازی Display Name
+
+**نتیجه پذیرش:** قواعد نرمال‌سازی نام نمایشی برای مسیرهای Registration، Guest Conversion، ساخت حساب جدید Google و Profile Update به یک تابع مشترک سروری منتقل شد. پس از اصلاح یک assertion قدیمی در تست Guest Conversion، اجرای کامل Backend CI موفق شد. اصلاح نهایی assertion فقط انتظار تست را با قرارداد حفظ نام صریحاً ارائه‌شده هماهنگ کرد؛ منطق Production برای سبزکردن CI تغییر داده نشد.
+
+**Commitهای تغییر کد و آزمون:**
+- پیاده‌سازی یکپارچه‌سازی: `6685c1142d7893b45a7b579ae0b1ce0b17efbd91`
+- حفظ ترتیب Rate Limit ثبت‌نام پیش از اعتبارسنجی نام: `c4c295a635ee9734701c1aead31da8efd7a090f3`
+- آزمون مصرف Rate Limit برای ثبت‌نام نامعتبر: `c329a4bfa5517a1e5edb7ad77bc555ccfd11d8f3`
+- پوشش جایگزینی نام قدیمی نامعتبر با نام صریح معتبر در Guest Conversion: `75174f303b16e13f0530942c69a882fc416f0599`
+- اصلاح انتظار قدیمی تست انتقال Companion: `6330ba173d4a2380ef10bb8e59810561f2b7d85a`
+
+**Commit نهایی اجراشده:** `6330ba173d4a2380ef10bb8e59810561f2b7d85a`
+
+**شواهد CI:**
+- Workflow: Backend CI **#1294**
+- Run ID: `50358636475`
+- Job: Backend Quality Checks — Job ID: `155354525847`
+- Commit اجراشده: `6330ba173d4a2380ef10bb8e59810561f2b7d85a`
+- نتیجه Run و Job: **success**
+- تمام مراحل اصلی و پس از اجرا موفق: Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting، Prisma schema validation، Prisma Client generation، migration روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، staging Compose validation، staging backend image build و cleanup.
+- [Backend CI #1294](https://github.com/iniya-studio/App-Nexira-/actions/runs/50358636475)
+
+**نتایج آزمون‌های مستقیم مرتبط:**
+- Shared Display Name Normalizer: **17/17**
+- Auth Service (شامل Registration و Google new-account fallback): **13/13**
+- Guest Identity Conversion Service: **13/13**
+- Profile Service: **12/12**
+- Profile Controller: **2/2**
+- Guest Conversion PostgreSQL integration در مسیر فعال 1v1: **1/1**
+
+**قرارداد پذیرفته‌شده:** نرمال‌سازی Unicode به NFC؛ trim؛ شمارش ۱ تا ۴۰ Unicode code point؛ پشتیبانی از حروف، اعراب/ترکیب‌ها، اعداد و علائم مجاز مستندشده؛ رد کنترل‌کاراکترها و کاراکترهای نامرئی/نامعتبر، emoji و surrogate نامعتبر. Registration، Guest Conversion و Profile Update از تابع مشترک استفاده می‌کنند. نام نامعتبر یا خالی دریافتی از Google برای حساب جدید به fallback تولیدشده منتقل می‌شود. در Guest Conversion، نام قدیمی معتبر حفظ می‌شود؛ نام قدیمی نامعتبر فقط وقتی باید اعتبارسنجی شود که کاربر نام جایگزین صریح نداده باشد. Rate Limit ثبت‌نام پیش از اعتبارسنجی نام اجرا می‌شود تا تلاش‌های نامعتبر نیز در limiter ثبت شوند.
+
+**مرزهای حفظ‌شده:** محدودیت Rate Limit ثبت‌نام حفظ شد؛ هیچ تغییر خارج از دامنه به TTL، انتقال هویت Guest، سیاست حساب Google، رفتار Session یا منطق مسابقه اعمال نشد. تست شکست‌خورده قبلی ناشی از assertion قدیمی بود: fixture نام `Player One` را صریحاً می‌فرستاد، بنابراین انتظار `Player-guest-` با قرارداد واقعی ناسازگار بود؛ assertion به حفظ `Player One` اصلاح شد.
+
+**وضعیت GAP-SEC001-02:** **بسته‌شده با مدرک CI #1294** برای یکپارچگی نرمال‌سازی Display Name در چهار مسیر هویتی مشخص‌شده. این پذیرش به‌معنای بسته‌شدن کل SEC-001 نیست؛ GAP-SEC001-03/05/06/07 همچنان باز هستند.
+
+**گام بعدی:** انتخاب و ممیزی شکاف باز بعدی SEC-001 با دامنه مستقل؛ هیچ شکاف دیگری با این رکورد بسته تلقی نمی‌شود.
