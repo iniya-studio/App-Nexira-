@@ -27,6 +27,7 @@ import uiClickSoundUrl from './assets/nexira-premium-ui-click.mp3';
 import { isUiClickTarget, playUiClick } from './uiClickAudio.js';
 import { getHardwareBackDestination } from './navigation.js';
 import { appSessionLifecycle } from './api/sessionLifecycle.js';
+import { resolveAccountAppLink } from './api/accountAppLinks.js';
 import { AccountSessionPanel } from './components/AccountSessionPanel.jsx';
 import { SettingsScreen } from './components/SettingsScreen.jsx';
 import { HomePromotionCarousel } from './components/HomePromotionCarousel.jsx';
@@ -278,25 +279,19 @@ export default function App() {
     const processedTokens = new Set();
     const consumeVerificationLink = async (rawUrl) => {
       if (typeof rawUrl !== 'string' || disposed) return;
-      let parsed;
-      try { parsed = new URL(rawUrl); } catch { return; }
-      const appLinkHost = String(import.meta.env.VITE_APP_LINK_HOST ?? '').trim().toLowerCase();
-      const isCustomScheme = parsed.protocol === 'nexira:' && parsed.hostname === 'auth';
-      const isVerifiedAppLink = parsed.protocol === 'https:'
-        && Boolean(appLinkHost)
-        && parsed.hostname.toLowerCase() === appLinkHost;
-      if (!isCustomScheme && !isVerifiedAppLink) return;
-      const token = parsed.searchParams.get('token');
-      if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token) || processedTokens.has(token)) return;
-      if (parsed.pathname === '/reset-password') {
+      const resolvedLink = resolveAccountAppLink(rawUrl, {
+        appLinkHost: import.meta.env.VITE_APP_LINK_HOST,
+        processedTokens,
+      });
+      if (!resolvedLink) return;
+      const { action, token } = resolvedLink;
+      if (action === 'reset-password') {
         processedTokens.add(token);
         setPasswordResetToken(token);
         setShowAccountModal(true);
         setScreen('profile');
         return;
       }
-      if (parsed.pathname !== '/verify-email') return;
-      processedTokens.add(token);
       setScreen('profile');
       try {
         await appSessionLifecycle.initialize();
