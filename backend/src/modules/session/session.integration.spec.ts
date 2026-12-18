@@ -1,4 +1,4 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AnswerStatus,
@@ -33,6 +33,22 @@ describe('Guest identity and session integration', () => {
     REFRESH_SESSION_IP_WINDOW_SECONDS: '900',
     REFRESH_SESSION_TOKEN_MAX_ATTEMPTS: '100',
     REFRESH_SESSION_TOKEN_WINDOW_SECONDS: '900',
+    SESSION_LIST_PRINCIPAL_MAX_ATTEMPTS: '100',
+    SESSION_LIST_PRINCIPAL_WINDOW_SECONDS: '900',
+    SESSION_LIST_IP_MAX_ATTEMPTS: '100',
+    SESSION_LIST_IP_WINDOW_SECONDS: '900',
+    SESSION_LOGOUT_PRINCIPAL_MAX_ATTEMPTS: '100',
+    SESSION_LOGOUT_PRINCIPAL_WINDOW_SECONDS: '900',
+    SESSION_LOGOUT_IP_MAX_ATTEMPTS: '100',
+    SESSION_LOGOUT_IP_WINDOW_SECONDS: '900',
+    SESSION_LOGOUT_ALL_PRINCIPAL_MAX_ATTEMPTS: '100',
+    SESSION_LOGOUT_ALL_PRINCIPAL_WINDOW_SECONDS: '900',
+    SESSION_LOGOUT_ALL_IP_MAX_ATTEMPTS: '100',
+    SESSION_LOGOUT_ALL_IP_WINDOW_SECONDS: '900',
+    SESSION_REVOKE_PRINCIPAL_MAX_ATTEMPTS: '100',
+    SESSION_REVOKE_PRINCIPAL_WINDOW_SECONDS: '900',
+    SESSION_REVOKE_IP_MAX_ATTEMPTS: '100',
+    SESSION_REVOKE_IP_WINDOW_SECONDS: '900',
     ACCESS_TOKEN_TTL_SECONDS: '900',
     SESSION_ABSOLUTE_TTL_SECONDS: '3600',
     REFRESH_TOKEN_TTL_SECONDS: '1800',
@@ -78,6 +94,7 @@ describe('Guest identity and session integration', () => {
   const questionIds: string[] = [];
   const guestIds: string[] = [];
   const convertedUserIds: string[] = [];
+  const registeredUserIds: string[] = [];
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -104,6 +121,11 @@ describe('Guest identity and session integration', () => {
       await prisma.guestIdentity.deleteMany({ where: { id: { in: guestIds } } });
       guestIds.length = 0;
     }
+    if (registeredUserIds.length) {
+      await prisma.identityAuditEvent.deleteMany({ where: { principalId: { in: registeredUserIds } } });
+      await prisma.user.deleteMany({ where: { id: { in: registeredUserIds } } });
+      registeredUserIds.length = 0;
+    }
     if (convertedUserIds.length) {
       await prisma.identityAuditEvent.deleteMany({ where: { principalId: { in: convertedUserIds } } });
       await prisma.xPTransaction.deleteMany({ where: { userId: { in: convertedUserIds } } });
@@ -121,6 +143,28 @@ describe('Guest identity and session integration', () => {
     const result = await guests.start(`integration-${randomUUID()}`);
     guestIds.push(result.principal.principalId);
     return result;
+  }
+
+  async function createRegisteredUser() {
+    const user = await prisma.user.create({
+      data: {
+        email: `session-controls-${randomUUID()}@example.test`,
+        username: `session_controls_${randomUUID().replace(/-/g, '').slice(0, 12)}`,
+        displayName: 'Session Controls Integration',
+        credential: { create: { passwordHash: 'integration-placeholder-hash' } },
+      },
+    });
+    registeredUserIds.push(user.id);
+    const credentials = await prisma.$transaction((tx) =>
+      sessions.createSessionInTransaction(tx, { principalType: PrincipalType.USER, principalId: user.id }),
+    );
+    return { user, credentials };
+  }
+
+  async function createAdditionalUserSession(userId: string) {
+    return prisma.$transaction((tx) =>
+      sessions.createSessionInTransaction(tx, { principalType: PrincipalType.USER, principalId: userId }),
+    );
   }
 
   it('counts malformed refresh credentials against the shared PostgreSQL IP limit before opening a transaction', async () => {
@@ -280,7 +324,7 @@ describe('Guest identity and session integration', () => {
       principalId: started.principal.principalId,
       sessionId: started.session.sessionId,
     };
-    await sessions.logout(principal);
+    await sessions.logout(principal, `logout-race-${ordering}`);
     const email = `revoked-${randomUUID()}@example.test`;
     await expect(guests.convert(principal, {
       email,
@@ -1148,6 +1192,123 @@ describe('Guest identity and session integration', () => {
     },
     30_000,
   );
+
+  it('lists only registered-user sessions and marks the authenticated session', async () => {
+    const first = await createRegisteredUser();
+    const other = await createRegisteredUser();
+    const additional = await createAdditionalUserSession(first.user.id);
+    const principal = {
+      principalType: PrincipalType.USER,
+      principalId: first.user.id,
+      sessionId: first.credentials.session.sessionId,
+    };
+
+    const result = await sessions.listSessions(principal, `session-list-${randomUUID()}`);
+    const ids = result.sessions.map((session) => session.sessionId);
+    expect(ids).toContain(first.credentials.session.sessionId);
+    expect(ids).toContain(additional.session.sessionId);
+    expect(ids).not.toContain(other.credentials.session.sessionId);
+    expect(result.sessions.find((session) => session.isCurrent)?.sessionId).toBe(first.credentials.session.sessionId);
+  });
+
+  it('logs out a registered user's current session and invalidates its access and refresh credentials', async () => {
+    const created = await createRegisteredUser();
+    const principal = {
+      principalType: PrincipalType.USER,
+      principalId: created.user.id,
+      sessionId: created.credentials.session.sessionId,
+    };
+
+    await expect(sessions.logout(principal, `session-logout-${randomUUID()}`)).resolves.toEqual({ success: true });
+    const [session, refreshTokens] = await Promise.all([
+      prisma.userSession.findUniqueOrThrow({ where: { id: principal.sessionId } }),
+      prisma.refreshToken.findMany({ where: { sessionId: principal.sessionId } }),
+    ]);
+    expect(session.revokedAt).toBeInstanceOf(Date);
+    expect(refreshTokens.length).toBeGreaterThan(0);
+    expect(refreshTokens.every((token) => token.revokedAt instanceof Date)).toBe(true);
+    expect(refreshTokens.every((token) => token.retryResponseCiphertext === null && token.retryResponseExpiresAt === null)).toBe(true);
+    await expect(accessGuard.authenticate(created.credentials.tokens.accessToken)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('atomically revokes user sessions and matching refresh tokens during a concurrent new login', async () => {
+    const created = await createRegisteredUser();
+    const second = await createAdditionalUserSession(created.user.id);
+    const principal = {
+      principalType: PrincipalType.USER,
+      principalId: created.user.id,
+      sessionId: created.credentials.session.sessionId,
+    };
+
+    const [logoutResult, concurrentLogin] = await Promise.all([
+      sessions.logoutAll(principal, `session-logout-all-${randomUUID()}`),
+      createAdditionalUserSession(created.user.id),
+    ]);
+    expect(logoutResult.success).toBe(true);
+    expect(logoutResult.revokedSessions).toBeGreaterThanOrEqual(2);
+
+    const sessionsAfter = await prisma.userSession.findMany({
+      where: { userId: created.user.id },
+      include: { refreshTokens: true },
+    });
+    expect(sessionsAfter).toHaveLength(3);
+    expect(sessionsAfter.find((session) => session.id === created.credentials.session.sessionId)?.revokedAt).toBeInstanceOf(Date);
+    expect(sessionsAfter.find((session) => session.id === second.session.sessionId)?.revokedAt).toBeInstanceOf(Date);
+
+    for (const session of sessionsAfter) {
+      for (const token of session.refreshTokens) {
+        if (session.revokedAt) {
+          expect(token.revokedAt).toBeInstanceOf(Date);
+          expect(token.retryResponseCiphertext).toBeNull();
+          expect(token.retryResponseExpiresAt).toBeNull();
+        } else {
+          expect(token.revokedAt).toBeNull();
+        }
+      }
+    }
+
+    const concurrentSession = sessionsAfter.find((session) => session.id === concurrentLogin.session.sessionId);
+    expect(concurrentSession).toBeDefined();
+    if (concurrentSession?.revokedAt) {
+      await expect(accessGuard.authenticate(concurrentLogin.tokens.accessToken)).rejects.toBeInstanceOf(UnauthorizedException);
+    } else {
+      await expect(accessGuard.authenticate(concurrentLogin.tokens.accessToken)).resolves.toMatchObject({
+        principalType: PrincipalType.USER,
+        principalId: created.user.id,
+        sessionId: concurrentLogin.session.sessionId,
+      });
+    }
+  });
+
+  it('revokes an owned registered-user session but never a session belonging to another account', async () => {
+    const owner = await createRegisteredUser();
+    const foreign = await createRegisteredUser();
+    const ownAdditional = await createAdditionalUserSession(owner.user.id);
+    const principal = {
+      principalType: PrincipalType.USER,
+      principalId: owner.user.id,
+      sessionId: owner.credentials.session.sessionId,
+    };
+
+    await expect(
+      sessions.revokeSession(principal, foreign.credentials.session.sessionId, `session-revoke-foreign-${randomUUID()}`),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const foreignSessionBefore = await prisma.userSession.findUniqueOrThrow({
+      where: { id: foreign.credentials.session.sessionId },
+    });
+    expect(foreignSessionBefore.revokedAt).toBeNull();
+
+    await expect(
+      sessions.revokeSession(principal, ownAdditional.session.sessionId, `session-revoke-own-${randomUUID()}`),
+    ).resolves.toEqual({ success: true, revoked: true });
+    const [ownSession, ownTokens] = await Promise.all([
+      prisma.userSession.findUniqueOrThrow({ where: { id: ownAdditional.session.sessionId } }),
+      prisma.refreshToken.findMany({ where: { sessionId: ownAdditional.session.sessionId } }),
+    ]);
+    expect(ownSession.revokedAt).toBeInstanceOf(Date);
+    expect(ownTokens.length).toBeGreaterThan(0);
+    expect(ownTokens.every((token) => token.revokedAt instanceof Date)).toBe(true);
+  });
 
 
 });
