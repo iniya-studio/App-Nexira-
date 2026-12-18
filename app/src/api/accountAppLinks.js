@@ -18,8 +18,10 @@ export function resolveAccountAppLink(rawUrl, { appLinkHost = '', processedToken
 
   if (!isCustomScheme && !isVerifiedAppLink) return null;
 
-  const token = parsed.searchParams.get('token');
-  if (!token || !ACCOUNT_LINK_TOKEN_PATTERN.test(token) || processedTokens.has(token)) return null;
+  const tokenValues = parsed.searchParams.getAll('token');
+  if (tokenValues.length !== 1) return null;
+  const [token] = tokenValues;
+  if (!ACCOUNT_LINK_TOKEN_PATTERN.test(token) || processedTokens.has(token)) return null;
 
   let action;
   if (parsed.pathname === '/verify-email') action = 'verify-email';
