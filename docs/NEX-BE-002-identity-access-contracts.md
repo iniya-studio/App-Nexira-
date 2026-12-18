@@ -2,7 +2,7 @@
 
 **Project:** NEXIRA  
 **Document:** NEX-BE-002  
-**Version:** 1.3  
+**Version:** 1.4  
 **Status:** Owner-approved technical contract  
 **Target branch:** `main`  
 **Scope:** Guest Identity, Authentication, Session Management, and Guest-to-User conversion
@@ -150,6 +150,8 @@ Access tokens are not stored in plaintext in the database. Do not put passwords,
 - Never log raw tokens.
 - A refresh token belongs to one `UserSession`.
 - Rotation consumes the presented token and creates its successor; the old row remains for replay detection.
+- The refresh-token lifetime is **30 days (2,592,000 seconds)** and is sliding: each successful refresh issues a successor expiring 30 days after that rotation, subject to the absolute session expiry.
+- If no successful refresh occurs within 30 days, the refresh token expires and the client must authenticate again.
 - A consumed/revoked/expired token must not issue a new session or access token, except for the narrowly bounded idempotent retry contract below.
 
 The existing `idempotencyKeyHash`, `retryResponseCiphertext`, and `retryResponseExpiresAt` fields support safe retry when a client did not receive a successful refresh response. The implementation must:
@@ -164,11 +166,20 @@ If secure response encryption and bounded cleanup cannot be implemented, do not 
 
 ### 4.3 Session lifetime
 
-- Each session has an absolute expiry in `UserSession.expiresAt`.
-- Each refresh token has its own expiry in `RefreshToken.expiresAt`.
-- A session is invalid if revoked, expired, or its owning principal is not eligible to authenticate.
-- Refresh rotation does not extend a session beyond its configured absolute lifetime unless a separate, explicit sliding-lifetime policy is approved.
-- Initial lifetime values are configuration, not hard-coded product rules; choose and document production values before release.
+The owner-approved V1 policy is:
+
+| Lifetime | Approved value | Configuration |
+|---|---:|---|
+| Access Token | 15 minutes (900 seconds) | `ACCESS_TOKEN_TTL_SECONDS=900` |
+| Refresh Token | 30 days (2,592,000 seconds), sliding | `REFRESH_TOKEN_TTL_SECONDS=2592000` |
+| Absolute Session | 90 days (7,776,000 seconds), fixed | `SESSION_ABSOLUTE_TTL_SECONDS=7776000` |
+
+- Each session has a fixed absolute expiry in `UserSession.expiresAt`, calculated from session creation. Refresh rotation must never extend this deadline.
+- Each refresh token has its own expiry in `RefreshToken.expiresAt`. A successful rotation issues a new 30-day refresh token, but its expiry is capped at the session's absolute expiry.
+- After 30 days without a successful refresh, the refresh token expires and the client must authenticate again.
+- The 90-day absolute session limit applies regardless of successful refresh activity. Once reached, the client must authenticate again.
+- The same configured lifetime policy is used by the shared Session service for USER and GUEST sessions; no principal-specific TTL override is defined in V1.
+- Revoked, expired, or otherwise ineligible sessions are invalid.
 
 ## 5. End-to-end flows
 
