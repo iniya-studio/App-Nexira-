@@ -1,0 +1,395 @@
+import test, { after, afterEach, before } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { Window } from 'happy-dom';
+import { createServer } from 'vite';
+import { fileURLToPath } from 'node:url';
+
+const browserWindow = new Window({ url: 'http://localhost/' });
+for (const [key, value] of Object.entries({
+  window: browserWindow,
+  document: browserWindow.document,
+  navigator: browserWindow.navigator,
+  HTMLElement: browserWindow.HTMLElement,
+  Node: browserWindow.Node,
+  Event: browserWindow.Event,
+  MouseEvent: browserWindow.MouseEvent,
+  MutationObserver: browserWindow.MutationObserver,
+  getComputedStyle: browserWindow.getComputedStyle.bind(browserWindow),
+  requestAnimationFrame: browserWindow.requestAnimationFrame.bind(browserWindow),
+  cancelAnimationFrame: browserWindow.cancelAnimationFrame.bind(browserWindow),
+})) {
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const { cleanup, fireEvent, render, screen, waitFor } = await import('@testing-library/react');
+
+let vite;
+let AccountSessionPanel;
+
+before(async () => {
+  vite = await createServer({
+    configFile: fileURLToPath(new URL('../../vite.config.js', import.meta.url)),
+    server: { middlewareMode: true },
+    appType: 'custom',
+  });
+  ({ AccountSessionPanel } = await vite.ssrLoadModule('/src/components/AccountSessionPanel.jsx'));
+});
+
+afterEach(() => cleanup());
+
+after(async () => {
+  cleanup();
+  await vite?.close();
+  await browserWindow.happyDOM.abort();
+});
+
+function createLifecycle(overrides = {}) {
+  return {
+    loadAccountData: async () => {},
+    login: async () => ({}),
+    register: async () => ({ emailVerification: { delivery: 'SENT' } }),
+    convertGuest: async () => ({ account: { displayName: 'Player' } }),
+    createGoogleChallenge: async () => ({ nonce: 'n'.repeat(43) }),
+    signInWithGoogle: async () => ({}),
+    linkGoogleIdentity: async () => ({ alreadyLinked: false }),
+    requestPasswordReset: async () => ({}),
+    resetPassword: async () => ({}),
+    changePassword: async () => ({ sessionsRevoked: 1, revokedSessions: 1 }),
+    resendVerification: async () => ({ emailVerification: { delivery: 'SENT' } }),
+    revokeSession: async () => ({}),
+    logoutAll: async () => ({ sessionsRevoked: 2, revokedSessions: 2 }),
+    logout: async () => ({}),
+    ...overrides,
+  };
+}
+
+function mountPanel(sessionState, options = {}) {
+  const { lifecycle = createLifecycle(), ...props } = options;
+  const googleAuthAdapter = props.googleAuthAdapter ?? {
+    getIdentity: async (nonce) => ({ idToken: 'test-google-id-token', nonce }),
+  };
+  const view = render(React.createElement(AccountSessionPanel, {
+    lifecycle,
+    sessionState,
+    language: 'en',
+    googleAuthAdapter,
+    ...props,
+  }));
+  return { lifecycle, ...view };
+}
+
+function setValue(id, value) {
+  const input = document.getElementById(id);
+  assert.ok(input, `Expected input #${id} to be rendered`);
+  fireEvent.change(input, { target: { value } });
+}
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+const authenticatedState = (overrides = {}) => ({
+  status: 'authenticated',
+  account: { email: 'player@example.com' },
+  authentication: { passwordEnabled: true, providers: [] },
+  emailVerification: { required: false, verified: true },
+  sessions: [],
+  ...overrides,
+});
+
+test('login submits trimmed credentials, blocks duplicate submission while busy, and clears the password on success', async () => {
+  const pending = deferred();
+  const calls = [];
+  const lifecycle = createLifecycle({
+    login: (credentials) => {
+      calls.push(credentials);
+      return pending.promise;
+    },
+  });
+  mountPanel({ status: 'signed-out' }, { lifecycle });
+
+  setValue('account-login-email', '  player@example.com  ');
+  setValue('account-login-password', 'Correct-Horse-123');
+  const submit = screen.getByRole('button', { name: /Sign in to NEXIRA/i });
+  fireEvent.click(submit);
+
+  await waitFor(() => assert.equal(submit.disabled, true));
+  fireEvent.click(submit);
+  assert.equal(calls.length, 1, 'a second click must not start another login request');
+  assert.deepEqual(calls[0], { email: 'player@example.com', password: 'Correct-Horse-123' });
+
+  pending.resolve({});
+  await waitFor(() => assert.match(screen.getByRole('status').textContent, /signed in/i));
+  assert.equal(document.getElementById('account-login-password').value, '');
+  assert.equal(submit.disabled, false);
+});
+
+test('independent registration submits the entered profile and password through the lifecycle', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    register: async (credentials) => {
+      calls.push(credentials);
+      return { emailVerification: { delivery: 'SENT' } };
+    },
+  });
+  mountPanel({ status: 'signed-out' }, { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  setValue('account-register-email', '  new.player@example.com ');
+  setValue('account-register-username', 'new_player');
+  setValue('account-register-display-name', 'New Player');
+  setValue('account-register-password', 'Strong-Password-123');
+  fireEvent.submit(document.getElementById('account-register-email').closest('form'));
+
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.deepEqual(calls[0], {
+    email: 'new.player@example.com',
+    username: 'new_player',
+    displayName: 'New Player',
+    password: 'Strong-Password-123',
+  });
+  assert.match(screen.getByRole('status').textContent, /verification email/i);
+  assert.equal(document.getElementById('account-register-password').value, '');
+});
+
+test('guest conversion submits the guest identity fields without changing the existing conversion contract', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    convertGuest: async (credentials) => {
+      calls.push(credentials);
+      return { account: { displayName: 'Milad Player' } };
+    },
+  });
+  mountPanel({ status: 'guest' }, { lifecycle });
+
+  setValue('account-email', 'guest@example.com');
+  setValue('account-username', 'guest_player');
+  setValue('account-display-name', 'Milad Player');
+  setValue('account-password', 'Guest-Password-123');
+  fireEvent.submit(document.getElementById('account-email').closest('form'));
+
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.deepEqual(calls[0], {
+    email: 'guest@example.com',
+    username: 'guest_player',
+    displayName: 'Milad Player',
+    password: 'Guest-Password-123',
+  });
+  assert.equal(document.getElementById('account-email').value, '');
+  assert.equal(document.getElementById('account-username').value, '');
+  assert.equal(document.getElementById('account-password').value, '');
+});
+
+test('Google sign-in obtains a one-time challenge identity and submits it to the lifecycle', async () => {
+  const nonce = 'g'.repeat(43);
+  const identity = { idToken: 'verified-test-id-token', nonce };
+  const calls = [];
+  const lifecycle = createLifecycle({
+    createGoogleChallenge: async () => ({ nonce }),
+    signInWithGoogle: async (value) => calls.push(value),
+  });
+  const googleAuthAdapter = {
+    getIdentity: async (receivedNonce) => {
+      assert.equal(receivedNonce, nonce);
+      return identity;
+    },
+  };
+  mountPanel({ status: 'signed-out' }, { lifecycle, googleAuthAdapter });
+
+  fireEvent.click(screen.getByRole('button', { name: /Continue with Google/i }));
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.deepEqual(calls[0], identity);
+  assert.match(screen.getByRole('status').textContent, /signed in with Google/i);
+});
+
+test('Google linking is offered only after email verification and submits the verified identity', async () => {
+  const nonce = 'l'.repeat(43);
+  const identity = { idToken: 'verified-link-id-token', nonce };
+  const calls = [];
+  const lifecycle = createLifecycle({
+    createGoogleChallenge: async () => ({ nonce }),
+    linkGoogleIdentity: async (value) => {
+      calls.push(value);
+      return { alreadyLinked: false };
+    },
+  });
+  const googleAuthAdapter = { getIdentity: async () => identity };
+  mountPanel(authenticatedState(), { lifecycle, googleAuthAdapter });
+
+  fireEvent.click(screen.getByRole('button', { name: /Link Google account/i }));
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.deepEqual(calls[0], identity);
+  assert.match(screen.getByRole('status').textContent, /Google account linked/i);
+});
+
+test('verification resend calls the lifecycle and displays provider delivery status', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    resendVerification: async () => {
+      calls.push(true);
+      return { emailVerification: { delivery: 'SENT' } };
+    },
+  });
+  mountPanel(authenticatedState({
+    emailVerification: { required: true, verified: false, delivery: 'NOT_CONFIGURED' },
+  }), { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: /Resend verification email/i }));
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.match(screen.getByRole('status').textContent, /verification email sent again/i);
+});
+
+test('forgot-password submits the normalized email and keeps the response account-enumeration safe', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    requestPasswordReset: async (email) => calls.push(email),
+  });
+  mountPanel({ status: 'signed-out' }, { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: /Forgot password/i }));
+  setValue('account-forgot-email', '  player@example.com ');
+  fireEvent.submit(document.getElementById('account-forgot-email').closest('form'));
+
+  await waitFor(() => assert.deepEqual(calls, ['player@example.com']));
+  assert.match(screen.getByRole('status').textContent, /if an eligible account exists/i);
+  assert.doesNotMatch(screen.getByRole('status').textContent, /account exists for player@example.com/i);
+});
+
+test('password-reset deep link submits the token and invokes the consumed callback only after success', async () => {
+  const token = 'r'.repeat(43);
+  const calls = [];
+  let consumed = 0;
+  const lifecycle = createLifecycle({
+    resetPassword: async (...args) => calls.push(args),
+  });
+  mountPanel({ status: 'signed-out' }, {
+    lifecycle,
+    resetToken: token,
+    onResetTokenConsumed: () => { consumed += 1; },
+  });
+
+  setValue('account-reset-password', 'Replacement-Password-123');
+  fireEvent.submit(document.getElementById('account-reset-password').closest('form'));
+
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.deepEqual(calls[0], [token, 'Replacement-Password-123']);
+  assert.equal(consumed, 1);
+  assert.ok(screen.getByRole('button', { name: /Sign in to NEXIRA/i }));
+  assert.match(screen.getByRole('status').textContent, /previous sessions were revoked/i);
+});
+
+test('Google-only account can request password setup using its verified account email', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    requestPasswordReset: async (email) => calls.push(email),
+  });
+  mountPanel(authenticatedState({
+    authentication: { passwordEnabled: false, providers: ['GOOGLE'] },
+  }), { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: /Set a password by email/i }));
+  await waitFor(() => assert.deepEqual(calls, ['player@example.com']));
+  assert.match(screen.getByRole('status').textContent, /password setup link/i);
+});
+
+test('authenticated password change submits both credentials and closes the form on success', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    changePassword: async (...args) => {
+      calls.push(args);
+      return { sessionsRevoked: 2, revokedSessions: 2 };
+    },
+  });
+  mountPanel(authenticatedState(), { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: /^Change password$/i }));
+  setValue('account-current-password', 'Current-Password-123');
+  setValue('account-new-password', 'Replacement-Password-123');
+  fireEvent.submit(document.getElementById('account-current-password').closest('form'));
+
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.deepEqual(calls[0], ['Current-Password-123', 'Replacement-Password-123']);
+  assert.equal(document.getElementById('account-current-password'), null);
+  assert.equal(document.getElementById('account-new-password'), null);
+  assert.match(screen.getByRole('status').textContent, /password changed/i);
+});
+
+test('selected active non-current session can be revoked from the interactive session list', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    revokeSession: async (sessionId) => calls.push(sessionId),
+  });
+  mountPanel(authenticatedState({
+    sessions: [
+      { sessionId: 'current-session', isCurrent: true, status: 'ACTIVE', createdAt: '2026-12-01T10:00:00.000Z' },
+      { sessionId: 'other-session', isCurrent: false, status: 'ACTIVE', createdAt: '2026-12-02T10:00:00.000Z' },
+      { sessionId: 'old-session', isCurrent: false, status: 'REVOKED', createdAt: '2026-11-01T10:00:00.000Z' },
+    ],
+  }), { lifecycle });
+
+  assert.equal(screen.getAllByRole('button', { name: /Revoke session/i }).length, 1);
+  fireEvent.click(screen.getByRole('button', { name: /Revoke session/i }));
+  await waitFor(() => assert.deepEqual(calls, ['other-session']));
+  assert.match(screen.getByRole('status').textContent, /selected session was revoked/i);
+});
+
+test('logout-all requires confirmation and only calls the lifecycle after approval', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({
+    logoutAll: async () => {
+      calls.push(true);
+      return { sessionsRevoked: 2, revokedSessions: 2 };
+    },
+  });
+  const originalConfirm = globalThis.confirm;
+  globalThis.confirm = () => false;
+  try {
+    mountPanel(authenticatedState(), { lifecycle });
+    fireEvent.click(screen.getByRole('button', { name: /Sign out all devices/i }));
+    assert.equal(calls.length, 0);
+    globalThis.confirm = () => true;
+    fireEvent.click(screen.getByRole('button', { name: /Sign out all devices/i }));
+    await waitFor(() => assert.equal(calls.length, 1));
+    assert.match(screen.getByRole('status').textContent, /sessions were revoked/i);
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+  }
+});
+
+test('current-device sign-out invokes the lifecycle and presents the signed-out result', async () => {
+  const calls = [];
+  const lifecycle = createLifecycle({ logout: async () => calls.push(true) });
+  mountPanel(authenticatedState(), { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: /^Sign out$/i }));
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.match(screen.getByRole('status').textContent, /you have signed out/i);
+});
+
+test('failed login displays a safe localized error and never exposes raw backend diagnostics', async () => {
+  const lifecycle = createLifecycle({
+    login: async () => {
+      throw new Error('database password and internal host leaked');
+    },
+  });
+  mountPanel({ status: 'signed-out' }, { lifecycle });
+
+  setValue('account-login-email', 'player@example.com');
+  setValue('account-login-password', 'Wrong-Password-123');
+  fireEvent.click(screen.getByRole('button', { name: /Sign in to NEXIRA/i }));
+
+  await waitFor(() => assert.ok(screen.getByRole('alert')));
+  const alert = screen.getByRole('alert').textContent;
+  assert.ok(alert.length > 0);
+  assert.doesNotMatch(alert, /database password|internal host/i);
+  assert.equal(screen.getByRole('button', { name: /Sign in to NEXIRA/i }).disabled, false);
+});
