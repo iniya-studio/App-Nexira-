@@ -1347,6 +1347,7 @@ describe('Guest identity and session integration', () => {
   it('enforces atomic PostgreSQL profile-update limits independently for USER and GUEST principals', async () => {
     const created = await createRegisteredUser();
     const guest = await startGuest();
+    const guestPrincipal = { ...guest.principal, sessionId: guest.session.sessionId };
     const userPrincipal = {
       principalType: PrincipalType.USER,
       principalId: created.user.id,
@@ -1366,9 +1367,9 @@ describe('Guest identity and session integration', () => {
       const userAfter = await prisma.user.findUniqueOrThrow({ where: { id: created.user.id } });
       expect(['Profile Update A', 'Profile Update B']).toContain(userAfter.displayName);
 
-      await expect(profiles.updateMyProfile(guest.principal, { displayName: 'Guest Profile Updated' }))
+      await expect(profiles.updateMyProfile(guestPrincipal, { displayName: 'Guest Profile Updated' }))
         .resolves.toMatchObject({ principalType: PrincipalType.GUEST });
-      await expect(profiles.updateMyProfile(guest.principal, { displayName: 'Guest Profile Blocked' }))
+      await expect(profiles.updateMyProfile(guestPrincipal, { displayName: 'Guest Profile Blocked' }))
         .rejects.toMatchObject({ status: 429 });
       const guestAfter = await prisma.guestIdentity.findUniqueOrThrow({ where: { id: guest.principal.principalId } });
       expect(guestAfter.displayName).toBe('Guest Profile Updated');
