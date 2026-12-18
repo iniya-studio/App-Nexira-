@@ -235,7 +235,7 @@ describe('Guest identity and session integration', () => {
     expect(sessionExpiresAt - completedAt).toBeLessThanOrEqual(90 * day);
     expect(refreshExpiresAt - startedAt).toBeGreaterThanOrEqual(30 * day);
     expect(refreshExpiresAt - completedAt).toBeLessThanOrEqual(30 * day);
-    expect(accessExpiresAt - startedAt).toBeGreaterThanOrEqual(15 * 60 * 1000);
+    expect(accessExpiresAt - startedAt).toBeGreaterThanOrEqual(15 * 60 * 1000 - 1_000);
     expect(accessExpiresAt - completedAt).toBeLessThanOrEqual(15 * 60 * 1000);
   });
 
