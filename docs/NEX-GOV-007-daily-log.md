@@ -973,3 +973,30 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **مرز شواهد:** در اجرای قبلی #1073، مجموع **222/222** تست موفق شد و Job ساخت/تأیید/آپلود APK موفق بود؛ Artifact ID `17257103369` با حجم `41551605` بایت. این اجرا روی commit پیش از دو آزمون تکمیلی بود. بنابراین مدرک نهایی آخرین نسخه باید از Run #1074 گرفته شود؛ نتیجه #1073 جایگزین پذیرش commit جدید نیست.
 
 **وضعیت GAP-SEC001-03:** همچنان **در حال انجام** تا تکمیل Build/Verification/Upload و بررسی لاگ Run #1074 و ثبت تعداد نهایی تست‌ها. هیچ نتیجه‌ای برای پذیرش فیزیکی دستگاه یا OAuth/SMTP زنده از این آزمون‌ها استنتاج نمی‌شود.
+
+
+### 2026-12-18 — GAP-SEC001-03 / Android CI #1075 موفق؛ تکمیل شواهد A1 و باقی‌ماندن معیار Scroll
+
+**Commit آزموده‌شده:** `4fd812f0296099c605ebd7594963b622ccf77ef4` روی `main`.
+
+**شواهد Android CI #1075:**
+- Run ID: `50369836066`
+- [Android CI #1075](https://github.com/iniya-studio/App-Nexira-/actions/runs/50369836066)
+- هر دو Job با نتیجه **success**:
+  - Build and verify Android debug APK — Job ID: `155393529618`
+  - Verify Android Keystore encrypted session storage — Job ID: `155393530252`
+- Frontend و Match Engine: **230/230** تست موفق؛ 0 شکست، 0 skipped، 0 todo.
+- ساخت Web و Android package، بررسی APK و امضای Debug، بررسی تنظیمات Build مربوط به Backend و Upload همگی موفق.
+- APK artifact: `NEXIRA-Android-debug`، Artifact ID: `17258529020`، حجم دقیق: **41,551,605 bytes**.
+- Android Keystore instrumentation: **2/2** تست روی Android Emulator؛ Gradle `connectedDebugAndroidTest` و Build موفق.
+- گزارش تشخیصی instrumentation نیز بارگذاری شد: Artifact ID `17258189412`.
+
+**پوشش تعاملی AccountSessionPanel:** فایل `AccountSessionPanel.interaction.test.js` اکنون ۲۲ سناریوی تعاملی دارد؛ از جمله Login، Registration، Guest conversion و هشدار جایگزینی نشست، Google challenge/cancellation/link gating، verification resend، password recovery/reset/change، session revoke، logout-all confirmation، logout، busy/duplicate-submit، safe errors، label/landmark و keyboard focus. تست‌های static markup حذف یا تضعیف نشده‌اند.
+
+**بازبینی نهایی معیار A1:** معیار دسترس‌پذیری محتوای طولانی از طریق scroll در viewport کوچک نیز صریحاً در سند NEX-FE-003 آمده است. CSS فعلی برای `.screen.info-screen` محدودیت ارتفاع متناسب با viewport و `overflow-y: auto` دارد و `.profile-panel` اجازه جریان طبیعی محتوا را می‌دهد؛ با این حال، مجموعه تست تعاملی فعلی هنوز assertion مستقیمی برای دسترسی به انتهای محتوای طولانی در viewport کوچک ندارد. این مورد باید با آزمون معتبر و بدون شبیه‌سازیِ گمراه‌کننده تکمیل شود.
+
+**مرز پذیرش:** سبزشدن CI و تست Emulator، پذیرش فیزیکی روی گوشی را اثبات نمی‌کند. A3/GAP-SEC001-06 (نصب و آزمون روی دستگاه واقعی) و A4/GAP-SEC001-07 (OAuth/SMTP/App Links زنده) همچنان مستقل و باز هستند.
+
+**وضعیت GAP-SEC001-03:** **هنوز باز؛ نزدیک به تکمیل، اما بسته نشده است.** ۲۲ سناریوی تعاملی و اجرای کامل CI موفق‌اند؛ تنها معیار A1 مربوط به دسترسی scroll در viewport کوچک نیازمند پوشش مستقیم و قابل اتکاست. پس از تکمیل آن، A1 دوباره ارزیابی می‌شود؛ A3 و A4 به‌عنوان معیارهای مستقل در GAP-06 و GAP-07 باقی می‌مانند.
+
+**گام بعدی:** افزودن آزمون معتبر برای scroll در viewport کوچک، اجرای مجدد Android CI روی commit جدید و سپس تصمیم‌گیری مستند درباره وضعیت A1/GAP-03.
