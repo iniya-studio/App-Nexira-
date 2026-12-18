@@ -32,6 +32,7 @@ The adapter returns `allowed`, `limit`, `remaining`, `retryAfterSeconds` and `re
 | Password Change | Authenticated-principal and IP scopes before user lookup and Argon2; fail-closed | Backend CI #1228, Run ID 50304459496 |
 | Refresh Session | Shared PostgreSQL IP and HMAC token-fingerprint scopes before credential format validation and refresh transaction | Backend CI #1251, Run ID 50311472020 |
 | Session list / logout / logout-all / revoke | Shared PostgreSQL principal and trusted-IP scopes; UUID v4 validation for revoke; atomic Logout All session/refresh-token revocation | Backend CI #1271, Run ID 50320042117; PostgreSQL integration 24/24; Controller 5/5; Service 10/10 |
+| Profile update | Shared PostgreSQL principal scope; 10 attempts per principal per 900 seconds; independent USER/GUEST subjects; 429 with retryAfterSeconds; fail-closed | Backend CI #1286, Run ID 50325703952; PostgreSQL integration 25/25; Profile Service 10/10; Profile Controller 2/2 |
 
 CI references:
 - https://github.com/iniya-studio/App-Nexira-/actions/runs/50147219086
@@ -53,7 +54,7 @@ The following operations remain subject to the SEC-001 audit and acceptance proc
 
 1. Refresh Session — accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Shared PostgreSQL IP and keyed token-fingerprint scopes execute before credential format validation and before any refresh transaction; raw refresh tokens and idempotency keys are never bucket subjects.
 2. Session list, logout, logout-all and session revoke — accepted by Backend CI #1271 (Run ID 50320042117; commit `926051ea3c981e8b4af13bafc4d476709d8a507a`). Shared PostgreSQL principal and trusted-IP scopes, UUID v4 validation for Revoke, and atomic Logout All session/refresh-token revocation passed; PostgreSQL integration 24/24, Controller unit 5/5, Service unit 10/10, and Refresh Rate Limit unit 4/4.
-3. Profile update — principal-scoped shared PostgreSQL limiter integrated at `PATCH /profile/me`: 10 attempts per principal per 900 seconds, independent USER/GUEST subjects; CI/PostgreSQL acceptance pending.
+3. Profile update — accepted by Backend CI #1286 (Run ID 50325703952; commit `888079bc0b5ebd7f788b936c28d92a6ef79fd119`). Principal-scoped shared PostgreSQL limiter at `PATCH /profile/me`: 10 attempts per principal per 900 seconds, independent USER/GUEST subjects; PostgreSQL integration 25/25, Profile Service 10/10, Profile Controller 2/2.
 4. Any additional sensitive path discovered by the section-wide audit.
 
 Each path must be audited, have its gaps recorded, be implemented independently, pass unit/integration/regression tests, and have evidence recorded in NEX-GOV-007 before moving to the next sub-scope.
@@ -88,4 +89,4 @@ GAP-SEC001-01 and this document may be marked complete only when:
 - all required regression tests pass without changing Guest Conversion or Match behavior;
 - the evidence and exact commits/CI runs are recorded in NEX-GOV-007.
 
-**Current state:** Guest start, Auth, Email Verification, Forgot Password, Password Reset and Password Change have CI evidence. Refresh Session was accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Session list/logout/logout-all/revoke were accepted by Backend CI #1271 (Run ID 50320042117; commit `926051ea3c981e8b4af13bafc4d476709d8a507a`), including PostgreSQL integration 24/24, Controller unit 5/5, Service unit 10/10 and Refresh Rate Limit unit 4/4. Profile update has been audited but remains unimplemented/unaccepted. GAP-SEC001-01 remains open.
+**Current state:** Guest start, Auth, Email Verification, Forgot Password, Password Reset and Password Change have CI evidence. Refresh Session was accepted by Backend CI #1251 (Run ID 50311472020; commit `00a101d6e09b32e54f2c644dbda85da88739993b`). Session list/logout/logout-all/revoke were accepted by Backend CI #1271 (Run ID 50320042117; commit `926051ea3c981e8b4af13bafc4d476709d8a507a`), including PostgreSQL integration 24/24, Controller unit 5/5, Service unit 10/10 and Refresh Rate Limit unit 4/4. Profile update was accepted by Backend CI #1286 (Run ID 50325703952; commit `888079bc0b5ebd7f788b936c28d92a6ef79fd119`), including PostgreSQL integration 25/25, Profile Service 10/10 and Profile Controller 2/2. All currently audited SEC-001-01 rate-limit paths have path-specific CI evidence; GAP-SEC001-01 is closed in NEX-GOV-007. The broader NEX-BE-003 document remains in progress pending confirmation that no additional sensitive path is in scope and final operational review.
