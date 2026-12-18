@@ -393,3 +393,22 @@ test('failed login displays a safe localized error and never exposes raw backend
   assert.doesNotMatch(alert, /database password|internal host/i);
   assert.equal(screen.getByRole('button', { name: /Sign in to NEXIRA/i }).disabled, false);
 });
+
+test('account panel exposes an accessible region, label-associated inputs, and named actions', () => {
+  mountPanel({ status: 'signed-out' });
+
+  assert.ok(screen.getByRole('region', { name: 'Account management' }));
+  assert.equal(screen.getByLabelText('Email').id, 'account-login-email');
+  assert.equal(screen.getByLabelText('Password').id, 'account-login-password');
+  assert.ok(screen.getByRole('group', { name: 'Sign in or create account' }));
+  assert.ok(screen.getByRole('button', { name: /Continue with Google/i }));
+});
+
+test('Google linking is not rendered before the account email is verified', () => {
+  mountPanel(authenticatedState({
+    emailVerification: { required: true, verified: false },
+  }));
+
+  assert.equal(screen.queryByRole('button', { name: /Link Google account/i }), null);
+  assert.ok(screen.getByText(/verify your NEXIRA account email before linking/i));
+});
