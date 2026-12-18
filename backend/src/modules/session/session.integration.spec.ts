@@ -22,6 +22,7 @@ import { MatchSettlementService } from '../match/match-settlement.service';
 import { SessionService } from './session.service';
 import { AuthService } from '../auth/auth.service';
 import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
+import { ProfileService } from '../profile/profile.service';
 
 describe('Guest identity and session integration', () => {
   const values: Record<string, string> = {
@@ -49,6 +50,8 @@ describe('Guest identity and session integration', () => {
     SESSION_REVOKE_PRINCIPAL_WINDOW_SECONDS: '900',
     SESSION_REVOKE_IP_MAX_ATTEMPTS: '100',
     SESSION_REVOKE_IP_WINDOW_SECONDS: '900',
+    PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS: '100',
+    PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS: '900',
     ACCESS_TOKEN_TTL_SECONDS: '900',
     SESSION_ABSOLUTE_TTL_SECONDS: '3600',
     REFRESH_TOKEN_TTL_SECONDS: '1800',
@@ -80,6 +83,7 @@ describe('Guest identity and session integration', () => {
   const accessTokens = new AccessTokenService(config);
   const refreshRateLimit = new SharedRateLimitService(prisma, config);
   const sessions = new SessionService(prisma, config, accessTokens, refreshRateLimit);
+  const profiles = new ProfileService(prisma, config, refreshRateLimit);
   const emailVerification = { issueAndSend: async () => 'SENT' };
   const sharedRateLimit = { consume: jest.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 60 }) } as never;
   const auth = new AuthService(prisma, sessions, config, {} as never, emailVerification as never, sharedRateLimit);
@@ -1337,6 +1341,40 @@ describe('Guest identity and session integration', () => {
     expect(ownSession.revokedAt).toBeInstanceOf(Date);
     expect(ownTokens.length).toBeGreaterThan(0);
     expect(ownTokens.every((token) => token.revokedAt instanceof Date)).toBe(true);
+  });
+
+
+  it('enforces atomic PostgreSQL profile-update limits independently for USER and GUEST principals', async () => {
+    const created = await createRegisteredUser();
+    const guest = await startGuest();
+    const userPrincipal = {
+      principalType: PrincipalType.USER,
+      principalId: created.user.id,
+      sessionId: created.credentials.session.sessionId,
+    };
+    values.PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS = '1';
+    try {
+      const outcomes = await Promise.allSettled([
+        profiles.updateMyProfile(userPrincipal, { displayName: 'Profile Update A' }),
+        profiles.updateMyProfile(userPrincipal, { displayName: 'Profile Update B' }),
+      ]);
+      expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      const rejected = outcomes.find((result) => result.status === 'rejected') as PromiseRejectedResult;
+      expect(rejected.reason).toMatchObject({ status: 429 });
+      expect(rejected.reason.getResponse()).toMatchObject({ retryAfterSeconds: expect.any(Number) });
+
+      const userAfter = await prisma.user.findUniqueOrThrow({ where: { id: created.user.id } });
+      expect(['Profile Update A', 'Profile Update B']).toContain(userAfter.displayName);
+
+      await expect(profiles.updateMyProfile(guest.principal, { displayName: 'Guest Profile Updated' }))
+        .resolves.toMatchObject({ principalType: PrincipalType.GUEST });
+      await expect(profiles.updateMyProfile(guest.principal, { displayName: 'Guest Profile Blocked' }))
+        .rejects.toMatchObject({ status: 429 });
+      const guestAfter = await prisma.guestIdentity.findUniqueOrThrow({ where: { id: guest.principal.principalId } });
+      expect(guestAfter.displayName).toBe('Guest Profile Updated');
+    } finally {
+      values.PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS = '100';
+    }
   });
 
 
