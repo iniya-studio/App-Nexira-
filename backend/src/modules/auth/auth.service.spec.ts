@@ -124,6 +124,7 @@ describe('AuthService', () => {
       email: 'bad-name@example.com', password: 'a-long-and-strong-password', username: 'bad_name',
       displayName: 'Bad\u202EName',
     }, '127.0.0.1')).rejects.toThrow('Display name contains unsupported control or invisible characters');
+    expect(sharedRateLimit.consume).toHaveBeenCalledWith('auth.register.ip', '127.0.0.1', 5, 3600);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
