@@ -1059,3 +1059,45 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - معیارهای تست آتی: Guest فعال، وضعیت offline/error با نشست تأییدنشده، حساب دائمی authenticated، و بازیابی اتصال پس از حالت offline؛ تست زنده پس از پیکربندی Backend و تست داخلی مستقل ثبت شوند.
 
 **وضعیت:** یافته ثبت شد؛ **اصلاح معوق و باز**. هیچ تغییری در کد یا APK انجام نشده است. این ثبت به‌تنهایی GAP-SEC001-06 را نمی‌بندد؛ پذیرش فیزیکی سایر سناریوهای A3 و تعیین تکلیف این یافته همچنان لازم است.
+
+
+### 2026-12-19 — GAP-SEC001-06 / Android #1083 و Backend CI #1312؛ ممیزی معیار A2
+
+**Commit آزموده‌شده:** `59e7332f176111330f2222e61ec123da9bfb415c` روی `main`.
+
+**شواهد Android Workflow #1083:**
+- Run ID: `50391997076`
+- [Android Workflow #1083](https://github.com/iniya-studio/App-Nexira-/actions/runs/50391997076)
+- هر دو Job موفق:
+  - Build and verify Android debug APK — Job ID: `155472153630`
+  - Verify Android Keystore encrypted session storage — Job ID: `155472154014`
+- Frontend و Match Engine: **239/239** تست موفق؛ 0 شکست.
+- Web build، Android package build، APK verification و Upload موفق؛ Gradle: `BUILD SUCCESSFUL`.
+- Android Keystore instrumentation: **2/2** تست موفق روی Emulator؛ گزارش JUnit در Diagnostics بررسی شد.
+- APK artifact: `NEXIRA-Android-debug`، Artifact ID: `17268848061`، حجم دقیق: **41,551,807 bytes**.
+- Diagnostics artifact: ID `17268579029`.
+- SHA-256 فایل APK artifact ZIP: `9da1d9b19aba255677e65901a437411e1ada3561561a5859e6a6a85911a9ce6d`.
+
+**شواهد Backend CI #1312:**
+- Run ID: `50391905222`
+- [Backend CI #1312](https://github.com/iniya-studio/App-Nexira-/actions/runs/50391905222)
+- Job «Backend Quality Checks» — ID: `155471836118`: **success**.
+- **68/68 Test Suite و 501/501 تست** موفق؛ هیچ شکست تست ثبت نشد.
+- Prisma، PostgreSQL migrations، NestJS production build، ESLint، staging Compose و staging image build موفق.
+
+**ممیزی معیار A2 — Lifecycle and API regression:**
+1. **Cold restore و hydration پروفایل:** آزمون‌های `sessionLifecycle.test.js` بازیابی نشست USER، بارگذاری authoritative profile/account/session و وضعیت canonical را پوشش می‌دهند؛ `sessionCoordinator.test.js` نیز refresh، نگهداری credential و بازیابی پس از recreation را پوشش می‌دهد.
+2. **Offline restore و جلوگیری از Guest تکراری/از دست‌رفتن Refresh Token:** آزمون عدم ساخت Guest دوم هنگام خطای شبکه در restore وجود دارد؛ آزمون coordinator نیز pending refresh attempt را پس از recreation با همان refresh token و idempotency key بازیابی می‌کند.
+3. **به‌روزرسانی displayName و پاسخ canonical:** `sessionApi.test.js` مسیر و payload درخواست `PATCH /profile/me` را بررسی می‌کند؛ `sessionLifecycle.test.js` اعمال پاسخ سرور به‌عنوان داده canonical را بررسی می‌کند.
+4. **Verification/Reset deep links:** آزمون‌های `accountAppLinks.test.js` اعتبارسنجی HTTPS host و custom scheme مجاز، routeهای مجاز، قالب token، پارامتر تکراری و token پردازش‌شده را پوشش می‌دهند. بررسی کد `App.jsx` نشان داد token خام در handler ثبت/log نمی‌شود؛ خطای verify نیز بدون چاپ token یا متن خام بلعیده می‌شود و پیام امن از lifecycle منتشر می‌شود.
+5. **Session revoke و logout-all:** آزمون‌های lifecycle مسیر revoke نشست غیرجاری، refresh فهرست نشست‌ها و logout-all همراه پاک‌سازی هویت محلی را پوشش می‌دهند؛ لایه Backend نیز تست‌های Unit و PostgreSQL Integration مربوطه را در CI اجرا کرده است.
+6. **Unknown API errors:** `i18n.test.js` و آزمون‌های Account UI نگاشت خطاهای ناشناخته/بدشکل به متن امن و localized و عدم نمایش raw server/provider message را پوشش می‌دهند.
+
+**نتیجه A2:** معیارهای مستقل A2 با پوشش تست موجود و اجرای موفق CI #1083 و #1312 **پذیرفته و بسته شدند**. این پذیرش به معنی تست زنده دامنه App Links، OAuth/SMTP یا پذیرش فیزیکی deep link روی گوشی نیست.
+
+**محدودیت پیکربندی:** در Android build، `API_BASE_URL` و `APP_LINK_HOST` خالی بودند. در نتیجه آزمون‌های کد/adapter مستقل موفق‌اند، اما API واقعی و دامنه HTTPS/App Links در این APK هنوز live-accepted نیستند.
+
+**وضعیت GAP-SEC001-06:** همچنان **باز** تا تکمیل A3 روی دستگاه واقعی و تعیین تکلیف یافته Create Account در وضعیت offline/error.  
+**وضعیت GAP-SEC001-07:** همچنان **باز** برای A4 و پذیرش زنده Google OAuth، SMTP و App Links پس از پیکربندی providerها.
+
+**گام بعدی:** ادامه A3 روی گوشی واقعی؛ فقط سناریوهای مستقل از provider را با APK #1083 ثبت کنیم و موارد نیازمند Backend/دامنه را صریحاً BLOCKED نگه داریم.
