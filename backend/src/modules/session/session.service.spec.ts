@@ -57,10 +57,11 @@ describe('SessionService account controls', () => {
     expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.list.principal', 'USER:user-1', 60, 900);
   });
 
-  it('does not allow guests to enumerate sessions or consume a registered-user limiter', async () => {
+  it('rate-limits guest attempts before denying session enumeration', async () => {
     await expect(service.listSessions(guest, '203.0.113.11')).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.userSession.findMany).not.toHaveBeenCalled();
-    expect(sharedRateLimit.consume).not.toHaveBeenCalled();
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'session.list.ip', '203.0.113.11', 120, 900);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.list.principal', 'GUEST:guest-1', 60, 900);
   });
 
   it('logs out only the current principal session and revokes its refresh credentials', async () => {
@@ -89,10 +90,11 @@ describe('SessionService account controls', () => {
     expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.logout-all.principal', 'USER:user-1', 10, 900);
   });
 
-  it('rejects logout-all for guests before database access', async () => {
+  it('rate-limits guest attempts before denying logout-all', async () => {
     await expect(service.logoutAll(guest, '203.0.113.14')).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(sharedRateLimit.consume).not.toHaveBeenCalled();
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'session.logout-all.ip', '203.0.113.14', 30, 900);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.logout-all.principal', 'GUEST:guest-1', 10, 900);
   });
 
   it('revokes only a session owned by the authenticated user', async () => {
@@ -105,6 +107,13 @@ describe('SessionService account controls', () => {
       where: { sessionId: 'owned-session', revokedAt: null },
       data: expect.objectContaining({ retryResponseCiphertext: null, retryResponseExpiresAt: null }),
     }));
+  });
+
+  it('rate-limits guest attempts before denying session revocation', async () => {
+    await expect(service.revokeSession(guest, 'not-a-uuid', '203.0.113.19')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'session.revoke.ip', '203.0.113.19', 60, 900);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'session.revoke.principal', 'GUEST:guest-1', 30, 900);
   });
 
   it('does not reveal or revoke another account session', async () => {
