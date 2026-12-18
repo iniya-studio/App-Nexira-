@@ -310,7 +310,7 @@ describe('Guest identity and session integration', () => {
       principalType: PrincipalType.GUEST,
       principalId: started.principal.principalId,
       sessionId: started.session.sessionId,
-    });
+    }, `logout-guest-${randomUUID()}`);
     await expect(accessGuard.authenticate(started.tokens.accessToken)).rejects.toThrow();
     await expect(
       sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), 'refresh-integration-secondary'),
@@ -391,10 +391,10 @@ describe('Guest identity and session integration', () => {
             refreshToken: started.tokens.refreshToken,
           }, randomBytes(32).toString('base64url'));
           await waitForSessionLockWaiters(1);
-          logoutPromise = sessions.logout(principal);
+          logoutPromise = sessions.logout(principal, `logout-race-${ordering}`);
           await waitForSessionLockWaiters(2);
         } else {
-          logoutPromise = sessions.logout(principal);
+          logoutPromise = sessions.logout(principal, `logout-race-${ordering}`);
           await waitForSessionLockWaiters(1);
           conversionPromise = guests.convert(principal, {
             email,
