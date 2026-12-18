@@ -773,3 +773,28 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت:** ممیزی Profile Update ثبت شد؛ هیچ کد اجرایی تغییر نکرده و این مسیر هنوز پذیرفته نشده است. `GAP-SEC001-01` تا تکمیل پیاده‌سازی و پذیرش Profile Update باز می‌ماند.
 
 **گام بعدی:** اجرای اصلاح محدود Profile Update طبق معیارهای بالا، بدون گسترش دامنه به GAP-SEC001-02 یا تغییر قرارداد Guest.
+
+### 2026-12-18 — GAP-SEC001-01: پیاده‌سازی Profile Update Rate Limit
+
+**تصمیم مصوب:** حداکثر ۱۰ درخواست تغییر برای هر Principal در پنجره ثابت ۹۰۰ ثانیه؛ scope مستقل با subject پایدار `USER:<id>` یا `GUEST:<id>`. برای این مسیر IP scope اضافه نشده است.
+
+**تغییرات روی main:**
+- `backend/src/modules/profile/profile.service.ts`: اجرای `SharedRateLimitService` با scope برابر `profile.update.principal` پیش از اعتبارسنجی سطح Service و هرگونه write؛ تنظیمات از `PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS` و `PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS` خوانده می‌شود؛ پاسخ 429 شامل `retryAfterSeconds` است؛ خطای PostgreSQL/HMAC بدون fallback منتشر می‌شود.
+- `backend/src/modules/profile/profile.service.spec.ts`: تست‌های scope و جداسازی USER/GUEST، subject مستقل از payload، پاسخ 429 و عدم write، fail-closed و خواندن تنظیمات.
+- `backend/src/modules/profile/profile.controller.spec.ts`: تست Guard و انتقال principal احراز‌شده و DTO به Service.
+- `backend/src/modules/session/session.integration.spec.ts`: تست PostgreSQL واقعی برای رقابت هم‌زمان دو درخواست یک USER (دقیقاً یک مجاز و یک 429)، سپس کنترل مستقل bucket برای GUEST و عدم تغییر داده پس از محدودشدن.
+- `backend/.env.example` و `.env.staging.example`: تنظیمات 10 / 900 اضافه شد.
+- `NEX-BE-003`: سیاست مصوب و وضعیت پذیرش در انتظار CI ثبت شد.
+
+**Commitهای اصلی:**
+- Service: `edae6b2e5b1b14b461f9e4b4144511f0369a6a38`
+- Unit tests: `423ff69c92868c37332160099dae6ae9b6baf236`
+- Controller tests: `8ed94c6d88770c8b2782732ea0236518e2ad5674`
+- PostgreSQL integration: `23cb5b73e9472b1b9d969a5d41f101eb6f9293f1`
+- Environment examples: `fbb41919ddc99f0bf2d83d31e0bfb1cffad2be64`, `e85e7e0e8de61e3370d1842bd64ccb4ab7568013`
+- Documentation: `24d46a8491f0ad24ec2493a8914efa0141ab5cee`
+- Test cleanup: `0226e6ee6353170c15f5a547832a100f1cff7fa5`
+
+**CI:** Backend CI #1284، Run ID `50324466028`، روی commit نهایی `0226e6ee6353170c15f5a547832a100f1cff7fa5` در زمان ثبت این یادداشت در حال اجرا بود. پذیرش Profile Update تا بررسی کامل نتیجه و لاگ‌های همین اجرا اعلام نمی‌شود.
+
+**مرزهای حفظ‌شده:** هیچ TTL، DisplayName normalization/validation، Guest conversion، Session operation یا Match logic تغییر نکرده است. `GAP-SEC001-02` خارج از این patch باقی می‌ماند. `GAP-SEC001-01` تا پذیرش Profile Update باز است.
