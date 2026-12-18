@@ -67,8 +67,8 @@ export class AuthService {
   async register(input: RegisterDto, ipAddress: string) {
     const email = this.normalizeEmail(input.email);
     const username = input.username.trim().toLowerCase();
-    const displayName = normalizeDisplayName(input.displayName);
     await this.enforceLimit('auth.register.ip', ipAddress || 'unknown', 'AUTH_REGISTER_MAX_ATTEMPTS', 'AUTH_REGISTER_WINDOW_SECONDS', 5, 3600);
+    const displayName = normalizeDisplayName(input.displayName);
 
     const passwordHash = await this.hashPassword(input.password);
     try {
