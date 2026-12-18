@@ -29,6 +29,7 @@ The adapter returns `allowed`, `limit`, `remaining`, `retryAfterSeconds` and `re
 | Email verification resend | User and IP scopes; verification token consumption limited by IP | Backend CI #1220, Run ID 50300128008 |
 | Forgot Password | Normalized-email and IP scopes before user lookup | Backend CI #1224, Run ID 50302318613 |
 | Password Reset | IP scope before token shape validation, lookup and Argon2 | Backend CI #1224, Run ID 50302318613 |
+| Password Change | Authenticated-principal and IP scopes before user lookup and Argon2; fail-closed | Backend CI #1228, Run ID 50304459496 |
 
 CI references:
 - https://github.com/iniya-studio/App-Nexira-/actions/runs/50147219086
@@ -48,11 +49,10 @@ These are path-specific CI acceptances. They do not establish that every SEC-001
 
 The following operations remain subject to the SEC-001 audit and acceptance process before this hardening task can be closed:
 
-1. Password Change — limiter before current-password verification and Argon2; principal and IP scopes as justified by the contract.
-2. Refresh Session — limiter before refresh-token lookup/rotation; do not use raw refresh tokens as bucket subjects.
-3. Session list, logout, logout-all and session revoke — controls appropriate to authenticated principal and IP.
-4. Profile update — principal-scoped abuse control.
-5. Any additional sensitive path discovered by the section-wide audit.
+1. Refresh Session — limiter before refresh-token lookup/rotation; do not use raw refresh tokens as bucket subjects.
+2. Session list, logout, logout-all and session revoke — controls appropriate to authenticated principal and IP.
+3. Profile update — principal-scoped abuse control.
+4. Any additional sensitive path discovered by the section-wide audit.
 
 Each path must be audited, have its gaps recorded, be implemented independently, pass unit/integration/regression tests, and have evidence recorded in NEX-GOV-007 before moving to the next sub-scope.
 
@@ -83,4 +83,4 @@ GAP-SEC001-01 and this document may be marked complete only when:
 - all required regression tests pass without changing Guest Conversion or Match behavior;
 - the evidence and exact commits/CI runs are recorded in NEX-GOV-007.
 
-**Current state:** Guest start, Auth, Email Verification, Forgot Password and Password Reset have CI evidence. Password Change, Refresh Session, Session operations and Profile update remain unaccepted. GAP-SEC001-01 remains open.
+**Current state:** Guest start, Auth, Email Verification, Forgot Password, Password Reset and Password Change have CI evidence. Password Change was accepted by Backend CI #1228 (Run ID 50304459496; commit 279cc4656ce2cef5ef290d0663c673fc5b012128). Refresh Session, Session operations and Profile update remain unaccepted. GAP-SEC001-01 remains open.
