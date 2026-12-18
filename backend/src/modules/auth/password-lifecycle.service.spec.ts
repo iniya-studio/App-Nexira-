@@ -32,7 +32,9 @@ describe('PasswordLifecycleService', () => {
     const config = { get: jest.fn((key: string) => ({
       PASSWORD_RESET_TOKEN_TTL_SECONDS: '1800', PASSWORD_FORGOT_EMAIL_MAX_ATTEMPTS: '3', PASSWORD_FORGOT_EMAIL_WINDOW_SECONDS: '3600',
       PASSWORD_FORGOT_IP_MAX_ATTEMPTS: '10', PASSWORD_FORGOT_IP_WINDOW_SECONDS: '3600',
-      PASSWORD_RESET_IP_MAX_ATTEMPTS: '30', PASSWORD_RESET_IP_WINDOW_SECONDS: '900', ARGON2_MEMORY_COST_KIB: '1024',
+      PASSWORD_RESET_IP_MAX_ATTEMPTS: '30', PASSWORD_RESET_IP_WINDOW_SECONDS: '900',
+      PASSWORD_CHANGE_USER_MAX_ATTEMPTS: '5', PASSWORD_CHANGE_USER_WINDOW_SECONDS: '900',
+      PASSWORD_CHANGE_IP_MAX_ATTEMPTS: '20', PASSWORD_CHANGE_IP_WINDOW_SECONDS: '900', ARGON2_MEMORY_COST_KIB: '1024',
       ARGON2_TIME_COST: '2', ARGON2_PARALLELISM: '1',
     })[key]) };
     sharedRateLimit = { consume: jest.fn().mockResolvedValue({
@@ -115,17 +117,56 @@ describe('PasswordLifecycleService', () => {
     expect(tx.accountCredential.upsert).not.toHaveBeenCalled();
   });
 
+  it('rate-limits password change by user and IP before credential lookup', async () => {
+    const passwordHash = await argon2.hash('current-password', { type: argon2.argon2id, memoryCost: 1024, timeCost: 2, parallelism: 1 });
+    prisma.user.findFirst.mockResolvedValue({ credential: { id: 'credential-1', passwordHash } });
+    await service.changePassword(principal, 'current-password', 'a-new-strong-password', '203.0.113.9');
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'password.change.user', principal.principalId, 5, 900);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'password.change.ip', '203.0.113.9', 20, 900);
+    expect(sharedRateLimit.consume.mock.invocationCallOrder[0]).toBeLessThan(prisma.user.findFirst.mock.invocationCallOrder[0]);
+    expect(sharedRateLimit.consume.mock.invocationCallOrder[1]).toBeLessThan(prisma.user.findFirst.mock.invocationCallOrder[0]);
+  });
+
+  it('rejects password change over the user limit before credential lookup', async () => {
+    sharedRateLimit.consume.mockImplementation(async (scope: string) => ({
+      allowed: scope !== 'password.change.user', limit: 5, remaining: 0,
+      retryAfterSeconds: 180, resetAt: new Date(Date.now() + 180000),
+    }));
+    await expect(service.changePassword(principal, 'current-password', 'a-new-strong-password', '203.0.113.9')).rejects.toMatchObject({
+      status: HttpStatus.TOO_MANY_REQUESTS, response: expect.objectContaining({ retryAfterSeconds: 180 }),
+    });
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rejects password change over the IP limit before credential lookup', async () => {
+    sharedRateLimit.consume.mockImplementation(async (scope: string) => ({
+      allowed: scope !== 'password.change.ip', limit: 20, remaining: 0,
+      retryAfterSeconds: 240, resetAt: new Date(Date.now() + 240000),
+    }));
+    await expect(service.changePassword(principal, 'current-password', 'a-new-strong-password', '203.0.113.9')).rejects.toMatchObject({
+      status: HttpStatus.TOO_MANY_REQUESTS, response: expect.objectContaining({ retryAfterSeconds: 240 }),
+    });
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the shared limiter is unavailable', async () => {
+    sharedRateLimit.consume.mockRejectedValue(new Error('rate limit store unavailable'));
+    await expect(service.changePassword(principal, 'current-password', 'a-new-strong-password', '203.0.113.9')).rejects.toThrow('rate limit store unavailable');
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
+
   it('rejects password changes from guests', async () => {
     await expect(service.changePassword(
       { principalType: PrincipalType.GUEST, principalId: 'guest-1', sessionId: 'guest-session' },
       'current-password', 'a-long-and-strong-password',
     )).rejects.toBeInstanceOf(ForbiddenException);
+    expect(sharedRateLimit.consume).not.toHaveBeenCalled();
   });
 
   it('preserves the current session during authenticated password change', async () => {
     const passwordHash = await argon2.hash('current-password', { type: argon2.argon2id, memoryCost: 1024, timeCost: 2, parallelism: 1 });
     prisma.user.findFirst.mockResolvedValue({ credential: { id: 'credential-1', passwordHash } });
-    await service.changePassword(principal, 'current-password', 'a-new-strong-password');
+    await service.changePassword(principal, 'current-password', 'a-new-strong-password', '203.0.113.9');
     expect(tx.passwordResetToken.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: user.id, consumedAt: null } }));
     expect(tx.userSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ userId: user.id, id: { not: principal.sessionId } }),

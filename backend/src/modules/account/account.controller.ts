@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Ip, Post, Req, UseGuards } from '@nestjs/common';
 import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { AccountService } from './account.service';
@@ -20,8 +20,8 @@ export class AccountController {
   }
 
   @Post('password/change')
-  changePassword(@Req() request: PrincipalRequest, @Body() body: PasswordChangeDto) {
-    return this.passwords.changePassword(request.principal, body.currentPassword, body.newPassword);
+  changePassword(@Req() request: PrincipalRequest, @Body() body: PasswordChangeDto, @Ip() ip: string) {
+    return this.passwords.changePassword(request.principal, body.currentPassword, body.newPassword, ip);
   }
 
   @Get('me')

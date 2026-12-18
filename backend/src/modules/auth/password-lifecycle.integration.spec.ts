@@ -21,6 +21,10 @@ describe('Password lifecycle PostgreSQL integration', () => {
     ARGON2_TIME_COST: '2',
     ARGON2_PARALLELISM: '1',
     PASSWORD_RESET_TOKEN_TTL_SECONDS: '1800',
+    PASSWORD_CHANGE_USER_MAX_ATTEMPTS: '5',
+    PASSWORD_CHANGE_USER_WINDOW_SECONDS: '900',
+    PASSWORD_CHANGE_IP_MAX_ATTEMPTS: '20',
+    PASSWORD_CHANGE_IP_WINDOW_SECONDS: '900',
     NEXIRA_RATE_LIMIT_HMAC_SECRET: Buffer.alloc(32, 71).toString('base64'),
   };
   const config = {
@@ -119,7 +123,7 @@ describe('Password lifecycle PostgreSQL integration', () => {
     });
     const changed = await passwords.changePassword({
       principalType: PrincipalType.USER, principalId: user.id, sessionId: current.session.sessionId,
-    }, resetPassword, changedPassword);
+    }, resetPassword, changedPassword, `password-change-integration-${randomUUID()}`);
     expect(changed.sessionsRevoked).toBe(1);
     const [currentSession, otherSession, pendingAfterChange, finalCredential] = await Promise.all([
       prisma.userSession.findUnique({ where: { id: current.session.sessionId } }),

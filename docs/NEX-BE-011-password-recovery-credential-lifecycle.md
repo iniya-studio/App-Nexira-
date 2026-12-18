@@ -42,6 +42,7 @@ Complete the missing V1 password lifecycle without weakening the existing guest,
 - Endpoint: `POST /api/v1/account/password/change`.
 - Require an authenticated USER principal; guests are rejected.
 - Require the current password and a valid new password. For accounts without an existing password credential, use the verified-email recovery/setup flow rather than silently bypassing proof of ownership.
+- Apply shared PostgreSQL abuse limits by authenticated USER principal and trusted client IP before credential lookup or Argon2 work. Defaults: 5 attempts per USER / 15 minutes and 20 attempts per IP / 15 minutes; return HTTP 429 with `retryAfterSeconds` when blocked. Store failures fail closed; no process-local production fallback.
 - Verify the current password using Argon2id, then update the credential and `passwordChangedAt` atomically.
 - Revoke all other sessions and their refresh tokens, while preserving the current session so the user is not unexpectedly logged out on the device performing the change.
 - Audit the change and session revocations. Never log credentials.
@@ -65,6 +66,7 @@ Backend unit and PostgreSQL integration tests must cover:
 - Successful reset creates/updates credential and revokes all sessions and refresh tokens.
 - Login succeeds with the new password and fails with the old password.
 - Authenticated password change rejects wrong current password and guest principals.
+- Password change applies independent principal/IP shared limits before database lookup and Argon2; both scopes, threshold behavior, 429/Retry-After, and fail-closed store errors are tested.
 - Password change preserves only the current session and revokes other sessions.
 - Audit records contain no raw token or password.
 

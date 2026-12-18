@@ -71,8 +71,19 @@ export class PasswordLifecycleService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
-  async changePassword(principal: AuthenticatedPrincipal, currentPassword: string, newPassword: string): Promise<{ success: true; sessionsRevoked: number }> {
+  async changePassword(principal: AuthenticatedPrincipal, currentPassword: string, newPassword: string, ipAddress: string): Promise<{ success: true; sessionsRevoked: number }> {
     if (principal.principalType !== PrincipalType.USER) throw new ForbiddenException('Registered account required');
+    const [userLimit, ipLimit] = await Promise.all([
+      this.sharedRateLimit.consume('password.change.user', principal.principalId,
+        this.positiveInteger('PASSWORD_CHANGE_USER_MAX_ATTEMPTS', 5),
+        this.positiveInteger('PASSWORD_CHANGE_USER_WINDOW_SECONDS', 900)),
+      this.sharedRateLimit.consume('password.change.ip', this.ipSubject(ipAddress),
+        this.positiveInteger('PASSWORD_CHANGE_IP_MAX_ATTEMPTS', 20),
+        this.positiveInteger('PASSWORD_CHANGE_IP_WINDOW_SECONDS', 900)),
+    ]);
+    this.throwIfLimited(userLimit.allowed && ipLimit.allowed,
+      Math.max(userLimit.allowed ? 0 : userLimit.retryAfterSeconds, ipLimit.allowed ? 0 : ipLimit.retryAfterSeconds),
+      'Too many password change attempts');
     const user = await this.prisma.user.findFirst({ where: { id: principal.principalId, status: UserStatus.ACTIVE }, select: { credential: { select: { id: true, passwordHash: true } } } });
     if (!user?.credential) throw new UnauthorizedException('Password credential is not configured; use verified email recovery');
     let valid = false;
