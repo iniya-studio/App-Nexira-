@@ -218,13 +218,13 @@ export class GuestIdentityService {
           throw new UnauthorizedException('Guest refresh token is no longer active');
         }
 
-        const inheritedDisplayName = guest.displayName
+        const displayName = requestedDisplayName ?? (guest.displayName
           ? normalizeDisplayName(guest.displayName)
-          : `Player-${guest.id.slice(0, 6)}`;
+          : `Player-${guest.id.slice(0, 6)}`);
         const user = await this.auth.createGuestConversionUser(tx, {
           email,
           username,
-          displayName: requestedDisplayName ?? inheritedDisplayName,
+          displayName,
           passwordHash,
         });
 
