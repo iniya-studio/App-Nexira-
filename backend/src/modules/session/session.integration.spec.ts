@@ -174,6 +174,92 @@ describe('Guest identity and session integration', () => {
     expect(revoked?.revokedAt).not.toBeNull();
   });
 
+  it('rejects an expired, unconsumed refresh token without issuing a successor', async () => {
+    const started = await startGuest();
+    const tokenHash = createHash('sha256').update(started.tokens.refreshToken).digest('hex');
+    const beforeCount = await prisma.refreshToken.count({ where: { sessionId: started.session.sessionId } });
+
+    await prisma.refreshToken.update({
+      where: { tokenHash },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+
+    await expect(
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), 'refresh-expired-token'),
+    ).rejects.toThrow('Refresh token is not active');
+
+    const [afterCount, storedToken, session] = await Promise.all([
+      prisma.refreshToken.count({ where: { sessionId: started.session.sessionId } }),
+      prisma.refreshToken.findUnique({ where: { tokenHash } }),
+      prisma.userSession.findUnique({ where: { id: started.session.sessionId } }),
+    ]);
+    expect(afterCount).toBe(beforeCount);
+    expect(storedToken?.consumedAt).toBeNull();
+    expect(storedToken?.revokedAt).toBeNull();
+    expect(session?.revokedAt).toBeNull();
+  });
+
+  it('rejects refresh when the absolute session has expired without issuing a successor', async () => {
+    const started = await startGuest();
+    const beforeCount = await prisma.refreshToken.count({ where: { sessionId: started.session.sessionId } });
+
+    await prisma.userSession.update({
+      where: { id: started.session.sessionId },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+
+    await expect(
+      sessions.refresh(started.tokens.refreshToken, randomBytes(32).toString('base64url'), 'refresh-expired-session'),
+    ).rejects.toThrow('Session is not active');
+
+    const [afterCount, storedToken, session] = await Promise.all([
+      prisma.refreshToken.count({ where: { sessionId: started.session.sessionId } }),
+      prisma.refreshToken.findUnique({
+        where: { tokenHash: createHash('sha256').update(started.tokens.refreshToken).digest('hex') },
+      }),
+      prisma.userSession.findUnique({ where: { id: started.session.sessionId } }),
+    ]);
+    expect(afterCount).toBe(beforeCount);
+    expect(storedToken?.consumedAt).toBeNull();
+    expect(session?.revokedAt).toBeNull();
+  });
+
+  it('revokes the session when a consumed refresh token is retried after the safe-retry window', async () => {
+    const started = await startGuest();
+    const idempotencyKey = randomBytes(32).toString('base64url');
+    const tokenHash = createHash('sha256').update(started.tokens.refreshToken).digest('hex');
+    const rotated = await sessions.refresh(
+      started.tokens.refreshToken,
+      idempotencyKey,
+      'refresh-retry-window-expired',
+    );
+    expect(rotated.tokens.refreshToken).not.toBe(started.tokens.refreshToken);
+
+    await prisma.refreshToken.update({
+      where: { tokenHash },
+      data: { retryResponseExpiresAt: new Date(Date.now() - 1_000) },
+    });
+
+    await expect(
+      sessions.refresh(
+        started.tokens.refreshToken,
+        idempotencyKey,
+        'refresh-retry-window-expired',
+      ),
+    ).rejects.toThrow('Refresh token reuse detected');
+
+    const [session, oldToken, sessionTokens] = await Promise.all([
+      prisma.userSession.findUnique({ where: { id: started.session.sessionId } }),
+      prisma.refreshToken.findUnique({ where: { tokenHash } }),
+      prisma.refreshToken.findMany({ where: { sessionId: started.session.sessionId } }),
+    ]);
+    expect(session?.revokedAt).toBeInstanceOf(Date);
+    expect(oldToken?.retryResponseCiphertext).toBeNull();
+    expect(oldToken?.retryResponseExpiresAt).toBeNull();
+    expect(sessionTokens.length).toBeGreaterThanOrEqual(2);
+    expect(sessionTokens.every((token) => token.revokedAt instanceof Date)).toBe(true);
+  });
+
   it('rejects refresh and access after guest revocation or session logout', async () => {
     const started = await startGuest();
     await sessions.logout({
