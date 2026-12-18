@@ -6,7 +6,6 @@ export class RefreshSessionDto {
   refreshToken!: string;
 
   @IsString()
-  @Matches(HIGH_ENTROPY_BASE64URL)
   @MaxLength(128)
   idempotencyKey!: string;
 }
