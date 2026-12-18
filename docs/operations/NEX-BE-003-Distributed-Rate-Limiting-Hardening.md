@@ -31,6 +31,7 @@ The adapter returns `allowed`, `limit`, `remaining`, `retryAfterSeconds` and `re
 | Password Reset | IP scope before token shape validation, lookup and Argon2 | Backend CI #1224, Run ID 50302318613 |
 | Password Change | Authenticated-principal and IP scopes before user lookup and Argon2; fail-closed | Backend CI #1228, Run ID 50304459496 |
 | Refresh Session | Shared PostgreSQL IP and HMAC token-fingerprint scopes before credential format validation and refresh transaction | Backend CI #1251, Run ID 50311472020 |
+| Session list / logout / logout-all / revoke | Shared PostgreSQL principal and trusted-IP scopes; UUID v4 validation for revoke; atomic Logout All session/refresh-token revocation | Backend CI #1271, Run ID 50320042117; PostgreSQL integration 24/24; Controller 5/5; Service 10/10 |
 
 CI references:
 - https://github.com/iniya-studio/App-Nexira-/actions/runs/50147219086
