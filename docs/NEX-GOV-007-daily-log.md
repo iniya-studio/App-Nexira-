@@ -52,7 +52,7 @@
 
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
-| SEC-001 | حساب، هویت و نشست | در حال انجام | ممیزی کامل محدوده انجام شد؛ فهرست شکاف‌ها در رکورد 2026-12-17 ثبت شده و اصلاحات هنوز آغاز نشده‌اند |
+| SEC-001 | حساب، هویت و نشست | در حال انجام | ممیزی کامل و فهرست GAPها ثبت شده؛ اصلاح GAP-SEC001-01 مرحله‌ای در جریان است؛ مسیر Email Verification با CI #1220 تأیید شده، سایر مسیرها و معیارهای پذیرش SEC-001 باز هستند |
 | SEC-002 | مسابقه 1v1 | ارزیابی‌نشده | صحت جریان و نتیجه باید بررسی شود |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
@@ -388,3 +388,38 @@
 **Commit پایه:** 384237e9fc598e6c77b59b7ddcec752081d81cac
 **وضعیت:** تغییرات آماده CI هستند؛ تا ثبت نتیجه نهایی Backend CI، این مرحله تأییدشده یا GAP-SEC001-01 بسته تلقی نمی‌شود.
 **گام بعدی:** بررسی نتیجه کامل CI؛ در صورت موفقیت، ممیزی مرحله بعدی GAP-SEC001-01 انجام می‌شود.
+
+
+### 2026-12-18 — اصلاحیه نتیجه CI و تأیید مرحله Email Verification در GAP-SEC001-01
+
+این رکورد، وضعیت «آماده CI» در ثبت قبلی را به‌روزرسانی می‌کند و آن را حذف نمی‌کند.
+
+**نتیجه CI اولیه #1219:**
+- Workflow: `Backend CI`
+- Run ID: `50157217214`
+- Commit: `cbfd9e1b23057b5604c6bcd36a4afc6180046d2d`
+- نتیجه: ناموفق؛ مرحله Unit و PostgreSQL Integration Tests شکست خورد.
+- علت مشخص در تست `email-verification.service.spec.ts`: انتظار تست برای یک بار فراخوانی `prisma.user.findUnique` با رفتار واقعی سرویس هم‌خوان نبود؛ مسیر resend ابتدا کاربر را lookup می‌کرد و سپس از `issueAndSend` دوباره lookup انجام می‌شد.
+
+**اصلاح هدفمند:**
+- فراخوانی تکراری lookup در مسیر resend حذف شد؛ مسیر پس از عبور از محدودیت‌ها مستقیماً از `issueAndSend(principal.principalId)` استفاده می‌کند.
+- محاسبه `retryAfterSeconds` فقط زمان انتظار limitهایی را لحاظ می‌کند که واقعاً درخواست را رد کرده‌اند.
+- import بلااستفاده `HttpException` از تست حذف شد.
+- دامنه تغییر به Email Verification محدود ماند؛ مسیرهای دیگر SEC-001 دست‌کاری نشدند.
+
+**Commit اصلاحی:** `e2503e5b198b59c6fe2ac0a71129d411b543639a`  
+**فایل‌های اصلاح‌شده:** `backend/src/modules/auth/email-verification.service.ts` و `backend/src/modules/auth/email-verification.service.spec.ts`.
+
+**شواهد CI موفق:**
+- Workflow: `Backend CI`
+- Run: `#1220` — Run ID: `50300128008`
+- Commit اجراشده: `e2503e5b198b59c6fe2ac0a71129d411b543639a`
+- نتیجه کلی: **success**
+- Job: `Backend Quality Checks` — **success**
+- تمام مراحل موفق: راه‌اندازی job و کانتینرها، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma format/validate/generate، اعمال Migrationها روی PostgreSQL CI، Build تولیدی NestJS، Unit و PostgreSQL Integration Tests، ESLint، اعتبارسنجی Staging Compose، ساخت Backend image و توقف کانتینرها.
+- [Backend CI #1220](https://github.com/iniya-studio/App-Nexira-/actions/runs/50300128008)
+- [Commit اصلاحی](https://github.com/iniya-studio/App-Nexira-/commit/e2503e5b198b59c6fe2ac0a71129d411b543639a)
+
+**وضعیت پذیرش این زیرمرحله:** پیاده‌سازی Email Verification و کنترل‌های Rate Limit آن با شواهد کامل Backend CI تأیید شد. این تأیید محدود به همین مسیر و آزمون‌های CI است؛ به‌معنای بسته‌شدن GAP-SEC001-01 یا SEC-001 نیست و جایگزین آزمون زنده SMTP نمی‌شود.
+
+**گام بعدی:** ممیزی و یکپارچه‌سازی Rate Limit مسیرهای Forgot Password و Password Reset، بدون ورود به مسیرهای Session/Profile تا تکمیل و پذیرش این زیرمرحله.
