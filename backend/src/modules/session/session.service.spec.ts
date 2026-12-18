@@ -3,6 +3,7 @@ import { PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessTokenService } from '../identity/access-token.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 import { SessionService } from './session.service';
 
 describe('SessionService account controls', () => {
@@ -21,7 +22,7 @@ describe('SessionService account controls', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new SessionService(prisma as unknown as PrismaService, {} as never, {} as unknown as AccessTokenService);
+    service = new SessionService(prisma as unknown as PrismaService, {} as never, {} as unknown as AccessTokenService, {} as unknown as SharedRateLimitService);
     tx.userSession.findMany.mockResolvedValue([]);
     tx.userSession.findFirst.mockResolvedValue({ id: 'other-session' });
     tx.userSession.updateMany.mockResolvedValue({ count: 1 });
