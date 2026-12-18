@@ -92,7 +92,7 @@ export function AccountSessionPanel({
         ? (copy.account.account_created_a_verification_email_was_sent)
         : next.emailVerification?.delivery === 'NOT_CONFIGURED'
           ? (copy.account.account_created_email_delivery_is_not_configured)
-          : (copy.account.account_created_check_your_email_delivery_status));
+          : (copy.account.account_created_check_the_email_delivery_status));
     } catch (cause) {
       setError(getLocalizedAccountError(cause, copy.account));
     } finally {
