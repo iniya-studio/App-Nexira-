@@ -127,7 +127,7 @@ test('login submits trimmed credentials, blocks duplicate submission while busy,
   assert.deepEqual(calls[0], { email: 'player@example.com', password: 'Correct-Horse-123' });
 
   pending.resolve({});
-  await waitFor(() => assert.match(screen.getByRole('status').textContent, /signed in/i));
+  await waitFor(() => assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /signed in/i));
   assert.equal(document.getElementById('account-login-password').value, '');
   assert.equal(submit.disabled, false);
 });
@@ -156,7 +156,7 @@ test('independent registration submits the entered profile and password through 
     displayName: 'New Player',
     password: 'Strong-Password-123',
   });
-  assert.match(screen.getByRole('status').textContent, /verification email/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /verification email/i);
   assert.equal(document.getElementById('account-register-password').value, '');
 });
 
@@ -207,7 +207,7 @@ test('Google sign-in obtains a one-time challenge identity and submits it to the
   fireEvent.click(screen.getByRole('button', { name: /Continue with Google/i }));
   await waitFor(() => assert.equal(calls.length, 1));
   assert.deepEqual(calls[0], identity);
-  assert.match(screen.getByRole('status').textContent, /signed in with Google/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /signed in with Google/i);
 });
 
 test('Google linking is offered only after email verification and submits the verified identity', async () => {
@@ -227,7 +227,7 @@ test('Google linking is offered only after email verification and submits the ve
   fireEvent.click(screen.getByRole('button', { name: /Link Google account/i }));
   await waitFor(() => assert.equal(calls.length, 1));
   assert.deepEqual(calls[0], identity);
-  assert.match(screen.getByRole('status').textContent, /Google account linked/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /Google account linked/i);
 });
 
 test('verification resend calls the lifecycle and displays provider delivery status', async () => {
@@ -244,7 +244,7 @@ test('verification resend calls the lifecycle and displays provider delivery sta
 
   fireEvent.click(screen.getByRole('button', { name: /Resend verification email/i }));
   await waitFor(() => assert.equal(calls.length, 1));
-  assert.match(screen.getByRole('status').textContent, /verification email sent again/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /verification email sent again/i);
 });
 
 test('forgot-password submits the normalized email and keeps the response account-enumeration safe', async () => {
@@ -259,8 +259,8 @@ test('forgot-password submits the normalized email and keeps the response accoun
   fireEvent.submit(document.getElementById('account-forgot-email').closest('form'));
 
   await waitFor(() => assert.deepEqual(calls, ['player@example.com']));
-  assert.match(screen.getByRole('status').textContent, /if an eligible account exists/i);
-  assert.doesNotMatch(screen.getByRole('status').textContent, /account exists for player@example.com/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /if an eligible account exists/i);
+  assert.doesNotMatch(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /account exists for player@example.com/i);
 });
 
 test('password-reset deep link submits the token and invokes the consumed callback only after success', async () => {
@@ -283,7 +283,7 @@ test('password-reset deep link submits the token and invokes the consumed callba
   assert.deepEqual(calls[0], [token, 'Replacement-Password-123']);
   assert.equal(consumed, 1);
   assert.ok(screen.getByRole('button', { name: /Sign in to NEXIRA/i }));
-  assert.match(screen.getByRole('status').textContent, /previous sessions were revoked/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /previous sessions were revoked/i);
 });
 
 test('Google-only account can request password setup using its verified account email', async () => {
@@ -297,7 +297,7 @@ test('Google-only account can request password setup using its verified account 
 
   fireEvent.click(screen.getByRole('button', { name: /Set a password by email/i }));
   await waitFor(() => assert.deepEqual(calls, ['player@example.com']));
-  assert.match(screen.getByRole('status').textContent, /password setup link/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /password setup link/i);
 });
 
 test('authenticated password change submits both credentials and closes the form on success', async () => {
@@ -319,7 +319,7 @@ test('authenticated password change submits both credentials and closes the form
   assert.deepEqual(calls[0], ['Current-Password-123', 'Replacement-Password-123']);
   assert.equal(document.getElementById('account-current-password'), null);
   assert.equal(document.getElementById('account-new-password'), null);
-  assert.match(screen.getByRole('status').textContent, /password changed/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /password changed/i);
 });
 
 test('selected active non-current session can be revoked from the interactive session list', async () => {
@@ -338,7 +338,7 @@ test('selected active non-current session can be revoked from the interactive se
   assert.equal(screen.getAllByRole('button', { name: /Revoke session/i }).length, 1);
   fireEvent.click(screen.getByRole('button', { name: /Revoke session/i }));
   await waitFor(() => assert.deepEqual(calls, ['other-session']));
-  assert.match(screen.getByRole('status').textContent, /selected session was revoked/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /selected session was revoked/i);
 });
 
 test('logout-all requires confirmation and only calls the lifecycle after approval', async () => {
@@ -358,7 +358,7 @@ test('logout-all requires confirmation and only calls the lifecycle after approv
     globalThis.confirm = () => true;
     fireEvent.click(screen.getByRole('button', { name: /Sign out all devices/i }));
     await waitFor(() => assert.equal(calls.length, 1));
-    assert.match(screen.getByRole('status').textContent, /sessions were revoked/i);
+    assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /sessions were revoked/i);
   } finally {
     if (originalConfirm === undefined) delete globalThis.confirm;
     else globalThis.confirm = originalConfirm;
@@ -372,7 +372,7 @@ test('current-device sign-out invokes the lifecycle and presents the signed-out 
 
   fireEvent.click(screen.getByRole('button', { name: /^Sign out$/i }));
   await waitFor(() => assert.equal(calls.length, 1));
-  assert.match(screen.getByRole('status').textContent, /you have signed out/i);
+  assert.match(screen.getAllByRole('status').map((node) => node.textContent).join(' '), /you have signed out/i);
 });
 
 test('failed login displays a safe localized error and never exposes raw backend diagnostics', async () => {
