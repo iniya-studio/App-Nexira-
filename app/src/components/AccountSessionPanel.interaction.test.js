@@ -412,3 +412,132 @@ test('Google linking is not rendered before the account email is verified', () =
   assert.equal(screen.queryByRole('button', { name: /Link Google account/i }), null);
   assert.ok(screen.getByText(/verify your NEXIRA account email before linking/i));
 });
+
+
+test('guest sign-in keeps the replacement warning and never routes through guest conversion', async () => {
+  const loginCalls = [];
+  const conversionCalls = [];
+  const lifecycle = createLifecycle({
+    login: async (credentials) => loginCalls.push(credentials),
+    convertGuest: async (credentials) => conversionCalls.push(credentials),
+  });
+  mountPanel({ status: 'guest' }, { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: /^Sign in$/i }));
+  assert.ok(screen.getByText(/signing in replaces this device.s guest session/i));
+  setValue('account-login-email', 'player@example.com');
+  setValue('account-login-password', 'Existing-Password-123');
+  fireEvent.submit(document.getElementById('account-login-email').closest('form'));
+
+  await waitFor(() => assert.equal(loginCalls.length, 1));
+  assert.deepEqual(loginCalls[0], { email: 'player@example.com', password: 'Existing-Password-123' });
+  assert.equal(conversionCalls.length, 0);
+});
+
+test('registration exposes required fields, prevents duplicate submits while busy, and localizes failures', async () => {
+  const pending = deferred();
+  const calls = [];
+  const lifecycle = createLifecycle({
+    register: (credentials) => {
+      calls.push(credentials);
+      return pending.promise;
+    },
+  });
+  mountPanel({ status: 'signed-out' }, { lifecycle });
+
+  const modeButton = screen.getByRole('button', { name: 'Create account' });
+  fireEvent.click(modeButton);
+  assert.equal(modeButton.getAttribute('aria-pressed'), 'true');
+
+  const email = document.getElementById('account-register-email');
+  const username = document.getElementById('account-register-username');
+  const displayName = document.getElementById('account-register-display-name');
+  const password = document.getElementById('account-register-password');
+  for (const field of [email, username, displayName, password]) {
+    assert.equal(field.required, true);
+  }
+  setValue('account-register-email', 'new.player@example.com');
+  setValue('account-register-username', 'new_player');
+  setValue('account-register-display-name', 'New Player');
+  setValue('account-register-password', 'Strong-Password-123');
+
+  const submit = screen.getByRole('button', { name: /Create NEXIRA account/i });
+  fireEvent.submit(email.closest('form'));
+  await waitFor(() => assert.equal(submit.disabled, true));
+  fireEvent.click(submit);
+  assert.equal(calls.length, 1);
+
+  pending.reject(new Error('SMTP password and private provider hostname'));
+  await waitFor(() => assert.ok(screen.getByRole('alert')));
+  assert.doesNotMatch(screen.getByRole('alert').textContent, /SMTP password|private provider hostname/i);
+  assert.equal(submit.disabled, false);
+});
+
+test('Google cancellation stops before backend sign-in and presents safe feedback', async () => {
+  const order = [];
+  const lifecycle = createLifecycle({
+    createGoogleChallenge: async () => {
+      order.push('challenge');
+      return { nonce: 'c'.repeat(43) };
+    },
+    signInWithGoogle: async () => {
+      order.push('backend-sign-in');
+    },
+  });
+  const googleAuthAdapter = {
+    getIdentity: async (nonce) => {
+      order.push('identity:' + nonce);
+      throw new Error('Google identity acquisition was cancelled by the user');
+    },
+  };
+  mountPanel({ status: 'signed-out' }, { lifecycle, googleAuthAdapter });
+
+  const button = screen.getByRole('button', { name: /Continue with Google/i });
+  fireEvent.click(button);
+  await waitFor(() => assert.ok(screen.getByRole('alert')));
+
+  assert.deepEqual(order, ['challenge', 'identity:' + 'c'.repeat(43)]);
+  assert.equal(button.disabled, false);
+  assert.doesNotMatch(screen.getByRole('alert').textContent, /cancelled by the user|Google identity acquisition/i);
+});
+
+test('verified accounts do not render the email-verification resend action', () => {
+  mountPanel(authenticatedState({
+    emailVerification: { required: true, verified: true, delivery: 'SENT' },
+  }));
+
+  assert.equal(screen.queryByRole('button', { name: /Resend verification email/i }), null);
+});
+
+test('failed password reset keeps the token unconsumed and hides token and backend diagnostics', async () => {
+  const token = 'sensitive-reset-token-value';
+  let consumed = 0;
+  const lifecycle = createLifecycle({
+    resetPassword: async () => {
+      throw new Error('Invalid token ' + token + '; database host=db.internal');
+    },
+  });
+  mountPanel({ status: 'signed-out' }, {
+    lifecycle,
+    resetToken: token,
+    onResetTokenConsumed: () => { consumed += 1; },
+  });
+
+  setValue('account-reset-password', 'Replacement-Password-123');
+  fireEvent.submit(document.getElementById('account-reset-password').closest('form'));
+  await waitFor(() => assert.ok(screen.getByRole('alert')));
+
+  const visibleFeedback = screen.getByRole('alert').textContent;
+  assert.doesNotMatch(visibleFeedback, /sensitive-reset-token-value|db\.internal|Invalid token/i);
+  assert.equal(consumed, 0);
+  assert.ok(document.getElementById('account-reset-password'));
+});
+
+test('account actions are keyboard-focusable in the rendered interaction flow', () => {
+  mountPanel({ status: 'signed-out' });
+
+  const submit = screen.getByRole('button', { name: /Sign in to NEXIRA/i });
+  assert.equal(submit.tabIndex, 0);
+  submit.focus();
+  assert.equal(document.activeElement, submit);
+});
