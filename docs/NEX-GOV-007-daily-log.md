@@ -52,7 +52,7 @@
 
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
-| SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-04 بسته؛ GAP-SEC001-01 تا حدی اصلاح و مسیرهای Guest start، Auth، Email Verification، Forgot/Reset، Password Change و Refresh Session با CI پذیرفته شده‌اند؛ Session list/logout/logout-all/revoke و Profile هنوز در GAP-SEC001-01 بازند؛ GAP-SEC001-02/03/05/06/07 باز هستند |
+| SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-02/03/05/06/07 همچنان باز هستند. بسته‌شدن GAP-SEC001-01 فقط ناظر به یکپارچه‌سازی Rate Limit مسیرهای حساس حساب و نشست است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
 | SEC-002 | مسابقه 1v1 | ارزیابی‌نشده | صحت جریان و نتیجه باید بررسی شود |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
@@ -798,3 +798,35 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **CI:** Backend CI #1284، Run ID `50324466028`، روی commit نهایی `0226e6ee6353170c15f5a547832a100f1cff7fa5` در زمان ثبت این یادداشت در حال اجرا بود. پذیرش Profile Update تا بررسی کامل نتیجه و لاگ‌های همین اجرا اعلام نمی‌شود.
 
 **مرزهای حفظ‌شده:** هیچ TTL، DisplayName normalization/validation، Guest conversion، Session operation یا Match logic تغییر نکرده است. `GAP-SEC001-02` خارج از این patch باقی می‌ماند. `GAP-SEC001-01` تا پذیرش Profile Update باز است.
+
+### 2026-12-18 — GAP-SEC001-01: پذیرش Profile Update و بستن شکاف Rate Limit
+
+**نتیجه پذیرش:** اصلاح Profile Update پس از رفع خطای TypeScript در principal مهمان، در CI کامل پذیرفته شد. خطا فقط ناشی از ناقص بودن fixture تست بود؛ principal مهمان اکنون با `sessionId` واقعی همان نشست ساخته می‌شود. هیچ تغییر Production برای رفع این خطای تست لازم نبود.
+
+**Commit نهایی اصلاح تست:** `888079bc0b5ebd7f788b936c28d92a6ef79fd119`  
+**فایل اصلاح‌شده:** `backend/src/modules/session/session.integration.spec.ts` — Blob SHA: `2f403e05a4aba5671ccef8a4ee1382f8813705bf`  
+**تغییر دقیق:** افزودن `sessionId: guest.session.sessionId` به principal تست Guest و استفاده از همان principal در دو فراخوانی Profile update.
+
+**شواهد CI:**
+- Workflow: Backend CI **#1286**
+- Run ID: `50325703952`
+- Job: Backend Quality Checks — Job ID: `155239897778`
+- Commit اجراشده: `888079bc0b5ebd7f788b936c28d92a6ef79fd119`
+- نتیجه Job و تمام مراحل: **success**
+- [Backend CI #1286](https://github.com/iniya-studio/App-Nexira-/actions/runs/50325703952)
+
+**نتایج آزمون‌های مسیرهای مرتبط:**
+- Profile Service Unit: **10/10**
+- Profile Controller Unit: **2/2**
+- PostgreSQL Integration در `session.integration.spec.ts`: **25/25**
+- Session Controller Unit: **5/5**
+- Session Service Unit: **10/10**
+- Refresh Rate Limit Unit: **4/4**
+
+**سایر مراحل موفق:** Prisma formatting، Prisma schema validation، Prisma Client generation، migration روی CI PostgreSQL، NestJS production build، کل مجموعه Unit و PostgreSQL Integration، ESLint، staging Compose validation و staging backend image build.
+
+**نتیجه فنی Profile Update:** محدودیت مشترک PostgreSQL با سقف ۱۰ درخواست برای هر principal در پنجره ۹۰۰ ثانیه، جداسازی USER و GUEST، پاسخ 429 همراه `retryAfterSeconds`، fail-closed، عدم write پس از محدودشدن و آزمون هم‌زمانی PostgreSQL با موفقیت پذیرفته شد. semantics ویرایش displayName برای Guest حفظ شد؛ هیچ TTL یا validator/normalization تغییر نکرد.
+
+**وضعیت GAP-SEC001-01:** **بسته‌شده با مدرک CI.** مسیرهای Guest start، Auth، Email Verification، Forgot/Reset، Password Change، Refresh Session، Session list/logout/logout-all/revoke و Profile Update دارای شواهد پذیرش ثبت‌شده‌اند. این بسته‌شدن صرفاً به شکاف Rate Limit در SEC-001 مربوط است و شکاف‌های مستقل GAP-SEC001-02/03/05/06/07 را نمی‌بندد؛ آزمون دستگاه واقعی و providerهای زنده نیز همچنان در محدوده شکاف‌های مستقل خود باقی می‌مانند.
+
+**گام بعدی:** ادامه کار روی شکاف باز بعدی SEC-001 طبق ممیزی ثبت‌شده؛ بدون گسترش ناخواسته دامنه یا تغییر TTL و رفتارهای خارج از محدوده.
