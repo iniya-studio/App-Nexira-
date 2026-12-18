@@ -705,3 +705,29 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت:** ممیزی این چهار مسیر ثبت شد؛ هیچ کد اجرایی تغییر نکرده و هیچ‌یک از این چهار مسیر هنوز در این رکورد به‌عنوان اصلاح‌شده/پذیرفته‌شده اعلام نمی‌شود. کنترل‌های پایه مالکیت و ابطال در کد موجودند، اما موارد بالا باید اصلاح یا با آزمون کافی اثبات شوند. `GAP-SEC001-01` همچنان باز است.
 
 **گام بعدی:** طراحی و اجرای اصلاحات محدود به همین چهار عملیات، سپس اجرای تست‌های Unit و PostgreSQL Integration و Backend CI؛ پس از پذیرش این چهار مسیر، ادامه بررسی Profile طبق ترتیب ثبت‌شده.
+
+### 2026-12-18 — GAP-SEC001-01: پذیرش Session List / Logout / Logout All / Revoke
+
+**نتیجه:** چهار مسیر مدیریت نشست در این commit از Backend CI و PostgreSQL Integration عبور کردند و برای همین دامنه، CI acceptance ثبت می‌شود. این پذیرش به معنی بسته‌شدن GAP-SEC001-01 نیست؛ Profile update هنوز باقی است.
+
+**شواهد دقیق:**
+- Commit: `926051ea3c981e8b4af13bafc4d476709d8a507a`
+- Workflow: **Backend CI #1271**
+- Run ID: `50320042117`
+- Job: `Backend Quality Checks`، Job ID: `155220187783` — completed / success
+- Run: https://github.com/iniya-studio/App-Nexira-/actions/runs/50320042117
+- Commit: https://github.com/iniya-studio/App-Nexira-/commit/926051ea3c981e8b4af13bafc4d476709d8a507a
+
+**لاگ تست‌های مرتبط:**
+- `session.controller.spec.ts`: 5/5 passed
+- `session.integration.spec.ts` (PostgreSQL): 24/24 passed
+- `session.refresh-rate-limit.spec.ts`: 4/4 passed
+- `session.service.spec.ts`: 10/10 passed
+
+**مراحل CI:** Prisma formatting، schema validation، Prisma Client generation، migrations روی CI PostgreSQL، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose validation و staging backend image build همگی completed / success بودند.
+
+**دامنه پذیرش کد:** rate limit مشترک PostgreSQL با scopeهای principal و trusted IP برای List/Logout/Logout All/Revoke؛ اعتبارسنجی UUID v4 برای شناسه Revoke در مرز Controller؛ Logout All با یک data-modifying CTE برای هم‌ترازی لغو Session و Refresh Token؛ آزمون‌های Unit، Controller و PostgreSQL Integration برای چرخه مدیریت نشست USER و کنترل‌های Guest/مالکیت. هیچ تغییر TTL یا تغییر در Profile در این commit ثبت نشده است.
+
+**وضعیت GAP:** مسیرهای Refresh Session و Session List/Logout/Logout All/Revoke دارای شواهد CI path-specific هستند. GAP-SEC001-01 همچنان **باز** می‌ماند تا Profile update نیز ممیزی، اصلاح و با آزمون و CI پذیرفته شود. این شواهد جایگزین آزمون نصب/اجرای واقعی Android یا آزمون زنده providerها نیست.
+
+**گام بعدی:** ممیزی فقط‌خواندنی Profile update در محدوده SEC-001؛ ثبت یافته‌ها و معیارهای پذیرش پیش از هر تغییر اجرایی.
