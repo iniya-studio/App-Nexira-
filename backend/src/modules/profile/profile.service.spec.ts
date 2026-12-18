@@ -1,5 +1,8 @@
+import { HttpException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { MatchStatus, PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { ProfileService } from './profile.service';
 describe('ProfileService', () => {
@@ -10,8 +13,22 @@ describe('ProfileService', () => {
     guestIdentity: { findFirst: jest.fn(), updateMany: jest.fn() },
     matchParticipant: { findMany: jest.fn() },
   };
+  const values: Record<string, string> = {
+    PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS: '10',
+    PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS: '900',
+  };
+  const config = { get: jest.fn((key: string) => values[key]) } as unknown as ConfigService;
+  const sharedRateLimit = { consume: jest.fn() };
   let service: ProfileService;
-  beforeEach(() => { jest.clearAllMocks(); service = new ProfileService(prisma as unknown as PrismaService); });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    sharedRateLimit.consume.mockResolvedValue({ allowed: true, retryAfterSeconds: 60 });
+    service = new ProfileService(
+      prisma as unknown as PrismaService,
+      config,
+      sharedRateLimit as unknown as SharedRateLimitService,
+    );
+  });
   it('returns registered profile and finalized match statistics from server records', async () => {
     prisma.user.findFirst.mockResolvedValue({
       id: 'user-1', username: 'player_1', displayName: 'Player One', preferredLanguage: 'en', createdAt: new Date(),
@@ -69,4 +86,61 @@ describe('ProfileService', () => {
     await expect(service.updateMyProfile(user, {})).rejects.toThrow('At least one supported profile field is required');
     expect(prisma.user.updateMany).not.toHaveBeenCalled();
   });
+
+  it('uses a stable principal-scoped shared limiter for USER and GUEST without using profile payload data', async () => {
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+    prisma.user.findFirst.mockResolvedValue({
+      id: 'user-1', username: 'player_1', displayName: 'Updated', preferredLanguage: 'en', createdAt: new Date(),
+    });
+    prisma.guestIdentity.updateMany.mockResolvedValue({ count: 1 });
+    prisma.guestIdentity.findFirst.mockResolvedValue({
+      id: guest.principalId, displayName: 'Guest Updated', createdAt: new Date(),
+    });
+    prisma.matchParticipant.findMany.mockResolvedValue([]);
+
+    await service.updateMyProfile(user, { displayName: 'Updated' });
+    await service.updateMyProfile(guest, { displayName: 'Guest Updated' });
+
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(
+      1, 'profile.update.principal', 'USER:user-1', 10, 900,
+    );
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(
+      2, 'profile.update.principal', 'GUEST:guest-123456', 10, 900,
+    );
+  });
+
+  it('returns HTTP 429 with retryAfterSeconds and performs no profile write when limited', async () => {
+    sharedRateLimit.consume.mockResolvedValue({ allowed: false, retryAfterSeconds: 43 });
+    await expect(service.updateMyProfile(user, { displayName: 'Blocked' })).rejects.toMatchObject({
+      status: 429,
+      response: expect.objectContaining({ retryAfterSeconds: 43 }),
+    });
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    expect(prisma.guestIdentity.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the shared PostgreSQL rate limiter fails', async () => {
+    sharedRateLimit.consume.mockRejectedValue(new Error('PostgreSQL unavailable'));
+    await expect(service.updateMyProfile(user, { displayName: 'Must not persist' }))
+      .rejects.toThrow('PostgreSQL unavailable');
+    expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    expect(prisma.guestIdentity.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('uses the configured profile threshold and window', async () => {
+    values.PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS = '7';
+    values.PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS = '600';
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+    prisma.user.findFirst.mockResolvedValue({
+      id: 'user-1', username: 'player_1', displayName: 'Configured', preferredLanguage: 'en', createdAt: new Date(),
+    });
+    prisma.matchParticipant.findMany.mockResolvedValue([]);
+    await service.updateMyProfile(user, { displayName: 'Configured' });
+    expect(sharedRateLimit.consume).toHaveBeenCalledWith(
+      'profile.update.principal', 'USER:user-1', 7, 600,
+    );
+    values.PROFILE_UPDATE_PRINCIPAL_MAX_ATTEMPTS = '10';
+    values.PROFILE_UPDATE_PRINCIPAL_WINDOW_SECONDS = '900';
+  });
+
 });
