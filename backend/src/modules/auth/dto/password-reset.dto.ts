@@ -1,5 +1,6 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Length } from 'class-validator';
 export class PasswordResetDto {
-  @IsString() @Matches(/^[A-Za-z0-9_-]{43}$/) token!: string;
+  // Shape validation runs in PasswordLifecycleService after the shared IP limiter.
+  @IsString() token!: string;
   @IsString() @Length(12, 128) newPassword!: string;
 }
