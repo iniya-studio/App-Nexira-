@@ -1,5 +1,5 @@
 import * as argon2 from 'argon2';
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { PrincipalType } from '@prisma/client';
 import { PasswordLifecycleService } from './password-lifecycle.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -13,6 +13,7 @@ describe('PasswordLifecycleService', () => {
   let prisma: any;
   let tx: any;
   let delivery: any;
+  let sharedRateLimit: any;
   beforeEach(() => {
     tx = {
       passwordResetToken: { updateMany: jest.fn().mockResolvedValue({ count: 1 }), create: jest.fn().mockResolvedValue({}) },
@@ -29,12 +30,34 @@ describe('PasswordLifecycleService', () => {
     };
     delivery = { isPasswordResetConfigured: jest.fn().mockReturnValue(true), sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined) };
     const config = { get: jest.fn((key: string) => ({
-      PASSWORD_RESET_TOKEN_TTL_SECONDS: '1800', ARGON2_MEMORY_COST_KIB: '1024',
+      PASSWORD_RESET_TOKEN_TTL_SECONDS: '1800', PASSWORD_FORGOT_EMAIL_MAX_ATTEMPTS: '3', PASSWORD_FORGOT_EMAIL_WINDOW_SECONDS: '3600',
+      PASSWORD_FORGOT_IP_MAX_ATTEMPTS: '10', PASSWORD_FORGOT_IP_WINDOW_SECONDS: '3600',
+      PASSWORD_RESET_IP_MAX_ATTEMPTS: '30', PASSWORD_RESET_IP_WINDOW_SECONDS: '900', ARGON2_MEMORY_COST_KIB: '1024',
       ARGON2_TIME_COST: '2', ARGON2_PARALLELISM: '1',
     })[key]) };
-    service = new PasswordLifecycleService(prisma as PrismaService, config as unknown as ConfigService, delivery as EmailDeliveryService);
+    sharedRateLimit = { consume: jest.fn().mockResolvedValue({
+      allowed: true, limit: 10, remaining: 9, retryAfterSeconds: 60, resetAt: new Date(Date.now() + 60000),
+    }) };
+    service = new PasswordLifecycleService(prisma as PrismaService, config as unknown as ConfigService, delivery as EmailDeliveryService, sharedRateLimit as any);
   });
 
+  it('rate-limits forgot-password by normalized email and IP before user lookup', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await service.requestReset(' Player@Example.Test ', '203.0.113.8');
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(1, 'password.forgot.email', 'player@example.test', 3, 3600);
+    expect(sharedRateLimit.consume).toHaveBeenNthCalledWith(2, 'password.forgot.ip', '203.0.113.8', 10, 3600);
+    expect(sharedRateLimit.consume.mock.invocationCallOrder[0]).toBeLessThan(prisma.user.findUnique.mock.invocationCallOrder[0]);
+    expect(sharedRateLimit.consume.mock.invocationCallOrder[1]).toBeLessThan(prisma.user.findUnique.mock.invocationCallOrder[0]);
+  });
+  it('rejects forgot-password over either shared limit before user lookup', async () => {
+    sharedRateLimit.consume.mockImplementation(async (scope: string) => ({
+      allowed: scope !== 'password.forgot.ip', limit: 10, remaining: 0, retryAfterSeconds: 90, resetAt: new Date(Date.now() + 90000),
+    }));
+    await expect(service.requestReset('player@example.test', '203.0.113.8')).rejects.toMatchObject({
+      status: HttpStatus.TOO_MANY_REQUESTS, response: expect.objectContaining({ retryAfterSeconds: 90 }),
+    });
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
   it('returns the same accepted response for an unknown email', async () => {
     prisma.user.findUnique.mockResolvedValue(null);
     await expect(service.requestReset('missing@example.test', '127.0.0.1')).resolves.toEqual({ accepted: true });
@@ -59,15 +82,23 @@ describe('PasswordLifecycleService', () => {
   });
 
   it('rejects malformed tokens without a database lookup', async () => {
-    await expect(service.resetPassword('invalid', 'a-long-and-strong-password')).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.resetPassword('invalid', 'a-long-and-strong-password', '203.0.113.8')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(sharedRateLimit.consume).toHaveBeenCalledWith('password.reset.ip', '203.0.113.8', 30, 900);
     expect(prisma.passwordResetToken.findUnique).not.toHaveBeenCalled();
   });
 
+  it('rejects password reset over the shared IP limit before token lookup', async () => {
+    sharedRateLimit.consume.mockResolvedValue({ allowed: false, limit: 30, remaining: 0, retryAfterSeconds: 120, resetAt: new Date(Date.now() + 120000) });
+    await expect(service.resetPassword('A'.repeat(43), 'a-long-and-strong-password', '203.0.113.8')).rejects.toMatchObject({
+      status: HttpStatus.TOO_MANY_REQUESTS, response: expect.objectContaining({ retryAfterSeconds: 120 }),
+    });
+    expect(prisma.passwordResetToken.findUnique).not.toHaveBeenCalled();
+  });
   it('updates credentials and revokes all sessions in a reset transaction', async () => {
     prisma.passwordResetToken.findUnique.mockResolvedValue({
       id: 'reset-1', userId: user.id, consumedAt: null, expiresAt: new Date(Date.now() + 60000), user,
     });
-    const result = await service.resetPassword('A'.repeat(43), 'a-long-and-strong-password');
+    const result = await service.resetPassword('A'.repeat(43), 'a-long-and-strong-password', '203.0.113.8');
     expect(tx.passwordResetToken.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 'reset-1', consumedAt: null }) }));
     expect(tx.accountCredential.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: user.id } }));
     expect(tx.userSession.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: user.id, revokedAt: null } }));
@@ -80,7 +111,7 @@ describe('PasswordLifecycleService', () => {
       id: 'reset-1', userId: user.id, consumedAt: null, expiresAt: new Date(Date.now() + 60000), user,
     });
     tx.passwordResetToken.updateMany.mockResolvedValue({ count: 0 });
-    await expect(service.resetPassword('A'.repeat(43), 'a-long-and-strong-password')).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.resetPassword('A'.repeat(43), 'a-long-and-strong-password', '203.0.113.8')).rejects.toBeInstanceOf(UnauthorizedException);
     expect(tx.accountCredential.upsert).not.toHaveBeenCalled();
   });
 

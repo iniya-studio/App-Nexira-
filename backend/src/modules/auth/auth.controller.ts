@@ -45,7 +45,7 @@ export class AuthController {
   forgotPassword(@Body() body: PasswordForgotDto, @Ip() ip: string) { return this.passwords.requestReset(body.email, ip); }
 
   @Post('password/reset')
-  resetPassword(@Body() body: PasswordResetDto) { return this.passwords.resetPassword(body.token, body.newPassword); }
+  resetPassword(@Body() body: PasswordResetDto, @Ip() ip: string) { return this.passwords.resetPassword(body.token, body.newPassword, ip); }
 
   @Post('email/verify')
   verifyEmail(@Body() body: EmailVerificationDto, @Ip() ip: string) {

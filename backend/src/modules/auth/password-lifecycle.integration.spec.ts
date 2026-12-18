@@ -7,6 +7,7 @@ import { AccessTokenService } from '../identity/access-token.service';
 import { PasswordLifecycleService } from './password-lifecycle.service';
 import { EmailDeliveryService } from './email-delivery.service';
 import { SessionService } from '../session/session.service';
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 
 describe('Password lifecycle PostgreSQL integration', () => {
   const values: Record<string, string> = {
@@ -20,6 +21,7 @@ describe('Password lifecycle PostgreSQL integration', () => {
     ARGON2_TIME_COST: '2',
     ARGON2_PARALLELISM: '1',
     PASSWORD_RESET_TOKEN_TTL_SECONDS: '1800',
+    NEXIRA_RATE_LIMIT_HMAC_SECRET: Buffer.alloc(32, 71).toString('base64'),
   };
   const config = {
     getOrThrow: (key: string) => {
@@ -36,7 +38,8 @@ describe('Password lifecycle PostgreSQL integration', () => {
     isPasswordResetConfigured: () => true,
     sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
   } as unknown as EmailDeliveryService;
-  const passwords = new PasswordLifecycleService(prisma, config, delivery);
+  const sharedRateLimit = new SharedRateLimitService(prisma, config);
+  const passwords = new PasswordLifecycleService(prisma, config, delivery, sharedRateLimit);
   const userIds: string[] = [];
 
   beforeAll(async () => { await prisma.$connect(); });
@@ -84,7 +87,8 @@ describe('Password lifecycle PostgreSQL integration', () => {
       },
     });
 
-    const reset = await passwords.resetPassword(rawToken, resetPassword);
+    const rateLimitSubject = `password-integration-${randomUUID()}`;
+    const reset = await passwords.resetPassword(rawToken, resetPassword, rateLimitSubject);
     expect(reset.sessionsRevoked).toBe(2);
     const credentialAfterReset = await prisma.accountCredential.findUnique({ where: { userId: user.id } });
     expect(await argon2.verify(credentialAfterReset!.passwordHash, resetPassword)).toBe(true);
@@ -97,7 +101,7 @@ describe('Password lifecycle PostgreSQL integration', () => {
     });
     expect(oldRefreshTokens.length).toBeGreaterThanOrEqual(2);
     expect(oldRefreshTokens.every((token) => token.revokedAt instanceof Date)).toBe(true);
-    await expect(passwords.resetPassword(rawToken, 'another-integration-password')).rejects.toThrow();
+    await expect(passwords.resetPassword(rawToken, 'another-integration-password', rateLimitSubject)).rejects.toThrow();
 
     const current = await prisma.$transaction((tx) => sessions.createSessionInTransaction(tx, {
       principalType: PrincipalType.USER, principalId: user.id,

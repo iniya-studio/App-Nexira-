@@ -6,17 +6,30 @@ import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { EmailDeliveryService } from './email-delivery.service';
-
-type RateEntry = { count: number; resetAt: number };
+import { SharedRateLimitService } from '../../common/rate-limit/shared-rate-limit.service';
 
 @Injectable()
 export class PasswordLifecycleService {
-  private readonly attempts = new Map<string, RateEntry>();
-  constructor(private readonly prisma: PrismaService, private readonly config: ConfigService, private readonly delivery: EmailDeliveryService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+    private readonly delivery: EmailDeliveryService,
+    private readonly sharedRateLimit: SharedRateLimitService,
+  ) {}
 
   async requestReset(emailInput: string, ipAddress: string): Promise<{ accepted: true }> {
     const email = emailInput.trim().toLowerCase();
-    this.enforceLimit(`${ipAddress || 'unknown'}:${this.hash(email)}`);
+    const [emailLimit, ipLimit] = await Promise.all([
+      this.sharedRateLimit.consume('password.forgot.email', email,
+        this.positiveInteger('PASSWORD_FORGOT_EMAIL_MAX_ATTEMPTS', 3),
+        this.positiveInteger('PASSWORD_FORGOT_EMAIL_WINDOW_SECONDS', 3600)),
+      this.sharedRateLimit.consume('password.forgot.ip', this.ipSubject(ipAddress),
+        this.positiveInteger('PASSWORD_FORGOT_IP_MAX_ATTEMPTS', 10),
+        this.positiveInteger('PASSWORD_FORGOT_IP_WINDOW_SECONDS', 3600)),
+    ]);
+    this.throwIfLimited(emailLimit.allowed && ipLimit.allowed,
+      Math.max(emailLimit.allowed ? 0 : emailLimit.retryAfterSeconds, ipLimit.allowed ? 0 : ipLimit.retryAfterSeconds),
+      'Too many password recovery requests');
     const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true, email: true, status: true } });
     if (!user || user.status !== UserStatus.ACTIVE || !user.email || !this.delivery.isPasswordResetConfigured()) return { accepted: true };
     const rawToken = randomBytes(32).toString('base64url');
@@ -32,7 +45,11 @@ export class PasswordLifecycleService {
     return { accepted: true };
   }
 
-  async resetPassword(token: string, newPassword: string): Promise<{ success: true; sessionsRevoked: number }> {
+  async resetPassword(token: string, newPassword: string, ipAddress: string): Promise<{ success: true; sessionsRevoked: number }> {
+    const ipLimit = await this.sharedRateLimit.consume('password.reset.ip', this.ipSubject(ipAddress),
+      this.positiveInteger('PASSWORD_RESET_IP_MAX_ATTEMPTS', 30),
+      this.positiveInteger('PASSWORD_RESET_IP_WINDOW_SECONDS', 900));
+    this.throwIfLimited(ipLimit.allowed, ipLimit.retryAfterSeconds, 'Too many password reset attempts');
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new UnauthorizedException('Invalid or expired password reset token');
     const now = new Date();
     const record = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash: this.hash(token) }, include: { user: true } });
@@ -79,14 +96,14 @@ export class PasswordLifecycleService {
   private async hashPassword(password: string): Promise<string> {
     return argon2.hash(password, { type: argon2.argon2id, memoryCost: this.positiveInteger('ARGON2_MEMORY_COST_KIB', 19456), timeCost: this.positiveInteger('ARGON2_TIME_COST', 2), parallelism: this.positiveInteger('ARGON2_PARALLELISM', 1) });
   }
-  private enforceLimit(key: string): void {
-    const max = this.positiveInteger('PASSWORD_RESET_MAX_ATTEMPTS', 5);
-    const seconds = this.positiveInteger('PASSWORD_RESET_WINDOW_SECONDS', 3600);
-    const now = Date.now(); const id = `password-reset:${key}`; const entry = this.attempts.get(id);
-    if (this.attempts.size > 10000) for (const [k, v] of this.attempts) if (v.resetAt <= now) this.attempts.delete(k);
-    if (!entry || entry.resetAt <= now) { this.attempts.set(id, { count: 1, resetAt: now + seconds * 1000 }); return; }
-    if (entry.count >= max) throw new HttpException('Too many password reset requests', HttpStatus.TOO_MANY_REQUESTS);
-    entry.count++;
+  private throwIfLimited(allowed: boolean, retryAfterSeconds: number, message: string): void {
+    if (!allowed) throw new HttpException(
+      { statusCode: HttpStatus.TOO_MANY_REQUESTS, message, retryAfterSeconds }, HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+  private ipSubject(ipAddress: string): string {
+    const ip = typeof ipAddress === 'string' ? ipAddress.trim() : '';
+    return ip.length > 0 && ip.length <= 512 ? ip : 'unknown';
   }
   private async auditDeliveryFailure(userId: string): Promise<void> {
     try { await this.prisma.identityAuditEvent.create({ data: { eventType: 'PASSWORD_RESET_DELIVERY_FAILED', principalType: PrincipalType.USER, principalId: userId, result: 'FAILURE' } }); }
