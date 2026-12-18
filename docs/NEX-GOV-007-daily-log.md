@@ -457,3 +457,52 @@
 
 **وضعیت:** ممیزی این دو مسیر کامل؛ پنج مورد بالا ثبت شد. هنوز هیچ اصلاح کدی اعمال نشده است.
 **گام بعدی:** یکپارچه‌سازی صرفاً همین دو مسیر با Adapter مشترک، سپس تست هدفمند و Backend CI.
+
+
+### 2026-12-18 — پذیرش CI زیرمرحله Forgot Password و Password Reset در GAP-SEC001-01
+
+**Commit اجراشده:** `793f443c7a2f0f63391d8b45d82af5a49e2dd239`  
+**Backend CI:** `#1224` — Run ID: `50302318613`  
+**نتیجه نهایی:** `success`  
+**لینک شواهد:** https://github.com/iniya-studio/App-Nexira-/actions/runs/50302318613
+
+**تمام مراحل اصلی Job با موفقیت خاتمه یافتند:**
+1. Initialize containers
+2. Checkout repository
+3. Set up Node.js 24
+4. Install dependencies
+5. Verify Prisma formatting
+6. Validate Prisma schema
+7. Generate Prisma Client
+8. Apply migrations to CI PostgreSQL
+9. Build NestJS for production
+10. Run unit and PostgreSQL integration tests
+11. Run ESLint
+12. Validate staging Compose configuration
+13. Build staging backend image
+
+همچنین setup، cleanup و توقف کانتینرها نیز موفق بودند؛ Job `Backend Quality Checks` و کل Workflow هر دو `success` هستند.
+
+**دامنه تغییرات پذیرفته‌شده در این مرحله:**
+- `PasswordLifecycleService.requestReset` از limiter مشترک PostgreSQL برای دو scope مستقل ایمیل نرمال‌شده و IP استفاده می‌کند.
+- `PasswordLifecycleService.resetPassword` پیش از بررسی قالب توکن، lookup و Argon2، limiter مشترک IP را اجرا می‌کند.
+- DTO توکن Reset فقط نوع رشته‌ای را در لایه ورودی بررسی می‌کند تا تلاش‌های دارای قالب نامعتبر نیز پس از عبور از limiter در سرویس رد شوند.
+- محدودیت‌ها: Forgot email = 3/hour، Forgot IP = 10/hour، Reset IP = 30/15min.
+- شمارنده‌های خام ایمیل یا توکن به‌عنوان کلید ذخیره نمی‌شوند؛ Adapter کلید HMAC-SHA256 می‌سازد و خطای Store به fallback حافظه‌ای تبدیل نمی‌شود.
+- تست‌های Unit و PostgreSQL Integration، ساخت تولیدی Backend، lint، staging compose و image build در CI موفق شدند.
+
+**فایل‌های اجرایی تغییرکرده در پیاده‌سازی:**
+- `backend/src/modules/auth/password-lifecycle.service.ts`
+- `backend/src/modules/auth/password-lifecycle.service.spec.ts`
+- `backend/src/modules/auth/auth.controller.ts`
+- `backend/src/modules/auth/password-lifecycle.integration.spec.ts`
+- `backend/src/modules/auth/dto/password-reset.dto.ts`
+- `backend/.env.example`
+
+**Commitهای کد:**
+- `cc1c495402931c690bbe4047b127ac063b1f5d54` — اتصال Forgot/Reset به limiter مشترک و تست‌ها.
+- `793f443c7a2f0f63391d8b45d82af5a49e2dd239` — انتقال بررسی قالب توکن Reset به بعد از limiter.
+
+**وضعیت پذیرش:** زیرمرحله Forgot Password و Password Reset از نظر CI پذیرفته شد. این پذیرش صرفاً این دو مسیر و تست‌های CI را پوشش می‌دهد؛ به معنی بسته‌شدن GAP-SEC001-01 یا SEC-001 نیست. Live SMTP و آزمون‌های وابسته به پیکربندی واقعی هنوز جداگانه باقی می‌مانند.
+
+**گام بعدی در همان GAP-SEC001-01:** ممیزی مسیر Password Change؛ تا تکمیل و پذیرش آن، وارد Refresh، Session یا Profile نمی‌شویم.

@@ -1,53 +1,86 @@
 # NEX-BE-003 — Distributed Rate-Limiting Hardening
 
-- **Status:** Required before public production traffic
-- **Current state:** Temporary in-process protection only
-- **Scope:** Guest creation, guest-to-user conversion, and email-verification resend
-- **Architecture:** Preserve the existing NestJS modular monolith; introduce a shared atomic limiter adapter
+- **Status:** In progress — shared PostgreSQL adapter implemented; selected flows accepted by CI; remaining sensitive flows are still in scope.
+- **Architecture:** PostgreSQL-backed atomic fixed-window counters through `SharedRateLimitService`.
+- **Production policy:** Fail closed on shared-store or HMAC configuration errors. No process-local production fallback.
+- **Scope:** Sensitive account, authentication, verification, guest-start, password-recovery, session and profile operations identified by SEC-001. Existing Match and Guest Conversion controls remain independently owned and must retain their current behavior.
 
-## 1. Current limitation
+## 1. Architecture decision
 
-The current limiters use process-local JavaScript Maps. They provide useful single-instance development protection, but their counters:
-- are not shared across multiple Backend instances;
-- reset on process restart or deployment;
-- can be bypassed by distributing requests across instances;
-- are not durable operational controls.
+The Backend uses PostgreSQL as its shared durable data store. A separate Redis service is not required for the currently established rate-limit requirements and would add operational complexity without a demonstrated need.
 
-These limits must not be treated as production-grade abuse prevention.
+`SharedRateLimitService` uses:
+- PostgreSQL atomic `INSERT ... ON CONFLICT DO UPDATE` fixed-window counters;
+- PostgreSQL `clock_timestamp()` for window alignment and expiry calculations;
+- HMAC-SHA256 bucket keys using the independent `NEXIRA_RATE_LIMIT_HMAC_SECRET`;
+- scope, subject and window separation;
+- independent database statements so downstream failures do not roll back consumed attempts;
+- bounded input validation and cleanup of expired records;
+- explicit failure propagation; callers must not silently bypass the limiter.
 
-## 2. Required production behavior
+The adapter returns `allowed`, `limit`, `remaining`, `retryAfterSeconds` and `resetAt`.
 
-Before public production traffic, replace process-local counters for these flows with a shared, atomic, TTL-backed limiter:
+## 2. Implemented and CI-accepted paths
 
-1. Guest creation: key by a normalized client network identity, using only trusted proxy configuration.
-2. Guest conversion: key by authenticated guest identity; apply an additional network-level abuse control where appropriate.
-3. Email-verification resend: key by registered user identity, with network-level protection as a secondary control.
+| Path | Current implementation | Evidence |
+|---|---|---|
+| Guest start | Shared PostgreSQL limiter, scoped by client IP | Backend CI #1218, Run ID 50153229852 |
+| Auth register/login/Google challenge and sign-in | Shared limiter integration in AuthService | Backend CI #1217, Run ID 50147219086 |
+| Email verification resend | User and IP scopes; verification token consumption limited by IP | Backend CI #1220, Run ID 50300128008 |
+| Forgot Password | Normalized-email and IP scopes before user lookup | Backend CI #1224, Run ID 50302318613 |
+| Password Reset | IP scope before token shape validation, lookup and Argon2 | Backend CI #1224, Run ID 50302318613 |
 
-The limiter operation must be atomic across all application instances. A Redis-backed implementation is the expected default, behind a provider-neutral application interface so infrastructure can be changed without rewriting domain services.
+CI references:
+- https://github.com/iniya-studio/App-Nexira-/actions/runs/50147219086
+- https://github.com/iniya-studio/App-Nexira-/actions/runs/50153229852
+- https://github.com/iniya-studio/App-Nexira-/actions/runs/50300128008
+- https://github.com/iniya-studio/App-Nexira-/actions/runs/50302318613
 
-## 3. Security and reliability requirements
+These are path-specific CI acceptances. They do not establish that every SEC-001 operation has been integrated or that live external providers have been verified.
 
-- Apply limits before expensive password hashing or email delivery.
-- Use bounded key cardinality and TTL-based expiry.
-- Never use raw email addresses, passwords, access tokens, refresh tokens, or other secrets as limiter keys.
-- Use a keyed hash for identifiers if keys may be visible in shared infrastructure.
-- Return a stable HTTP 429 response and, where practical, a retry hint.
-- Define explicit outage behavior. For account conversion and verification-resend abuse controls, fail closed when the shared limiter is unavailable; do not silently fall back to per-instance Maps in production.
-- Keep development/test behavior deterministic and allow an in-memory adapter only in non-production environments.
-- Emit metrics for allowed, blocked, and backend-error outcomes without logging secrets or personal payloads.
+## 3. Existing independent controls that must be preserved
 
-## 4. Delivery and acceptance criteria
+- Guest conversion and retry use their existing atomic PostgreSQL counters and ownership/concurrency controls. Do not replace or weaken these as part of unrelated path work.
+- Match rate limiting remains under its existing Match-specific implementation. Do not alter Match timing, scoring, matchmaking or limiter behavior in this work.
+- The shared adapter is not a reason to redesign identity, refresh-token rotation, session ownership or profile semantics.
 
-This hardening is a production-readiness task, not a reason to redesign identity or session flows now.
+## 4. Remaining SEC-001 integration scope
 
-It is complete when:
-- all Backend instances share the same counters;
-- concurrent requests cannot exceed the configured limit through race conditions;
-- counters survive application restarts for their configured TTL;
-- tests cover threshold, window expiry, concurrent increments, key isolation, and limiter outage behavior;
-- guest creation, guest conversion, and email-verification resend use the shared adapter;
-- production configuration refuses to start with the in-memory adapter selected.
+The following operations remain subject to the SEC-001 audit and acceptance process before this hardening task can be closed:
 
-## 5. Current implementation boundary
+1. Password Change — limiter before current-password verification and Argon2; principal and IP scopes as justified by the contract.
+2. Refresh Session — limiter before refresh-token lookup/rotation; do not use raw refresh tokens as bucket subjects.
+3. Session list, logout, logout-all and session revoke — controls appropriate to authenticated principal and IP.
+4. Profile update — principal-scoped abuse control.
+5. Any additional sensitive path discovered by the section-wide audit.
 
-Keep the existing in-memory limiter as a temporary local/test safeguard until the shared adapter is implemented and verified. Do not change the guest-conversion transaction, session model, Match Engine, scoring, or ranking as part of this hardening task.
+Each path must be audited, have its gaps recorded, be implemented independently, pass unit/integration/regression tests, and have evidence recorded in NEX-GOV-007 before moving to the next sub-scope.
+
+## 5. Security and reliability requirements
+
+- Use trusted client IP resolution only; forwarded headers must be governed by `TRUST_PROXY_HOPS`.
+- Never store raw email, passwords, access tokens, refresh tokens, verification/reset tokens or personal payloads as bucket identifiers.
+- Use the independent HMAC key; production configuration must provide at least 32 bytes of secret material.
+- Keep scopes and subjects separated to prevent cross-operation counter collisions.
+- Enforce limits before expensive password hashing, token lookup where applicable, and email delivery.
+- Return stable HTTP 429 responses with `retryAfterSeconds` when blocked.
+- Shared-store errors must fail closed; never silently fall back to per-instance Maps in production.
+- Maintain bounded cardinality and cleanup for expired buckets.
+- Tests must cover thresholds, window boundaries, concurrent increments across independent connections/instances, scope/subject isolation, restart persistence, cleanup, HMAC configuration failure and database outage behavior.
+- Keep operational logs and metrics free of secrets and personal payloads.
+
+## 6. Staging configuration
+
+`.env.staging.example` must declare all scope-specific limits used by the implemented flows. It must contain only placeholder secret material, never a reusable production HMAC key.
+
+## 7. Completion criteria
+
+GAP-SEC001-01 and this document may be marked complete only when:
+- every sensitive operation identified by SEC-001 is integrated or has a documented, technically justified exclusion;
+- all path-specific acceptance tests and PostgreSQL integration tests pass;
+- no production path relies on an in-memory limiter or bypasses a shared-store failure;
+- staging configuration matches the implemented environment variables;
+- all required regression tests pass without changing Guest Conversion or Match behavior;
+- the evidence and exact commits/CI runs are recorded in NEX-GOV-007.
+
+**Current state:** Guest start, Auth, Email Verification, Forgot Password and Password Reset have CI evidence. Password Change, Refresh Session, Session operations and Profile update remain unaccepted. GAP-SEC001-01 remains open.
