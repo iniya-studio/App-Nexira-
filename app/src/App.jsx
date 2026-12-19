@@ -14,6 +14,7 @@ import { CATEGORY_CATALOG } from './game/categoryCatalog.js';
 import { createOnlineMatchAdapter } from './game/onlineMatchAdapter.js';
 import { createMatchApi } from './api/matchApi.js';
 import { QuickBattleScreen } from './components/QuickBattleScreen.jsx';
+import { QuickBattleEntryGate } from './components/QuickBattleEntryGate.jsx';
 import { canAccessQuickBattle } from './game/quickBattleAccess.js';
 import { createProgressionApi } from './api/progressionApi.js';
 import { createMatchmakingApi } from './api/matchmakingApi.js';
@@ -154,7 +155,6 @@ export default function App() {
   const [matchBusy, setMatchBusy] = useState(false);
   const [onlineAnswerText, setOnlineAnswerText] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
-  const [showQuickBattleRegistrationPrompt, setShowQuickBattleRegistrationPrompt] = useState(false);
   const [isPageVisible, setIsPageVisible] = useState(() => !document.hidden);
   const [storageFailed, setStorageFailed] = useState(false);
   const [sessionState, setSessionState] = useState(() => appSessionLifecycle.getState());
@@ -476,23 +476,6 @@ export default function App() {
   }, [screen, refreshServerProgression]);
 
   const navigate = useCallback((destination) => setScreen(destination), []);
-
-  const openQuickBattle = useCallback(() => {
-    if (!canAccessQuickBattle(sessionState.status)) {
-      setShowQuickBattleRegistrationPrompt(true);
-      return;
-    }
-    navigate('quick-battle');
-  }, [navigate, sessionState.status]);
-
-  useEffect(() => {
-    if (!showQuickBattleRegistrationPrompt) return undefined;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setShowQuickBattleRegistrationPrompt(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showQuickBattleRegistrationPrompt]);
 
   const handleLanguageChange = useCallback(async (value) => {
     if (!getSupportedLocales().some((locale) => locale.code === value)) return;
@@ -1152,9 +1135,13 @@ export default function App() {
         </button>
       </section>
 
-      <button className="reference-quick-battle reference-quick-battle--image-only" onClick={(event) => triggerCinematicDissolve(event.currentTarget, openQuickBattle, cinematicPressTimersRef.current)} aria-label={text.home.quickBattle}>
-        <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
-      </button>
+      <QuickBattleEntryGate
+        sessionStatus={sessionState.status}
+        text={text}
+        onEnter={() => navigate('quick-battle')}
+        onRegister={() => navigate('profile')}
+        onPress={(event, activate) => triggerCinematicDissolve(event.currentTarget, activate, cinematicPressTimersRef.current)}
+      />
 
       <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
       </div>
@@ -1695,20 +1682,6 @@ export default function App() {
               leaveMatch();
             }
           }}>{text.exitConfirmation.leave}</button>
-        </div>
-      </section>
-    </div>}
-    {showQuickBattleRegistrationPrompt && <div className="overlay overlay--center" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowQuickBattleRegistrationPrompt(false); }}>
-      <section className="confirm-panel glass-panel quick-battle-registration-panel" role="dialog" aria-modal="true" aria-labelledby="quick-battle-registration-title">
-        <span className="confirm-icon"><Trophy size={22} /></span>
-        <h2 id="quick-battle-registration-title">{text.quickBattleRegistration.title}</h2>
-        <p>{text.quickBattleRegistration.description}</p>
-        <div className="confirm-actions">
-          <button className="stay-button" type="button" onClick={() => setShowQuickBattleRegistrationPrompt(false)}>{text.quickBattleRegistration.dismiss}</button>
-          <button className="leave-button" type="button" onClick={() => {
-            setShowQuickBattleRegistrationPrompt(false);
-            navigate('profile');
-          }}>{text.quickBattleRegistration.register}</button>
         </div>
       </section>
     </div>}
