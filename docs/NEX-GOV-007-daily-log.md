@@ -1298,3 +1298,14 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت GAP-XMODE-02:** آزمون رگرسیون PostgreSQL افزوده و CI روی همان Commit با موفقیت کامل اجرا شد؛ شکاف پوشش cross-mode موردنظر بسته می‌شود. هیچ نقص runtime در این سناریو مشاهده نشد.
 - **گام بعدی:** رسیدگی به GAP-XMODE-03 — افزودن تست‌های UI/interaction برای QuickBattleScreen؛ سایر GAPها همچنان باز هستند و جداگانه بررسی می‌شوند.
 
+### 2026-12-19 — GAP-XMODE-03 / افزودن تست‌های تعاملی QuickBattleScreen — CI در حال اجرا
+
+- **دامنه:** افزودن تست component/interaction برای صفحه Quick Battle؛ بدون تغییر در منطق اجرایی محصول.
+- **فایل جدید:** `app/src/components/QuickBattleScreen.test.js`.
+- **پوشش افزوده‌شده:** جلوگیری از ورود Guest و هدایت به ثبت‌نام؛ خطای unavailable session و retry؛ شروع Match برای کاربر authenticated؛ نمایش سؤال و countdown؛ ارسال پاسخ و انتظار برای داوری؛ جلوگیری از submit تکراری هنگام busy؛ retry پاسخ با حفظ دقیق متن و idempotency key؛ نمایش waiting-for-judge؛ نمایش نتیجه immutable سرور؛ technical void بدون امتیاز/باخت؛ و خروج/مسیریابی به Home.
+- **Commit کد فعلی:** `9c174786ee047fa68df7877c075e0ae1a9a13612`.
+- **روش تست:** تست‌ها با Node test runner، React Testing Library، happy-dom و Vite SSR module loader نوشته شده‌اند و HTTP client کنترل‌شده دارند؛ آزمون‌ها رفتار UI و قراردادهای درخواست/پاسخ را می‌سنجند، نه اتصال Provider زنده.
+- **وضعیت CI:** NEXIRA Android APK #1089 — Run ID `50509146500` در زمان ثبت این رکورد در صف/در حال اجراست. نتیجه Jobها و تست‌های Frontend هنوز تأیید نشده است.
+- **وضعیت GAP-XMODE-03:** باز / آماده راستی‌آزمایی. تا اجرای موفق تست‌ها و Build در CI، هیچ ادعای بسته‌شدن ثبت نمی‌شود.
+- **گام بعدی:** بررسی نتیجه Android APK #1089، مخصوصاً مرحله اجرای Frontend و Match Engine tests؛ در صورت شکست، اصلاح تست‌ها و اجرای مجدد CI.
+
