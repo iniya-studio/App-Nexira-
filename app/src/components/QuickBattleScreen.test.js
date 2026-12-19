@@ -148,7 +148,7 @@ test('authenticated session starts a server match and displays the published que
 test('answer submission sends the entered response once and moves to waiting-for-judge', async () => {
   const { http, calls } = createHttp();
   mountScreen({ http });
-  const input = await screen.findByRole('textbox', { name: 'Type your answer' });
+  const input = await screen.findByPlaceholderText('Type your answer');
   const submit = screen.getByRole('button', { name: 'Submit answer' });
   await waitFor(() => assert.equal(submit.disabled, false));
   fireEvent.change(input, { target: { value: '  four  ' } });
@@ -172,7 +172,7 @@ test('busy submission disables repeat interaction until the request resolves', a
     },
   });
   mountScreen({ http });
-  const input = await screen.findByRole('textbox', { name: 'Type your answer' });
+  const input = await screen.findByPlaceholderText('Type your answer');
   fireEvent.change(input, { target: { value: 'four' } });
   const submit = screen.getByRole('button', { name: 'Submit answer' });
   await waitFor(() => assert.equal(submit.disabled, false));
@@ -200,7 +200,7 @@ test('failed answer retry preserves the exact response and idempotency key', asy
     },
   });
   mountScreen({ http });
-  const input = await screen.findByRole('textbox', { name: 'Type your answer' });
+  const input = await screen.findByPlaceholderText('Type your answer');
   fireEvent.change(input, { target: { value: 'four' } });
   fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
   const retry = await screen.findByRole('button', { name: 'Retry same answer' });
