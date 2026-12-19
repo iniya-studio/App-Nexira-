@@ -87,7 +87,7 @@ export class MatchService {
       if (this.rateLimits) {
         const allowed = await this.rateLimits.consume(
           tx,
-          'match-create',
+          'one-v-ai:match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
         );
