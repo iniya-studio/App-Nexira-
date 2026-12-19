@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { PrincipalType } from '@prisma/client';
+import { ENABLED_LOCALES } from '../../common/localization/locale-registry';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { MatchService } from '../match/match.service';
@@ -96,6 +97,36 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     await expect(matchmaking.getMine(first)).resolves.toMatchObject({
       status: 'MATCHED', matchId: secondQueue.matchId, match: { id: secondQueue.matchId },
     });
+  });
+
+  it('pairs every enabled locale within one category and preserves each participant snapshot', async () => {
+    const principals = await Promise.all(ENABLED_LOCALES.map(() => createGuest()));
+    const results = [];
+    for (let index = 0; index < ENABLED_LOCALES.length; index += 2) {
+      const first = await matchmaking.enqueue(
+        principals[index],
+        request('general', ENABLED_LOCALES[index]),
+      );
+      const second = await matchmaking.enqueue(
+        principals[index + 1],
+        request('general', ENABLED_LOCALES[index + 1]),
+      );
+      queueIds.push(first.queueId, second.queueId);
+      expect(first.status).toBe('WAITING');
+      expect(second.status).toBe('MATCHED');
+      expect(second.matchId).toBeTruthy();
+      matchIds.push(second.matchId!);
+      results.push(second.matchId!);
+    }
+
+    expect(new Set(results)).toHaveProperty('size', ENABLED_LOCALES.length / 2);
+    const participants = await prisma.matchParticipant.findMany({
+      where: { matchId: { in: results }, participantType: 'HUMAN' },
+      select: { language: true },
+    });
+    expect(participants.map((participant) => participant.language).sort()).toEqual(
+      [...ENABLED_LOCALES].sort(),
+    );
   });
 
   it('pairs different locales in the same category but never pairs different categories', async () => {
