@@ -1339,3 +1339,20 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **محدودیت هش:** هش‌های فوق متعلق به بسته‌های ZIP مربوط به Artifactها هستند، نه هش مستقل فایل APK داخل بسته.
 - **نتیجه GAP-XMODE-03:** تست‌های component/interaction افزوده‌شده و کل مسیر Frontend tests، Build، Verify و Upload در Android CI موفق شدند؛ آزمون‌های Keystore نیز موفق‌اند. معیار CI این شکاف تأمین شد و GAP-XMODE-03 در محدوده تست‌های خودکار UI Quick Battle بسته می‌شود. این نتیجه جایگزین پذیرش دستی روی گوشی یا آزمون Backend/Provider زنده نیست.
 - **گام بعدی:** رسیدگی به GAP-XMODE-04 — تست تعاملی دروازه Guest برای Quick Battle و مسیر Registered → Quick Battle.
+
+
+### 2026-12-19 — GAP-XMODE-04 / استخراج دروازه Home Quick Battle و افزودن تست‌های تعاملی — CI در حال اجرا
+
+- **دامنه:** تست رگرسیون UI برای مسیر واقعی انتخاب کارت Quick Battle در Home؛ مقایسه رفتار Guest و کاربر احرازشده. منطق دسترسی `canAccessQuickBattle` و قرارداد محصول تغییر نکرده است.
+- **یافته مبنا:** پیش از این، تابع `canAccessQuickBattle` تست واحد داشت و handler داخل `App.jsx` پنجره ثبت‌نام را برای نشست غیرمجاز نشان می‌داد؛ اما کلیک روی کارت Home و تعامل با پنجره ثبت‌نام در تست UI پوشش نداشت.
+- **تغییر ساختاری محدود:** منطق نمایش کارت Home و پنجره ثبت‌نام به کامپوننت `QuickBattleEntryGate` منتقل شد و خود Home از همین کامپوننت استفاده می‌کند. افکت cinematic dissolve از طریق callback موجود حفظ شده است؛ مسیر Register همچنان به Profile و مسیر ورود مجاز به صفحه Quick Battle هدایت می‌شود.
+- **تست‌های جدید در `app/src/components/QuickBattleEntryGate.test.js`:**
+  1. Guest با کلیک روی کارت، پنجره Registration required را می‌بیند و callback ورود به Quick Battle فراخوانی نمی‌شود؛ انتخاب Create account به callback ثبت‌نام می‌رسد.
+  2. Guest می‌تواند پنجره را ببندد و در Home بماند؛ ورود به Quick Battle انجام نمی‌شود.
+  3. کاربر authenticated با کلیک روی همان کارت مستقیماً callback ورود به Quick Battle را اجرا می‌کند و پنجره ثبت‌نام نمایش داده نمی‌شود.
+- **فایل‌های تغییرکرده:** `app/src/App.jsx`، فایل جدید `app/src/components/QuickBattleEntryGate.jsx` و فایل تست جدید `app/src/components/QuickBattleEntryGate.test.js`.
+- **Commit کد:** `6695b4f8e164ef3e919c6cb41530f5645ac482e5` روی `main`.
+- **وضعیت Android CI:** NEXIRA Android APK #1091 — Run ID `50510954158` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50510954158)؛ در زمان ثبت این رکورد `queued` است. اجرای Frontend tests، Build و Keystore هنوز نتیجه ندارند.
+- **مرز ادعا:** تست‌ها تعامل کامپوننت واقعی استفاده‌شده در Home و callbackهای مسیریابی را پوشش می‌دهند؛ این‌ها پذیرش کامل end-to-end کل App روی دستگاه فیزیکی یا آزمون Backend زنده نیستند.
+- **وضعیت GAP-XMODE-04:** باز؛ تا موفقیت تست‌های Frontend و Build/Verify/Upload در CI بسته نمی‌شود.
+- **گام بعدی:** بررسی Android APK #1091؛ در صورت شکست، علت از لاگ استخراج و فقط اصلاح لازم انجام شود.
