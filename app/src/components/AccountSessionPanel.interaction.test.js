@@ -474,6 +474,38 @@ test('registration exposes required fields, prevents duplicate submits while bus
   assert.equal(submit.disabled, false);
 });
 
+test('offline account creation stays visible but cannot submit until a guest session is verified', async () => {
+  const registerCalls = [];
+  const conversionCalls = [];
+  const lifecycle = createLifecycle({
+    register: async (credentials) => registerCalls.push(credentials),
+    convertGuest: async (credentials) => conversionCalls.push(credentials),
+  });
+  const panel = mountPanel({ status: 'offline' }, { lifecycle });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  assert.ok(screen.getByText(/account connection is unavailable/i));
+  setValue('account-pending-email', 'player@example.com');
+  setValue('account-pending-username', 'player_one');
+  setValue('account-pending-display-name', 'Player One');
+  setValue('account-pending-password', 'Strong-Password-123');
+
+  const submit = screen.getByRole('button', { name: /Create NEXIRA account/i });
+  assert.equal(submit.disabled, true);
+  fireEvent.submit(document.getElementById('account-pending-email').closest('form'));
+  assert.equal(registerCalls.length, 0);
+  assert.equal(conversionCalls.length, 0);
+
+  panel.rerender(React.createElement(AccountSessionPanel, {
+    lifecycle,
+    sessionState: { status: 'guest' },
+    language: 'en',
+  }));
+  await waitFor(() => assert.ok(document.getElementById('account-email')));
+  assert.ok(screen.getByRole('button', { name: /Create permanent account/i }));
+  assert.equal(registerCalls.length, 0);
+});
+
 test('Google cancellation stops before backend sign-in and presents safe feedback', async () => {
   const order = [];
   const lifecycle = createLifecycle({

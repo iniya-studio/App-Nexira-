@@ -53,6 +53,12 @@ export function AccountSessionPanel({
   }, [sessionState.status, resetToken]);
 
   useEffect(() => {
+    if (mode !== 'create-pending') return;
+    if (guest) setMode('convert');
+    else if (signedOut) setMode('register');
+  }, [mode, guest, signedOut]);
+
+  useEffect(() => {
     if (guest || authenticated) void lifecycle.loadAccountData();
   }, [lifecycle, guest, authenticated]);
 
@@ -76,8 +82,14 @@ export function AccountSessionPanel({
     }
   }
 
+  function deferCreateAccount(event) {
+    event.preventDefault();
+    setNotice(copy.account.account_connection_is_unavailable_a_server_conne);
+  }
+
   async function register(event) {
     event.preventDefault();
+    if (!signedOut) return;
     clearFeedback();
     setBusy(true);
     try {
@@ -365,6 +377,10 @@ export function AccountSessionPanel({
           {copy.account.sign_in}
         </button>
       </div>}
+      {connectionUnavailable && !['reset', 'forgot'].includes(mode) && <div className="account-mode-switch" role="group" aria-label={copy.account.sign_in_or_create_account}>
+        <button type="button" className={mode === 'create-pending' ? 'is-selected' : ''} aria-pressed={mode === 'create-pending'} onClick={() => { setMode('create-pending'); clearFeedback(); }}>{copy.account.create_account_2}</button>
+        <button type="button" className={mode === 'login' ? 'is-selected' : ''} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); clearFeedback(); }}>{copy.account.sign_in_2}</button>
+      </div>}
       {signedOut && !['reset', 'forgot'].includes(mode) && <>
         <div className="account-mode-switch" role="group" aria-label={copy.account.sign_in_or_create_account}>
           <button type="button" className={mode === 'login' ? 'is-selected' : ''} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); clearFeedback(); }}>{copy.account.sign_in_2}</button>
@@ -385,6 +401,22 @@ export function AccountSessionPanel({
         </button>
         <button type="button" className="text-action account-forgot-link" onClick={() => { setMode('forgot'); clearFeedback(); }}>
           <Mail size={14} /> {copy.account.forgot_password}
+        </button>
+      </form>}
+
+      {mode === 'create-pending' && connectionUnavailable && <form className="account-conversion-form" onSubmit={deferCreateAccount}>
+        <p className="panel-note account-warning">{copy.account.account_connection_is_unavailable_a_server_conne}</p>
+        <label className="field-label" htmlFor="account-pending-email">{copy.account.email}</label>
+        <input id="account-pending-email" className="text-input" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
+        <label className="field-label" htmlFor="account-pending-username">{copy.account.username}</label>
+        <input id="account-pending-username" className="text-input" autoComplete="username" minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]{3,20}" required value={username} onChange={(event) => setUsername(event.target.value)} />
+        <label className="field-label" htmlFor="account-pending-display-name">{copy.account.display_name}</label>
+        <input id="account-pending-display-name" className="text-input" minLength={1} maxLength={40} required value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+        <label className="field-label" htmlFor="account-pending-password">{copy.account.password_12_characters_minimum}</label>
+        <input id="account-pending-password" className="text-input" type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} />
+        <button className="primary-button account-submit" type="submit" disabled={true}>
+          <span className="play-mark"><UserRound size={15} /></span>
+          <span className="primary-label">{copy.account.create_nexira_account}</span>
         </button>
       </form>}
 
