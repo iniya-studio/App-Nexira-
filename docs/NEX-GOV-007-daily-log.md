@@ -1257,3 +1257,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **طبقه‌بندی نهایی ممیزی:** هیچ نقص قطعی cross-mode runtime در فایل‌های بررسی‌شده تأیید نشد. یک تصمیم معماری باز درباره rate-limit مشترک، پنج شکاف پوشش/آزمون (GAP-XMODE-02 تا 06)، و یک اصلاح مستنداتی (GAP-XMODE-07) ثبت شد. هیچ‌یک در این مرحله اصلاح یا بسته نشده‌اند.
 - **گام بعدی:** رسیدگی به GAP-XMODE-01 برای تعیین سیاست rate-limit؛ سپس اصلاح شکاف‌ها یکی‌یکی با تست اختصاصی، CI متناسب و ثبت شواهد.
 \n
+
+### 2026-12-19 — GAP-XMODE-01 / جداسازی Rate Limit برای هر حالت بازی
+
+- **تصمیم محصول:** به‌جای bucket مشترک، هر حالت بازی باید محدودیت درخواست مستقل داشته باشد؛ فعالیت 1v1 نباید ظرفیت 1vAI یا Quick Battle را مصرف کند و برعکس.
+- **توضیح دامنه:** این Rate Limit صرفاً کنترل نرخ درخواست‌های API برای محافظت در برابر درخواست پرتکرار/سوءاستفاده است؛ محدودیت تعداد بازی مجاز، سهمیه اقتصادی، ورودیه یا محدودیت دسترسی محصولی جدیدی تعریف نمی‌کند.
+- **پیاده‌سازی:** کلید bucket اکنون با شش scope مستقل ساخته می‌شود: `one-v-one:match-create`, `one-v-ai:match-create`, `quick-battle:match-create`, `one-v-one:match-answer`, `one-v-ai:match-answer`, `quick-battle:match-answer`. فضای نام کلید از `v1` به `v2` ارتقا یافت تا شمارنده‌های مشترک قدیمی با bucketهای تفکیک‌شده تداخل نداشته باشند.
+- **فایل‌های تغییرکرده:** `backend/src/common/rate-limit/match-rate-limit.service.ts`, `backend/src/common/rate-limit/match-rate-limit.service.spec.ts`, `backend/src/modules/match/match.service.ts`, `backend/src/modules/matchmaking/matchmaking.service.ts`, `backend/src/modules/match/answer.service.ts`, `backend/src/modules/quick-battle/quick-battle.service.ts`.
+- **تست افزوده‌شده:** آزمون واحد شش scope را برای یک principal اجرا می‌کند و یکتایی bucket hashها را بررسی می‌کند؛ تست‌های atomic PostgreSQL upsert، ردشدن پس از عبور از حد، اعتبارسنجی حد و عدم fallback محلی نیز حفظ شده‌اند.
+- **Commitهای کد:** `d1a3126b2dd848334937a7f90a751f425f409c41`, `a4899ba820b1c49647990eda2ddc38fe9a0064a3`, `5e8e7277bdde530a37754dc05012f3d5fc5a6e11`, `9bde84bf123e710ebc5ef4a94e7132b1f57687dc`, `b7d0f4dc283dcab119df68e82df067a6e36d70ea`, `21ea1367dd867fa84e77cd898fb2e9f47ed04dcb`.
+- **وضعیت شواهد:** تغییرات روی `main` ثبت شده‌اند؛ اجرای Backend CI و نتیجه آن هنوز در این رکورد تأیید نشده است. هیچ ادعای سبزشدن تست یا CI مطرح نیست.
+- **وضعیت GAP:** GAP-XMODE-01 تا موفقیت CI و بررسی نتیجه تست‌ها باز می‌ماند. پس از تأیید، وضعیت bucketهای عملیاتی و نبود اثر متقابل بین حالت‌ها بر اساس شواهد بازبینی می‌شود.
+- **گام بعدی:** اجرای Backend CI روی آخرین Commit و بررسی دقیق Job/Stepها؛ در صورت شکست، اصلاح علت و اجرای مجدد.
