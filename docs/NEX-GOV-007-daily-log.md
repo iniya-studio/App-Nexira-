@@ -1325,3 +1325,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت GAP-XMODE-03:** باز؛ منتظر اجرای مجدد Frontend tests و تأیید Build و Artifact APK روی Commit اصلاح‌شده هستیم.
 - **گام بعدی:** بررسی Android APK workflow خودکار Commit اصلاحی؛ اگر تست‌ها موفق شدند، ادامه Build و بررسی Artifact. اگر شکست دیگری رخ داد، علت مستقل آن بررسی می‌شود.
 
+
+
+### 2026-12-19 — GAP-XMODE-03 / نتیجه Android APK #1090 و Android Keystore
+
+- **Commit آزموده‌شده:** `b0141463e5e13f1b3e1a53a4d9f4a288d476f375` روی شاخه `main`.
+- **Android APK #1090:** Run ID `50510205101` — [مشاهده اجرای Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50510205101).
+- **Job ساخت و اعتبارسنجی APK:** `Build and verify Android debug APK` — Job ID `155852597395` — `success`.
+- **مراحل اصلی:** نصب وابستگی‌ها، اجرای Frontend و Match Engine tests، آماده‌سازی کلید امضای Debug، بررسی پیکربندی Backend API، ساخت Web و Android package، اعتبارسنجی APK و Upload همگی موفق شدند.
+- **Job امنیت نشست Android:** `Verify Android Keystore encrypted session storage` — Job ID `155852597671` — `success`. مرحله `Run Android Keystore instrumentation tests` و Upload diagnostics نیز موفق شدند.
+- **Artifact APK:** `NEXIRA-Android-debug` — Artifact ID `17318269494` — اندازه `41,552,110 bytes` — SHA-256 بسته ZIP: `f943a0d8bdef44d501b635f8882b9664596e8afe80983d341c3de0bea78c9283` — منقضی نشده؛ زمان انقضا: 2027-01-02.
+- **Artifact تشخیصی Keystore:** `android-instrumentation-diagnostics` — Artifact ID `17319016711` — اندازه `609,581 bytes` — SHA-256 بسته ZIP: `ce79936602b0ff6ceb0d999c2f5f8cecf500386ac8345a05912f01e255ddaac7` — منقضی نشده؛ زمان انقضا: 2026-12-26.
+- **محدودیت هش:** هش‌های فوق متعلق به بسته‌های ZIP مربوط به Artifactها هستند، نه هش مستقل فایل APK داخل بسته.
+- **نتیجه GAP-XMODE-03:** تست‌های component/interaction افزوده‌شده و کل مسیر Frontend tests، Build، Verify و Upload در Android CI موفق شدند؛ آزمون‌های Keystore نیز موفق‌اند. معیار CI این شکاف تأمین شد و GAP-XMODE-03 در محدوده تست‌های خودکار UI Quick Battle بسته می‌شود. این نتیجه جایگزین پذیرش دستی روی گوشی یا آزمون Backend/Provider زنده نیست.
+- **گام بعدی:** رسیدگی به GAP-XMODE-04 — تست تعاملی دروازه Guest برای Quick Battle و مسیر Registered → Quick Battle.
