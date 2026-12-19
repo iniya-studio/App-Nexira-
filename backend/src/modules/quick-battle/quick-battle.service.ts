@@ -345,7 +345,7 @@ export class QuickBattleService {
       if (this.rateLimits && process.env.NODE_ENV !== 'test') {
         const allowed = await this.rateLimits.consume(
           tx,
-          'match-answer',
+          'quick-battle:match-answer',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE', 30),
         );
