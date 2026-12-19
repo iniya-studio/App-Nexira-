@@ -62,3 +62,70 @@ test('replaces a waiting queue when the selected subcategory changes', async () 
   assert.equal(enqueued[0].subcategoryId, 'chemistry');
   assert.equal(result.queueId, 'new-queue');
 });
+
+test('reuses the caller\'s existing compatible waiting queue after recovery', async () => {
+  let enqueueCalls = 0;
+  const waiting = {
+    status: 'WAITING',
+    queueId: 'recovered-queue',
+    category: 'science',
+    subcategoryId: 'physics',
+    language: 'fa',
+  };
+  const api = {
+    getMine: async () => waiting,
+    enqueue: async () => { enqueueCalls += 1; return { status: 'WAITING' }; },
+    cancel: async () => ({ status: 'CANCELLED' }),
+  };
+  const adapter = createOnlineMatchmakingAdapter(api);
+  const result = await adapter.start({
+    category: 'science',
+    subcategoryId: 'physics',
+    language: 'fa',
+  });
+  assert.deepEqual(result, waiting);
+  assert.equal(enqueueCalls, 0);
+});
+
+test('does not enqueue again when cancellation races and pairing has already committed', async () => {
+  let enqueueCalls = 0;
+  let cancelCalls = 0;
+  const matched = {
+    status: 'MATCHED',
+    queueId: 'old-queue',
+    matchId: 'committed-match',
+    match: { status: 'WAITING' },
+  };
+  const api = {
+    getMine: async () => ({
+      status: 'WAITING',
+      queueId: 'old-queue',
+      category: 'memory',
+      language: 'en',
+    }),
+    cancel: async () => { cancelCalls += 1; return matched; },
+    enqueue: async () => { enqueueCalls += 1; return { status: 'WAITING' }; },
+  };
+  const adapter = createOnlineMatchmakingAdapter(api);
+  const result = await adapter.start({ category: 'science', language: 'fa' });
+  assert.deepEqual(result, matched);
+  assert.equal(cancelCalls, 1);
+  assert.equal(enqueueCalls, 0);
+});
+
+test('preserves a committed match when cancellation loses the pairing race', async () => {
+  const matched = {
+    status: 'MATCHED',
+    queueId: 'queue-race',
+    matchId: 'match-race',
+    match: { status: 'ACTIVE' },
+  };
+  const api = {
+    enqueue: async () => ({ status: 'WAITING' }),
+    getMine: async () => ({ status: 'NOT_QUEUED' }),
+    cancel: async () => matched,
+  };
+  const adapter = createOnlineMatchmakingAdapter(api);
+  assert.deepEqual(await adapter.cancel(), matched);
+  assert.deepEqual(adapter.getView(), matched);
+});
