@@ -7,7 +7,13 @@ import { AuthenticatedPrincipal } from '../../modules/identity/authenticated-pri
 export class MatchRateLimitService {
   async consume(
     tx: Prisma.TransactionClient,
-    scope: 'match-create' | 'match-answer',
+    scope:
+      | 'one-v-one:match-create'
+      | 'one-v-ai:match-create'
+      | 'quick-battle:match-create'
+      | 'one-v-one:match-answer'
+      | 'one-v-ai:match-answer'
+      | 'quick-battle:match-answer',
     principal: AuthenticatedPrincipal,
     maxAttempts: number,
     windowSeconds = 60,
@@ -20,7 +26,7 @@ export class MatchRateLimitService {
     }
 
     const bucketKey = createHash('sha256')
-      .update(`nexira:match-rate-limit:v1:${scope}:${principal.principalType}:${principal.principalId}`)
+      .update(`nexira:match-rate-limit:v2:${scope}:${principal.principalType}:${principal.principalId}`)
       .digest('hex');
 
     const rows = await tx.$queryRaw<Array<{ attemptCount: number }>>`
