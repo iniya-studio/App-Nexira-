@@ -18,7 +18,7 @@ describe('MatchRateLimitService', () => {
   it('uses a hashed principal bucket and a PostgreSQL atomic fixed-window upsert', async () => {
     const { service, tx, queryRaw } = setup(1);
 
-    await expect(service.consume(tx, 'match-create', principal, 10)).resolves.toBe(true);
+    await expect(service.consume(tx, 'one-v-one:match-create', principal, 10)).resolves.toBe(true);
 
     const [query] = queryRaw.mock.calls[0];
     const sql = query.join('');
@@ -31,16 +31,37 @@ describe('MatchRateLimitService', () => {
     );
   });
 
-  it('returns a rejected decision after the shared counter exceeds the configured maximum', async () => {
+  it('creates independent buckets for each game mode and operation', async () => {
+    const { service, tx, queryRaw } = setup(1);
+    const scopes = [
+      'one-v-one:match-create',
+      'one-v-ai:match-create',
+      'quick-battle:match-create',
+      'one-v-one:match-answer',
+      'one-v-ai:match-answer',
+      'quick-battle:match-answer',
+    ] as const;
+
+    for (const scope of scopes) {
+      await expect(service.consume(tx, scope, principal, 10)).resolves.toBe(true);
+    }
+
+    const bucketKeys = queryRaw.mock.calls.map((call) => call[1]);
+    expect(bucketKeys).toHaveLength(scopes.length);
+    expect(new Set(bucketKeys).size).toBe(scopes.length);
+    expect(bucketKeys.every((key) => typeof key === 'string' && /^[a-f0-9]{64}$/.test(key))).toBe(true);
+  });
+
+  it('returns a rejected decision after the counter exceeds the configured maximum', async () => {
     const { service, tx } = setup(3);
 
-    await expect(service.consume(tx, 'match-answer', principal, 2)).resolves.toBe(false);
+    await expect(service.consume(tx, 'one-v-ai:match-answer', principal, 2)).resolves.toBe(false);
   });
 
   it('rejects invalid limits before touching PostgreSQL', async () => {
     const { service, tx, queryRaw } = setup(1);
 
-    await expect(service.consume(tx, 'match-create', principal, 0)).rejects.toThrow(
+    await expect(service.consume(tx, 'quick-battle:match-create', principal, 0)).rejects.toThrow(
       'Match rate-limit maximum must be a positive integer',
     );
     expect(queryRaw).not.toHaveBeenCalled();
@@ -51,6 +72,6 @@ describe('MatchRateLimitService', () => {
     const tx = { $queryRaw: jest.fn().mockRejectedValue(failure) } as unknown as Prisma.TransactionClient;
     const service = new MatchRateLimitService();
 
-    await expect(service.consume(tx, 'match-create', principal, 10)).rejects.toBe(failure);
+    await expect(service.consume(tx, 'one-v-one:match-create', principal, 10)).rejects.toBe(failure);
   });
 });
