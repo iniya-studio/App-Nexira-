@@ -1101,3 +1101,37 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت GAP-SEC001-07:** همچنان **باز** برای A4 و پذیرش زنده Google OAuth، SMTP و App Links پس از پیکربندی providerها.
 
 **گام بعدی:** ادامه A3 روی گوشی واقعی؛ فقط سناریوهای مستقل از provider را با APK #1083 ثبت کنیم و موارد نیازمند Backend/دامنه را صریحاً BLOCKED نگه داریم.
+
+
+### 2026-12-19 — GAP-SEC001-06 / اصلاح مسیر Create Account و تأیید هم‌زمان Android و Backend CI
+
+**Commit نهایی آزموده‌شده:** `1a45f0d38c6eaf84a7c74c1902f15f508bfc8d6a` روی `main`.
+
+**تغییر کد و آزمون:**
+- Commit `fc7ed2209c92ec49befe7d8c75d606ed45acffdd` مسیر Create Account را در وضعیت `connectionUnavailable` اضافه کرد؛ فرم در حالت offline/error قابل مشاهده و تکمیل است، اما submit غیرفعال است و handler نیز عملیات register/convert را اجرا نمی‌کند.
+- Commit آزمون `1a45f0d38c6eaf84a7c74c1902f15f508bfc8d6a` آزمون تعامل را برای هر دو وضعیت `offline` و `error` پوشش داد: نمایش دکمه، امکان تکمیل فرم، غیرفعال‌بودن submit، عدم فراخوانی register/convert حتی در submit مستقیم، و انتقال به مسیر Guest conversion پس از دریافت Guest session معتبر.
+- اجرای اولیه Android CI #1084 روی commit اول شکست آزمون داشت؛ آزمون اصلاح شد و نتیجه اجرای بعدی در #1085 ثبت شده است. شکست اولیه پنهان یا به‌عنوان موفقیت محسوب نمی‌شود.
+
+**Android CI #1085:**
+- Run ID: `50455349050`
+- [Android CI #1085](https://github.com/iniya-studio/App-Nexira-/actions/runs/50455349050)
+- Commit: `1a45f0d38c6eaf84a7c74c1902f15f508bfc8d6a`
+- هر دو Job موفق:
+  - Verify Android Keystore encrypted session storage — Job ID: `155682550848`
+  - Build and verify Android debug APK — Job ID: `155682551147`
+- Frontend/Match Engine tests، Android Keystore instrumentation، Web build، Android package build، APK verification و artifact upload همگی با نتیجه موفق خاتمه یافتند.
+- APK artifact: `NEXIRA-Android-debug`، Artifact ID: `17296811460`، حجم: **41,551,949 bytes**، SHA-256 digest اعلام‌شده برای artifact: `fdc9aaee703fcab973b024b1e09c7db2549e353241ad017b2dfd3bb97c988d8c`.
+- Diagnostics artifact ID: `17296224322`.
+
+**Backend CI #1314:**
+- Run ID: `50455763093`
+- [Backend CI #1314](https://github.com/iniya-studio/App-Nexira-/actions/runs/50455763093)
+- Commit: `1a45f0d38c6eaf84a7c74c1902f15f508bfc8d6a`
+- Job «Backend Quality Checks» — Job ID: `155683839824`: **success**.
+- تمام مراحل ثبت‌شده موفق‌اند: Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client، اعمال migration روی PostgreSQL CI، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose validation و staging backend image build.
+
+**جمع‌بندی شواهد:** Android CI #1085 و Backend CI #1314 هر دو روی دقیقاً یک commit مشترک و روی شاخه `main` موفق شدند. این شواهد، صحت تست‌های خودکار و ساخت APK را تأیید می‌کنند؛ به‌تنهایی پذیرش فیزیکی APK روی گوشی یا اجرای واقعی عملیات حساب با Backend مستقر را اثبات نمی‌کنند.
+
+**وضعیت GAP-SEC001-06:** اصلاح مسیر Create Account در کد و آزمون خودکار آن تأیید شد؛ GAP-06 همچنان **باز** می‌ماند تا APK همین commit روی Redmi Note 9S / Android 12 نصب و سناریوهای مستقل از سرور دوباره بررسی شوند و موارد وابسته به Backend جداگانه پس از آماده‌شدن سرویس تست شوند. هیچ ادعایی درباره تست زنده سرور یا تکمیل کامل A3 ثبت نمی‌شود.
+
+**گام بعدی:** دریافت APK artifact همین اجرای #1085، نصب روی دستگاه واقعی و اجرای پذیرش فیزیکی A3؛ سپس ثبت نتیجه واقعی هر سناریو.
