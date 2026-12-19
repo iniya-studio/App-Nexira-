@@ -68,16 +68,16 @@ describe('Per-mode match rate limit PostgreSQL integration', () => {
   });
   it('keeps 1v1 creation and answer attempts in separate principal-scoped buckets', async () => {
     await expect(
-      prisma.$transaction((tx) => firstInstance.consume(tx, 'match-create', principal, 1, 3600)),
+      prisma.$transaction((tx) => firstInstance.consume(tx, 'one-v-one:match-create', principal, 1, 3600)),
     ).resolves.toBe(true);
     await expect(
       prisma.$transaction((tx) => secondInstance.consume(tx, 'one-v-one:match-answer', principal, 1, 3600)),
     ).resolves.toBe(true);
     await expect(
-      prisma.$transaction((tx) => secondInstance.consume(tx, 'match-create', principal, 1, 3600)),
+      prisma.$transaction((tx) => secondInstance.consume(tx, 'one-v-one:match-create', principal, 1, 3600)),
     ).resolves.toBe(false);
     await expect(
-      prisma.$transaction((tx) => firstInstance.consume(tx, 'match-answer', principal, 1, 3600)),
+      prisma.$transaction((tx) => firstInstance.consume(tx, 'one-v-one:match-answer', principal, 1, 3600)),
     ).resolves.toBe(false);
 
     const [creation, answer] = await Promise.all([
