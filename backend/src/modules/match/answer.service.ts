@@ -176,7 +176,9 @@ export class AnswerService {
       if (this.rateLimits) {
         const allowed = await this.rateLimits.consume(
           tx,
-          'match-answer',
+          round.match.mode === MatchMode.ONE_V_ONE
+            ? 'one-v-one:match-answer'
+            : 'one-v-ai:match-answer',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE', 30),
         );
