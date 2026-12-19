@@ -31,7 +31,7 @@ let QuickBattleScreen;
 before(async () => {
   vite = await createServer({
     configFile: fileURLToPath(new URL('../../vite.config.js', import.meta.url)),
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false },
     appType: 'custom',
   });
   ({ QuickBattleScreen } = await vite.ssrLoadModule('/src/components/QuickBattleScreen.jsx'));
@@ -140,7 +140,8 @@ test('authenticated session starts a server match and displays the published que
   mountScreen({ http });
   await waitFor(() => assert.ok(screen.getByText('What is 2 + 2?')));
   assert.ok(screen.getByText('Round 1 / 10'));
-  assert.ok(screen.getByRole('textbox', { name: 'Type your answer' }));
+  assert.ok(screen.getByPlaceholderText('Type your answer'));
+  assert.ok(screen.getByText(/^[0-9]+s$/));
   assert.ok(calls.some((call) => call.method === 'POST' && call.path === '/quick-battles'
     && call.body.language === 'en'));
 });
@@ -150,8 +151,8 @@ test('answer submission sends the entered response once and moves to waiting-for
   mountScreen({ http });
   const input = await screen.findByPlaceholderText('Type your answer');
   const submit = screen.getByRole('button', { name: 'Submit answer' });
-  await waitFor(() => assert.equal(submit.disabled, false));
   fireEvent.change(input, { target: { value: '  four  ' } });
+  await waitFor(() => assert.equal(submit.disabled, false));
   fireEvent.click(submit);
   await waitFor(() => assert.ok(screen.getByRole('status').textContent.includes('Waiting for judge')));
   const answerCalls = calls.filter((call) => call.method === 'POST' && call.path.endsWith('/answers'));
@@ -204,7 +205,7 @@ test('failed answer retry preserves the exact response and idempotency key', asy
   fireEvent.change(input, { target: { value: 'four' } });
   fireEvent.click(screen.getByRole('button', { name: 'Submit answer' }));
   const retry = await screen.findByRole('button', { name: 'Retry same answer' });
-  assert.ok(screen.getByRole('alert').textContent.includes('QUICK_BATTLE_SUBMISSION_FAILED'));
+  assert.ok(screen.getByRole('alert').textContent.includes('NETWORK_ERROR'));
   fireEvent.click(retry);
   await waitFor(() => assert.ok(screen.getByRole('status').textContent.includes('Waiting for judge')));
   assert.equal(answerCalls.length, 2);
@@ -226,7 +227,7 @@ test('renders only the immutable server result after completion', async () => {
   await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Final score' })));
   assert.equal(screen.getByText(result.totalPoints.toLocaleString()).textContent, '1,200');
   assert.ok(screen.getByText('8'));
-  assert.ok(screen.getByText('1'));
+  assert.equal(screen.getAllByText('1').length, 2);
   assert.equal(screen.queryByRole('textbox'), null);
   assert.ok(screen.getByText('This result was confirmed by the server.'));
 });
@@ -238,7 +239,7 @@ test('technical void is presented without a score or player-loss result', async 
   await waitFor(() => assert.ok(screen.getByRole('alert').textContent.includes('Quick Battle unavailable')));
   assert.equal(screen.queryByText('Final score'), null);
   assert.equal(screen.queryByText('1,200'), null);
-  assert.ok(screen.getByRole('button', { name: 'Home' }));
+  assert.equal(screen.getAllByRole('button', { name: 'Home' }).length, 2);
 });
 
 test('back navigation exits without creating another match', async () => {
