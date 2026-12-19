@@ -71,7 +71,7 @@ export class QuickBattleService {
       if (this.rateLimits) {
         const allowed = await this.rateLimits.consume(
           tx,
-          'match-create',
+          'quick-battle:match-create',
           principal,
           configuredPositiveInteger('NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE', 10),
         );
