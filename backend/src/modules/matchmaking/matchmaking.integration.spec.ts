@@ -6,12 +6,15 @@ import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { MatchService } from '../match/match.service';
 import { MatchmakingService } from './matchmaking.service';
 import { MatchmakingQueueWorker } from './matchmaking-queue.worker';
+import { QuickBattleService } from '../quick-battle/quick-battle.service';
 
 describe('Public 1v1 matchmaking PostgreSQL integration', () => {
   const prisma = new PrismaService();
   const matches = new MatchService(prisma);
   const gateway = { notifyMatchFound: jest.fn().mockResolvedValue(undefined) };
   const matchmaking = new MatchmakingService(prisma, matches, gateway as never);
+  const quickBattles = new QuickBattleService(prisma);
+  const quickBattleMatchIds: string[] = [];
   const queueIds: string[] = [];
   const matchIds: string[] = [];
   const guestIds: string[] = [];
@@ -20,6 +23,10 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
 
   beforeAll(async () => { await prisma.$connect(); });
   afterEach(async () => {
+    if (quickBattleMatchIds.length) {
+      await prisma.quickBattleMatch.deleteMany({ where: { id: { in: quickBattleMatchIds } } });
+      quickBattleMatchIds.length = 0;
+    }
     await prisma.matchmakingQueueCursor.updateMany({
       where: { id: 'public-1v1' },
       data: { lastCategory: null, lastSubcategoryId: null },
@@ -97,6 +104,106 @@ describe('Public 1v1 matchmaking PostgreSQL integration', () => {
     await expect(matchmaking.getMine(first)).resolves.toMatchObject({
       status: 'MATCHED', matchId: secondQueue.matchId, match: { id: secondQueue.matchId },
     });
+  });
+
+
+  it('keeps active 1vAI and Quick Battle state unchanged while 1v1 queue starts, recovers, cancels, and pairs', async () => {
+    const aiPrincipal = await createGuest();
+    const aiMatch = await matches.createAiMatch(aiPrincipal);
+    matchIds.push(aiMatch.id);
+
+    const quickBattleOwner = await createUser();
+    const quickBattle = await quickBattles.createOrRecover(quickBattleOwner, 'en');
+    quickBattleMatchIds.push(quickBattle.id);
+
+    const snapshotOtherModes = async () => {
+      const [
+        ai,
+        aiParticipants,
+        aiRounds,
+        aiJobs,
+        aiAnswers,
+        aiScores,
+        quickBattleState,
+        quickBattleRounds,
+        quickBattleJobs,
+        quickBattleAnswers,
+      ] = await Promise.all([
+        prisma.match.findUniqueOrThrow({
+          where: { id: aiMatch.id },
+          select: { id: true, mode: true, status: true, currentRound: true, completedAt: true },
+        }),
+        prisma.matchParticipant.findMany({
+          where: { matchId: aiMatch.id },
+          orderBy: { participantType: 'asc' },
+          select: { id: true, participantType: true, status: true, score: true },
+        }),
+        prisma.round.findMany({
+          where: { matchId: aiMatch.id },
+          orderBy: { roundNumber: 'asc' },
+          select: { id: true, roundNumber: true, questionId: true, startedAt: true, deadlineAt: true, completedAt: true, voidedAt: true },
+        }),
+        prisma.questionGenerationJob.findMany({
+          where: { matchId: aiMatch.id },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, status: true, attempts: true, generatedQuestionId: true, completedAt: true },
+        }),
+        prisma.answer.count({ where: { round: { matchId: aiMatch.id } } }),
+        prisma.matchScoreEntry.count({ where: { matchId: aiMatch.id } }),
+        prisma.quickBattleMatch.findUniqueOrThrow({
+          where: { id: quickBattle.id },
+          select: { id: true, status: true, currentRound: true, startedAt: true, completedAt: true, voidedAt: true },
+        }),
+        prisma.quickBattleRound.findMany({
+          where: { matchId: quickBattle.id },
+          orderBy: { roundNumber: 'asc' },
+          select: { id: true, roundNumber: true, questionId: true, startedAt: true, deadlineAt: true, completedAt: true, voidedAt: true },
+        }),
+        prisma.quickBattleQuestionJob.findMany({
+          where: { matchId: quickBattle.id },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, status: true, attempts: true, generatedQuestionId: true, completedAt: true },
+        }),
+        prisma.quickBattleAnswer.count({ where: { matchId: quickBattle.id } }),
+      ]);
+      return {
+        ai,
+        aiParticipants,
+        aiRounds,
+        aiJobs,
+        aiAnswers,
+        aiScores,
+        quickBattleState,
+        quickBattleRounds,
+        quickBattleJobs,
+        quickBattleAnswers,
+      };
+    };
+
+    const untouchedBefore = await snapshotOtherModes();
+    const firstOpponent = await createGuest();
+    const firstQueue = await matchmaking.enqueue(firstOpponent, request());
+    queueIds.push(firstQueue.queueId);
+    expect(firstQueue.status).toBe('WAITING');
+    await expect(matchmaking.getMine(firstOpponent)).resolves.toMatchObject({ status: 'WAITING' });
+    expect(await snapshotOtherModes()).toEqual(untouchedBefore);
+
+    await matchmaking.cancel(firstOpponent);
+    expect(await snapshotOtherModes()).toEqual(untouchedBefore);
+
+    const recoveredQueue = await matchmaking.enqueue(firstOpponent, request());
+    queueIds.push(recoveredQueue.queueId);
+    expect(recoveredQueue.status).toBe('WAITING');
+    await expect(matchmaking.getMine(firstOpponent)).resolves.toMatchObject({ status: 'WAITING' });
+    expect(await snapshotOtherModes()).toEqual(untouchedBefore);
+
+    const secondOpponent = await createGuest();
+    const matched = await matchmaking.enqueue(secondOpponent, request());
+    queueIds.push(matched.queueId);
+    expect(matched.status).toBe('MATCHED');
+    expect(matched.matchId).toBeTruthy();
+    matchIds.push(matched.matchId!);
+    expect(await snapshotOtherModes()).toEqual(untouchedBefore);
   });
 
   it('pairs every enabled locale within one category and preserves each participant snapshot', async () => {
