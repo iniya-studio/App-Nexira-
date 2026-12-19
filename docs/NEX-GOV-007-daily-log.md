@@ -1284,3 +1284,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **یادداشت اصلاحی:** رکورد اولیه ممیزی که bucketهای مشترک را توصیف می‌کرد، تاریخچه وضعیت پیش از اصلاح است و این رکورد نتیجه نهایی و جایگزین وضعیت قبلی را ثبت می‌کند.
 - **گام بعدی:** رسیدگی به GAP-XMODE-02؛ افزودن رگرسیون cross-mode برای اثبات عدم اثر تغییرات صف 1v1 بر چرخه فعال 1vAI و Quick Battle.
 
+### 2026-12-19 — GAP-XMODE-02 / نتیجه آزمون رگرسیون cross-mode و Backend CI #1341
+
+- **هدف آزمون:** اثبات اینکه چرخه صف 1v1، شامل enqueue، مشاهده/بازیابی وضعیت، cancel، ورود مجدد و جفت‌شدن دو بازیکن، وضعیت مسابقه فعال 1vAI و Quick Battle را تغییر نمی‌دهد.
+- **سناریو:** یک Match از نوع 1vAI و یک QuickBattleMatch با مالک ثبت‌شده ایجاد شدند؛ پیش از عملیات 1v1 از وضعیت Match و شرکت‌کنندگان و Roundها و QuestionGenerationJobها و تعداد Answerها و ScoreEntryها، و نیز وضعیت QuickBattleMatch و Roundها و QuestionJobها و تعداد QuickBattleAnswerها snapshot گرفته شد. پس از هر مرحله از چرخه 1v1 snapshot مجدداً خوانده و با حالت اولیه مقایسه شد.
+- **فایل تغییرکرده:** `backend/src/modules/matchmaking/matchmaking.integration.spec.ts`.
+- **Commit کد آزموده‌شده:** `47814c856591acf06f83a31ee7178897ae665fe7`.
+- **Backend CI:** شماره #1341 — Run ID `50508020542` — [مشاهده اجرای CI](https://github.com/iniya-studio/App-Nexira-/actions/runs/50508020542).
+- **Job:** `Backend Quality Checks` — Job ID `155845910849` — نتیجه `success`.
+- **مراحل اصلی موفق:** Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma format/schema/client، اجرای Migration روی PostgreSQL CI، Build تولیدی NestJS، تست‌های واحد و PostgreSQL integration، ESLint، اعتبارسنجی staging Compose و ساخت staging backend image؛ مراحل cleanup نیز موفق شدند.
+- **نتیجه آزمون:** تست جدید در مرحله unit و PostgreSQL integration اجرا شد و کل مرحله موفق بود. snapshotهای 1vAI و Quick Battle در تمام نقاط کنترل بدون تغییر ماندند؛ چرخه صف 1v1 نیز تا MATCHED شدن دو بازیکن تکمیل شد.
+- **حدود ادعا:** این آزمون عدم تغییر داده‌ها و وضعیت‌های snapshotشده را در چرخه صف 1v1 ثابت می‌کند؛ آزمون هم‌زمانی بار/ترافیک واقعی چند دستگاه، صحت همه رفتارهای داخل مسابقه و پذیرش فیزیکی دو گوشی را جایگزین نمی‌کند.
+- **وضعیت GAP-XMODE-02:** آزمون رگرسیون PostgreSQL افزوده و CI روی همان Commit با موفقیت کامل اجرا شد؛ شکاف پوشش cross-mode موردنظر بسته می‌شود. هیچ نقص runtime در این سناریو مشاهده نشد.
+- **گام بعدی:** رسیدگی به GAP-XMODE-03 — افزودن تست‌های UI/interaction برای QuickBattleScreen؛ سایر GAPها همچنان باز هستند و جداگانه بررسی می‌شوند.
+
