@@ -112,6 +112,14 @@ describe('MatchmakingService', () => {
     });
   });
 
+  it('preserves canonical BCP-47 casing for zh-CN queue locales', async () => {
+    const { service, tx } = setup();
+    await service.enqueue(guest, { ...input, language: 'zh-cn' });
+    expect(tx.matchmakingEntry.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ language: 'zh-CN' }),
+    });
+  });
+
   it('rejects unknown locales before opening a transaction', async () => {
     const { service, prisma } = setup();
     await expect(service.enqueue(guest, { ...input, language: 'xx' })).rejects.toBeInstanceOf(BadRequestException);
