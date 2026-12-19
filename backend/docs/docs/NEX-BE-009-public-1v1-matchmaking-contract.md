@@ -15,22 +15,22 @@ This work MUST NOT redesign Match Core, change 1vAI behavior, rewrite identity/s
 
 1v1 means exactly two HUMAN participants. Both receive the same persisted canonical question, option IDs/order, round start timestamp, and deadline under NEX-BE-006. The server remains authoritative for every match decision.
 
-## 2. Existing baseline and verified gap
+## 2. Current implementation baseline and remaining acceptance gap
 
-Already present:
-- `MatchMode.ONE_V_ONE` and flexible `MatchParticipant` persistence.
-- Internal `MatchService.createOneVsOne(first, second)`.
-- Shared round timing, readiness, answer acceptance, scoring, deadline/finalization and result infrastructure.
-- Guest and registered principal authentication.
-- Socket.IO/Nest WebSocket dependencies.
-- PostgreSQL-backed integration-test infrastructure.
+Implemented on `main`:
+- `MatchMode.ONE_V_ONE`, `MatchParticipant`, and the shared authoritative match lifecycle.
+- Persistent PostgreSQL public matchmaking queue, authenticated enqueue/status/cancel REST endpoints, idempotency, one-WAITING-entry-per-principal constraints, and configured expiry.
+- Atomic category/subcategory pairing with FIFO ordering, PostgreSQL locking, cancellation-race handling, and retry-worker recovery.
+- Atomic queue-to-match/participant/question-job creation through the existing MatchService transaction.
+- Guest and registered principal support, including queue and active-match ownership transfer during guest conversion with session revalidation.
+- Shared PostgreSQL rate limits for match creation and answer submission across 1v1, 1vAI, and Quick Battle.
+- Authenticated Socket.IO `/matchmaking` namespace for authorized subscription and post-commit match-found notification.
+- Production client 1v1 entry, persistent queue start/status/cancel, waiting UI, REST polling, back cancellation, process-restart recovery, and handoff to the shared online Match adapter.
+- Automated PostgreSQL integration coverage for public queue-to-ten-round settlement, locale snapshots, guest conversion during an active round, queue fairness, and relevant concurrency/recovery paths.
 
-Not yet present:
-- Persistent public matchmaking queue.
-- Public enqueue/cancel/status API.
-- Atomic queue pairing and protection against duplicate active queue entries.
-- Authenticated WebSocket match-found notification and subscription/recovery flow.
-- Production frontend 1v1 online adapter/UI connection.
+Remaining acceptance gap:
+- Physical two-device execution of the scenarios in NEX-BE-011, including real deployed Backend connectivity, simultaneous clients, reconnect/force-stop recovery, and final end-to-end verification.
+- Client-side Socket.IO subscription is not currently used for queue discovery; the client uses authenticated REST polling and authoritative REST snapshots. This is a transport optimization, not a blocker for the current REST-based flow.
 
 ## 3. V1 product rules
 
@@ -117,25 +117,21 @@ The queue status endpoint is authoritative. A client must not infer pairing sole
 
 ## 7. Realtime notification and recovery
 
-Use the existing Socket.IO dependency and add an authenticated matchmaking/match gateway only after confirming the existing WebSocket authentication guard contract.
+The authenticated Socket.IO `/matchmaking` namespace is implemented on `main`. It supports authorized subscribe/unsubscribe and post-commit match-found notification. The REST queue status endpoint and match snapshot remain authoritative.
 
-Server-to-client events:
-- `matchmaking.queue.updated` — own queue state only.
-- `matchmaking.match.found` — committed match ID and safe match summary for the two authorized participants.
-- Existing NEX-BE-006 match lifecycle events — shared round start, private answer receipt, round completion, match completion/cancellation.
+Current client behavior:
+- The production client uses authenticated REST polling (one-second interval) for queue discovery and state recovery.
+- Client-side Socket.IO subscription is not currently wired into the queue UI; it remains an optional transport optimization and must not be represented as a missing prerequisite for the current REST-based flow.
+- Reconnect and app-restart recovery query authoritative queue/match state so a missed notification cannot strand a participant.
 
-Client-to-server:
-- Subscribe/unsubscribe to the caller's authorized matchmaking or match updates.
-- No client-selected socket room name is an authorization mechanism.
-
-Security:
-- Authenticate socket connection using the existing access-token/session validation behavior.
+Security requirements for the implemented gateway:
+- Authenticate socket connections using the existing access-token/session validation behavior.
 - Re-check participant ownership on every subscription.
-- Derive server-side socket rooms from verified principal/match membership.
+- Derive server-side socket rooms from verified principal/match membership; client-selected room names are never an authorization mechanism.
 - A revoked/expired session must lose socket access.
 - Never broadcast one player's answer content or private state to the opponent.
 - Notifications are at-least-best-effort; REST status/snapshot recovery is the source of truth.
-- Reconnect must re-authenticate, query queue/match state, and rejoin only authorized rooms. A missed event must not strand the player.
+- Reconnect must re-authenticate and rejoin only authorized rooms.
 
 ## 8. Abuse, limits, and failure handling
 
