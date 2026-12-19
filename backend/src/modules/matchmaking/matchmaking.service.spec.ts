@@ -153,13 +153,13 @@ describe('MatchmakingService', () => {
     await expect(service.enqueue(guest, input)).rejects.toThrow('A 1v1 match is already active for this principal');
     expect(tx.matchmakingEntry.create).not.toHaveBeenCalled();
   });
-  it('enforces the shared durable rate limit before creating a queue entry', async () => {
+  it('enforces the independent 1v1 durable rate limit before creating a queue entry', async () => {
     const rateLimits = { consume: jest.fn().mockResolvedValue(false) } as unknown as MatchRateLimitService;
     const { service, tx } = setup({}, rateLimits);
 
     await expect(service.enqueue(guest, input)).rejects.toBeInstanceOf(HttpException);
 
-    expect(rateLimits.consume).toHaveBeenCalledWith(tx, 'match-create', guest, expect.any(Number));
+    expect(rateLimits.consume).toHaveBeenCalledWith(tx, 'one-v-one:match-create', guest, expect.any(Number));
     expect(tx.matchmakingEntry.create).not.toHaveBeenCalled();
   });
 
