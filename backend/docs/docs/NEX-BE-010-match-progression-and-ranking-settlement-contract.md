@@ -186,9 +186,9 @@ The settlement layer is accepted only when a full real 1v1 match can be complete
 
 Automated CI alone does not constitute two-device or production acceptance.
 
-## 9. Implementation status — 2026-11-14
+## 9. Implementation snapshot — 2026-11-14
 
-Implemented on `main` (not yet CI-accepted):
+The following records the implementation state at that historical checkpoint, when the full automated acceptance evidence had not yet been completed:
 - Additive migration `20261114000100_add_guest_progression` creates `GuestProgress` and `GuestXPTransaction`, and adds the GLOBAL/SEASON scope CHECK constraint.
 - Prisma models and relations added without rewriting the initial migration.
 - `MatchSettlementService` derives XP and ranking from persisted match/result/answer records, uses immutable idempotency-keyed ledgers, locks guest identities and registered users in deterministic order, and updates aggregate snapshots atomically.
@@ -210,3 +210,10 @@ Backend CI run **#1160** (`48776089451`) passed on code commit `3e2e9b4c30eda979
 - Full Prisma format/validation/client generation, PostgreSQL migrations, Nest production build, complete unit/integration suite, ESLint, staging Compose validation, and staging backend Docker image build.
 
 Physical two-device acceptance, deployed HTTPS API verification, and live provider verification remain separate release gates; this CI run does not waive them.
+
+## 11. Current automated verification status — 2026-12-19
+
+The historical 2026-11-14 note above must not be read as the current CI status. Subsequent automated verification includes Backend CI #1160 on 2026-12-11 and Backend CI #1322 on 2026-12-19. Backend CI #1322 (Run ID 50504705535, code/test coverage at commit 4b01bb43a20ff40272e2a21d6caf5f8e35938a74) completed successfully, including the full Backend unit and PostgreSQL integration suite, PostgreSQL migrations, NestJS production build, ESLint, staging Compose validation, and staging backend image build.
+
+The current automated gates are green. This does not satisfy Section 8's physical two-client acceptance: deployed HTTPS API testing, a complete two-device match, reconnect/force-stop recovery, guest conversion on separate clients, and exactly-once ledger verification remain required before release approval.
+
