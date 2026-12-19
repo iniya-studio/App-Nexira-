@@ -3,7 +3,7 @@ import { PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MatchRateLimitService } from './match-rate-limit.service';
 
-describe('Shared match rate limit PostgreSQL integration', () => {
+describe('Per-mode match rate limit PostgreSQL integration', () => {
   const prisma = new PrismaService();
   const firstInstance = new MatchRateLimitService();
   const secondInstance = new MatchRateLimitService();
@@ -12,19 +12,28 @@ describe('Shared match rate limit PostgreSQL integration', () => {
     principalId: randomUUID(),
     sessionId: randomUUID(),
   };
-  const bucketKey = createHash('sha256')
-    .update(`nexira:match-rate-limit:v1:match-create:${principal.principalType}:${principal.principalId}`)
-    .digest('hex');
-  const answerBucketKey = createHash('sha256')
-    .update(`nexira:match-rate-limit:v1:match-answer:${principal.principalType}:${principal.principalId}`)
-    .digest('hex');
+  const scopes = [
+    'one-v-one:match-create',
+    'one-v-ai:match-create',
+    'quick-battle:match-create',
+    'one-v-one:match-answer',
+    'one-v-ai:match-answer',
+    'quick-battle:match-answer',
+  ] as const;
+  const bucketKeys = scopes.map((scope) =>
+    createHash('sha256')
+      .update(`nexira:match-rate-limit:v2:${scope}:${principal.principalType}:${principal.principalId}`)
+      .digest('hex'),
+  );
+  const bucketKey = bucketKeys[0];
+  const answerBucketKey = bucketKeys[3];
 
   beforeAll(async () => {
     await prisma.$connect();
   });
 
   afterEach(async () => {
-    await prisma.matchRateLimit.deleteMany({ where: { bucketKey: { in: [bucketKey, answerBucketKey] } } });
+    await prisma.matchRateLimit.deleteMany({ where: { bucketKey: { in: bucketKeys } } });
   });
 
   afterAll(async () => {
@@ -40,7 +49,7 @@ describe('Shared match rate limit PostgreSQL integration', () => {
         prisma.$transaction((tx) =>
           (index % 2 === 0 ? firstInstance : secondInstance).consume(
             tx,
-            'match-create',
+            'one-v-one:match-create',
             principal,
             maximum,
             3600,
@@ -57,12 +66,12 @@ describe('Shared match rate limit PostgreSQL integration', () => {
     });
     expect(persisted.attemptCount).toBe(attempts);
   });
-  it('keeps match creation and answer attempts in separate principal-scoped buckets', async () => {
+  it('keeps 1v1 creation and answer attempts in separate principal-scoped buckets', async () => {
     await expect(
       prisma.$transaction((tx) => firstInstance.consume(tx, 'match-create', principal, 1, 3600)),
     ).resolves.toBe(true);
     await expect(
-      prisma.$transaction((tx) => secondInstance.consume(tx, 'match-answer', principal, 1, 3600)),
+      prisma.$transaction((tx) => secondInstance.consume(tx, 'one-v-one:match-answer', principal, 1, 3600)),
     ).resolves.toBe(true);
     await expect(
       prisma.$transaction((tx) => secondInstance.consume(tx, 'match-create', principal, 1, 3600)),
@@ -77,6 +86,26 @@ describe('Shared match rate limit PostgreSQL integration', () => {
     ]);
     expect(creation.attemptCount).toBe(2);
     expect(answer.attemptCount).toBe(2);
+  });
+
+  it('isolates create and answer counters across all three game modes', async () => {
+    for (const scope of scopes) {
+      await expect(
+        prisma.$transaction((tx) => firstInstance.consume(tx, scope, principal, 1, 3600)),
+      ).resolves.toBe(true);
+    }
+
+    for (const scope of scopes) {
+      await expect(
+        prisma.$transaction((tx) => secondInstance.consume(tx, scope, principal, 1, 3600)),
+      ).resolves.toBe(false);
+    }
+
+    const persisted = await prisma.matchRateLimit.findMany({
+      where: { bucketKey: { in: bucketKeys } },
+    });
+    expect(persisted).toHaveLength(6);
+    expect(persisted.every((bucket) => bucket.attemptCount === 2)).toBe(true);
   });
 
 });
