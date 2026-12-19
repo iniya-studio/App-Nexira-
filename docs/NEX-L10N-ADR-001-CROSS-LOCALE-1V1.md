@@ -1,7 +1,7 @@
 # NEXIRA — Cross-Locale 1v1 Delivery Architecture
 
 - Decision ID: NEX-L10N-ADR-001
-- Status: APPROVED PRODUCT DECISION / TECHNICAL CONTRACT TO IMPLEMENT
+- Status: APPROVED PRODUCT DECISION / BACKEND CONTRACT IMPLEMENTED; RELEASE ACCEPTANCE OPEN
 - Date: 2026-11-19
 - Target: V1 release
 - Source of truth: `main` and `docs/LOCALIZATION_GLOBALIZATION_AUDIT.md`
@@ -50,7 +50,7 @@ The existing question-generation adapter's single-language contract is insuffici
 
 ## 5. Matchmaking and persistence changes required
 
-Current implementation uses `(category, language)` as the public queue compatibility bucket and rejects locales outside `en/fa`. This must change.
+The earlier `(category, language)` compatibility implementation described in the original baseline has been superseded. Current `main` uses normalized category plus selected subcategory as the compatibility bucket; language is presentation metadata. The Backend locale registry contains the 20 target locale IDs, and each HUMAN MatchParticipant stores a locale snapshot copied from the trusted registered-user preference or the validated guest queue entry. The current PostgreSQL integration suite verifies cross-locale pairing and persisted participant locale snapshots. This implementation does not by itself prove complete production translation/content quality for all 20 locales; the all-locale QA and physical cross-locale two-device release gates below remain mandatory.
 
 Required behavior:
 1. Validate the participant locale against the complete enabled-locale registry.

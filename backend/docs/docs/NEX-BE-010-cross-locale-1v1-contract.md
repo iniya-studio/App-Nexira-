@@ -1,6 +1,6 @@
 # NEX-BE-010 — Cross-Locale 1v1 Question Delivery Contract
 
-**Status:** Approved architecture; implementation in progress (participant snapshots, category-only pairing, locale-complete generation, participant-specific delivery and Judge routing committed; execution evidence pending)
+**Status:** Approved architecture; participant locale snapshots, cross-locale matchmaking, locale-specific question delivery and Judge routing are implemented on `main`; automated verification is present, with current-main CI evidence and production all-locale/device acceptance tracked separately.
 **Target branch:** `main`
 **Scope:** Participant locale snapshots, shared semantic questions, localized delivery, answer identity, AI Judge context, matchmaking compatibility, reconnect and recovery.
 **Depends on:** NEX-BE-006 Match Core, NEX-BE-007 Match Entry API, NEX-BE-008 AI Judge, NEX-BE-009 Public 1v1 Matchmaking, L10N-02A.

@@ -41,6 +41,9 @@ Base URL: environment-configured API origin + `/api/v1`.
 | Rotate session | POST `/sessions/refresh` | Refresh token in body |
 | Logout | POST `/sessions/logout` | Access token |
 | Create 1vAI match | POST `/matches/ai` with `{ category, language }` | Access token |
+| Enqueue public 1v1 | POST `/matchmaking/queue` | Access token |
+| Read own 1v1 queue/match state | GET `/matchmaking/queue/me` | Access token |
+| Cancel own waiting 1v1 queue | DELETE `/matchmaking/queue/me` | Access token |
 | Find the caller's active 1vAI match after cold startup | GET `/matches/active/ai` | Access token |
 | Read match summary | GET `/matches/:matchId` | Access token |
 | Read participant-authorized round settlement | GET `/matches/:matchId/rounds/:roundId/result` | Access token |
@@ -58,8 +61,8 @@ The backend already contains substantial server-side match infrastructure: canon
 
 The production 1vAI lifecycle is implemented through the existing REST contracts and the two sanitized result routes. The answer submission receipt remains non-authoritative; the client waits for server settlement before displaying correctness or score.
 - 1vAI lifecycle: question generation/recovery, AI readiness, database-owned shared round clock, AI opponent answer worker, AI Judge, round settlement, next-question generation, and final match result retrieval are implemented and covered by PostgreSQL integration tests.
-- Public 1v1 matchmaking/queue and pairing are not exposed; `createOneVsOne` remains an internal service method. This is the next separate implementation milestone.
-- A WebSocket client event contract is not exposed. V1 online 1vAI uses REST polling and must reconcile after foreground/resume and network recovery. Cold-process recovery is now implemented through the participant-scoped `GET /matches/active/ai` lookup and the existing online adapter resume path; physical-device acceptance remains a release gate.
+- Public 1v1 matchmaking is implemented on `main`: authenticated REST enqueue/status/cancel, PostgreSQL-backed atomic FIFO pairing, queue expiry/retry, cancellation serialization, guest-to-user ownership transfer, and a production client adapter with waiting/cancel/recovery and handoff to the shared online match lifecycle. Automated PostgreSQL coverage exercises queue-to-ten-round settlement and progression. Physical two-device acceptance remains open; both public 1v1 feature flags must stay disabled for general production until NEX-BE-011 passes.
+- Public 1v1 queue discovery uses authenticated REST polling (one-second cadence); the authenticated Socket.IO matchmaking gateway is implemented server-side, while client subscription is intentionally not wired because REST queue snapshots are authoritative. Both 1v1 and 1vAI reconcile through server state after app restart/session restoration; physical-device and live-network acceptance remain release gates.
 - Transient API failures during waiting-question/waiting-result do not discard the recoverable lifecycle phase; polling can continue. If answer submission is accepted but the subsequent result read fails, the client preserves `waiting-result` and does not misclassify the accepted answer as a failed submission or send it again.
 - Live provider execution still requires a deployed API, PostgreSQL, HTTPS API origin in the Android build, and server-side OpenAI credentials/model configuration for Question Generator, AI Opponent, and AI Judge. CI uses deterministic test providers and does not prove production provider connectivity.
 - Full device-level 10-round acceptance against a deployed API and live OpenAI is still pending.
@@ -128,7 +131,7 @@ Keep UI components independent of raw HTTP details. Do not duplicate scoring or 
 2. Production 1vAI uses the online adapter and server-owned lifecycle. The local simulation remains development/demo only.
 3. Remaining 1vAI release gates: deploy PostgreSQL-backed HTTPS API, configure server-only OpenAI credentials/models, test a complete 10-round match on a physical Android device, test network recovery and cold-process match recovery, and verify APK installation/signing on target devices.
 4. Complete the agreed match-result-to-XP/Ranking integration without conflating match score and XP.
-5. Implement public 1v1 matchmaking/queue/pairing and its shared-question lifecycle before enabling 1v1 in production.
+5. Complete public 1v1 release acceptance: controlled two-device pairing, cross-locale question rendering, reconnect/force-stop recovery, full match settlement, and confirmation that 1vAI regression behavior is unchanged. Keep both 1v1 feature flags off for general production until NEX-BE-011 passes.
 
 ## 10. Acceptance criteria
 

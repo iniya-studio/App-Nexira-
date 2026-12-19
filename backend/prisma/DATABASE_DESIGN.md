@@ -74,7 +74,7 @@
 - A row belongs to exactly one stable principal: either `userId` or `guestIdentityId`, never both.
 - Partial unique indexes enforce at most one WAITING entry per user or guest across all categories and sessions.
 - Idempotency keys are globally unique; queue transitions are WAITING → MATCHED, CANCELLED, or EXPIRED. MATCHED rows retain the created match reference and matched timestamp.
-- Category and language are part of the compatibility bucket. Pairing is FIFO within a compatible bucket and is serialized with PostgreSQL transaction advisory locks and row locking.
+- Category and selected subcategory define the compatibility bucket; participant language is presentation metadata and is retained as an immutable MatchParticipant locale snapshot. Pairing is FIFO within the category/subcategory bucket and is serialized with PostgreSQL transaction advisory locks and row locking.
 - Match creation, initial question-generation job creation, and both queue-entry transitions commit in one transaction through the existing MatchService.
 - Guest conversion transfers WAITING queue ownership and active matched participant ownership to the new user; historical completed match participant identity references remain unchanged.
 - Queue status and reconnect recovery use REST snapshots. Socket.IO is notification-only and never authoritative for queue or match state.
