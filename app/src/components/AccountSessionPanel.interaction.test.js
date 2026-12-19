@@ -484,7 +484,9 @@ for (const status of ['offline', 'error']) {
     });
     const panel = mountPanel({ status }, { lifecycle });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    const createAccountButton = screen.getByRole('button', { name: 'Create account' });
+    fireEvent.pointerUp(createAccountButton, { pointerType: 'touch' });
+    assert.equal(createAccountButton.getAttribute('aria-pressed'), 'true');
     assert.ok(document.getElementById('account-pending-email'));
     setValue('account-pending-email', 'player@example.com');
     setValue('account-pending-username', 'player_one');

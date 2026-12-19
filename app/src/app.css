@@ -595,8 +595,11 @@
   background-color: rgba(0, 197, 255, 0.26);
 }
 
-\n.account-mode-switch {
+.account-mode-switch {
+  position: relative;
+  z-index: 1;
   display: grid;
+  touch-action: manipulation;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin: 14px 0 4px;
@@ -608,6 +611,8 @@
 
 .account-mode-switch button {
   min-height: 36px;
+  touch-action: manipulation;
+  pointer-events: auto;
   padding: 7px 9px;
   border: 1px solid transparent;
   border-radius: 4px;

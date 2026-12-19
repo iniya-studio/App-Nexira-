@@ -67,6 +67,11 @@ export function AccountSessionPanel({
     setNotice('');
   }
 
+  function selectAccountMode(nextMode) {
+    setMode(nextMode);
+    clearFeedback();
+  }
+
   async function login(event) {
     event.preventDefault();
     clearFeedback();
@@ -378,8 +383,8 @@ export function AccountSessionPanel({
         </button>
       </div>}
       {connectionUnavailable && !['reset', 'forgot'].includes(mode) && <div className="account-mode-switch" role="group" aria-label={copy.account.sign_in_or_create_account}>
-        <button type="button" className={mode === 'create-pending' ? 'is-selected' : ''} aria-pressed={mode === 'create-pending'} onClick={() => { setMode('create-pending'); clearFeedback(); }}>{copy.account.create_account_2}</button>
-        <button type="button" className={mode === 'login' ? 'is-selected' : ''} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); clearFeedback(); }}>{copy.account.sign_in_2}</button>
+        <button type="button" className={mode === 'create-pending' ? 'is-selected' : ''} aria-pressed={mode === 'create-pending'} onPointerUp={(event) => { if (event.pointerType === 'touch') selectAccountMode('create-pending'); }} onClick={() => selectAccountMode('create-pending')}>{copy.account.create_account_2}</button>
+        <button type="button" className={mode === 'login' ? 'is-selected' : ''} aria-pressed={mode === 'login'} onPointerUp={(event) => { if (event.pointerType === 'touch') selectAccountMode('login'); }} onClick={() => selectAccountMode('login')}>{copy.account.sign_in_2}</button>
       </div>}
       {signedOut && !['reset', 'forgot'].includes(mode) && <>
         <div className="account-mode-switch" role="group" aria-label={copy.account.sign_in_or_create_account}>
