@@ -1195,3 +1195,20 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Commit:** `0e37d35d86043644f7d39850f7be9de7be2027d3`.
 - **نتیجه واقعی:** تست‌ها به مخزن اضافه شده‌اند؛ هنوز اجرا نشده‌اند و نتیجه PASS اعلام نمی‌شود.
 - **گام بعدی:** اجرای Android CI برای تست‌های Frontend/Match Engine و APK، و Backend CI برای تست‌های واحد و PostgreSQL جدید، هر دو روی آخرین commit. در صورت شکست، فقط بر اساس log همان Run اصلاح انجام شود.
+
+### 2026-12-19 — SEC-002 / نتیجه نهایی CI برای پوشش تست‌های صف 1v1
+
+- **Android APK #1087:** موفق (success)، Run ID: 50504689360، لینک: https://github.com/iniya-studio/App-Nexira-/actions/runs/50504689360
+  - Commit آزموده‌شده: 0e37d35d86043644f7d39850f7be9de7be2027d3.
+  - Job ساخت و بررسی APK موفق؛ مراحل تست Frontend و Match Engine، آماده‌سازی signing key، build، بررسی و upload artifact همگی موفق.
+  - Job بررسی Android Keystore موفق؛ instrumentation tests و upload diagnostics موفق.
+  - Artifact APK: NEXIRA-Android-debug، ID: 17315684580، اندازه: 41,552,110 bytes، digest اعلام‌شده برای Artifact: sha256:9f609d4c9bf8307e86862b0594b37d71a2ab12bfb69ca6344de736935a523969.
+  - Artifact تشخیصی Keystore: ID: 17316139368، اندازه: 625,770 bytes، digest: sha256:36eefef298d4b65165e699daee608fc20a26bf1f22fc655b1697274fce37ba0c.
+- **Backend CI #1322:** موفق (success)، Run ID: 50504705535، لینک: https://github.com/iniya-studio/App-Nexira-/actions/runs/50504705535
+  - Commit آزموده‌شده: 4b01bb43a20ff40272e2a21d6caf5f8e35938a74.
+  - Job Backend Quality Checks موفق؛ Prisma format/schema/client، CI PostgreSQL migrations، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose validation و staging backend image build همگی موفق.
+- **تطبیق Commitها:** APK #1087 روی 0e37d35 و Backend CI #1322 روی 4b01bb4 اجرا شدند. Commit دوم فقط تغییر مستنداتی در همین فایل NEX-GOV-007-daily-log.md دارد؛ هیچ فایل کد/تست/پیکربندی اجرایی بین دو Commit تغییر نکرده است. بنابراین هر دو Workflow پوشش تغییرات اجرایی تست‌شده را دارند، اما SHA دو Run یکسان نیست.
+- **نتیجه واقعی:** تست‌های Frontend/Match Engine و Android Keystore در APK #1087 موفق؛ تست‌های Backend و PostgreSQL در CI #1322 موفق؛ ساخت APK و Backend image نیز موفق. این نتایج پذیرش فیزیکی دو دستگاه یا تست آنلاین با Backend عملیاتی را اثبات نمی‌کنند.
+- **موارد باز:** پذیرش دو دستگاه و سناریوهای وابسته به Backend زنده همچنان باز؛ Feature Flagهای عمومی 1v1 تا عبور از NEX-BE-011 خاموش بمانند. SEC-002 در حال انجام است و بسته اعلام نمی‌شود.
+- **گام بعدی:** ادامه بررسی شکاف‌های مستقل SEC-002؛ تست دو دستگاه پس از آماده‌شدن Backend زنده انجام خواهد شد.
+
