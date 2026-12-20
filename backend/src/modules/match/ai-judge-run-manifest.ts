@@ -132,7 +132,7 @@ export function validateAiJudgeRunManifest(
   assertRecord(input.predictions, 'predictions');
   assertExactKeys(input.predictions, ['fileName', 'sha256', 'caseCount'], 'predictions');
   requiredString(input.predictions.fileName, 'predictions.fileName');
-  if (input.predictions.fileName.includes('/') || input.predictions.fileName.includes('\\\\')) {
+  if (input.predictions.fileName.includes('/') || input.predictions.fileName.includes('\\')) {
     throw new Error('predictions.fileName must be a file name, not a path');
   }
   if (typeof input.predictions.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(input.predictions.sha256)) {
