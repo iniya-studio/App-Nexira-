@@ -30,7 +30,14 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.metrics.brierScore).toBeCloseTo(0.1366667);
     expect(result.metrics.expectedCalibrationError).toBeCloseTo(0.3);
     expect(result.metrics.confusionMatrix.UNCERTAIN.CORRECT).toBe(1);
+    expect(result.metrics.accuracyInterval.method).toBe('wilson');
+    expect(result.metrics.accuracyInterval.confidenceLevel).toBe(0.95);
+    expect(result.metrics.accuracyInterval.lower).toBeLessThanOrEqual(result.metrics.accuracy);
+    expect(result.metrics.accuracyInterval.upper).toBeGreaterThanOrEqual(result.metrics.accuracy);
     expect(result.byLocale.fa.total).toBe(1);
+    expect(result.byLocale.fa.accuracyInterval.lower).toBeLessThanOrEqual(0);
+    expect(result.byTag.semantic_equivalence.total).toBe(1);
+    expect(result.byTag.concise_answer.total).toBe(1);
   });
 
   it('excludes pending human-review cases from the approved evaluation set', () => {
