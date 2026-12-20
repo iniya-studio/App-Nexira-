@@ -158,21 +158,64 @@ function calibrationPointMetrics(
   return { brierScore: brierTotal / total, expectedCalibrationError: ece };
 }
 
-export function getApprovedEvaluationCases(dataset: EvaluationDataset): EvaluationCase[] {
-  if (!dataset.datasetId?.trim() || !dataset.version?.trim() || !Array.isArray(dataset.cases)) {
-    throw new Error('Evaluation dataset metadata or cases are invalid');
+function assertDatasetRecord(value: unknown, field: string): asserts value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${field} must be an object`);
   }
+}
+
+function assertDatasetKeys(value: Record<string, unknown>, expected: string[], field: string): void {
+  const actual = Object.keys(value).sort();
+  const keys = [...expected].sort();
+  if (actual.length !== keys.length || actual.some((key, index) => key !== keys[index])) {
+    throw new Error(`${field} must contain exactly: ${keys.join(', ')}`);
+  }
+}
+
+function assertDatasetString(value: unknown, field: string): asserts value is string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`${field} must be a non-empty string`);
+  }
+}
+
+export function getApprovedEvaluationCases(dataset: EvaluationDataset): EvaluationCase[] {
+  assertDatasetRecord(dataset, 'Evaluation dataset');
+  assertDatasetKeys(dataset, ['datasetId', 'version', 'description', 'cases'], 'Evaluation dataset');
+  assertDatasetString(dataset.datasetId, 'datasetId');
+  assertDatasetString(dataset.version, 'version');
+  assertDatasetString(dataset.description, 'description');
+  if (!Array.isArray(dataset.cases)) throw new Error('Evaluation dataset cases must be an array');
+
+  const caseKeys = [
+    'id', 'locale', 'tags', 'canonicalQuestion', 'expectedAnswer', 'gradingRubric',
+    'participantResponse', 'goldDecision', 'labelStatus', 'labelSource',
+    'reviewer', 'reviewedAt', 'rationale',
+  ];
   const ids = new Set<string>();
-  for (const item of dataset.cases) {
-    if (!item.id?.trim() || ids.has(item.id)) throw new Error('Evaluation case IDs must be non-empty and unique');
+  for (const [index, rawCase] of dataset.cases.entries()) {
+    assertDatasetRecord(rawCase, `Evaluation case at index ${index}`);
+    assertDatasetKeys(rawCase, caseKeys, `Evaluation case at index ${index}`);
+    const item = rawCase as unknown as EvaluationCase;
+    assertDatasetString(item.id, `Evaluation case at index ${index} id`);
+    if (ids.has(item.id)) throw new Error('Evaluation case IDs must be non-empty and unique');
     ids.add(item.id);
-    if (!item.locale?.trim() || !item.canonicalQuestion?.trim() || !item.expectedAnswer?.trim() ||
-        !item.participantResponse?.trim() || !item.rationale?.trim() || !Array.isArray(item.tags)) {
-      throw new Error(`Evaluation case ${item.id} is missing required content`);
+    assertDatasetString(item.locale, `Evaluation case ${item.id} locale`);
+    assertDatasetString(item.canonicalQuestion, `Evaluation case ${item.id} canonicalQuestion`);
+    assertDatasetString(item.expectedAnswer, `Evaluation case ${item.id} expectedAnswer`);
+    assertDatasetString(item.participantResponse, `Evaluation case ${item.id} participantResponse`);
+    assertDatasetString(item.labelSource, `Evaluation case ${item.id} labelSource`);
+    assertDatasetString(item.rationale, `Evaluation case ${item.id} rationale`);
+    assertDatasetRecord(item.gradingRubric, `Evaluation case ${item.id} gradingRubric`);
+    if (!Array.isArray(item.tags) || item.tags.length === 0 ||
+        item.tags.some(tag => typeof tag !== 'string' || tag.trim().length === 0) ||
+        new Set(item.tags).size !== item.tags.length) {
+      throw new Error(`Evaluation case ${item.id} tags must be a non-empty array of unique non-empty strings`);
     }
     assertDecision(item.goldDecision, `Evaluation case ${item.id} goldDecision`);
+    if (item.reviewer !== null) assertDatasetString(item.reviewer, `Evaluation case ${item.id} reviewer`);
+    if (item.reviewedAt !== null) assertDatasetString(item.reviewedAt, `Evaluation case ${item.id} reviewedAt`);
     if (item.labelStatus === 'approved') {
-      if (!item.reviewer?.trim() || !item.reviewedAt || Number.isNaN(Date.parse(item.reviewedAt))) {
+      if (!item.reviewer || !item.reviewedAt || Number.isNaN(Date.parse(item.reviewedAt))) {
         throw new Error(`Approved evaluation case ${item.id} requires reviewer and valid reviewedAt`);
       }
     } else if (item.labelStatus !== 'pending_human_review') {
