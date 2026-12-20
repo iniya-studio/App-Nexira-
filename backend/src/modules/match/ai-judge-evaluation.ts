@@ -106,7 +106,8 @@ function metricsFor(cases: EvaluationCase[], predictions: Map<string, JudgePredi
     coverage: covered / total,
     abstentionRate: (total - covered) / total,
     selectiveAccuracy: covered === 0 ? null : cases.reduce((sum, item) => {
-      const prediction = predictions.get(item.id)!;
+      const prediction = predictions.get(item.id);
+      if (!prediction) throw new Error(`Missing prediction for approved case ${item.id}`);
       return sum + (prediction.decision !== 'UNCERTAIN' && prediction.decision === item.goldDecision ? 1 : 0);
     }, 0) / covered,
     brierScore: brierTotal / total,
