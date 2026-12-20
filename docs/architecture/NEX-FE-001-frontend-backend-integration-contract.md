@@ -40,7 +40,7 @@ Base URL: environment-configured API origin + `/api/v1`.
 | Resend verification | POST `/auth/email/resend` | Access token |
 | Rotate session | POST `/sessions/refresh` | Refresh token in body |
 | Logout | POST `/sessions/logout` | Access token |
-| Create 1vAI match | POST `/matches/ai` with `{ category, language }` | Access token |
+| Create 1vAI match | POST `/matches/ai` with `{ category, subcategoryId, language }` (category and subcategory required; language optional) | Access token |
 | Enqueue public 1v1 | POST `/matchmaking/queue` | Access token |
 | Read own 1v1 queue/match state | GET `/matchmaking/queue/me` | Access token |
 | Cancel own waiting 1v1 queue | DELETE `/matchmaking/queue/me` | Access token |
@@ -155,7 +155,7 @@ This document defines the client integration plan against the existing backend. 
 ## 12. Online 1vAI integration milestone — 2026-11-13
 
 Implemented on `main`:
-- `POST /matches/ai` accepts the selected category and app language while keeping `FREE_TEXT` answers and the server-configured match length.
+- `POST /matches/ai` requires the selected Category + Subcategory pair and accepts the app language while keeping `FREE_TEXT` answers and the server-configured match length.
 - `GET /matches/:matchId/rounds/:roundId/result` returns participant-safe round settlement, hiding internal participant IDs and withholding judge decisions until adjudication is complete.
 - `GET /matches/:matchId/result` returns participant-authorized final scores and winner metadata without exposing participant IDs.
 - The Android production UI starts a real server-owned 1vAI match, reads localized generated questions, marks readiness, displays the database-owned deadline, submits free-text answers with a stable idempotency key, waits for AI judging and round finalization, and reads the final backend result.
