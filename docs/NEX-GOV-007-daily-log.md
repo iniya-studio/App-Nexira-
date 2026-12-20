@@ -1310,3 +1310,6 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Commitهای اصلی:** DTO `ab3199589f430cd17821ae2e997883962d2bb583`; Adapter `b37f26562820b029c6372e8d476921ca8f3ff520`; Frontend adapter tests `dde94225e962e150e6b725b0dfac4e623c7b6df2`; HTTP integration test `d963e5e5197ca7f69c665d85d929bc4c8ace88a9`. سایر test/docs commits در history متصل روی main موجودند.
 - **CI در زمان ثبت:** Android CI #1095 / Run ID `50603600490`: مرحله Frontend and match-engine tests موفق؛ APK build/upload job موفق و artifact `17356273467` با اندازه `41,552,463 bytes` ایجاد شده؛ Android Keystore instrumentation هنوز در حال اجرا بود. Backend CI #1360 / Run ID `50603565298`: مرحله Unit + PostgreSQL integration در حال اجرا بود؛ نتیجه نهایی هنوز در این رکورد ادعا نمی‌شود.
 - **مرز تکمیل:** GAP-SEC003-05 هنوز بسته اعلام نمی‌شود تا Backend CI و Keystore به نتیجه نهایی برسند و هیچ خطای integration/test باقی نماند. این تغییر آزمون زنده Provider یا پذیرش فیزیکی دستگاه را پوشش نمی‌دهد.
+### 2026-12-20 — تصحیح شناسه اجراهای CI در رکورد GAP-SEC003-05
+
+- در رکورد قبلی، شماره‌های متنی CI به‌صورت نادرست درج شده بودند. شماره‌های صحیح بر اساس پاسخ GitHub Actions عبارت‌اند از: **Backend CI #1373** (Run ID `50603565298`) و **NEXIRA Android APK #1099** (Run ID `50603600490`). Run IDها از ابتدا درست ثبت شده بودند. این یادداشت append-only است و رکورد قبلی را حذف یا بازنویسی نمی‌کند.
