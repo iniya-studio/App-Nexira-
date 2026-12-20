@@ -9,9 +9,9 @@ const reviewedDataset: EvaluationDataset = {
   version: 'test-v1',
   description: 'Unit-test fixture only; not production evaluation evidence.',
   cases: [
-    { id: 'a', locale: 'en', tags: ['semantic_equivalence', 'concise_answer'], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: {}, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
-    { id: 'b', locale: 'en', tags: ['materially_incorrect'], canonicalQuestion: 'Q2', expectedAnswer: 'A2', gradingRubric: {}, participantResponse: 'wrong', goldDecision: 'INCORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
-    { id: 'c', locale: 'fa', tags: ['ambiguous'], canonicalQuestion: 'سوال', expectedAnswer: 'پاسخ', gradingRubric: {}, participantResponse: 'مبهم', goldDecision: 'UNCERTAIN', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'a', locale: 'en', tags: ['semantic_equivalence', 'concise_answer'], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'b', locale: 'en', tags: ['materially_incorrect'], canonicalQuestion: 'Q2', expectedAnswer: 'A2', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'wrong', goldDecision: 'INCORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'c', locale: 'fa', tags: ['ambiguous'], canonicalQuestion: 'سوال', expectedAnswer: 'پاسخ', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'مبهم', goldDecision: 'UNCERTAIN', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
   ],
 };
 
@@ -93,6 +93,18 @@ describe('AI Judge evaluation metrics', () => {
     const withoutLabelSource = { ...reviewedDataset.cases[0], labelSource: '' };
     expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [withoutLabelSource] }))
       .toThrow('labelSource must be a non-empty string');
+
+    const emptyRubric = { ...reviewedDataset.cases[0], gradingRubric: {} };
+    expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [emptyRubric] }))
+      .toThrow('gradingRubric must contain requiredConcepts');
+
+    const malformedRubric = { ...reviewedDataset.cases[0], gradingRubric: { requiredConcepts: ['valid', ''], acceptEquivalentWording: 'yes' } };
+    expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [malformedRubric] }))
+      .toThrow('gradingRubric.requiredConcepts must be a non-empty array');
+
+    const malformedReviewTimestamp = { ...reviewedDataset.cases[0], reviewedAt: 'December 20, 2026' };
+    expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [malformedReviewTimestamp] }))
+      .toThrow('requires reviewer and valid reviewedAt');
 
     expect(() => getApprovedEvaluationCases({
       ...reviewedDataset,
