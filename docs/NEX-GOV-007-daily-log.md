@@ -1206,3 +1206,22 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز پذیرش:** هیچ کد Production در این GAP تغییر نکرد؛ این شکاف، فقدان مدرک یکپارچه برای settlement مستقیم کاربر ثبت‌نام‌شده در 1vAI بود. نتیجه حاضر فقط سناریوی خودکار settlement و idempotency در PostgreSQL CI را می‌بندد؛ اتصال AI Provider زنده، پذیرش فیزیکی، اجرای ده Round با AI زنده یا کل SEC-003 را تأیید نمی‌کند.
 - **وضعیت GAP-XMODE-06:** **بسته‌شده با مدرک** در محدوده آزمون خودکار PostgreSQL برای XP settlement و جلوگیری از Ranking رقابتی در 1vAI.
 - **گام بعدی:** بررسی محدود و مستند GAP-XMODE-07 برای هم‌ترازی NEX-BE-011؛ سپس ادامه معیارهای مستقل باقی‌مانده SEC-002. پذیرش واقعی دو دستگاه و Feature Flag عمومی 1v1 همچنان تا تکمیل پذیرش زنده باز می‌مانند.
+
+### 2026-12-20 — GAP-XMODE-07 / هم‌ترازی NEX-BE-011 با قرارداد و شواهد cross-mode
+
+- **دامنه:** هم‌ترازی چک‌لیست پذیرش عمومی 1v1 در `backend/docs/docs/NEX-BE-011-public-1v1-acceptance-checklist.md` با قرارداد matchmaking و شواهد regression موجود؛ بدون تغییر کد Production یا تغییر دامنه پذیرش دو دستگاه.
+- **یافته و اصلاح ماتریس:** ردیف اول ماتریس قدیمی «همان category و language» را شرط کرده بود؛ این با قرارداد فعلی سازگار نبود. معیار درست، برابری دقیق Category و Subcategory است و زبان دو بازیکن می‌تواند یکسان یا متفاوت باشد. ردیف 1 و 3 اصلاح شدند تا سازگاری و عدم سازگاری صف دقیقاً بر اساس Category/Subcategory بیان شود و snapshot زبان هر شرکت‌کننده حفظ شود.
+- **هم‌ترازی Regression checks:** چک‌لیست اکنون صریحاً این حفاظت‌های مستقل را مطالبه می‌کند:
+  1. Rate limitهای مستقل برای create/start و answer submission در هر سه mode، با حفظ limit/window مصوب؛
+  2. عدم تغییر state فعال 1vAI و Quick Battle در جریان enqueue/recovery/cancel/pairing مربوط به 1v1؛
+  3. عدم mutation جدول‌های استاندارد XP/Ranking در Quick Battle finalization/retry؛
+  4. ثبت XP دقیقاً یک‌بار برای کاربر ثبت‌نام‌شده 1vAI و عدم ایجاد Ranking رقابتی 1v1 برای آن.
+- **شواهد CI افزوده‌شده به NEX-BE-011:**
+  - Backend CI #1339: شواهد جداسازی شش rate-limit bucket مستقل برای سه mode و دو عملیات create/answer.
+  - Backend CI #1341: آزمون PostgreSQL عدم تغییر snapshotهای 1vAI و Quick Battle در جریان lifecycle صف 1v1.
+  - Backend CI #1350: آزمون عدم تغییر پنج جدول استاندارد progression/ranking در Quick Battle completion/retry.
+  - Backend CI #1355: آزمون PostgreSQL settlement کاربر ثبت‌نام‌شده ONE_V_AI، idempotent XP و نبود رکورد Ranking رقابتی؛ Run ID `50597661626` روی commit `57778b8fa4817aa2ae252ef6ebdc6e9e48e583a2` موفق شد.
+- **Commit مستندات:** `c268b054d4f07f234acace881bf108a180bf2534` — `docs(1v1): align acceptance checklist with cross-mode evidence`. فایل پس از commit از `main` دوباره خوانده شد و اصلاحات کلیدی تأیید شدند.
+- **مرز پذیرش:** هیچ تست فیزیکی دو دستگاه اجرا یا بسته نشده است. موارد واقعی simultaneous clients، deployed HTTPS Backend، reconnect/force-stop، answer/deadline race روی دو گوشی، و end-to-end نتیجه/ledger همچنان طبق ماتریس NEX-BE-011 باز هستند. Feature flagهای عمومی 1v1 باید تا تکمیل همه gateهای الزامی خاموش بمانند. این اصلاح مستندات به‌تنهایی آمادگی انتشار را اثبات نمی‌کند.
+- **وضعیت GAP-XMODE-07:** اصلاح مستندات انجام و شواهد cross-mode در چک‌لیست منعکس شد؛ پس از ثبت نهایی همین رکورد در دفتر، این GAP در محدوده هم‌ترازی مستندات بسته می‌شود. پذیرش واقعی دو دستگاه مستقل و باز باقی می‌ماند.
+- **گام بعدی:** ادامه معیارهای مستقل SEC-002 و سپس آماده‌سازی آزمون دو دستگاه فقط پس از استقرار Backend/HTTPS و آماده‌شدن دو client/device؛ هیچ Feature Flag عمومی پیش از عبور از NEX-BE-011 فعال نشود.
