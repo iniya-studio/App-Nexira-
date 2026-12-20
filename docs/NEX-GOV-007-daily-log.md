@@ -1409,3 +1409,13 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Commits:** ماژول Manifest `b93967b353efd601e7553583bd4d4f6b71254023`؛ تست‌ها `c7a0051004b74807bea21b6319de2d4c9d164e84`؛ CLI `cf4fb9efccc3fc66d07bef1404abf0151847845e`؛ مستند ارزیابی `8d8018275d4f5690633f0464ec8cfac6d6b54bd0`؛ قرارداد NEX-BE-008 `6a701d89dd9b46ccf6d83ebc9c7dd473affe7eec`.
 - **وضعیت:** پیاده‌سازی و مستندات روی `main` ثبت شده‌اند؛ نتیجه Backend CI پس از این تغییرات هنوز باید بررسی شود. تا سبزشدن CI، Run Manifest از نظر پیاده‌سازی بسته اعلام نمی‌شود.
 - **مرز GAP-SEC003-02:** این گام قابلیت ثبت و اعتبارسنجی provenance را اضافه می‌کند؛ Provider واقعی، نمونه‌گیری production، formal multilingual adjudication، locked holdout و معیارهای پذیرش همچنان وابسته به سرویس/داده واقعی هستند. هیچ threshold یا رفتار امتیازدهی Production تغییر نکرده است.
+
+
+### 2026-12-20 — اصلاح شکست Backend CI #1404 در Run Manifest
+
+- **نتیجه CI #1404:** شکست فقط در مرحله Run unit and PostgreSQL integration tests بود؛ Build NestJS موفق بود. تست‌های جدید Manifest سه شکست از پنج تست داشتند.
+- **علت ریشه‌ای:** الگوی timestamp در validator با escape اضافی ثبت شده بود (`\\d` در الگوی اجرایی)، بنابراین timestamp معتبر ISO-8601 رد می‌شد. تست‌های checksum و case-count نیز پیش از رسیدن به assertion موردنظر، به‌علت همین اعتبارسنجی زودهنگام fail می‌شدند.
+- **اصلاح:** regex به digit matcher صحیح `\d` تغییر یافت؛ منطق اعتبارسنجی timestamp حفظ شد و هیچ تغییری در scoring یا production policy داده نشد.
+- **شواهد:** Backend CI #1404 Run ID `50655904515`؛ تست Manifest نشان داد 3/5 تست شکست خورده‌اند. تست‌های session در snippet انتهایی 10/10 موفق بوده‌اند؛ exit code 123 حاصل شکست زودتر در suite Manifest و اجرای تجمیعی تست‌هاست، نه شکست همان session suite.
+- **Fix commit:** `5724f752c291e149351c1f4a86ab19e6411edfa6`.
+- **وضعیت:** اصلاح ثبت شده؛ CI جدید باید اجرا و نتیجه کامل آن تأیید شود. Run Manifest هنوز بسته اعلام نمی‌شود.
