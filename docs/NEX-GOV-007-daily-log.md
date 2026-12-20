@@ -1356,3 +1356,19 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز ادعا:** تست‌ها تعامل کامپوننت واقعی استفاده‌شده در Home و callbackهای مسیریابی را پوشش می‌دهند؛ این‌ها پذیرش کامل end-to-end کل App روی دستگاه فیزیکی یا آزمون Backend زنده نیستند.
 - **وضعیت GAP-XMODE-04:** باز؛ تا موفقیت تست‌های Frontend و Build/Verify/Upload در CI بسته نمی‌شود.
 - **گام بعدی:** بررسی Android APK #1091؛ در صورت شکست، علت از لاگ استخراج و فقط اصلاح لازم انجام شود.
+
+
+### 2026-12-20 — GAP-XMODE-04 / نتیجه نهایی Android APK #1092 و Backend CI #1347
+
+- **اصلاح پس از اجرای ناموفق قبلی:** Android APK #1091 روی Commit کد `6695b4f8e164ef3e919c6cb41530f5645ac482e5` در مرحله Frontend tests متوقف شد؛ 254 تست اجرا شد، 253 موفق و یک تست ساختاری قدیمی در `app/src/i18n.test.js` شکست خورد، زیرا هنوز منطق قبلی inline در `App.jsx` را انتظار داشت. تست‌های جدید `QuickBattleEntryGate` موفق بودند. این شکست به‌عنوان ناسازگاری assertion با refactor ثبت می‌شود، نه نقص اثبات‌شده در رفتار محصول.
+- **Commit اصلاح تست:** `a41d6171f001a3672221e38b863d25a91a82a51f` — پیام `test(quick-battle): align access contract with entry gate component`. تست ساختاری با معماری جدید هماهنگ شد و اکنون وجود `QuickBattleEntryGate`، منطق دسترسی، callbackهای Register/Enter و حفظ cinematic dissolve در App را بررسی می‌کند. منطق اجرایی محصول در این اصلاح تغییر نکرد.
+- **Android APK #1092:** Run ID `50595274758` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50595274758) — Commit آزموده‌شده دقیقاً `a41d6171f001a3672221e38b863d25a91a82a51f` — وضعیت `completed / success`.
+- **Job ساخت APK:** `Build and verify Android debug APK` — Job ID `156117820629` — `success`. نصب وابستگی‌ها، Frontend و Match Engine tests، آماده‌سازی کلید Debug، بررسی تنظیمات Backend API، ساخت Web و Android package، Verify و Upload همگی موفق شدند.
+- **Job Keystore:** `Verify Android Keystore encrypted session storage` — Job ID `156117820318` — `success`؛ آزمون instrumentation و Upload diagnostics نیز موفق شدند.
+- **Artifact APK:** `NEXIRA-Android-debug` — Artifact ID `17353312823` — اندازه `41,552,277 bytes` — SHA-256 بسته ZIP: `a42949679133118e63f8db275d0744e51f39112fe3fd8be482f63f9ddeaef906` — انقضا: 2027-01-03.
+- **Artifact تشخیصی Keystore:** ID `17353441478` — اندازه `612,899 bytes` — SHA-256 بسته ZIP: `fa1a91561319a7e3ff6296d6c6830077fb7c09cede69f5c995bc72f107de8522` — انقضا: 2026-12-27. هش‌ها مربوط به ZIP Artifact هستند، نه فایل APK خام.
+- **Backend CI #1347:** Run ID `50595388378` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50595388378) — Commit آزموده‌شده همان `a41d6171f001a3672221e38b863d25a91a82a51f` — وضعیت `completed / success`.
+- **Job Backend:** `Backend Quality Checks` — Job ID `156118169362` — `success`. تمام مراحل اصلی موفق شدند: Node.js 24، نصب وابستگی‌ها، Prisma format/schema/client، Migration روی PostgreSQL CI، Build تولیدی NestJS، Unit و PostgreSQL Integration tests، ESLint، اعتبارسنجی staging Compose و ساخت staging backend image.
+- **نتیجه GAP-XMODE-04:** تست‌های UI برای Guest gate و Registered entry با موفقیت در Android workflow اجرا شدند؛ Build/Verify/Upload APK و آزمون‌های Keystore موفق‌اند؛ Backend CI نیز روی همان Commit سبز است. بنابراین GAP-XMODE-04 در محدوده تست خودکار دروازه Home Quick Battle بسته می‌شود.
+- **حدود پذیرش:** این شواهد، تست کامپوننت/تعامل و CI را تأیید می‌کنند؛ پذیرش فیزیکی روی گوشی، رفتار شبکه/Backend زنده و آزمون دو دستگاه را اثبات نمی‌کنند و جایگزین آن‌ها نیستند.
+- **گام بعدی:** رسیدگی به GAP-XMODE-05 — بررسی و افزودن شواهد آزمون برای اینکه Quick Battle در هیچ مسیر settlement، XP و Ranking استاندارد را تغییر ندهد.
