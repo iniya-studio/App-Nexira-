@@ -245,7 +245,7 @@ test('lifecycle-managed HTTP client aborts progression, match and matchmaking re
   const http = lifecycle.getHttpClient();
   const requests = [
     createProgressionApi(http).getMyProgress(),
-    createMatchApi(http).createAiMatch({ category: 'general', language: 'en' }),
+    createMatchApi(http).createAiMatch({ category: 'science', subcategoryId: 'physics', language: 'en' }),
     createMatchmakingApi(http).cancel(),
   ];
   for (let i = 0; i < 30 && activeSignals.length < 3; i++) {
