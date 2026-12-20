@@ -715,8 +715,8 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     expect(capturedInput?.excludedQuestionPrompts).toContain('Previously served prompt');
     expect(user.id).toBe(principal.principalId);
   });
-  it('finalizes the approved ten-round score and persists one immutable result', async () => {
-    const { match, principal } = await createRegisteredMatch();
+  it('finalizes the approved ten-round score without writing standard XP or Ranking', async () => {
+    const { user, match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = {
       generate: jest.fn(async (input) => generatedQuestion(input)),
     };
@@ -767,6 +767,23 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       principalId: randomUUID(),
       sessionId: randomUUID(),
     })).rejects.toThrow('Quick Battle not found');
+
+    const standardProgressionBefore = {
+      userProgress: await prisma.userProgress.findUnique({ where: { userId: user.id } }),
+      xpTransactions: await prisma.xPTransaction.findMany({
+        where: { userId: user.id },
+        orderBy: { idempotencyKey: 'asc' },
+      }),
+      globalRanking: await prisma.globalUserRanking.findUnique({ where: { userId: user.id } }),
+      seasonalRankings: await prisma.userRanking.findMany({
+        where: { userId: user.id },
+        orderBy: { seasonId: 'asc' },
+      }),
+      rankingTransactions: await prisma.rankingTransaction.findMany({
+        where: { userId: user.id },
+        orderBy: { idempotencyKey: 'asc' },
+      }),
+    };
 
     const resultWorker = new QuickBattleResultFinalizationWorker(prisma);
     const concurrentFinalizations = await Promise.all([
@@ -825,6 +842,24 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       where: { id: match.id },
       data: { status: QuickBattleStatus.VOIDED },
     })).rejects.toThrow('Quick Battle match with a finalized result is immutable');
+
+    const standardProgressionAfter = {
+      userProgress: await prisma.userProgress.findUnique({ where: { userId: user.id } }),
+      xpTransactions: await prisma.xPTransaction.findMany({
+        where: { userId: user.id },
+        orderBy: { idempotencyKey: 'asc' },
+      }),
+      globalRanking: await prisma.globalUserRanking.findUnique({ where: { userId: user.id } }),
+      seasonalRankings: await prisma.userRanking.findMany({
+        where: { userId: user.id },
+        orderBy: { seasonId: 'asc' },
+      }),
+      rankingTransactions: await prisma.rankingTransaction.findMany({
+        where: { userId: user.id },
+        orderBy: { idempotencyKey: 'asc' },
+      }),
+    };
+    expect(standardProgressionAfter).toEqual(standardProgressionBefore);
   });
 
   it('technically voids a completed match with corrupted no-response timing', async () => {
