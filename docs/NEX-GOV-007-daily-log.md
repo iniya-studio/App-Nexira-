@@ -1402,3 +1402,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **نتیجه آزمون GAP-XMODE-05:** اجرای موفق Backend CI شامل موفقیت Unit و PostgreSQL Integration tests است؛ بنابراین آزمون کامل Quick Battle که قبل/بعد از finalization و retry، جداول `UserProgress`، `XPTransaction`، `GlobalUserRanking`، `UserRanking` و `RankingTransaction` را مقایسه می‌کند، در محیط PostgreSQL CI موفق شده است. این شاهد مستقیم عدم تغییر داده‌های XP و Ranking استاندارد در سناریوی آزموده‌شده است.
 - **نتیجه GAP-XMODE-05:** در محدوده نهایی‌سازی نتیجه Quick Battle و عدم نوشتن XP/Ranking استاندارد، بسته می‌شود. این نتیجه به معنای پذیرش فیزیکی گوشی، تست Backend زنده یا تأیید سایر مسیرهای رتبه‌بندی/رویداد Quick Battle نیست.
 - **گام بعدی:** بررسی دامنه و ضرورت GAP-XMODE-06 — ثبت‌نام‌شده 1vAI و settlement — با حفظ تمرکز اصلی روی 1v1 و بدون توسعه بی‌دلیل Quick Battle.
+
+
+### 2026-12-20 — GAP-XMODE-06 / آزمون یکپارچه settlement کاربر ثبت‌نام‌شده در 1vAI
+
+- **هدف:** اثبات در محیط PostgreSQL که کاربر ثبت‌نام‌شده در 1vAI پس از تکمیل معتبر مسابقه XP استاندارد دریافت می‌کند، ولی هیچ Ranking رقابتی 1v1 برای او ساخته نمی‌شود.
+- **یافته ممیزی کد:** `MatchSettlementService` شرکت‌کنندگان انسانی را جدا می‌کند، مالکیت کاربر ثبت‌نام‌شده یا Guest تبدیل‌شده را resolve و قفل می‌کند، XP را از پاسخ‌های persisted و وضعیت نهایی محاسبه می‌کند؛ شرط ورود به مسیر Ranking صریحاً `MatchMode.ONE_V_ONE` است. در نتیجه 1vAI واجد XP است، نه Ranking رقابتی.
+- **پوشش قبلی:** تست واحد `match-settlement.service.spec.ts` مسیر Guest در 1vAI و مسیر Guest تبدیل‌شده به کاربر ثبت‌نام‌شده را بررسی می‌کرد؛ اما سناریوی مستقیم MatchParticipant با `userId` ثبت‌شده در یک مسابقه 1vAI را در PostgreSQL و با ledger واقعی پوشش نمی‌داد.
+- **تغییر افزوده‌شده:** در `backend/src/modules/match/match-settlement-concurrency.integration.spec.ts` یک سناریوی PostgreSQL جدید اضافه شد: Match کامل‌شده ONE_V_AI با یک HUMAN ثبت‌نام‌شده و یک AI؛ کاربر انسانی پاسخ صحیح دارد اما AI برنده نتیجه authoritative است. settlement دو بار در تراکنش‌های جداگانه اجرا می‌شود.
+- **معیارهای assertion:** یک XPTransaction دقیقاً با مقدار 12 (2 پاسخ صحیح + 10 تکمیل)، UserProgress با totalXp=12، و دقیقاً یک ledger؛ هیچ GlobalUserRanking، UserRanking یا RankingTransaction برای این کاربر/مسابقه ایجاد نمی‌شود. اجرای دوباره settlement نباید XP را دوبرابر کند.
+- **Commit کد:** `a78a37da230a8aacb9049a32bee136574f868425` — پیام `test(1vai): verify registered-user progression settlement` — فقط تست یکپارچه تغییر کرده؛ کد runtime دست‌نخورده است.
+- **وضعیت شاخه:** تغییر روی `main` ثبت شده است. CI و اجرای واقعی PostgreSQL این تست هنوز در انتظار است.
+- **وضعیت GAP-XMODE-06:** باز / آماده راستی‌آزمایی. تا موفقیت Backend CI و اجرای تست PostgreSQL، بسته نمی‌شود.
+- **محدوده:** این آزمون، مسیر settlement و idempotency کاربر ثبت‌نام‌شده در 1vAI را پوشش می‌دهد؛ اتصال زنده AI Provider، پذیرش فیزیکی و اجرای کامل ده Round با AI زنده را اثبات نمی‌کند.
+- **گام بعدی:** اجرای Backend CI روی Commit کد و بررسی نتیجه تست PostgreSQL؛ سپس ثبت شواهد نهایی در همین دفتر.
