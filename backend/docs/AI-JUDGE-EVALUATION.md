@@ -46,6 +46,8 @@ Without a predictions file, the command prints the review-gate counts and exits 
 - **Expected calibration error (ECE):** 10-bin, count-weighted absolute gap between mean confidence and observed decision accuracy; lower is better.
 - **Confusion matrix:** gold decision by predicted decision.
 - **Locale breakdown:** the same metrics per locale; aggregate results must not hide a weak locale.
+- **Tag/stratum breakdown:** the same metrics for each case tag, such as semantic equivalence, materially incorrect, ambiguous, or prompt injection.
+- **Uncertainty intervals:** 95% Wilson score intervals for accuracy, coverage, and selective accuracy, both aggregate and per locale/tag. Brier score and ECE remain point estimates in this evaluator; do not imply they have confidence intervals.
 
 ## Formal evaluation protocol (GAP-SEC003-02)
 
@@ -91,7 +93,7 @@ Run the frozen candidate once against the locked holdout. Preserve failed, refus
 
 ### Analysis and release decision
 
-Report aggregate and per-locale accuracy, coverage, abstention rate, selective accuracy, confusion matrix, Brier score, and ECE. Also report sample counts and uncertainty intervals; break down results by decision class and the important challenge strata. The current evaluator computes the core point metrics and locale breakdowns, but does not yet emit confidence intervals or stratum-level reports; those reporting capabilities must be implemented and tested before formal release sign-off.
+Report aggregate and per-locale accuracy, coverage, abstention rate, selective accuracy, confusion matrix, Brier score, and ECE. Also report sample counts and uncertainty intervals; break down results by decision class and the important challenge strata. The evaluator emits 95% Wilson intervals for proportion metrics (accuracy, coverage, selective accuracy) and tag-level strata alongside locale breakdowns. Brier score and ECE are point estimates only; bootstrap intervals for calibration metrics remain a future enhancement and must not be implied.
 
 Freeze acceptance criteria before opening the holdout results. Criteria must explicitly cover:
 - minimum acceptable accuracy and coverage, plus maximum acceptable abstention where applicable;
