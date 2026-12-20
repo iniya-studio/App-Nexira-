@@ -75,7 +75,10 @@ describe('AI Judge evaluation metrics', () => {
     expect(() => evaluateJudgePredictions(one, [])).toThrow('exactly one entry');
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'other', decision: 'CORRECT', confidence: 0.9 }])).toThrow('unknown or unapproved');
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', decision: 'CORRECT', confidence: 1.1 }])).toThrow('between 0 and 1');
-    expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', decision: 'CORRECT', confidence: 0.9, provider: 'untrusted-extra-field' }]))
+    const predictionWithExtraField = {
+      caseId: 'a', decision: 'CORRECT', confidence: 0.9, provider: 'untrusted-extra-field',
+    } as never;
+    expect(() => evaluateJudgePredictions(one, [predictionWithExtraField]))
       .toThrow('exactly caseId, decision, and confidence');
     expect(() => evaluateJudgePredictions(one, [null as never])).toThrow('Each prediction must be an object');
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', decision: 'MAYBE' as never, confidence: 0.9 }]))
