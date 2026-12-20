@@ -27,7 +27,7 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.metrics.coverage).toBe(1);
     expect(result.metrics.abstentionRate).toBe(0);
     expect(result.metrics.selectiveAccuracy).toBeCloseTo(2 / 3);
-    expect(result.metrics.brierScore).toBeCloseTo(0.14);
+    expect(result.metrics.brierScore).toBeCloseTo(0.1366667);
     expect(result.metrics.expectedCalibrationError).toBeCloseTo(0.3);
     expect(result.metrics.confusionMatrix.UNCERTAIN.CORRECT).toBe(1);
     expect(result.byLocale.fa.total).toBe(1);
