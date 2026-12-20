@@ -293,3 +293,20 @@ The generation provider uses separate server-only `QUESTION_GENERATOR_OPENAI_API
 8. Add provider fallback, observability, operational metrics, and end-to-end two-client verification.
 
 No production code should be considered complete until the tests and release gates above pass.
+
+### 3.4 Evaluation dataset, confidence semantics, and calibration gate
+
+The adapter's `confidence` field is defined as the judge's estimated probability (0–1) that its selected `decision` is correct, not a measure of answer fluency or general certainty. The prompt/schema contract change is versioned as `free-text-semantic-v2-confidence-probability`; results from the previous policy version must not be pooled with this policy during calibration.
+
+The versioned seed dataset lives at `backend/evaluation/ai-judge-v1.json`. Its initial cases are explicitly marked `pending_human_review`; their proposed gold decisions are curation hypotheses, not validated labels. Pending cases are excluded from all evaluation metrics. A case becomes eligible only after an accountable reviewer records `labelStatus=approved`, a non-empty `reviewer` identifier, and an ISO-8601 `reviewedAt` timestamp. Reviewers must verify the question, expected answer, rubric, participant response, locale, gold decision, and rationale together.
+
+The offline evaluation harness is implemented in `backend/src/modules/match/ai-judge-evaluation.ts` and invoked with `npm run ai-judge:eval -- <predictions.json>`. The predictions file is a JSON array containing one `caseId`, `decision`, and `confidence` per approved case, captured from the exact provider/model/policy configuration under evaluation. The harness rejects missing, duplicate, extra, or invalid predictions and refuses to report metrics when no human-approved cases exist.
+
+Reported metrics:
+- decision accuracy across all three outcomes;
+- decision coverage and abstention rate (the complement of coverage);
+- selective accuracy over non-`UNCERTAIN` decisions;
+- Brier score and 10-bin expected calibration error (ECE), where confidence estimates the probability that the selected decision matches the approved gold decision;
+- a three-class confusion matrix and locale-level breakdowns.
+
+The harness is an offline measurement tool; it does not change production scoring, infer a production threshold, or call an external provider. Threshold selection requires a sufficiently large, representative, human-approved holdout set, documented acceptance criteria, and evaluation against the intended live provider/model. The seed dataset is not representative evidence, and no calibration or production-threshold claim may be made from its pending labels or unit-test fixtures.

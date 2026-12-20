@@ -18,7 +18,8 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate:dev": "prisma migrate dev",
-    "prisma:migrate:deploy": "prisma migrate deploy"
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "ai-judge:eval": "node -r ts-node/register tools/evaluate-ai-judge.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

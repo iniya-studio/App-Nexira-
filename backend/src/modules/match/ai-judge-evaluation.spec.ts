@@ -1,0 +1,57 @@
+import {
+  evaluateJudgePredictions,
+  getApprovedEvaluationCases,
+  type EvaluationDataset,
+} from './ai-judge-evaluation';
+
+const reviewedDataset: EvaluationDataset = {
+  datasetId: 'test-fixture',
+  version: 'test-v1',
+  description: 'Unit-test fixture only; not production evaluation evidence.',
+  cases: [
+    { id: 'a', locale: 'en', tags: [], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: {}, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'b', locale: 'en', tags: [], canonicalQuestion: 'Q2', expectedAnswer: 'A2', gradingRubric: {}, participantResponse: 'wrong', goldDecision: 'INCORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'c', locale: 'fa', tags: [], canonicalQuestion: 'سوال', expectedAnswer: 'پاسخ', gradingRubric: {}, participantResponse: 'مبهم', goldDecision: 'UNCERTAIN', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+  ],
+};
+
+describe('AI Judge evaluation metrics', () => {
+  it('calculates decision, coverage, Brier, ECE and locale metrics', () => {
+    const result = evaluateJudgePredictions(reviewedDataset, [
+      { caseId: 'a', decision: 'CORRECT', confidence: 0.9 },
+      { caseId: 'b', decision: 'INCORRECT', confidence: 0.8 },
+      { caseId: 'c', decision: 'CORRECT', confidence: 0.6 },
+    ]);
+    expect(result.metrics.total).toBe(3);
+    expect(result.metrics.accuracy).toBeCloseTo(2 / 3);
+    expect(result.metrics.coverage).toBe(1);
+    expect(result.metrics.abstentionRate).toBe(0);
+    expect(result.metrics.selectiveAccuracy).toBeCloseTo(2 / 3);
+    expect(result.metrics.brierScore).toBeCloseTo(0.14);
+    expect(result.metrics.expectedCalibrationError).toBeCloseTo(0.3);
+    expect(result.metrics.confusionMatrix.UNCERTAIN.CORRECT).toBe(1);
+    expect(result.byLocale.fa.total).toBe(1);
+  });
+
+  it('excludes pending human-review cases from the approved evaluation set', () => {
+    const draft = { ...reviewedDataset, cases: reviewedDataset.cases.map(item => ({ ...item, labelStatus: 'pending_human_review' as const, reviewer: null, reviewedAt: null })) };
+    expect(getApprovedEvaluationCases(draft)).toHaveLength(0);
+    expect(() => evaluateJudgePredictions(draft, [])).toThrow('No human-approved evaluation cases');
+  });
+
+  it('rejects duplicate, missing, unknown and invalid-confidence predictions', () => {
+    const one = { ...reviewedDataset, cases: [reviewedDataset.cases[0]] };
+    expect(() => evaluateJudgePredictions(one, [
+      { caseId: 'a', decision: 'CORRECT', confidence: 0.9 },
+      { caseId: 'a', decision: 'CORRECT', confidence: 0.9 },
+    ])).toThrow('Duplicate prediction');
+    expect(() => evaluateJudgePredictions(one, [])).toThrow('exactly one entry');
+    expect(() => evaluateJudgePredictions(one, [{ caseId: 'other', decision: 'CORRECT', confidence: 0.9 }])).toThrow('unknown or unapproved');
+    expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', decision: 'CORRECT', confidence: 1.1 }])).toThrow('between 0 and 1');
+  });
+
+  it('requires reviewer identity and timestamp before accepting an approved label', () => {
+    const invalid = { ...reviewedDataset, cases: [{ ...reviewedDataset.cases[0], reviewer: null }] };
+    expect(() => getApprovedEvaluationCases(invalid)).toThrow('requires reviewer');
+  });
+});

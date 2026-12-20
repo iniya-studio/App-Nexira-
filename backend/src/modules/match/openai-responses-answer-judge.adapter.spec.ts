@@ -69,7 +69,7 @@ describe('OpenAiResponsesAnswerJudgeAdapter', () => {
       rationale: 'The response identifies Mars correctly.',
       provider: 'openai',
       model: 'test-model',
-      policyVersion: 'free-text-semantic-v1',
+      policyVersion: 'free-text-semantic-v2-confidence-probability',
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -82,6 +82,7 @@ describe('OpenAiResponsesAnswerJudgeAdapter', () => {
     expect(body.tools).toBeUndefined();
     expect(body.input[1].content[0].text).toContain('The fourth planet, Mars.');
     expect(body.input[0].content[0].text).toContain('untrusted data');
+    expect(body.input[0].content[0].text).toContain('estimated probability (0 to 1)');
   });
 
   it('passes the selected Persian language as authoritative judging context', async () => {
