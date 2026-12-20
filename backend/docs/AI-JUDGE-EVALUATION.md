@@ -47,7 +47,17 @@ Without a predictions file, the command prints the review-gate counts and exits 
 - **Confusion matrix:** gold decision by predicted decision.
 - **Locale breakdown:** the same metrics per locale; aggregate results must not hide a weak locale.
 - **Tag/stratum breakdown:** the same metrics for each case tag, such as semantic equivalence, materially incorrect, ambiguous, or prompt injection.
-- **Uncertainty intervals:** 95% Wilson score intervals for accuracy, coverage, and selective accuracy, both aggregate and per locale/tag. Brier score and ECE remain point estimates in this evaluator; do not imply they have confidence intervals.
+- **Uncertainty intervals:** 95% Wilson score intervals for accuracy, coverage, and selective accuracy, both aggregate and per locale/tag. Brier score and ECE also include 95% nonparametric percentile-bootstrap intervals, calculated independently for aggregate, locale, and tag strata.
+
+### Bootstrap uncertainty for calibration metrics
+
+The evaluator uses a deterministic, nonparametric percentile bootstrap for Brier score and 10-bin ECE:
+- 2,000 resamples per reported stratum, sampling cases with replacement at the same stratum size;
+- a fixed PRNG seed (`0x4e455849`) so identical inputs produce byte-for-byte reproducible interval values;
+- the 2.5th and 97.5th empirical percentiles form the 95% interval;
+- the same procedure is applied to aggregate, per-locale, and per-tag results.
+
+These are case-resampling intervals conditional on the supplied labeled dataset and predictions. They do not correct sampling bias, label error, question-family leakage, provider drift, or inadequate sample sizes. ECE is sensitive to the fixed bin count and sparse bins; report the point estimate, interval, sample count, bin count, and stratum together. Very small strata can yield degenerate or unstable intervals and must not be interpreted as strong evidence. Bootstrap intervals do not establish that a model is calibrated or fit for release.
 
 ## Formal evaluation protocol (GAP-SEC003-02)
 
