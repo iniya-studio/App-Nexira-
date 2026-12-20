@@ -1225,3 +1225,10 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز پذیرش:** هیچ تست فیزیکی دو دستگاه اجرا یا بسته نشده است. موارد واقعی simultaneous clients، deployed HTTPS Backend، reconnect/force-stop، answer/deadline race روی دو گوشی، و end-to-end نتیجه/ledger همچنان طبق ماتریس NEX-BE-011 باز هستند. Feature flagهای عمومی 1v1 باید تا تکمیل همه gateهای الزامی خاموش بمانند. این اصلاح مستندات به‌تنهایی آمادگی انتشار را اثبات نمی‌کند.
 - **وضعیت GAP-XMODE-07:** اصلاح مستندات انجام و شواهد cross-mode در چک‌لیست منعکس شد؛ پس از ثبت نهایی همین رکورد در دفتر، این GAP در محدوده هم‌ترازی مستندات بسته می‌شود. پذیرش واقعی دو دستگاه مستقل و باز باقی می‌ماند.
 - **گام بعدی:** ادامه معیارهای مستقل SEC-002 و سپس آماده‌سازی آزمون دو دستگاه فقط پس از استقرار Backend/HTTPS و آماده‌شدن دو client/device؛ هیچ Feature Flag عمومی پیش از عبور از NEX-BE-011 فعال نشود.
+
+### 2026-12-20 — GAP-XMODE-07 / اصلاح تکمیلی قرارداد NEX-BE-009
+
+- **یافته تکمیلی:** هنگام تطبیق نهایی اسناد cross-mode، عبارت NEX-BE-009 درباره «Shared PostgreSQL rate limits across modes» می‌توانست به‌اشتباه به معنی bucket مشترک بین modeها برداشت شود؛ این با تصمیم محصول و پیاده‌سازی فعلی استقلال سهمیه هر mode دقیق نبود.
+- **اصلاح:** متن به PostgreSQL-backed rate limiting با bucket مستقل برای هر mode و برای دو عملیات match creation و answer submission تغییر کرد؛ تصریح شد که threshold/window مصوب حفظ شده و فعالیت یک mode سهمیه mode دیگر را مصرف نمی‌کند.
+- **Commit:** `c5b6a91355cade53baf8f88d5b169683fb1af8d5` — `docs(1v1): clarify independent per-mode rate-limit buckets`.
+- **مرز:** فقط شفاف‌سازی قرارداد است؛ هیچ threshold، window یا کد Production تغییر نکرد. پذیرش فیزیکی دو دستگاه و feature flagهای عمومی 1v1 همچنان باز و مشروط به NEX-BE-011 هستند.
