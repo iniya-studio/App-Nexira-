@@ -297,8 +297,7 @@
 |---|---|---|
 | Guest start | شمارنده Map درون‌فرایندی در GuestIdentityService | نیازمند انتقال به limiter مشترک |
 | Guest conversion | دو شمارنده PostgreSQL اتمیک برای guest و IP در جدول GuestConversionRateLimit | از نظر توزیع‌شدن موجود؛ باید به Adapter مشترک منتقل/یکپارچه شود، بدون تغییر تراکنش تبدیل |
-| Guest conversion retry | شمارنده‌های PostgreSQL اتمیک برای fingerprint توکن و IP | از نظر توزیع‌شدن موجود؛ باید به Adapter مشترک منتقل/یکپارچه شود |
-| Registration | شمارنده Map در AuthService | نیازمند limiter مشترک |
+| Guest conversion retry | شمارنده‌های PostgreSQL اتمیک برای fingerprint توکن و IP | از نظر توزیع‌شدن موجود؛ باید به Adapter مشترک منتقل/یکپارچه شود || Registration | شمارنده Map در AuthService | نیازمند limiter مشترک |
 | Login | شمارنده Map در AuthService با کلید IP و ایمیل نرمال‌شده | نیازمند limiter مشترک؛ کلید ایمیل باید HMAC/هش کلیددار باشد |
 | Google challenge / sign-in | شمارنده Map در AuthService | نیازمند limiter مشترک |
 | Google identity link | در مسیر Controller/Service بررسی‌شده limiter صریح مشاهده نشد | نیازمند limiter مشترک |
@@ -598,7 +597,6 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - `docs/NEX-BE-002-identity-access-contracts.md` — blob `806c50e56389be1bd6cb8acae6fe26df5fada961`
 - `backend/.env.example` — blob `ce264f50ba24757f90e1e2b741d479bf02b17844`
 - `.env.staging.example` — blob `4537ddcebfb9ccc964bf2a69de46324198f107f4`
-
 **یافته‌ها و شکاف‌های این زیرمرحله:**
 
 1. **Refresh هیچ Rate Limit مشترکی ندارد.** سازنده `SessionService` فقط Prisma، Config و AccessTokenService می‌گیرد؛ `SharedRateLimitService` تزریق نشده و `refresh` پیش از عملیات دیتابیس هیچ limiterای اجرا نمی‌کند.
@@ -897,8 +895,7 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 **نتایج مستقیم آزمون‌های مرتبط:**
 - session.integration.spec.ts با PostgreSQL: **27/27**
-  - آزمون TTL مصوب ۱۵ دقیقه/۳۰ روز/۹۰ روز: موفق
-  - آزمون sliding refresh با حفظ deadline مطلق ۹۰ روز و cap شدن در deadline: موفق
+  - آزمون TTL مصوب ۱۵ دقیقه/۳۰ روز/۹۰ روز: موفق  - آزمون sliding refresh با حفظ deadline مطلق ۹۰ روز و cap شدن در deadline: موفق
 - session.service.spec.ts: **10/10**
 - session.refresh-rate-limit.spec.ts: **4/4**
 - session.controller.spec.ts: **5/5**
@@ -1198,233 +1195,14 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 ### 2026-12-19 — SEC-002 / نتیجه نهایی CI برای پوشش تست‌های صف 1v1
 
-- **Android APK #1087:** موفق (success)، Run ID: 50504689360، لینک: https://github.com/iniya-studio/App-Nexira-/actions/runs/50504689360
-  - Commit آزموده‌شده: 0e37d35d86043644f7d39850f7be9de7be2027d3.
-  - Job ساخت و بررسی APK موفق؛ مراحل تست Frontend و Match Engine، آماده‌سازی signing key، build، بررسی و upload artifact همگی موفق.
-  - Job بررسی Android Keystore موفق؛ instrumentation tests و upload diagnostics موفق.
-  - Artifact APK: NEXIRA-Android-debug، ID: 17315684580، اندازه: 41,552,110 bytes، digest اعلام‌شده برای Artifact: sha256:9f609d4c9bf8307e86862b0594b37d71a2ab12bfb69ca6344de736935a523969.
-  - Artifact تشخیصی Keystore: ID: 17316139368، اندازه: 625,770 bytes، digest: sha256:36eefef298d4b65165e699daee608fc20a26bf1f22fc655b1697274fce37ba0c.
-- **Backend CI #1322:** موفق (success)، Run ID: 50504705535، لینک: https://github.com/iniya-studio/App-Nexira-/actions/runs/50504705535
-  - Commit آزموده‌شده: 4b01bb43a20ff40272e2a21d6caf5f8e35938a74.
-  - Job Backend Quality Checks موفق؛ Prisma format/schema/client، CI PostgreSQL migrations، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose validation و staging backend image build همگی موفق.
-- **تطبیق Commitها:** APK #1087 روی 0e37d35 و Backend CI #1322 روی 4b01bb4 اجرا شدند. Commit دوم فقط تغییر مستنداتی در همین فایل NEX-GOV-007-daily-log.md دارد؛ هیچ فایل کد/تست/پیکربندی اجرایی بین دو Commit تغییر نکرده است. بنابراین هر دو Workflow پوشش تغییرات اجرایی تست‌شده را دارند، اما SHA دو Run یکسان نیست.
-- **نتیجه واقعی:** تست‌های Frontend/Match Engine و Android Keystore در APK #1087 موفق؛ تست‌های Backend و PostgreSQL در CI #1322 موفق؛ ساخت APK و Backend image نیز موفق. این نتایج پذیرش فیزیکی دو دستگاه یا تست آنلاین با Backend عملیاتی را اثبات نمی‌کنند.
-- **موارد باز:** پذیرش دو دستگاه و سناریوهای وابسته به Backend زنده همچنان باز؛ Feature Flagهای عمومی 1v1 تا عبور از NEX-BE-011 خاموش بمانند. SEC-002 در حال انجام است و بسته اعلام نمی‌شود.
-- **گام بعدی:** ادامه بررسی شکاف‌های مستقل SEC-002؛ تست دو دستگاه پس از آماده‌شدن Backend زنده انجام خواهد شد.
+### 2026-12-20 — GAP-XMODE-06 / نتیجه نهایی Backend CI #1355
 
-### 2026-12-19 — SEC-002 / رفع تناقض وضعیت پیاده‌سازی در قرارداد NEX-BE-009
-
-- **یافته:** بخش 2 قرارداد NEX-BE-009 هنوز صف پایدار، APIهای عمومی، جفت‌سازی اتمیک و اتصال Frontend را «Not yet present» معرفی می‌کرد؛ درحالی‌که سربرگ و بخش وضعیت پیاده‌سازی همان سند، وجود این قابلیت‌ها روی main را تأیید می‌کردند. بخش 7 نیز ایجاد Gateway را به‌صورت کار آینده نوشته بود، درحالی‌که namespace احراز هویت‌شده Socket.IO پیاده‌سازی شده است.
-- **اقدام:** بخش 2 با تفکیک قابلیت‌های پیاده‌سازی‌شده و شکاف پذیرش فیزیکی دو دستگاه بازنویسی شد. بخش 7 نیز با وضعیت واقعی هم‌راستا شد: Gateway سمت سرور موجود است، اما کلاینت فعلاً برای کشف صف از REST polling احراز هویت‌شده و snapshot مرجع استفاده می‌کند؛ اتصال Socket.IO در کلاینت صرفاً بهینه‌سازی انتقال است، نه پیش‌نیاز جریان فعلی.
-- **فایل:** backend/docs/docs/NEX-BE-009-public-1v1-matchmaking-contract.md
-- **Commit اصلاح قرارداد:** 5c38d235833d18fe3a61940fa675d1a8e3b021bc.
-- **اعتبارسنجی:** فایل پس از Commit از main دوباره خوانده شد؛ عبارات منسوخ «Not yet present» و دستور آینده برای افزودن Gateway دیگر در بخش‌های مربوط وجود ندارند.
-- **دامنه تغییر:** مستندات בלבד؛ هیچ منطق اجرایی، API، تست یا Feature Flag تغییر نکرده است. بنابراین اجرای CI جدید برای این اصلاح مستنداتی به‌عنوان مدرک تغییر کد لازم نیست.
-- **موارد باز:** پذیرش فیزیکی دو دستگاه و سناریوهای آنلاین NEX-BE-011 همچنان باز هستند؛ Feature Flagهای عمومی 1v1 خاموش می‌مانند. SEC-002 در حال انجام است.
-- **گام بعدی:** ادامه بازبینی مستقل SEC-002 و تطبیق قراردادها با کد و آزمون‌های فعلی؛ هیچ پذیرش دو دستگاهی بدون Backend زنده اعلام نمی‌شود.
-
-### 2026-12-19 — SEC-002 / شفاف‌سازی وضعیت تاریخی CI در قرارداد NEX-BE-010
-
-- **یافته:** عنوان وضعیت در بخش 9 قرارداد NEX-BE-010 عبارت «not yet CI-accepted» را بدون قید تاریخی نگه داشته بود؛ این عبارت پس از اجرای CIهای بعدی می‌توانست وضعیت فعلی را اشتباه نشان دهد.
-- **اقدام:** بخش 9 به‌عنوان snapshot تاریخی مورخ 2026-11-14 مشخص شد. بخش 11 افزوده شد تا وضعیت فعلی را با شواهد Backend CI #1160 و Backend CI #1322 تفکیک کند و صریحاً توضیح دهد که سبز بودن CI جای پذیرش فیزیکی دو دستگاه را نمی‌گیرد.
-- **فایل:** backend/docs/docs/NEX-BE-010-match-progression-and-ranking-settlement-contract.md
-- **Commit اصلاح قرارداد:** 992a08d19da63ba552bcec3d42e58b35907f1101.
-- **دامنه تغییر:** مستندات בלבד؛ هیچ منطق اجرایی یا تستی تغییر نکرده است.
-- **موارد باز:** پذیرش فیزیکی دو دستگاه، Backend عملیاتی و اثبات end-to-end ثبت دقیق ledgerها همچنان باز هستند؛ SEC-002 بسته نیست.
-- **گام بعدی:** ادامه بررسی شکاف‌های مستقل و اطمینان از اینکه وضعیت اسناد با وضعیت واقعی کد/تست‌ها اشتباه گرفته نمی‌شود.
-
-
-
-### 2026-12-19 — SEC-002 / ممیزی اثر متقابل 1v1، 1vAI و Quick Battle
-
-- **مبنای ممیزی:** شاخه main در Commit `58943508ce4fe72ebebd0efed42c275db7878c4e`. بررسی کد، قراردادها و تست‌های Frontend/Backend برای matchmaking، match lifecycle، answer/judging، scoring، finalization، XP/Ranking و Quick Battle انجام شد. این مرحله فقط ممیزی است؛ هیچ کد اجرایی تغییر نکرد.
-- **نتیجه مثبت معماری:** Quick Battle از Aggregate مستقل `QuickBattleMatch/QuickBattleRound/QuickBattleAnswer` و ماژول/Workerهای مستقل استفاده می‌کند؛ قرارداد NEX-QB-002 نیز جداسازی از Match/1v1/1vAI را الزام کرده است. `AnswerService` مسیر استاندارد را فقط برای `ONE_V_ONE` و `ONE_V_AI` می‌پذیرد. Quick Battle از API و Adapter مستقل استفاده می‌کند و قرارداد NEX-QB-005 عدم استفاده از Match APIs، XP APIs و Workerهای 1v1/1vAI را تصریح می‌کند. در محدوده بررسی‌شده، ادغام ناخواسته یا تغییر قطعی رفتار 1vAI/Quick Battle بر اثر صف 1v1 اثبات نشد.
-- **شواهد پوشش موجود:** `multi-round-lifecycle.integration.spec.ts` مسیر کامل ده‌راندی 1v1 را پوشش می‌دهد و rollback پس از نوشتن XP/Ranking، بازیابی از اتصال Prisma دوم و رقابت دو finalizer را نیز می‌آزماید. `one-v-ai-lifecycle.integration.spec.ts` مسیر کامل ده‌راندی 1vAI و XP مهمان بدون Ranking را پوشش می‌دهد. `match-settlement.service.spec.ts` تسویه 1v1 و عدم ایجاد Ranking رقابتی برای 1vAI مهمان را پوشش می‌دهد. تست‌های مستقل Quick Battle نیز ایجاد/بازیابی، امتیازدهی، نتیجه immutable، retry و technical void را پوشش می‌دهند. `round-technical-void.integration.spec.ts` بازیابی UNCERTAIN و برگشت امتیاز را پوشش می‌دهد.
-- **GAP-XMODE-01 — اولویت P1 / تصمیم معماری و آزمون:** `MatchRateLimitService` برای هر سه مسیر 1v1، 1vAI و Quick Battle از bucketهای مشترک `match-create` و `match-answer` به‌ازای principal استفاده می‌کند. بنابراین مصرف سهمیه در یک حالت می‌تواند سهمیه حالت دیگر را کم کند. این رفتار در کد قطعی است، اما نقص بودن آن هنوز ثابت نشده؛ باید تصمیم محصولی گرفته شود که محدودیت‌ها عمداً سراسری باشند یا به تفکیک mode اعمال شوند. تا تعیین تصمیم، این مورد باز و بدون تغییر باقی می‌ماند.
-  - شواهد: `backend/src/common/rate-limit/match-rate-limit.service.ts`; فراخوانی‌ها در `match.service.ts`, `matchmaking.service.ts`, `quick-battle.service.ts`, `answer.service.ts` و `quick-battle.service.ts`.
-- **GAP-XMODE-02 — اولویت P2 / پوشش رگرسیون بین حالت‌ها:** تست‌های فعلی عمدتاً هر mode را جداگانه می‌آزمایند. تست یکپارچه صریحی پیدا نشد که در یک سناریو، شروع/لغو/بازیابی صف 1v1 را هم‌زمان با یک 1vAI فعال و یک Quick Battle فعال اجرا کند و ثابت کند هیچ Match/Question/Answer/score/result/progression متعلق به دو حالت دیگر تغییر نمی‌کند. این کمبود پوشش است، نه اثبات خرابی.
-  - شواهد موجود: `backend/src/modules/matchmaking/matchmaking.integration.spec.ts`, `backend/src/modules/match/one-v-ai-lifecycle.integration.spec.ts`, `backend/src/modules/quick-battle/quick-battle.service.spec.ts`.
-- **GAP-XMODE-03 — اولویت P2 / تست UI Quick Battle:** در درخت فعلی فایل تست تعاملی `QuickBattleScreen.test.js` وجود ندارد؛ قرارداد NEX-QB-002 نیز صریحاً component-level tests برای preparation، question، countdown/expiry، submit/retry، waiting-for-judge، result، technical void، session unavailable و navigation را مطالبه می‌کند. این موارد هنوز با تست کامپوننت اثبات نشده‌اند.
-  - شواهد: `app/src/components/QuickBattleScreen.jsx`, `app/src/game/quickBattleAdapter.test.js`, `backend/docs/docs/NEX-QB-002-quick-battle-implementation-baseline.md`.
-- **GAP-XMODE-04 — اولویت P2 / تست دروازه Guest برای Quick Battle:** تابع `canAccessQuickBattle` تست واحد دارد، و Home handler مهمان را به registration prompt هدایت می‌کند؛ اما تست UI/تعامل در سطح Home وجود ندارد که مسیر واقعی Guest → signup prompt و Registered → Quick Battle را به‌صورت رگرسیون ثابت کند. قرارداد NEX-QB-002 همین تست را مطالبه کرده است.
-  - شواهد: `app/src/game/quickBattleAccess.test.js`, `app/src/App.jsx`, `backend/docs/docs/NEX-QB-002-quick-battle-implementation-baseline.md`.
-- **GAP-XMODE-05 — اولویت P2 / مرزبندی XP و Ranking در Quick Battle:** طراحی و کد فعلی Quick Battle را از `MatchSettlementService` جدا کرده و NEX-QB-004 صریحاً می‌گوید نتیجه Quick Battle نباید به XP، Global Ranking یا Seasonal Ranking استاندارد ارسال شود. با این حال تست منفی/یکپارچه‌ای در تست‌های Quick Battle پیدا نشد که پس از finalization، نبود هرگونه رکورد XP/Ranking استاندارد را در دیتابیس اثبات کند. باید این guardrail به تست regression تبدیل شود.
-  - شواهد: `backend/src/modules/quick-battle/quick-battle-result-finalization.worker.spec.ts`, `backend/src/modules/quick-battle/quick-battle.service.ts`, `backend/docs/docs/NEX-QB-004-quick-battle-scoring-result-contract.md`.
-- **GAP-XMODE-06 — اولویت P2 / تسویه 1vAI برای حساب ثبت‌شده:** تست settlement فعلی 1vAI برای Guest، XP و عدم Ranking را مستقیم اثبات می‌کند؛ مسیر Guest تبدیل‌شده نیز آزموده شده است. اما تست مشخصی که 1vAI متعلق به USER ثبت‌شده را به XPTransaction/UserProgress متصل کند و هم‌زمان نبود Ranking استاندارد را ثابت کند، در `match-settlement.service.spec.ts` و lifecycle یکپارچه 1vAI پیدا نشد. منطق کد این مسیر را پشتیبانی می‌کند، ولی پوشش مستقیم آن لازم است.
-  - شواهد: `backend/src/modules/match/match-settlement.service.ts`, `backend/src/modules/match/match-settlement.service.spec.ts`, `backend/src/modules/match/one-v-ai-lifecycle.integration.spec.ts`.
-- **GAP-XMODE-07 — اولویت P3 / هم‌ترازی NEX-BE-011:** بخش پذیرش NEX-BE-011 آزمون rollback پس از نوشتن ledger و بازیابی/رقابت finalizer مستقل را به‌عنوان gate لازم ذکر می‌کند. این رفتار اکنون در `multi-round-lifecycle.integration.spec.ts` وجود دارد؛ بنابراین متن چک‌لیست باید از حالت «باید اضافه شود» به «پیاده‌سازی و آزمون خودکار موجود؛ اجرای CI و پذیرش فیزیکی جداگانه» دقیق‌سازی شود. هنوز هیچ ادعای پذیرش دو دستگاهی مطرح نیست.
-- **وابستگی‌های عملیاتیِ خارج از این ممیزی:** اجرای واقعی دو دستگاه برای 1v1 و اتصال Backend/Provider زنده همچنان طبق NEX-BE-011 باز است. پرچم‌های `NEXIRA_PUBLIC_1V1_ENABLED` و `VITE_ENABLE_PUBLIC_1V1` باید تا عبور از پذیرش مربوط خاموش بمانند.
-- **طبقه‌بندی نهایی ممیزی:** هیچ نقص قطعی cross-mode runtime در فایل‌های بررسی‌شده تأیید نشد. یک تصمیم معماری باز درباره rate-limit مشترک، پنج شکاف پوشش/آزمون (GAP-XMODE-02 تا 06)، و یک اصلاح مستنداتی (GAP-XMODE-07) ثبت شد. هیچ‌یک در این مرحله اصلاح یا بسته نشده‌اند.
-- **گام بعدی:** رسیدگی به GAP-XMODE-01 برای تعیین سیاست rate-limit؛ سپس اصلاح شکاف‌ها یکی‌یکی با تست اختصاصی، CI متناسب و ثبت شواهد.
-\n
-
-### 2026-12-19 — GAP-XMODE-01 / جداسازی Rate Limit برای هر حالت بازی
-
-- **تصمیم محصول:** به‌جای bucket مشترک، هر حالت بازی باید محدودیت درخواست مستقل داشته باشد؛ فعالیت 1v1 نباید ظرفیت 1vAI یا Quick Battle را مصرف کند و برعکس.
-- **توضیح دامنه:** این Rate Limit صرفاً کنترل نرخ درخواست‌های API برای محافظت در برابر درخواست پرتکرار/سوءاستفاده است؛ محدودیت تعداد بازی مجاز، سهمیه اقتصادی، ورودیه یا محدودیت دسترسی محصولی جدیدی تعریف نمی‌کند.
-- **پیاده‌سازی:** کلید bucket اکنون با شش scope مستقل ساخته می‌شود: `one-v-one:match-create`, `one-v-ai:match-create`, `quick-battle:match-create`, `one-v-one:match-answer`, `one-v-ai:match-answer`, `quick-battle:match-answer`. فضای نام کلید از `v1` به `v2` ارتقا یافت تا شمارنده‌های مشترک قدیمی با bucketهای تفکیک‌شده تداخل نداشته باشند.
-- **فایل‌های تغییرکرده:** `backend/src/common/rate-limit/match-rate-limit.service.ts`, `backend/src/common/rate-limit/match-rate-limit.service.spec.ts`, `backend/src/modules/match/match.service.ts`, `backend/src/modules/matchmaking/matchmaking.service.ts`, `backend/src/modules/match/answer.service.ts`, `backend/src/modules/quick-battle/quick-battle.service.ts`.
-- **تست افزوده‌شده:** آزمون واحد شش scope را برای یک principal اجرا می‌کند و یکتایی bucket hashها را بررسی می‌کند؛ تست‌های atomic PostgreSQL upsert، ردشدن پس از عبور از حد، اعتبارسنجی حد و عدم fallback محلی نیز حفظ شده‌اند.
-- **Commitهای کد:** `d1a3126b2dd848334937a7f90a751f425f409c41`, `a4899ba820b1c49647990eda2ddc38fe9a0064a3`, `5e8e7277bdde530a37754dc05012f3d5fc5a6e11`, `9bde84bf123e710ebc5ef4a94e7132b1f57687dc`, `b7d0f4dc283dcab119df68e82df067a6e36d70ea`, `21ea1367dd867fa84e77cd898fb2e9f47ed04dcb`.
-- **وضعیت شواهد:** تغییرات روی `main` ثبت شده‌اند؛ اجرای Backend CI و نتیجه آن هنوز در این رکورد تأیید نشده است. هیچ ادعای سبزشدن تست یا CI مطرح نیست.
-- **وضعیت GAP:** GAP-XMODE-01 تا موفقیت CI و بررسی نتیجه تست‌ها باز می‌ماند. پس از تأیید، وضعیت bucketهای عملیاتی و نبود اثر متقابل بین حالت‌ها بر اساس شواهد بازبینی می‌شود.
-- **گام بعدی:** اجرای Backend CI روی آخرین Commit و بررسی دقیق Job/Stepها؛ در صورت شکست، اصلاح علت و اجرای مجدد.
-
-### 2026-12-19 — GAP-XMODE-01 / نتیجه Backend CI #1339 و تأیید جداسازی Rate Limit
-
-- **نتیجه CI:** Backend CI #1339 با موفقیت کامل شد.
-- **Run ID:** `50507239362`
-- **Commit آزموده‌شده:** `ae46a133f4e6bc72451b36e804b7b429918dac24`
-- **Job:** `Backend Quality Checks` — Job ID `155843420933` — `success`.
-- **مراحل اصلی موفق:** Initialize containers، نصب وابستگی‌ها، Prisma format/schema/client، اجرای Migration روی PostgreSQL CI، Build تولیدی NestJS، تست‌های واحد و یکپارچه PostgreSQL، ESLint، اعتبارسنجی staging Compose و ساخت staging backend image.
-- **تکمیل آزمون جداسازی:** `match-rate-limit.integration.spec.ts` اکنون هر شش scope مستقل (سه حالت بازی × ایجاد مسابقه/ثبت پاسخ) را با دو instance مستقل سرویس و دیتابیس PostgreSQL می‌آزماید؛ مصرف سقف هر bucket باعث رد درخواست بعدی همان bucket می‌شود، درحالی‌که پنج bucket دیگر مستقل باقی می‌مانند. رکوردهای شش bucket نیز جداگانه بررسی می‌شوند.
-- **اصلاحات تکمیلی پیش از CI:** scope پاسخ Quick Battle به `quick-battle:match-answer` تغییر کرد؛ scopeهای قدیمی در تست‌های PostgreSQL و تست matchmaking نیز اصلاح شدند. Commitهای اصلاحی شامل `572f4c0ec3fa69b99aaa159bec07f8bc6b0eb7b0`, `f059a41`, `de4ce17662b6ccee7d742046f45d4879fdf3ac4b` و `ae46a133f4e6bc72451b36e804b7b429918dac24` هستند.
-- **نتیجه ممیزی:** شش bucket مجزا و رفتار مستقل آن‌ها در تست PostgreSQL تأیید شد. سقف‌ها و بازه‌های زمانی قبلی تغییر نکرده‌اند؛ فقط دامنه شمارنده‌ها تفکیک شده است.
-- **وضعیت GAP-XMODE-01:** اصلاح کد، آزمون واحد، آزمون یکپارچه PostgreSQL و CI موفق‌اند؛ این شکاف بسته می‌شود.
-- **یادداشت اصلاحی:** رکورد اولیه ممیزی که bucketهای مشترک را توصیف می‌کرد، تاریخچه وضعیت پیش از اصلاح است و این رکورد نتیجه نهایی و جایگزین وضعیت قبلی را ثبت می‌کند.
-- **گام بعدی:** رسیدگی به GAP-XMODE-02؛ افزودن رگرسیون cross-mode برای اثبات عدم اثر تغییرات صف 1v1 بر چرخه فعال 1vAI و Quick Battle.
-
-### 2026-12-19 — GAP-XMODE-02 / نتیجه آزمون رگرسیون cross-mode و Backend CI #1341
-
-- **هدف آزمون:** اثبات اینکه چرخه صف 1v1، شامل enqueue، مشاهده/بازیابی وضعیت، cancel، ورود مجدد و جفت‌شدن دو بازیکن، وضعیت مسابقه فعال 1vAI و Quick Battle را تغییر نمی‌دهد.
-- **سناریو:** یک Match از نوع 1vAI و یک QuickBattleMatch با مالک ثبت‌شده ایجاد شدند؛ پیش از عملیات 1v1 از وضعیت Match و شرکت‌کنندگان و Roundها و QuestionGenerationJobها و تعداد Answerها و ScoreEntryها، و نیز وضعیت QuickBattleMatch و Roundها و QuestionJobها و تعداد QuickBattleAnswerها snapshot گرفته شد. پس از هر مرحله از چرخه 1v1 snapshot مجدداً خوانده و با حالت اولیه مقایسه شد.
-- **فایل تغییرکرده:** `backend/src/modules/matchmaking/matchmaking.integration.spec.ts`.
-- **Commit کد آزموده‌شده:** `47814c856591acf06f83a31ee7178897ae665fe7`.
-- **Backend CI:** شماره #1341 — Run ID `50508020542` — [مشاهده اجرای CI](https://github.com/iniya-studio/App-Nexira-/actions/runs/50508020542).
-- **Job:** `Backend Quality Checks` — Job ID `155845910849` — نتیجه `success`.
-- **مراحل اصلی موفق:** Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma format/schema/client، اجرای Migration روی PostgreSQL CI، Build تولیدی NestJS، تست‌های واحد و PostgreSQL integration، ESLint، اعتبارسنجی staging Compose و ساخت staging backend image؛ مراحل cleanup نیز موفق شدند.
-- **نتیجه آزمون:** تست جدید در مرحله unit و PostgreSQL integration اجرا شد و کل مرحله موفق بود. snapshotهای 1vAI و Quick Battle در تمام نقاط کنترل بدون تغییر ماندند؛ چرخه صف 1v1 نیز تا MATCHED شدن دو بازیکن تکمیل شد.
-- **حدود ادعا:** این آزمون عدم تغییر داده‌ها و وضعیت‌های snapshotشده را در چرخه صف 1v1 ثابت می‌کند؛ آزمون هم‌زمانی بار/ترافیک واقعی چند دستگاه، صحت همه رفتارهای داخل مسابقه و پذیرش فیزیکی دو گوشی را جایگزین نمی‌کند.
-- **وضعیت GAP-XMODE-02:** آزمون رگرسیون PostgreSQL افزوده و CI روی همان Commit با موفقیت کامل اجرا شد؛ شکاف پوشش cross-mode موردنظر بسته می‌شود. هیچ نقص runtime در این سناریو مشاهده نشد.
-- **گام بعدی:** رسیدگی به GAP-XMODE-03 — افزودن تست‌های UI/interaction برای QuickBattleScreen؛ سایر GAPها همچنان باز هستند و جداگانه بررسی می‌شوند.
-
-### 2026-12-19 — GAP-XMODE-03 / افزودن تست‌های تعاملی QuickBattleScreen — CI در حال اجرا
-
-- **دامنه:** افزودن تست component/interaction برای صفحه Quick Battle؛ بدون تغییر در منطق اجرایی محصول.
-- **فایل جدید:** `app/src/components/QuickBattleScreen.test.js`.
-- **پوشش افزوده‌شده:** جلوگیری از ورود Guest و هدایت به ثبت‌نام؛ خطای unavailable session و retry؛ شروع Match برای کاربر authenticated؛ نمایش سؤال و countdown؛ ارسال پاسخ و انتظار برای داوری؛ جلوگیری از submit تکراری هنگام busy؛ retry پاسخ با حفظ دقیق متن و idempotency key؛ نمایش waiting-for-judge؛ نمایش نتیجه immutable سرور؛ technical void بدون امتیاز/باخت؛ و خروج/مسیریابی به Home.
-- **Commit کد فعلی:** `9c174786ee047fa68df7877c075e0ae1a9a13612`.
-- **روش تست:** تست‌ها با Node test runner، React Testing Library، happy-dom و Vite SSR module loader نوشته شده‌اند و HTTP client کنترل‌شده دارند؛ آزمون‌ها رفتار UI و قراردادهای درخواست/پاسخ را می‌سنجند، نه اتصال Provider زنده.
-- **وضعیت CI:** NEXIRA Android APK #1089 — Run ID `50509146500` در زمان ثبت این رکورد در صف/در حال اجراست. نتیجه Jobها و تست‌های Frontend هنوز تأیید نشده است.
-- **وضعیت GAP-XMODE-03:** باز / آماده راستی‌آزمایی. تا اجرای موفق تست‌ها و Build در CI، هیچ ادعای بسته‌شدن ثبت نمی‌شود.
-- **گام بعدی:** بررسی نتیجه Android APK #1089، مخصوصاً مرحله اجرای Frontend و Match Engine tests؛ در صورت شکست، اصلاح تست‌ها و اجرای مجدد CI.
-
-### 2026-12-19 — GAP-XMODE-03 / تحلیل شکست Android APK #1089 و اصلاح تست‌ها
-
-- **Android APK #1089:** Run ID `50509146500`؛ Job ساخت APK با نتیجه `failure` و Job مربوط به Android Keystore با نتیجه `success`.
-- **نقطه شکست:** مرحله `Run frontend and match-engine tests`؛ 251 تست اجرا شد، 246 موفق و 5 ناموفق. به‌دلیل توقف workflow در این مرحله، امضای APK، Build بسته Android، بررسی Artifact و Upload اجرا نشدند.
-- **علل مشخص‌شده از لاگ:**
-  1. آزمون نمایش سؤال، ورودی را با accessible name جست‌وجو می‌کرد، درحالی‌که input در کامپوننت فقط placeholder دارد.
-  2. آزمون ارسال پاسخ، فعال‌شدن Submit را پیش از واردکردن پاسخ انتظار می‌کشید؛ در UI دکمه تا واردشدن متن پاسخ disabled است.
-  3. آزمون retry انتظار کد عمومی `QUICK_BATTLE_SUBMISSION_FAILED` داشت، اما Adapter کد machine-readable خطای واقعی `NETWORK_ERROR` را حفظ می‌کند.
-  4. آزمون نتیجه، مقدار `1` را با selector یکتا جست‌وجو می‌کرد، درحالی‌که نتیجه نمونه دو مقدار یکسان دارد.
-  5. آزمون technical void دکمه Home را یکتا فرض کرده بود، درحالی‌که هم دکمه بازگشت بالای صفحه و هم دکمه خروج پنل void همین نام را دارند.
-- **تغییر اصلاحی:** فقط تست component اصلاح شد؛ رفتار اجرایی `QuickBattleScreen.jsx` و Adapter تغییر نکرد. HMR سرور تست نیز برای حذف برخورد پورت غیرفعال شد.
-- **Commit اصلاح تست:** `b0141463e5e13f1b3e1a53a4d9f4a288d476f375`.
-- **Backend CI #1343:** Run ID `50509181073` روی Commit مستندات `8802e0521c617125dc9a538b45213a2807cd5c72` موفق بود؛ این اجرا به‌تنهایی تست Frontend جدید را تأیید نمی‌کند.
-- **وضعیت GAP-XMODE-03:** باز؛ منتظر اجرای مجدد Frontend tests و تأیید Build و Artifact APK روی Commit اصلاح‌شده هستیم.
-- **گام بعدی:** بررسی Android APK workflow خودکار Commit اصلاحی؛ اگر تست‌ها موفق شدند، ادامه Build و بررسی Artifact. اگر شکست دیگری رخ داد، علت مستقل آن بررسی می‌شود.
-
-
-
-### 2026-12-19 — GAP-XMODE-03 / نتیجه Android APK #1090 و Android Keystore
-
-- **Commit آزموده‌شده:** `b0141463e5e13f1b3e1a53a4d9f4a288d476f375` روی شاخه `main`.
-- **Android APK #1090:** Run ID `50510205101` — [مشاهده اجرای Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50510205101).
-- **Job ساخت و اعتبارسنجی APK:** `Build and verify Android debug APK` — Job ID `155852597395` — `success`.
-- **مراحل اصلی:** نصب وابستگی‌ها، اجرای Frontend و Match Engine tests، آماده‌سازی کلید امضای Debug، بررسی پیکربندی Backend API، ساخت Web و Android package، اعتبارسنجی APK و Upload همگی موفق شدند.
-- **Job امنیت نشست Android:** `Verify Android Keystore encrypted session storage` — Job ID `155852597671` — `success`. مرحله `Run Android Keystore instrumentation tests` و Upload diagnostics نیز موفق شدند.
-- **Artifact APK:** `NEXIRA-Android-debug` — Artifact ID `17318269494` — اندازه `41,552,110 bytes` — SHA-256 بسته ZIP: `f943a0d8bdef44d501b635f8882b9664596e8afe80983d341c3de0bea78c9283` — منقضی نشده؛ زمان انقضا: 2027-01-02.
-- **Artifact تشخیصی Keystore:** `android-instrumentation-diagnostics` — Artifact ID `17319016711` — اندازه `609,581 bytes` — SHA-256 بسته ZIP: `ce79936602b0ff6ceb0d999c2f5f8cecf500386ac8345a05912f01e255ddaac7` — منقضی نشده؛ زمان انقضا: 2026-12-26.
-- **محدودیت هش:** هش‌های فوق متعلق به بسته‌های ZIP مربوط به Artifactها هستند، نه هش مستقل فایل APK داخل بسته.
-- **نتیجه GAP-XMODE-03:** تست‌های component/interaction افزوده‌شده و کل مسیر Frontend tests، Build، Verify و Upload در Android CI موفق شدند؛ آزمون‌های Keystore نیز موفق‌اند. معیار CI این شکاف تأمین شد و GAP-XMODE-03 در محدوده تست‌های خودکار UI Quick Battle بسته می‌شود. این نتیجه جایگزین پذیرش دستی روی گوشی یا آزمون Backend/Provider زنده نیست.
-- **گام بعدی:** رسیدگی به GAP-XMODE-04 — تست تعاملی دروازه Guest برای Quick Battle و مسیر Registered → Quick Battle.
-
-
-### 2026-12-19 — GAP-XMODE-04 / استخراج دروازه Home Quick Battle و افزودن تست‌های تعاملی — CI در حال اجرا
-
-- **دامنه:** تست رگرسیون UI برای مسیر واقعی انتخاب کارت Quick Battle در Home؛ مقایسه رفتار Guest و کاربر احرازشده. منطق دسترسی `canAccessQuickBattle` و قرارداد محصول تغییر نکرده است.
-- **یافته مبنا:** پیش از این، تابع `canAccessQuickBattle` تست واحد داشت و handler داخل `App.jsx` پنجره ثبت‌نام را برای نشست غیرمجاز نشان می‌داد؛ اما کلیک روی کارت Home و تعامل با پنجره ثبت‌نام در تست UI پوشش نداشت.
-- **تغییر ساختاری محدود:** منطق نمایش کارت Home و پنجره ثبت‌نام به کامپوننت `QuickBattleEntryGate` منتقل شد و خود Home از همین کامپوننت استفاده می‌کند. افکت cinematic dissolve از طریق callback موجود حفظ شده است؛ مسیر Register همچنان به Profile و مسیر ورود مجاز به صفحه Quick Battle هدایت می‌شود.
-- **تست‌های جدید در `app/src/components/QuickBattleEntryGate.test.js`:**
-  1. Guest با کلیک روی کارت، پنجره Registration required را می‌بیند و callback ورود به Quick Battle فراخوانی نمی‌شود؛ انتخاب Create account به callback ثبت‌نام می‌رسد.
-  2. Guest می‌تواند پنجره را ببندد و در Home بماند؛ ورود به Quick Battle انجام نمی‌شود.
-  3. کاربر authenticated با کلیک روی همان کارت مستقیماً callback ورود به Quick Battle را اجرا می‌کند و پنجره ثبت‌نام نمایش داده نمی‌شود.
-- **فایل‌های تغییرکرده:** `app/src/App.jsx`، فایل جدید `app/src/components/QuickBattleEntryGate.jsx` و فایل تست جدید `app/src/components/QuickBattleEntryGate.test.js`.
-- **Commit کد:** `6695b4f8e164ef3e919c6cb41530f5645ac482e5` روی `main`.
-- **وضعیت Android CI:** NEXIRA Android APK #1091 — Run ID `50510954158` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50510954158)؛ در زمان ثبت این رکورد `queued` است. اجرای Frontend tests، Build و Keystore هنوز نتیجه ندارند.
-- **مرز ادعا:** تست‌ها تعامل کامپوننت واقعی استفاده‌شده در Home و callbackهای مسیریابی را پوشش می‌دهند؛ این‌ها پذیرش کامل end-to-end کل App روی دستگاه فیزیکی یا آزمون Backend زنده نیستند.
-- **وضعیت GAP-XMODE-04:** باز؛ تا موفقیت تست‌های Frontend و Build/Verify/Upload در CI بسته نمی‌شود.
-- **گام بعدی:** بررسی Android APK #1091؛ در صورت شکست، علت از لاگ استخراج و فقط اصلاح لازم انجام شود.
-
-
-### 2026-12-20 — GAP-XMODE-04 / نتیجه نهایی Android APK #1092 و Backend CI #1347
-
-- **اصلاح پس از اجرای ناموفق قبلی:** Android APK #1091 روی Commit کد `6695b4f8e164ef3e919c6cb41530f5645ac482e5` در مرحله Frontend tests متوقف شد؛ 254 تست اجرا شد، 253 موفق و یک تست ساختاری قدیمی در `app/src/i18n.test.js` شکست خورد، زیرا هنوز منطق قبلی inline در `App.jsx` را انتظار داشت. تست‌های جدید `QuickBattleEntryGate` موفق بودند. این شکست به‌عنوان ناسازگاری assertion با refactor ثبت می‌شود، نه نقص اثبات‌شده در رفتار محصول.
-- **Commit اصلاح تست:** `a41d6171f001a3672221e38b863d25a91a82a51f` — پیام `test(quick-battle): align access contract with entry gate component`. تست ساختاری با معماری جدید هماهنگ شد و اکنون وجود `QuickBattleEntryGate`، منطق دسترسی، callbackهای Register/Enter و حفظ cinematic dissolve در App را بررسی می‌کند. منطق اجرایی محصول در این اصلاح تغییر نکرد.
-- **Android APK #1092:** Run ID `50595274758` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50595274758) — Commit آزموده‌شده دقیقاً `a41d6171f001a3672221e38b863d25a91a82a51f` — وضعیت `completed / success`.
-- **Job ساخت APK:** `Build and verify Android debug APK` — Job ID `156117820629` — `success`. نصب وابستگی‌ها، Frontend و Match Engine tests، آماده‌سازی کلید Debug، بررسی تنظیمات Backend API، ساخت Web و Android package، Verify و Upload همگی موفق شدند.
-- **Job Keystore:** `Verify Android Keystore encrypted session storage` — Job ID `156117820318` — `success`؛ آزمون instrumentation و Upload diagnostics نیز موفق شدند.
-- **Artifact APK:** `NEXIRA-Android-debug` — Artifact ID `17353312823` — اندازه `41,552,277 bytes` — SHA-256 بسته ZIP: `a42949679133118e63f8db275d0744e51f39112fe3fd8be482f63f9ddeaef906` — انقضا: 2027-01-03.
-- **Artifact تشخیصی Keystore:** ID `17353441478` — اندازه `612,899 bytes` — SHA-256 بسته ZIP: `fa1a91561319a7e3ff6296d6c6830077fb7c09cede69f5c995bc72f107de8522` — انقضا: 2026-12-27. هش‌ها مربوط به ZIP Artifact هستند، نه فایل APK خام.
-- **Backend CI #1347:** Run ID `50595388378` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50595388378) — Commit آزموده‌شده همان `a41d6171f001a3672221e38b863d25a91a82a51f` — وضعیت `completed / success`.
-- **Job Backend:** `Backend Quality Checks` — Job ID `156118169362` — `success`. تمام مراحل اصلی موفق شدند: Node.js 24، نصب وابستگی‌ها، Prisma format/schema/client، Migration روی PostgreSQL CI، Build تولیدی NestJS، Unit و PostgreSQL Integration tests، ESLint، اعتبارسنجی staging Compose و ساخت staging backend image.
-- **نتیجه GAP-XMODE-04:** تست‌های UI برای Guest gate و Registered entry با موفقیت در Android workflow اجرا شدند؛ Build/Verify/Upload APK و آزمون‌های Keystore موفق‌اند؛ Backend CI نیز روی همان Commit سبز است. بنابراین GAP-XMODE-04 در محدوده تست خودکار دروازه Home Quick Battle بسته می‌شود.
-- **حدود پذیرش:** این شواهد، تست کامپوننت/تعامل و CI را تأیید می‌کنند؛ پذیرش فیزیکی روی گوشی، رفتار شبکه/Backend زنده و آزمون دو دستگاه را اثبات نمی‌کنند و جایگزین آن‌ها نیستند.
-- **گام بعدی:** رسیدگی به GAP-XMODE-05 — بررسی و افزودن شواهد آزمون برای اینکه Quick Battle در هیچ مسیر settlement، XP و Ranking استاندارد را تغییر ندهد.
-
-
-### 2026-12-20 — GAP-XMODE-05 / ممیزی مرز Quick Battle با XP و Ranking استاندارد و افزودن رگرسیون PostgreSQL
-
-- **هدف:** اثبات اینکه تکمیل و نهایی‌سازی Quick Battle، XP/Progression و Ranking استاندارد 1v1/1vAI را تغییر نمی‌دهد؛ امتیاز Quick Battle فقط در رکوردها و نتیجه اختصاصی خودش باقی می‌ماند.
-- **قرارداد محصول:** سند `backend/docs/docs/NEX-QB-004-quick-battle-scoring-result-contract.md` در بخش‌های 1 و 5 صریحاً استفاده از `MatchSettlementService`، XP transactionها، Global Ranking و Seasonal Ranking استاندارد را برای Quick Battle ممنوع می‌کند. رقابت/رتبه‌بندی رویدادی Quick Battle موضوع مرحله‌ای جداست و در این شکاف بررسی نمی‌شود.
-- **یافته کد:** `QuickBattleResultFinalizationWorker` امتیازهای ده Round را در `QuickBattleAnswer.points` و یک `QuickBattleResult` immutable ثبت می‌کند و اعلان اختصاصی `QUICK_BATTLE_COMPLETED` می‌سازد. در مسیرهای بررسی‌شده، فراخوانی `MatchSettlementService` یا نوشتن مستقیم در Progression/Ranking وجود ندارد. `QuickBattleModule` نیز Workerهای اختصاصی Quick Battle را ثبت می‌کند؛ `MatchSettlementService` در ماژول Match باقی مانده است.
-- **مرز مهم:** `MatchSettlementService` برای Matchهای استاندارد است؛ XP را برای شرکت‌کنندگان انسانی 1v1/1vAI محاسبه می‌کند و Ranking را فقط برای 1v1 واجد شرایط می‌نویسد. این مسیر نباید به QuickBattleMatch تعمیم داده شود.
-- **پوشش قبلی:** تست PostgreSQL موجود در `quick-battle-question-generation.integration.spec.ts` چرخه ده Round، داوری، امتیاز 500، finalization هم‌زمان، یک نتیجه immutable و void فنی را بررسی می‌کرد؛ اما قبل از این اصلاح، snapshot یا assertion مستقیمی برای عدم تغییر `UserProgress`، `XPTransaction`، `GlobalUserRanking`، `UserRanking` و `RankingTransaction` نداشت. تست قدیمی «without creating competitive points» نیز قبل از نهایی‌سازی نتیجه متوقف می‌شد و اثبات عدم نوشتن ledgerها نبود.
-- **تست رگرسیون افزوده‌شده:** در سناریوی کامل ثبت‌شده Quick Battle برای یک کاربر تازه‌ساخته‌شده، وضعیت قبل از اجرای `QuickBattleResultFinalizationWorker` از `UserProgress`، همه `XPTransaction`های کاربر، `GlobalUserRanking`، `UserRanking`های فصلی و `RankingTransaction`های او snapshot می‌شود؛ پس از finalization هم‌زمان، retry و کنترل immutable بودن نتیجه، همان snapshot دوباره خوانده و با حالت قبل مقایسه می‌شود. هر تغییر ناخواسته در XP یا Ranking استاندارد باعث شکست تست می‌شود.
-- **فایل تغییرکرده:** `backend/src/modules/quick-battle/quick-battle-question-generation.integration.spec.ts`.
-- **Commit کد:** `b366837ef859289320a831d3c906424cb717b7d2` — پیام `test(quick-battle): prove result finalization skips standard progression` — شاخه `main`. سرشاخه main پس از Commit با API بررسی شد و دقیقاً روی همین Commit قرار داشت.
-- **وضعیت CI:** این Commit تازه ثبت شده و اجرای Backend CI/تست PostgreSQL برای آن هنوز نتیجه ندارد؛ هیچ ادعای اجرای موفق تست جدید مطرح نیست.
-- **وضعیت GAP-XMODE-05:** باز / در انتظار CI. بررسی کد و قرارداد نقص runtime مشخصی نشان نداد؛ شکاف باقی‌مانده، نبود آزمون منفی مستقیم برای عدم تغییر جداول Progression و Ranking بود که اکنون تست آن افزوده شده است.
-- **گام بعدی:** اجرای Backend CI روی Commit `b366837ef859289320a831d3c906424cb717b7d2` و بررسی مرحله Unit/PostgreSQL Integration و سایر مراحل تا نتیجه نهایی؛ در صورت شکست، فقط علت واقعی از لاگ استخراج و اصلاح شود.
-
-
-### 2026-12-20 — GAP-XMODE-05 / نتیجه نهایی Backend CI #1350 و Android APK #1093
-
-- **Commit مشترک آزموده‌شده:** `c352f8b180c0c36bc82784ae30650ce582567fdf` — هر دو Workflow روی همین SHA و شاخه `main` اجرا شدند.
-- **Backend CI #1350:** Run ID `50596304280` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50596304280) — وضعیت نهایی `completed / success`.
-- **Backend job:** `Backend Quality Checks` — Job ID `156121019204` — `success`. تمام مراحل موفق: Node.js 24، نصب وابستگی‌ها، Prisma format/schema/client، Migration روی PostgreSQL CI، Build تولیدی NestJS، Unit و PostgreSQL Integration tests، ESLint، اعتبارسنجی staging Compose و ساخت staging backend image.
-- **Android APK #1093:** Run ID `50596397800` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50596397800) — وضعیت نهایی `completed / success`.
-- **Job ساخت و بررسی APK:** `Build and verify Android debug APK` — Job ID `156121311233` — `success`. Frontend و Match Engine tests، بررسی تنظیمات Backend API، Build وب و Android، Verify و Upload همگی موفق شدند.
-- **Job Keystore:** `Verify Android Keystore encrypted session storage` — Job ID `156121311050` — `success`. آزمون Android Keystore instrumentation و Upload diagnostics نیز موفق شدند.
-- **Artifact APK:** `NEXIRA-Android-debug` — Artifact ID `17353409465` — اندازه `41,552,277 bytes` — SHA-256 بسته ZIP: `f3a645e10c2eaa31cbfd6f7568b9a0d31b9f3567febdf3ab4276519d09d79c69` — انقضا: 2027-01-03.
-- **Artifact تشخیصی Keystore:** ID `17354057201` — اندازه `599,732 bytes` — SHA-256 بسته ZIP: `59e48037877530a6b70a3135afdf84b974609a009503db49f30439e9467ca0b5` — انقضا: 2026-12-27. هش‌ها مربوط به ZIP Artifact هستند، نه فایل APK خام.
-- **نتیجه آزمون GAP-XMODE-05:** اجرای موفق Backend CI شامل موفقیت Unit و PostgreSQL Integration tests است؛ بنابراین آزمون کامل Quick Battle که قبل/بعد از finalization و retry، جداول `UserProgress`، `XPTransaction`، `GlobalUserRanking`، `UserRanking` و `RankingTransaction` را مقایسه می‌کند، در محیط PostgreSQL CI موفق شده است. این شاهد مستقیم عدم تغییر داده‌های XP و Ranking استاندارد در سناریوی آزموده‌شده است.
-- **نتیجه GAP-XMODE-05:** در محدوده نهایی‌سازی نتیجه Quick Battle و عدم نوشتن XP/Ranking استاندارد، بسته می‌شود. این نتیجه به معنای پذیرش فیزیکی گوشی، تست Backend زنده یا تأیید سایر مسیرهای رتبه‌بندی/رویداد Quick Battle نیست.
-- **گام بعدی:** بررسی دامنه و ضرورت GAP-XMODE-06 — ثبت‌نام‌شده 1vAI و settlement — با حفظ تمرکز اصلی روی 1v1 و بدون توسعه بی‌دلیل Quick Battle.
-
-
-### 2026-12-20 — GAP-XMODE-06 / آزمون یکپارچه settlement کاربر ثبت‌نام‌شده در 1vAI
-
-- **هدف:** اثبات در محیط PostgreSQL که کاربر ثبت‌نام‌شده در 1vAI پس از تکمیل معتبر مسابقه XP استاندارد دریافت می‌کند، ولی هیچ Ranking رقابتی 1v1 برای او ساخته نمی‌شود.
-- **یافته ممیزی کد:** `MatchSettlementService` شرکت‌کنندگان انسانی را جدا می‌کند، مالکیت کاربر ثبت‌نام‌شده یا Guest تبدیل‌شده را resolve و قفل می‌کند، XP را از پاسخ‌های persisted و وضعیت نهایی محاسبه می‌کند؛ شرط ورود به مسیر Ranking صریحاً `MatchMode.ONE_V_ONE` است. در نتیجه 1vAI واجد XP است، نه Ranking رقابتی.
-- **پوشش قبلی:** تست واحد `match-settlement.service.spec.ts` مسیر Guest در 1vAI و مسیر Guest تبدیل‌شده به کاربر ثبت‌نام‌شده را بررسی می‌کرد؛ اما سناریوی مستقیم MatchParticipant با `userId` ثبت‌شده در یک مسابقه 1vAI را در PostgreSQL و با ledger واقعی پوشش نمی‌داد.
-- **تغییر افزوده‌شده:** در `backend/src/modules/match/match-settlement-concurrency.integration.spec.ts` یک سناریوی PostgreSQL جدید اضافه شد: Match کامل‌شده ONE_V_AI با یک HUMAN ثبت‌نام‌شده و یک AI؛ کاربر انسانی پاسخ صحیح دارد اما AI برنده نتیجه authoritative است. settlement دو بار در تراکنش‌های جداگانه اجرا می‌شود.
-- **معیارهای assertion:** یک XPTransaction دقیقاً با مقدار 12 (2 پاسخ صحیح + 10 تکمیل)، UserProgress با totalXp=12، و دقیقاً یک ledger؛ هیچ GlobalUserRanking، UserRanking یا RankingTransaction برای این کاربر/مسابقه ایجاد نمی‌شود. اجرای دوباره settlement نباید XP را دوبرابر کند.
-- **Commit کد:** `a78a37da230a8aacb9049a32bee136574f868425` — پیام `test(1vai): verify registered-user progression settlement` — فقط تست یکپارچه تغییر کرده؛ کد runtime دست‌نخورده است.
-- **وضعیت شاخه:** تغییر روی `main` ثبت شده است. CI و اجرای واقعی PostgreSQL این تست هنوز در انتظار است.
-- **وضعیت GAP-XMODE-06:** باز / آماده راستی‌آزمایی. تا موفقیت Backend CI و اجرای تست PostgreSQL، بسته نمی‌شود.
-- **محدوده:** این آزمون، مسیر settlement و idempotency کاربر ثبت‌نام‌شده در 1vAI را پوشش می‌دهد؛ اتصال زنده AI Provider، پذیرش فیزیکی و اجرای کامل ده Round با AI زنده را اثبات نمی‌کند.
-- **گام بعدی:** اجرای Backend CI روی Commit کد و بررسی نتیجه تست PostgreSQL؛ سپس ثبت شواهد نهایی در همین دفتر.
-
-
-### 2026-12-20 — GAP-XMODE-06 / تحلیل شکست Backend CI #1353 و اصلاح Fixture مربوط به AI
-
-- **اجرای بررسی‌شده:** Backend CI #1353 — Run ID `50596963119` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50596963119) — نتیجه `completed / failure`.
-- **نتیجه تفکیکی:** مرحله ساخت APK در Workflow اندروید موفق بود؛ این نتیجه جایگزین Backend CI نیست و آزمون PostgreSQL مربوط به GAP-XMODE-06 را تأیید نمی‌کند.
-- **علت دقیق شکست:** تست جدید `settles a registered 1vAI participant into user XP exactly once without competitive ranking` در فایل `backend/src/modules/match/match-settlement-concurrency.integration.spec.ts` هنگام درج Participant نوع AI با Constraint دیتابیس `MatchParticipant_language_by_type_check` برخورد کرد. Migration مربوط به locale تصریح می‌کند `language` برای HUMAN الزامی و برای AI باید NULL باشد؛ Fixture تست اشتباهاً برای AI مقدار `en` می‌فرستاد.
-- **تفکیک اثر:** دو تست دیگر همان فایل موفق بودند؛ تست واحد `match-settlement.service.spec.ts` نیز 13 تست موفق داشت. این شکست ناشی از Fixture ناسازگار تست بود و به‌تنهایی شاهدی از نقص در کد runtime یا منطق Settlement نیست.
-- **اصلاح انجام‌شده:** فقط Fixture مربوط به AI در تست جدید اصلاح شد: `language: 'en'` به `language: null` تغییر یافت؛ هیچ کد production یا قرارداد دیتابیس تغییر نکرد.
-- **Commit اصلاح:** `9e320554ca90c1545a259a7e5e414e0600a44ca9` — پیام `test(1vai): respect AI participant locale constraint` — شاخه `main`.
-- **وضعیت GAP-XMODE-06:** همچنان باز / در انتظار اجرای مجدد Backend CI و موفقیت واقعی PostgreSQL Integration test.
-- **گام بعدی:** اجرای Backend CI روی Commit اصلاح‌شده، بررسی نتیجه Job و Step تست‌های Unit/PostgreSQL؛ در صورت موفقیت، ثبت شواهد نهایی و سپس بستن GAP فقط در محدوده آزمون خودکار settlement و idempotency.
+- **اجرای نهایی:** Backend CI **#1355** — Run ID `50597661626` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50597661626) — نتیجه `completed / success`.
+- **Commit دقیق آزموده‌شده:** `57778b8fa4817aa2ae252ef6ebdc6e9e48e583a2` روی شاخه `main`؛ این commit شامل اصلاح Fixture تست و همین ثبت append-only است.
+- **Job:** `Backend Quality Checks` — Job ID `156125269087` — `success`.
+- **مراحل اصلی:** Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client، Migration روی PostgreSQL CI، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، staging Compose validation و staging backend image build همگی موفق شدند. مرحله `Run unit and PostgreSQL integration tests` نیز با نتیجه `success` خاتمه یافت.
+- **نتیجه آزمون GAP-XMODE-06:** تست `settles a registered 1vAI participant into user XP exactly once without competitive ranking` در اجرای موفق Unit/PostgreSQL Integration قرار دارد. سناریو settlement کاربر ثبت‌نام‌شده در ONE_V_AI را دو بار در تراکنش‌های جداگانه اجرا و یکتایی XP ledger، مقدار XP مورد انتظار و نبود رکوردهای Ranking رقابتی را بررسی می‌کند. اجرای موفق Step تست‌ها، مدرک قبولی این سناریو در PostgreSQL CI است.
+- **تاریخچه شکست حفظ شد:** Backend CI #1353 به علت Fixture نامعتبر AI participant شکست خورده بود؛ مقدار locale برای AI به `null` اصلاح شد تا با Constraint دیتابیس سازگار باشد. شکست اولیه و علت آن در رکورد قبلی باقی است و این نتیجه موفق جایگزین یا حذف‌کننده تاریخچه نیست.
+- **مرز پذیرش:** هیچ کد Production در این GAP تغییر نکرد؛ این شکاف، فقدان مدرک یکپارچه برای settlement مستقیم کاربر ثبت‌نام‌شده در 1vAI بود. نتیجه حاضر فقط سناریوی خودکار settlement و idempotency در PostgreSQL CI را می‌بندد؛ اتصال AI Provider زنده، پذیرش فیزیکی، اجرای ده Round با AI زنده یا کل SEC-003 را تأیید نمی‌کند.
+- **وضعیت GAP-XMODE-06:** **بسته‌شده با مدرک** در محدوده آزمون خودکار PostgreSQL برای XP settlement و جلوگیری از Ranking رقابتی در 1vAI.
+- **گام بعدی:** بررسی محدود و مستند GAP-XMODE-07 برای هم‌ترازی NEX-BE-011؛ سپس ادامه معیارهای مستقل باقی‌مانده SEC-002. پذیرش واقعی دو دستگاه و Feature Flag عمومی 1v1 همچنان تا تکمیل پذیرش زنده باز می‌مانند.
