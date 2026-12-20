@@ -1416,3 +1416,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت GAP-XMODE-06:** باز / آماده راستی‌آزمایی. تا موفقیت Backend CI و اجرای تست PostgreSQL، بسته نمی‌شود.
 - **محدوده:** این آزمون، مسیر settlement و idempotency کاربر ثبت‌نام‌شده در 1vAI را پوشش می‌دهد؛ اتصال زنده AI Provider، پذیرش فیزیکی و اجرای کامل ده Round با AI زنده را اثبات نمی‌کند.
 - **گام بعدی:** اجرای Backend CI روی Commit کد و بررسی نتیجه تست PostgreSQL؛ سپس ثبت شواهد نهایی در همین دفتر.
+
+
+### 2026-12-20 — GAP-XMODE-06 / تحلیل شکست Backend CI #1353 و اصلاح Fixture مربوط به AI
+
+- **اجرای بررسی‌شده:** Backend CI #1353 — Run ID `50596963119` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50596963119) — نتیجه `completed / failure`.
+- **نتیجه تفکیکی:** مرحله ساخت APK در Workflow اندروید موفق بود؛ این نتیجه جایگزین Backend CI نیست و آزمون PostgreSQL مربوط به GAP-XMODE-06 را تأیید نمی‌کند.
+- **علت دقیق شکست:** تست جدید `settles a registered 1vAI participant into user XP exactly once without competitive ranking` در فایل `backend/src/modules/match/match-settlement-concurrency.integration.spec.ts` هنگام درج Participant نوع AI با Constraint دیتابیس `MatchParticipant_language_by_type_check` برخورد کرد. Migration مربوط به locale تصریح می‌کند `language` برای HUMAN الزامی و برای AI باید NULL باشد؛ Fixture تست اشتباهاً برای AI مقدار `en` می‌فرستاد.
+- **تفکیک اثر:** دو تست دیگر همان فایل موفق بودند؛ تست واحد `match-settlement.service.spec.ts` نیز 13 تست موفق داشت. این شکست ناشی از Fixture ناسازگار تست بود و به‌تنهایی شاهدی از نقص در کد runtime یا منطق Settlement نیست.
+- **اصلاح انجام‌شده:** فقط Fixture مربوط به AI در تست جدید اصلاح شد: `language: 'en'` به `language: null` تغییر یافت؛ هیچ کد production یا قرارداد دیتابیس تغییر نکرد.
+- **Commit اصلاح:** `9e320554ca90c1545a259a7e5e414e0600a44ca9` — پیام `test(1vai): respect AI participant locale constraint` — شاخه `main`.
+- **وضعیت GAP-XMODE-06:** همچنان باز / در انتظار اجرای مجدد Backend CI و موفقیت واقعی PostgreSQL Integration test.
+- **گام بعدی:** اجرای Backend CI روی Commit اصلاح‌شده، بررسی نتیجه Job و Step تست‌های Unit/PostgreSQL؛ در صورت موفقیت، ثبت شواهد نهایی و سپس بستن GAP فقط در محدوده آزمون خودکار settlement و idempotency.
