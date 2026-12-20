@@ -1387,3 +1387,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت CI:** این Commit تازه ثبت شده و اجرای Backend CI/تست PostgreSQL برای آن هنوز نتیجه ندارد؛ هیچ ادعای اجرای موفق تست جدید مطرح نیست.
 - **وضعیت GAP-XMODE-05:** باز / در انتظار CI. بررسی کد و قرارداد نقص runtime مشخصی نشان نداد؛ شکاف باقی‌مانده، نبود آزمون منفی مستقیم برای عدم تغییر جداول Progression و Ranking بود که اکنون تست آن افزوده شده است.
 - **گام بعدی:** اجرای Backend CI روی Commit `b366837ef859289320a831d3c906424cb717b7d2` و بررسی مرحله Unit/PostgreSQL Integration و سایر مراحل تا نتیجه نهایی؛ در صورت شکست، فقط علت واقعی از لاگ استخراج و اصلاح شود.
+
+
+### 2026-12-20 — GAP-XMODE-05 / نتیجه نهایی Backend CI #1350 و Android APK #1093
+
+- **Commit مشترک آزموده‌شده:** `c352f8b180c0c36bc82784ae30650ce582567fdf` — هر دو Workflow روی همین SHA و شاخه `main` اجرا شدند.
+- **Backend CI #1350:** Run ID `50596304280` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50596304280) — وضعیت نهایی `completed / success`.
+- **Backend job:** `Backend Quality Checks` — Job ID `156121019204` — `success`. تمام مراحل موفق: Node.js 24، نصب وابستگی‌ها، Prisma format/schema/client، Migration روی PostgreSQL CI، Build تولیدی NestJS، Unit و PostgreSQL Integration tests، ESLint، اعتبارسنجی staging Compose و ساخت staging backend image.
+- **Android APK #1093:** Run ID `50596397800` — [مشاهده Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/50596397800) — وضعیت نهایی `completed / success`.
+- **Job ساخت و بررسی APK:** `Build and verify Android debug APK` — Job ID `156121311233` — `success`. Frontend و Match Engine tests، بررسی تنظیمات Backend API، Build وب و Android، Verify و Upload همگی موفق شدند.
+- **Job Keystore:** `Verify Android Keystore encrypted session storage` — Job ID `156121311050` — `success`. آزمون Android Keystore instrumentation و Upload diagnostics نیز موفق شدند.
+- **Artifact APK:** `NEXIRA-Android-debug` — Artifact ID `17353409465` — اندازه `41,552,277 bytes` — SHA-256 بسته ZIP: `f3a645e10c2eaa31cbfd6f7568b9a0d31b9f3567febdf3ab4276519d09d79c69` — انقضا: 2027-01-03.
+- **Artifact تشخیصی Keystore:** ID `17354057201` — اندازه `599,732 bytes` — SHA-256 بسته ZIP: `59e48037877530a6b70a3135afdf84b974609a009503db49f30439e9467ca0b5` — انقضا: 2026-12-27. هش‌ها مربوط به ZIP Artifact هستند، نه فایل APK خام.
+- **نتیجه آزمون GAP-XMODE-05:** اجرای موفق Backend CI شامل موفقیت Unit و PostgreSQL Integration tests است؛ بنابراین آزمون کامل Quick Battle که قبل/بعد از finalization و retry، جداول `UserProgress`، `XPTransaction`، `GlobalUserRanking`، `UserRanking` و `RankingTransaction` را مقایسه می‌کند، در محیط PostgreSQL CI موفق شده است. این شاهد مستقیم عدم تغییر داده‌های XP و Ranking استاندارد در سناریوی آزموده‌شده است.
+- **نتیجه GAP-XMODE-05:** در محدوده نهایی‌سازی نتیجه Quick Battle و عدم نوشتن XP/Ranking استاندارد، بسته می‌شود. این نتیجه به معنای پذیرش فیزیکی گوشی، تست Backend زنده یا تأیید سایر مسیرهای رتبه‌بندی/رویداد Quick Battle نیست.
+- **گام بعدی:** بررسی دامنه و ضرورت GAP-XMODE-06 — ثبت‌نام‌شده 1vAI و settlement — با حفظ تمرکز اصلی روی 1v1 و بدون توسعه بی‌دلیل Quick Battle.
