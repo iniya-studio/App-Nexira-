@@ -232,7 +232,7 @@ export function getApprovedEvaluationCases(dataset: EvaluationDataset): Evaluati
     if (item.reviewedAt !== null) assertDatasetString(item.reviewedAt, `Evaluation case ${item.id} reviewedAt`);
     if (item.labelStatus === 'approved') {
       if (!item.reviewer || !item.reviewedAt ||
-          !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(item.reviewedAt) ||
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(item.reviewedAt) ||
           Number.isNaN(Date.parse(item.reviewedAt))) {
         throw new Error(`Approved evaluation case ${item.id} requires reviewer and valid reviewedAt`);
       }
