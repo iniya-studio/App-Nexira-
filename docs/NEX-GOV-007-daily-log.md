@@ -1473,3 +1473,14 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** این نتیجه صحت ساختاری artifact و اجرای تست‌ها را تأیید می‌کند، نه کیفیت واقعی AI Judge یا اعتبار مستقل Gold labels. Provider واقعی، داده نماینده همه localeهای هدف، adjudication مستقل و Locked Holdout همچنان وابستگی‌های باز هستند.
 - **وضعیت GAP-SEC003-02:** باز می‌ماند؛ هیچ Production threshold یا scoring behavior در این تغییر عوض نشده است.
 - **CI:** [Backend CI #1420](https://github.com/iniya-studio/App-Nexira-/actions/runs/50670165043)
+
+
+## 2026-12-20 — GAP-SEC003-02: strengthen evaluation rubric and reviewer timestamp validation
+
+- **یافته بازبینی تکمیلی:** پس از سخت‌گیری ساختار Dataset، مشخص شد اعتبارسنجی gradingRubric صرفاً به «object بودن» اکتفا می‌کند؛ بنابراین rubric خالی یا فاقد مفهوم الزامی می‌توانست وارد مجموعه approved شود. همچنین Date.parse به‌تنهایی رشته‌های تاریخ غیر ISO را نیز می‌پذیرد.
+- **اصلاح rubric:** هر case اکنون باید gradingRubric.requiredConcepts را به‌صورت آرایه غیرخالی از رشته‌های یکتا و غیرخالی داشته باشد. تنها فیلدهای اختیاری پشتیبانی‌شده acceptEquivalentWording از نوع boolean و notes غیرخالی هستند؛ فیلد ناشناخته رد می‌شود. این حداقل قرارداد با rubric مورد استفاده در قرارداد تولید سؤال هم‌راستا است.
+- **اصلاح metadata بازبینی:** برای case با وضعیت approved، reviewedAt باید timestamp کامل ISO-8601/RFC3339 با timezone باشد و علاوه بر الگوی صریح، از نظر تاریخ نیز قابل parse باشد. این کنترل صرفاً قالب metadata را بررسی می‌کند و هویت یا صلاحیت واقعی reviewer را اثبات نمی‌کند.
+- **Regression tests:** fixtureهای evaluator دارای requiredConcepts شدند؛ تست‌های rubric خالی/نامعتبر و timestamp غیر ISO افزوده شدند.
+- **Commits:** evaluator rubric validation e82860951eb3eb72f17ef0227f008634900a27d0؛ regression tests 06de31ed0aa3514104fa123b5165f9afffa6b87e؛ اصلاح regex timestamp e30c28da8f54b29af620dc5bac395116c72f2cd5.
+- **Verification:** اجرای Backend CI برای commitهای این مرحله هنوز لازم است؛ تا CI سبز و بررسی job/test logs، این اصلاحات تأییدشده اعلام نمی‌شوند.
+- **مرز تأیید:** هیچ Gold label، dataset seed content، metric formula، production threshold یا scoring behavior تغییر نکرده است. این اصلاح فقط validation ورودی‌های evaluation را سخت‌گیرانه‌تر می‌کند. GAP-SEC003-02 باز می‌ماند؛ live Provider predictions، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout همچنان لازم‌اند.
