@@ -124,7 +124,7 @@ export function validateAiJudgeRunManifest(
     throw new Error('Run manifest locales must exactly match approved dataset locales');
   }
   requiredString(input.startedAt, 'startedAt');
-  if (Number.isNaN(Date.parse(input.startedAt)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(input.startedAt)) {
+  if (Number.isNaN(Date.parse(input.startedAt)) || !/^\d{4}-\d{2}-\d{2}T/.test(input.startedAt)) {
     throw new Error('startedAt must be an ISO-8601 timestamp');
   }
   assertStringArray(input.sourceBatches, 'sourceBatches');
