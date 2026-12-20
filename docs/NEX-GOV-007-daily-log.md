@@ -1464,3 +1464,12 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Commits:** validator 41c8b03150fd687026b669eb658d6e37ae6af555؛ تست‌ها 72ed088200b105dae89480ef48826878c02e658a.
 - **Verification:** اجرای Backend CI برای این تغییرات هنوز لازم است؛ تا دریافت نتیجه سبز، این گام تأییدشده اعلام نمی‌شود.
 - **مرز تغییر:** هیچ داده gold، metric formula، confidence threshold یا رفتار Production تغییر نکرده است. این کنترل فقط صحت ساختار artifact ارزیابی را سخت‌گیرانه‌تر می‌کند. GAP-SEC003-02 همچنان باز است.
+
+## 2026-12-20 — Backend CI #1420: تأیید strict validation دیتاست AI Judge
+
+- **نتیجه:** Backend CI #1420 با Run ID `50670165043` روی `main` و commit `74e116cd09b30d732cd414f78bd6976deee16ae8` با وضعیت `success` کامل شد.
+- **Job:** `Backend Quality Checks` با موفقیت خاتمه یافت؛ تمام ۱۴ مرحله اصلی از Initialize containers و Checkout تا Prisma validation/migrations، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و Staging image build موفق شدند.
+- **دامنه تأیید:** CI تغییرات strict dataset/case validation و regression tests را در pipeline تأیید کرد. شکست CI قبلی یا سوابق آن حذف نشده‌اند.
+- **مرز تأیید:** این نتیجه صحت ساختاری artifact و اجرای تست‌ها را تأیید می‌کند، نه کیفیت واقعی AI Judge یا اعتبار مستقل Gold labels. Provider واقعی، داده نماینده همه localeهای هدف، adjudication مستقل و Locked Holdout همچنان وابستگی‌های باز هستند.
+- **وضعیت GAP-SEC003-02:** باز می‌ماند؛ هیچ Production threshold یا scoring behavior در این تغییر عوض نشده است.
+- **CI:** [Backend CI #1420](https://github.com/iniya-studio/App-Nexira-/actions/runs/50670165043)
