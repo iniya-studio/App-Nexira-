@@ -1437,3 +1437,11 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Regression coverage:** Added tests for extra prediction fields, null entries, and unsupported decisions. Corrected the Windows filename regression test to exercise a single actual backslash rather than a doubled separator.
 - **Commits:** evaluator `35c8dd3e6c1daedcf50cffa91a7eea55885da4c8`; evaluator tests `97710a0fecbabad20c1361fec1d4bca12df7e9fe`; manifest filename test `a780ab842d55361e86f7c63c7ac9927ddc470e5b`.
 - **Verification boundary:** These changes are not validated until a new Backend CI run passes. No production judge scoring, confidence threshold, provider behavior, or dataset labels were changed. GAP-SEC003-02 remains open pending representative live-provider predictions, formal multilingual adjudication, and locked-holdout evaluation.
+
+## 2026-12-20 — Backend CI #1414 failure and test typing correction
+
+- **CI #1414:** Run ID `50665339052`, commit `4583bb6e04e2f3427b9da66f2715613e45f7dd61`. Prisma formatting/schema validation, client generation, PostgreSQL migrations, and NestJS production build succeeded. The unit/integration test step failed before running `ai-judge-evaluation.spec.ts`.
+- **Root cause:** TS2353 in the new extra-property regression assertion: the test object intentionally included `provider`, which is not part of the static `JudgePrediction` type. This was a test-fixture compile-time typing issue, not a runtime evaluator assertion failure. The separate manifest suite passed all 6 tests; session service suite passed all 10 tests.
+- **Correction:** Kept the runtime extra-field test intact while marking the deliberately malformed test fixture as `never`, allowing the test to exercise runtime validation instead of being rejected by TypeScript first.
+- **Fix commit:** `fe043189a12ba8d602fb6eb070fdc68617f313f5`.
+- **Verification:** A fresh Backend CI run is required. No claim is made that the evaluator regression suite passed yet. The earlier CI #1414 remains recorded as failed; GAP-SEC003-02 remains open.
