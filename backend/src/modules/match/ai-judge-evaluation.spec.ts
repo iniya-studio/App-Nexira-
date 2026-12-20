@@ -85,6 +85,25 @@ describe('AI Judge evaluation metrics', () => {
       .toThrow('must be CORRECT, INCORRECT, or UNCERTAIN');
   });
 
+  it('rejects malformed dataset and case structures before calculating metrics', () => {
+    const malformedCase = { ...reviewedDataset.cases[0], tags: ['valid', ''] };
+    const withMalformedTags = { ...reviewedDataset, cases: [malformedCase] };
+    expect(() => getApprovedEvaluationCases(withMalformedTags)).toThrow('tags must be a non-empty array');
+
+    const withoutLabelSource = { ...reviewedDataset.cases[0], labelSource: '' };
+    expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [withoutLabelSource] }))
+      .toThrow('labelSource must be a non-empty string');
+
+    expect(() => getApprovedEvaluationCases({
+      ...reviewedDataset,
+      cases: [null as never],
+    })).toThrow('must be an object');
+
+    const extraDatasetField = { ...reviewedDataset, untracked: true };
+    expect(() => getApprovedEvaluationCases(extraDatasetField as never))
+      .toThrow('Evaluation dataset must contain exactly');
+  });
+
   it('requires reviewer identity and timestamp before accepting an approved label', () => {
     const invalid = { ...reviewedDataset, cases: [{ ...reviewedDataset.cases[0], reviewer: null }] };
     expect(() => getApprovedEvaluationCases(invalid)).toThrow('requires reviewer');
