@@ -2,15 +2,15 @@
 
 **Project:** NEXIRA  
 **Version:** 1.4  
-**Status:** Match entry, round start, safe question delivery, and answer acceptance implemented and CI-verified; not a playable release  
-**Target branch:** `feature/backend-foundation`  
+**Status:** 1vAI match entry, round start, safe question delivery, and answer acceptance implemented and CI-verified; public 1v1 matchmaking is implemented separately and remains acceptance-gated  
+**Target branch:** `main`  
 **Related contract:** NEX-BE-006 Match Core & Synchronized Round Contracts
 
 ## 1. Implemented scope
 
 The backend currently contains:
 
-- Authenticated creation of a persisted 1vAI match shell and participant-only match reads.
+- Authenticated creation of a persisted 1vAI match with required Category + Subcategory selection and participant-only match reads.
 - Internal 1v1 aggregate creation for trusted matchmaking; no public matchmaking route yet.
 - Trusted first/next-round activation from a generated question package.
 - PostgreSQL row locking for per-match round transitions and per-round answer submissions.
@@ -20,7 +20,7 @@ The backend currently contains:
 - Authenticated answer submission with server-derived acceptance time, one-answer-per-participant enforcement, and idempotent retry handling.
 - A minimal answer receipt that reveals neither response correctness nor score.
 
-The AI participant row remains a persistence placeholder. It is not a functioning AI opponent, and the current question package is supplied by a trusted caller; a real AI Question Generator provider is still required.
+The AI participant is backed by the server-side AI Opponent worker and provider adapter; generated questions and answer adjudication use the dedicated server-side provider workers. Live provider acceptance remains dependent on deployed credentials and service configuration.
 
 ## 2. Authenticated Match API
 
@@ -28,10 +28,10 @@ The AI participant row remains a persistence placeholder. It is not a functionin
 
 - **Method:** `POST`
 - **Path:** `/api/v1/matches/ai`
-- **Body:** empty
+- **Body:** `{ "category": "science", "subcategoryId": "physics", "language": "en" }` (category and subcategory are required; language is optional)
 - **Authentication:** access-token/session guard
 
-Creates a `WAITING` match with the authenticated HUMAN principal and one AI placeholder participant.
+Creates a `WAITING` match with the authenticated HUMAN principal and one AI participant. The API rejects missing, empty, or malformed category/subcategory values; the selected pair is validated against the server's canonical category catalog before match or question-generation job creation.
 
 ### Read match summary
 
