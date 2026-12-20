@@ -1289,3 +1289,14 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **تکمیل شواهد GAP-SEC003-03:** Adapter تست exact category/subcategory echo و prompt topic constraints دارد؛ سند NEX-BE-010-cross-locale نیز صریحاً تأیید می‌کند که semantic topic-verification مستقل پیاده‌سازی نشده است. بنابراین تطبیق شناسه به‌تنهایی تضمین نمی‌کند محتوای سؤال واقعاً درباره زیرموضوع انتخاب‌شده باشد.
 - **موارد نیازمند تصمیم محصول/عملیات:** provider fallback و operational metrics/alerts در NEX-BE-008 pending هستند. مسیر فعلی برای خطای terminal، retry محدود و technical void امن دارد؛ اجباری‌بودن fallback و سطح metrics/alerts برای V1 باید قبل از پیاده‌سازی تعیین شود، نه اینکه بدون تصمیم فرض شوند.
 - **وضعیت:** پنج GAP اولیه SEC-003 شناسایی شده‌اند؛ هنوز هیچ‌کدام بسته نشده‌اند. آزمون زنده Provider، کیفیت مدل و پذیرش دستگاهی همچنان وابستگی خارجی‌اند.
+### 2026-12-20 — طبقه‌بندی موقت شکاف‌های SEC-003
+
+- **GAP-SEC003-01 | P1 | پوشش آزمون:** تکرار سه‌باره `UNCERTAIN` تا `FAILED` و سپس technical void/replacement در PostgreSQL integration آزموده نشده؛ مسیر provider timeout آزموده شده و مسیر UNCERTAIN→موفقیت نیز جداگانه پوشش دارد.
+- **GAP-SEC003-02 | P1 | کیفیت داوری AI:** evaluation set نماینده، گزارش calibration و confidence threshold متصل به judge policy version در مخزن/شواهد پیدا نشد؛ این مورد برای اعتبار امتیازدهی پاسخ تشریحی مهم است.
+- **GAP-SEC003-03 | P1/P2 | کیفیت موضوع سؤال:** Question Generator فقط prompt constraint و exact ID echo برای Category/Subcategory دارد؛ semantic topic verification مستقل وجود ندارد. سطح اولویت نهایی پس از تعیین معیار محصول مشخص شود.
+- **GAP-SEC003-04 | P2 | هم‌ترازی مستندات:** NEX-BE-007، NEX-BE-008 و NEX-BE-009 question-generation-recovery وضعیت/branch/قابلیت‌های منسوخ دارند و باید با main و شواهد CI جاری هم‌راستا شوند.
+- **GAP-SEC003-05 | P1 | قرارداد ورودی API:** CreateAiMatchDto اجازه حذف Category و Subcategory را می‌دهد و MatchService در نبود آن‌ها به legacy `general` می‌رود؛ UI عادی انتخاب زیرموضوع را انجام می‌دهد، اما مرز API این قاعده را enforce نمی‌کند.
+- **GAP-SEC003-06 | P2 | عملیات و مشاهده‌پذیری:** NEX-BE-008 operational metrics/alerts را pending اعلام کرده و جست‌وجوی مخزن مدرک metrics/alerting ویژه Question Generator، AI Opponent و AI Judge پیدا نکرده است؛ سطح لازم برای V1 باید مشخص شود.
+- **تصمیم باز، نه GAP قطعی:** provider fallback در NEX-BE-008 pending است؛ مسیر فعلی bounded retry + technical void امن دارد. باید تعیین شود fallback provider الزام V1 است یا رفتار technical-void برای انتشار کافی است.
+- **وابستگی‌های خارجی، خارج از GAPهای مستقل:** credential/model واقعی، استقرار HTTPS/API/PostgreSQL، live generation/judging/opponent response و QA واقعی کیفیت ۲۰ locale. این موارد فقط پس از فراهم‌شدن سرویس زنده قابل پذیرش‌اند.
+- **وضعیت:** ممیزی SEC-003 هنوز نهایی نیست؛ این شش GAP بسته نشده‌اند و اولویت/معیار پذیرش نهایی باید قبل از اصلاح هرکدام ثبت شود.
