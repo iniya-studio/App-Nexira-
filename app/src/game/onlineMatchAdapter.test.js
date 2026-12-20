@@ -26,16 +26,33 @@ function makeApi(overrides = {}) {
   return { api, calls };
 }
 
-test('starts a server-owned 1vAI match with the selected category and language', async () => {
+test('starts a server-owned 1vAI match with the selected category, subcategory, and language', async () => {
   const { api, calls } = makeApi();
   const adapter = createOnlineMatchAdapter(api);
-  const view = await adapter.start({ category: 'science', language: 'fa' });
+  const view = await adapter.start({ category: 'science', subcategoryId: 'physics', language: 'fa' });
   assert.equal(view.matchId, 'match-1');
   assert.equal(view.isOnline, true);
   assert.equal(view.phase, 'waiting-question');
-  assert.deepEqual(calls[0], ['createAiMatch', { category: 'science', language: 'fa' }]);
+  assert.deepEqual(calls[0], ['createAiMatch', { category: 'science', subcategoryId: 'physics', language: 'fa' }]);
 });
 
+
+
+test('rejects a 1vAI start without a category and subcategory before calling the API', async () => {
+  const { api, calls } = makeApi();
+  const adapter = createOnlineMatchAdapter(api);
+
+  await assert.rejects(
+    adapter.start({ category: 'science', language: 'en' }),
+    /category and subcategory selection is required/,
+  );
+  await assert.rejects(
+    adapter.start({ subcategoryId: 'physics', language: 'en' }),
+    /category and subcategory selection is required/,
+  );
+  assert.equal(calls.some(([name]) => name === 'createAiMatch'), false);
+  assert.equal(adapter.getView(), null);
+});
 
 test('sends the selected subcategory to the server and keeps it in the match snapshot', async () => {
   const { api, calls } = makeApi({
@@ -63,7 +80,7 @@ test('loads a generated question only after server readiness starts the shared c
     }),
   });
   const adapter = createOnlineMatchAdapter(api);
-  await adapter.start({ category: 'logic', language: 'en' });
+  await adapter.start({ category: 'education-mathematics', subcategoryId: 'logic-puzzles', language: 'en' });
   const view = await adapter.refresh();
   assert.equal(view.phase, 'question');
   assert.equal(view.question.answerType, 'FREE_TEXT');
@@ -86,7 +103,7 @@ test('submits free-text answers with one stable idempotency key and waits for se
     }),
   });
   const adapter = createOnlineMatchAdapter(api, { createKey: () => 'stable-answer-key-123' });
-  await adapter.start({ category: 'knowledge', language: 'en' });
+  await adapter.start({ category: 'geography', subcategoryId: 'countries', language: 'en' });
   await adapter.refresh();
   const view = await adapter.submitAnswer('Paris');
   assert.equal(view.phase, 'waiting-result');
@@ -151,7 +168,7 @@ test('stores only machine-readable error descriptors in the online match view', 
     },
   });
   const adapter = createOnlineMatchAdapter(api);
-  await assert.rejects(adapter.start({ category: 'science', language: 'en' }));
+  await assert.rejects(adapter.start({ category: 'science', subcategoryId: 'physics', language: 'en' }));
   const viewError = adapter.getView().error;
   assert.deepEqual(viewError, { code: 'NETWORK_ERROR', status: 503 });
   assert.equal(JSON.stringify(viewError).includes('private backend diagnostic text'), false);
