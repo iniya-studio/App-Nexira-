@@ -23,10 +23,10 @@ Locale is a presentation and evaluation context, never a matchmaking advantage o
 
 ## 3. Queue compatibility and concurrency
 
-- Compatibility key is normalized `category` only. Locale must not be part of the advisory-lock bucket, candidate SQL predicate, expiry bucket predicate or compatibility index.
+- Compatibility key is the normalized `category` plus selected `subcategoryId`. Locale must not be part of the advisory-lock bucket, candidate SQL predicate, expiry bucket predicate or compatibility index.
 - Preserve principal-level serialization and row locking. Pairing remains atomic and FIFO among compatible entries.
 - Every queue entry retains its own locale. A paired match can contain two distinct locales.
-- Cancel and enqueue must use the same category bucket lock order. Tests must cover concurrent cross-locale enqueues, cancellation races and self-pair prevention.
+- Cancel and enqueue must use the same category+subcategory bucket lock order. Tests must cover concurrent cross-locale enqueues, cancellation races and self-pair prevention.
 - Reject unsupported locale IDs before opening the transaction.
 
 ## 4. One semantic question, multiple locale renderings
@@ -67,8 +67,8 @@ Locale is a presentation and evaluation context, never a matchmaking advantage o
 
 ## 8. Required automated acceptance
 
-1. Same-locale and cross-locale (LTR/LTR, RTL/RTL, LTR/RTL) 1v1 pairing succeeds for equal categories.
-2. Different categories never pair; locale difference alone never prevents pairing.
+1. Same-locale and cross-locale (LTR/LTR, RTL/RTL, LTR/RTL) 1v1 pairing succeeds for equal category+subcategory selections.
+2. Different categories or different subcategories never pair; locale difference alone never prevents pairing.
 3. Each participant receives the same semantic question and identical question/round IDs, option IDs/order, answer type, deadline and difficulty, but sees only their own locale rendering.
 4. Each participant's language snapshot survives profile language changes, reconnect and recovery.
 5. A missing/invalid locale rendering blocks question publication; no silent English/canonical fallback.
@@ -83,11 +83,11 @@ Locale is a presentation and evaluation context, never a matchmaking advantage o
 
 - 02A.1 — Implement and test server locale registry (20 target IDs) and trusted principal locale resolution.
 - 02A.2 — Add MatchParticipant locale snapshot and additive migration/backfill.
-- 02A.3 — Make matchmaking category-only while retaining per-entry locale.
-- 02A.4 — Expand generation context to all HUMAN participant locales; generate one semantic question with locale-specific prompt, expected answer, option text and grading rubric; reject duplicate/missing locales and option-ID/order mismatches. (Implementation committed; CI evidence pending)
-- 02A.4a — Enforce the canonical 23/115 category taxonomy at match entry and exact category/subcategory echo in the strict AI output contract. (Implementation committed on localization work branch; execution evidence pending)
-- 02A.5 — Resolve participant locale in question delivery and free-text Judge processing from the immutable participant snapshot; ignore caller locale for match question reads and reject missing cross-locale renderings. (Implementation committed; integration evidence pending)
-- 02A.6 — Add cross-locale PostgreSQL integration and security regression tests for same semantic question delivery, stable option IDs, server-authoritative locale and localized Judge input. (Regression tests committed; execution pending)
-- 02A.7 — Enable only after CI and release gates are evidenced.
+- 02A.3 — Implement category+subcategory compatibility while retaining each participant's immutable locale snapshot. **Implemented on `main`;** queue compatibility and PostgreSQL coverage use category+subcategory, with locale excluded from the pairing key.
+- 02A.4 — Expand generation context to all HUMAN participant locales; generate one semantic question with locale-specific prompt, expected answer, option text and grading rubric; reject duplicate/missing locales and option-ID/order mismatches. **Implemented on `main`;** the generator validates exact requested locale coverage and stable option IDs.
+- 02A.4a — Enforce the canonical 23/115 category taxonomy at match entry and exact category/subcategory echo in the strict AI output contract. **Implemented on `main`;** invalid pairs are rejected before question-job creation and provider output must echo the requested selection.
+- 02A.5 — Resolve participant locale in question delivery and free-text Judge processing from the immutable participant snapshot; ignore caller locale for match question reads and reject missing cross-locale renderings. **Implemented and covered by PostgreSQL integration tests on `main`.**
+- 02A.6 — Add cross-locale PostgreSQL integration and security regression tests for same semantic question delivery, stable option IDs, server-authoritative locale and localized Judge input. **Implemented and CI-verified on `main`;** Backend CI #1322 passed on the corresponding integration-test change set, including all enabled locale snapshots. The 1vAI Judge routing suite also exercises all 20 immutable participant locale snapshots.
+- 02A.7 — Production acceptance remains open: verify all 20 locale UI/content quality, real provider-generated cross-locale question equivalence, and cross-locale two-device gameplay against deployed HTTPS Backend before enabling public 1v1.
 
-No implementation item is DONE solely because this contract exists.
+The implementation status above is based on current `main` code and CI evidence, not on this contract alone. Automated locale-ID and persistence tests do not establish human-quality translation or semantic equivalence of live provider output.
