@@ -1,18 +1,22 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsDefined, IsIn, IsNotEmpty, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ENABLED_LOCALES, normalizeLocaleCode } from '../../../common/localization/locale-registry';
 
 export class CreateAiMatchDto {
-  @IsOptional()
+  @IsDefined()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsString()
+  @IsNotEmpty()
   @Length(1, 64)
-  category?: string;
+  category!: string;
 
-  @IsOptional()
+  @IsDefined()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsString()
+  @IsNotEmpty()
   @Length(1, 64)
   @Matches(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/)
-  subcategoryId?: string;
+  subcategoryId!: string;
 
   @IsOptional()
   @Transform(({ value }) => typeof value === 'string' ? normalizeLocaleCode(value) : value)
