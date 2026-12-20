@@ -197,14 +197,18 @@ test('Quick Battle home entry requires an authenticated account and offers guest
     assert.ok(COPY[locale].quickBattleRegistration.dismiss);
   }
   const appSource = await readFile(new URL('./App.jsx', import.meta.url), 'utf8');
+  const entryGateSource = await readFile(new URL('./components/QuickBattleEntryGate.jsx', import.meta.url), 'utf8');
   const quickBattleSource = await readFile(new URL('./components/QuickBattleScreen.jsx', import.meta.url), 'utf8');
-  assert.match(appSource, /const openQuickBattle = useCallback\(\(\) =>/);
-  assert.match(appSource, /canAccessQuickBattle\(sessionState\.status\)/);
+  assert.match(entryGateSource, /canAccessQuickBattle\(sessionStatus\)/);
+  assert.match(entryGateSource, /setRegistrationPromptOpen\(true\)/);
+  assert.match(entryGateSource, /onEnter\?\.\(\)/);
+  assert.match(entryGateSource, /onRegister\?\.\(\)/);
+  assert.match(entryGateSource, /text\.quickBattleRegistration\.(title|description|register|dismiss)/);
+  assert.match(appSource, /<QuickBattleEntryGate/);
+  assert.match(appSource, /onEnter=\{\(\) => navigate\('quick-battle'\)\}/);
+  assert.match(appSource, /onRegister=\{\(\) => navigate\('profile'\)\}/);
+  assert.match(appSource, /onPress=\{\(event, activate\) => triggerCinematicDissolve\(event\.currentTarget, activate, cinematicPressTimersRef\.current\)\}/);
   assert.match(quickBattleSource, /!canAccessQuickBattle\(sessionStatus\)/);
-  assert.match(appSource, /navigate\('quick-battle'\)/);
-  assert.match(appSource, /onClick=\{\(event\) => triggerCinematicDissolve\(event\.currentTarget, openQuickBattle, cinematicPressTimersRef\.current\)\}/);
-  assert.match(appSource, /showQuickBattleRegistrationPrompt &&/);
-  assert.match(appSource, /navigate\('profile'\)/);
   assert.match(appSource, /screen === 'quick-battle'.*QuickBattleScreen/s);
   assert.match(quickBattleSource, /createQuickBattleApi/);
   assert.match(quickBattleSource, /text\.home\.quickBattle/);
