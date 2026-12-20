@@ -1445,3 +1445,13 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Correction:** Kept the runtime extra-field test intact while marking the deliberately malformed test fixture as `never`, allowing the test to exercise runtime validation instead of being rejected by TypeScript first.
 - **Fix commit:** `fe043189a12ba8d602fb6eb070fdc68617f313f5`.
 - **Verification:** A fresh Backend CI run is required. No claim is made that the evaluator regression suite passed yet. The earlier CI #1414 remains recorded as failed; GAP-SEC003-02 remains open.
+
+## 2026-12-20 — Backend CI #1416: تأیید اصلاح test fixture در GAP-SEC003-02
+
+- **نتیجه CI #1416:** Backend Quality Checks با Run ID `50666003180` روی شاخه `main` و commit `6e8a9787a918a278e22dfe86cd97d20393d87ffd` با موفقیت کامل شد. Job اصلی `Backend Quality Checks` با وضعیت `success` خاتمه یافت.
+- **شواهد مراحل:** هر ۱۴ مرحله اصلی موفق بودند: Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema validation/client generation، اعمال migrationها روی PostgreSQL CI، NestJS production build، Unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose و ساخت Staging Backend image.
+- **شواهد regression suite:** پس از اصلاح fixture تستی که در CI #1414 به‌علت TS2353 مانع کامپایل شده بود، مجموعه `ai-judge-evaluation.spec.ts` با ۵ تست موفق و `ai-judge-run-manifest.spec.ts` با ۶ تست موفق اجرا شدند. Session service suite نیز ۱۰ تست موفق داشت.
+- **رابطه با CI #1414:** شکست #1414 و علت آن در ثبت قبلی بدون حذف یا بازنویسی باقی می‌ماند. #1416 اجرای موفق commit اصلاحی است و نشان می‌دهد اصلاح fixture اجازه داده تست‌های runtime مربوط به evaluator اجرا و موفق شوند.
+- **مرز تأیید:** این CI صحت فنی validation/evaluator و Manifest را در محیط تست تأیید می‌کند؛ کیفیت تصمیم‌های Provider واقعی، نمایندگی داده‌ها، صحت برچسب‌های gold، کالیبراسیون در شرایط واقعی و آمادگی انتشار را اثبات نمی‌کند.
+- **وضعیت GAP-SEC003-02:** همچنان باز است تا predictions واقعی Provider، نمونه‌های نماینده برای localeهای هدف، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش از پیش تثبیت‌شده فراهم و ارزیابی شوند. هیچ threshold یا رفتار امتیازدهی Production در این گام تغییر نکرده است.
+- **CI:** [Backend CI #1416](https://github.com/iniya-studio/App-Nexira-/actions/runs/50666003180)
