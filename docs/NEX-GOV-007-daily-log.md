@@ -1419,3 +1419,13 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **شواهد:** Backend CI #1404 Run ID `50655904515`؛ تست Manifest نشان داد 3/5 تست شکست خورده‌اند. تست‌های session در snippet انتهایی 10/10 موفق بوده‌اند؛ exit code 123 حاصل شکست زودتر در suite Manifest و اجرای تجمیعی تست‌هاست، نه شکست همان session suite.
 - **Fix commit:** `5724f752c291e149351c1f4a86ab19e6411edfa6`.
 - **وضعیت:** اصلاح ثبت شده؛ CI جدید باید اجرا و نتیجه کامل آن تأیید شود. Run Manifest هنوز بسته اعلام نمی‌شود.
+
+### 2026-12-20 — تکمیل بازبینی Run Manifest و اصلاح اعتبارسنجی نام فایل
+
+- **تأیید CI قبلی:** Backend CI #1406 با Run ID `50663413606` روی commit `317d17c2ba3b4c29a7c34cc438f75faac51b6218` موفق شد؛ هر ۱۴ مرحله اصلی، از Initialize containers تا تست‌های Unit/PostgreSQL Integration، ESLint، اعتبارسنجی Staging Compose و ساخت Backend Image سبز بودند.
+- **یافته بازبینی:** شرط نام فایل prediction در Manifest جداکننده مسیر ویندوزیِ بک‌اسلش تکی (`\\`) را رد نمی‌کرد؛ بنابراین کنترل «نام فایل، نه مسیر» کامل نبود.
+- **اصلاح:** validator اکنون هر دو جداکننده `/` و `\\` را رد می‌کند. تست regression جدید برای نام مسیر ویندوزی اضافه شد.
+- **مستندات:** تناقض قدیمی در بخش Analysis and release decision مستند `AI-JUDGE-EVALUATION.md` اصلاح شد؛ متن اکنون با bootstrap intervalهای واقعی Brier/ECE در aggregate، locale و tag هماهنگ است. محدودیت‌های استنباطی قبلی بدون تغییر باقی ماندند.
+- **Commits:** validator `b4ecaf2b2ccb4893733087d1b8a8088a7742242b`؛ تست `666487eb53bd0f3ac0995f6b7361927bff3e6789`؛ مستند `06f19fe19c08d348e92ad03f058e50970dd0d568`.
+- **وضعیت:** اصلاح کد، regression test و مستندات روی `main` ثبت شده‌اند؛ Backend CI برای آخرین commit این مجموعه باید بررسی شود. این گام تا سبزشدن CI بسته نیست.
+- **مرز GAP-SEC003-02:** CI #1406 فقط تغییرات قبلی را تأیید می‌کند، نه اصلاحات جدید این ثبت. ارزیابی Provider واقعی، داده نماینده، adjudication رسمی چندزبانه، Locked Holdout و معیارهای پذیرش همچنان باز هستند. هیچ threshold یا رفتار امتیازدهی Production تغییر نکرده است.
