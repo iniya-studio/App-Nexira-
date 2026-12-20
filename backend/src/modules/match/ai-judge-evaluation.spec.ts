@@ -29,6 +29,14 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.metrics.selectiveAccuracy).toBeCloseTo(2 / 3);
     expect(result.metrics.brierScore).toBeCloseTo(0.1366667);
     expect(result.metrics.expectedCalibrationError).toBeCloseTo(0.3);
+    expect(result.metrics.brierScoreInterval.method).toBe('percentile-bootstrap');
+    expect(result.metrics.expectedCalibrationErrorInterval.method).toBe('percentile-bootstrap');
+    expect(result.metrics.brierScoreInterval.confidenceLevel).toBe(0.95);
+    expect(result.metrics.expectedCalibrationErrorInterval.replicates).toBe(2_000);
+    expect(result.metrics.brierScoreInterval.lower).toBeLessThanOrEqual(result.metrics.brierScore);
+    expect(result.metrics.brierScoreInterval.upper).toBeGreaterThanOrEqual(result.metrics.brierScore);
+    expect(result.metrics.expectedCalibrationErrorInterval.lower).toBeLessThanOrEqual(result.metrics.expectedCalibrationError);
+    expect(result.metrics.expectedCalibrationErrorInterval.upper).toBeGreaterThanOrEqual(result.metrics.expectedCalibrationError);
     expect(result.metrics.confusionMatrix.UNCERTAIN.CORRECT).toBe(1);
     expect(result.metrics.accuracyInterval.method).toBe('wilson');
     expect(result.metrics.accuracyInterval.confidenceLevel).toBe(0.95);
