@@ -1360,3 +1360,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز شواهد:** این مجموعه فقط Seed Dataset کوچک برای sanity/workflow evaluation است؛ نماینده توزیع واقعی سؤال‌ها و پاسخ‌های NEXIRA نیست و هیچ ادعایی درباره کیفیت/دقت مدل یا کالیبراسیون Provider واقعی ایجاد نمی‌کند. هنوز predictionهای Provider/Model واقعی، نمونه holdout کافی و نماینده، تحلیل per-locale، معیارهای پذیرش و Threshold مستند و آزموده‌شده باقی هستند؛ هیچ Thresholdی در Production فعال نشده است.
 - **وضعیت GAP-SEC003-02:** زیرساخت و تأیید اولیه Seed Dataset تکمیل شده‌اند؛ GAP همچنان باز است تا ارزیابی با predictionهای واقعی و داده کافی انجام و معیار پذیرش تعیین شود.
 - **CI:** نتیجه CI برای commit Dataset در این رکورد هنوز تأیید نشده است؛ باید اجرای خودکار پس از push بررسی شود.
+
+
+### 2026-12-20 — پروتکل رسمی ارزیابی GAP-SEC003-02
+
+- **مبنای بررسی:** مستند `backend/docs/AI-JUDGE-EVALUATION.md`، قرارداد `backend/docs/docs/NEX-BE-008-ai-judge-scoring-contract.md`، evaluator و Dataset نسخه 1.0.1 مستقیماً از `main` بررسی شدند.
+- **تفکیک شواهد:** ۱۲ Seed تأییدشده فقط برای اعتبارسنجی workflow هستند؛ نه نمونه نماینده و نه Holdout. برای ارزیابی رسمی، Development/Calibration و Locked Holdout جدا تعریف شدند و تقسیم بر اساس question family/content fingerprint برای جلوگیری از leakage الزامی شد.
+- **طرح نمونه‌گیری:** دامنه رسمی هر ۲۰ زبان V1 است. Pilot با حداقل ۳۰ نمونه adjudicated در هر locale فقط برای آزمون pipeline است. مبنای برنامه‌ریزی Holdout برابر حداقل ۳۸۵ نمونه در هر locale است، فقط اگر دقت حدود ±۵ واحد درصد در سطح اطمینان ۹۵٪ برای نسبتِ بدترین حالت هدف باشد؛ این عدد آستانه کیفیت مدل نیست و باید بر اساس precision موردنیاز باز‌محاسبه شود.
+- **بازبینی Gold Labels:** برای داده رسمی دو بازبین مستقلِ مسلط به locale و موضوع، بدون مشاهده prediction/confidence، و adjudicator سوم برای حل اختلاف الزامی شد. provenance و تمام تصمیم‌های اولیه/نهایی باید حفظ شوند. تأیید Seed با شناسه `user-approved-in-chat` جایگزین این فرایند رسمی نیست.
+- **ثبت Run و تحلیل:** manifest شامل provider/model دقیق، policy/prompt/schema، dataset split/version، locale، runtime، timestamp، source batch و checksum خروجی لازم است. تحلیل باید aggregate و per-locale، تفکیک کلاس‌ها، uncertainty intervals و strata مهم را پوشش دهد.
+- **شکاف فنی باقی‌مانده:** evaluator فعلی point metrics و locale breakdown را دارد، اما confidence intervals و گزارش stratum-level را تولید نمی‌کند؛ پیاده‌سازی و تست این قابلیت‌ها پیش از sign-off رسمی لازم است. هیچ عددی برای کیفیت/کالیبراسیون به‌عنوان pass threshold تصویب نشده و هیچ thresholdی به Production وصل نمی‌شود.
+- **وابستگی خارجی:** جمع‌آوری prediction واقعی، نمونه‌گیری از توزیع واقعی ترافیک، adjudication رسمی چندزبانه و اجرای مدل زنده نیازمند AI Provider و credentials است. تا آن زمان GAP-SEC003-02 باز می‌ماند و هیچ ادعای کیفیت/کالیبراسیون مدل مجاز نیست.
+- **وضعیت:** پروتکل در سطح مستندات تعریف شد؛ این اقدام به معنی اجرای ارزیابی زنده یا بستن GAP نیست. گام فنی مستقل بعدی: توسعه evaluator برای confidence intervals و گزارش تفکیک‌شده بر اساس strata، همراه با تست.
