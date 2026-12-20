@@ -1429,3 +1429,11 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Commits:** validator `b4ecaf2b2ccb4893733087d1b8a8088a7742242b`؛ تست `666487eb53bd0f3ac0995f6b7361927bff3e6789`؛ مستند `06f19fe19c08d348e92ad03f058e50970dd0d568`.
 - **وضعیت:** اصلاح کد، regression test و مستندات روی `main` ثبت شده‌اند؛ Backend CI برای آخرین commit این مجموعه باید بررسی شود. این گام تا سبزشدن CI بسته نیست.
 - **مرز GAP-SEC003-02:** CI #1406 فقط تغییرات قبلی را تأیید می‌کند، نه اصلاحات جدید این ثبت. ارزیابی Provider واقعی، داده نماینده، adjudication رسمی چندزبانه، Locked Holdout و معیارهای پذیرش همچنان باز هستند. هیچ threshold یا رفتار امتیازدهی Production تغییر نکرده است.
+
+## 2026-12-20 — GAP-SEC003-02: prediction artifact validation hardening
+
+- **CI #1410:** Backend Quality Checks completed successfully; all 14 primary steps passed, including unit/PostgreSQL integration tests, Prisma validation/migrations, production build, ESLint, staging Compose validation, and staging image build. Run ID: `50664593311`.
+- **Independent evaluator review:** The prediction evaluator previously validated the prediction decision, confidence range, case identity, duplicate/missing/unknown cases, but silently accepted non-object entries only indirectly and ignored unexpected per-prediction properties. The input contract is now strict: each entry must be an object with exactly `caseId`, `decision`, and `confidence`; case ID must be a non-empty approved ID; decision must be one of the three supported values; confidence must be finite and within [0,1].
+- **Regression coverage:** Added tests for extra prediction fields, null entries, and unsupported decisions. Corrected the Windows filename regression test to exercise a single actual backslash rather than a doubled separator.
+- **Commits:** evaluator `35c8dd3e6c1daedcf50cffa91a7eea55885da4c8`; evaluator tests `97710a0fecbabad20c1361fec1d4bca12df7e9fe`; manifest filename test `a780ab842d55361e86f7c63c7ac9927ddc470e5b`.
+- **Verification boundary:** These changes are not validated until a new Backend CI run passes. No production judge scoring, confidence threshold, provider behavior, or dataset labels were changed. GAP-SEC003-02 remains open pending representative live-provider predictions, formal multilingual adjudication, and locked-holdout evaluation.
