@@ -53,7 +53,7 @@
 | شناسه | بخش | وضعیت فعلی | یادداشت |
 |---|---|---|---|
 | SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01، GAP-SEC001-02 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-05 با شواهد Backend CI #1304 بسته شده است؛ GAP-SEC001-03/06/07 باز هستند. بسته‌شدن هر GAP فقط به محدوده و معیارهای پذیرش همان شکاف مربوط است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
-| SEC-002 | مسابقه 1v1 | در حال انجام | ممیزی کد و قراردادها انجام شده؛ شکاف‌های مستنداتی هم‌تراز شده و پوشش PostgreSQL برای تمام localeهای فعال اضافه شده است؛ پذیرش دو دستگاه و CI commit جاری باز است. |
+| SEC-002 | مسابقه 1v1 | تکمیل کارهای مستقل — منتظر پذیرش زنده | GAP-XMODE-01 تا GAP-XMODE-07 در محدوده آزمون/اصلاح مستقل بسته شده‌اند؛ ممیزی نهایی مستندات نیز هم‌ترازی شد. پذیرش واقعی دو دستگاه، Backend/HTTPS عملیاتی، آزمون زنده cross-locale و تأیید کیفیت محتوای همه ۲۰ locale همچنان باز است؛ Feature Flagهای عمومی خاموش می‌مانند. |
 | SEC-003 | مسابقه 1vAI | ارزیابی‌نشده | منطق بازی و مرز اتصال AI باید بررسی شود |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
 | SEC-005 | Backend و API | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
@@ -1232,3 +1232,30 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **اصلاح:** متن به PostgreSQL-backed rate limiting با bucket مستقل برای هر mode و برای دو عملیات match creation و answer submission تغییر کرد؛ تصریح شد که threshold/window مصوب حفظ شده و فعالیت یک mode سهمیه mode دیگر را مصرف نمی‌کند.
 - **Commit:** `c5b6a91355cade53baf8f88d5b169683fb1af8d5` — `docs(1v1): clarify independent per-mode rate-limit buckets`.
 - **مرز:** فقط شفاف‌سازی قرارداد است؛ هیچ threshold، window یا کد Production تغییر نکرد. پذیرش فیزیکی دو دستگاه و feature flagهای عمومی 1v1 همچنان باز و مشروط به NEX-BE-011 هستند.
+
+
+### 2026-12-20 — ممیزی نهایی SEC-002 و هم‌ترازی مستندات
+
+- **دامنه ممیزی:** تطبیق NEX-GOV-007، NEX-BE-011، NEX-BE-009، NEX-BE-010، NEX-FE-001، NEX-L10N-ADR-001 و DATABASE_DESIGN با شواهد GAP-XMODE-01 تا GAP-XMODE-07 و پیاده‌سازی ثبت‌شده روی `main`.
+- **نتیجه GAPهای cross-mode:** هر هفت GAP در محدوده مستقل خود دارای شواهد بسته‌شدن هستند:
+  - GAP-XMODE-01: شش bucket مستقل Rate Limit برای سه mode و دو عملیات؛ Backend CI #1339.
+  - GAP-XMODE-02: عدم تغییر snapshotهای state فعال 1vAI و Quick Battle طی چرخه صف 1v1؛ Backend CI #1341.
+  - GAP-XMODE-03: ده تست component برای Quick Battle؛ Android CI #1090 و Keystore موفق.
+  - GAP-XMODE-04: سه تست Guest gate و مسیر ورود؛ Android CI #1092 و Backend CI #1347 موفق.
+  - GAP-XMODE-05: عدم تغییر پنج جدول استاندارد XP/Ranking در Quick Battle completion/retry؛ Backend CI #1350 و Android CI #1093 موفق.
+  - GAP-XMODE-06: settlement کاربر ثبت‌نام‌شده 1vAI، XP دقیقاً یک‌بار و بدون Ranking رقابتی؛ Backend CI #1355، Run ID `50597661626`، Job ID `156125269087` موفق.
+  - GAP-XMODE-07: هم‌ترازی NEX-BE-011 و NEX-BE-009 با تصمیم‌ها و شواهد cross-mode؛ اصلاحات مستنداتی روی `main`.
+- **یافته‌های ممیزی نهایی مستندات و اصلاحات انجام‌شده:**
+  1. `docs/NEX-L10N-ADR-001-CROSS-LOCALE-1V1.md`: کلید سازگاری از عبارت قدیمی category-only به category+subcategory اصلاح شد؛ locale فقط metadata/snapshot هر شرکت‌کننده است.
+  2. `docs/architecture/NEX-FE-001-frontend-backend-integration-contract.md`: ادعای قدیمی «1v1 matchmaking not implemented» حذف و با وضعیت واقعی پیاده‌سازی‌شده اما rollout-disabled جایگزین شد؛ وضعیت XP/Ranking نیز با قرارداد و شواهد فعلی هم‌راستا شد.
+  3. `backend/docs/docs/NEX-BE-009-public-1v1-matchmaking-contract.md`: اشتراک PostgreSQL store بین Backend instances از استقلال scope bucketهای mode/operation تفکیک و صریح شد.
+- **Commitهای اصلاح مستندات:**
+  - ADR: `2fd1dc3f13740004a9485a229ae36bb71adaa814`.
+  - Frontend contract: `532159934f54c6d4d647f5537b574abcc1abe4cf`.
+  - Matchmaking contract: `4bc076c761b16cf9c519aa18eb46737931efa5c7`.
+- **شواهد کد و CI:** آخرین تغییرات آزمون Backend در commit `57778b8fa4817aa2ae252ef6ebdc6e9e48e583a2` با Backend CI #1355 موفق شدند؛ Android CI #1093 برای APK/Keystore نیز موفق ثبت شده است. Commitهای پس از آن در این ممیزی فقط مستندات/دفتر را تغییر داده‌اند؛ بنابراین CI جدید برای تغییرات Markdown لازم نبود. وضعیت CI خالی روی commitهای صرفاً مستنداتی به‌معنای شکست کد نیست.
+- **نتیجه:** در این ممیزی شکاف مستقلِ حل‌نشده دیگری در محدوده SEC-002 پیدا نشد. GAP-XMODE-01 تا GAP-XMODE-07 در محدوده‌های خود بسته‌اند و کارهای مستقل SEC-002 تکمیل شده‌اند.
+- **موارد بازِ وابسته به محیط واقعی:** 16 سناریوی پذیرش دو دستگاه در NEX-BE-011، استقرار Backend/HTTPS و PostgreSQL عملیاتی، reconnect/force-stop واقعی، race پاسخ/مهلت روی دو دستگاه، تکمیل مسابقه و تطبیق ledger؛ همچنین QA واقعی محتوای cross-locale برای تمام ۲۰ زبان. این موارد به محیط و سرویس‌های زنده وابسته‌اند و در این ممیزی اجرا یا بسته اعلام نمی‌شوند.
+- **Rollout:** هر دو `NEXIRA_PUBLIC_1V1_ENABLED` و `VITE_ENABLE_PUBLIC_1V1` برای کاربران عمومی خاموش باقی می‌مانند تا تمام gateهای NEX-BE-011 و QA زنده localeها تأیید شوند.
+- **وضعیت SEC-002:** تکمیل کارهای مستقل — منتظر پذیرش زنده؛ این وضعیت به‌معنای پذیرش فیزیکی، آمادگی انتشار یا فعال‌سازی عمومی 1v1 نیست.
+- **گام بعدی:** آغاز ممیزی SEC-003 — مسابقه 1vAI؛ وابستگی‌های واقعی AI Provider و آزمون دستگاهی آن بخش جداگانه ثبت و تا زمان فراهم‌شدن سرویس زنده معوق می‌مانند.
