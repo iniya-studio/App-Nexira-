@@ -73,6 +73,13 @@ describe('AI Judge run manifest', () => {
       .toThrow('Run manifest must contain exactly');
   });
 
+  it('rejects Windows-style path separators in the prediction filename', () => {
+    expect(() => validateAiJudgeRunManifest({
+      ...manifest,
+      predictions: { ...manifest.predictions, fileName: 'folder\\\\predictions.json' },
+    }, expected)).toThrow('file name, not a path');
+  });
+
   it('rejects a prediction count that differs from the artifact metadata', () => {
     expect(() => validateAiJudgeRunManifest({
       ...manifest,
