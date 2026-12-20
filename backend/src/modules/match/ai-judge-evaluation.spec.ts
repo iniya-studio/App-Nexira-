@@ -48,6 +48,18 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.byTag.concise_answer.total).toBe(1);
   });
 
+  it('produces identical bootstrap intervals for identical inputs', () => {
+    const predictions = [
+      { caseId: 'a', decision: 'CORRECT' as const, confidence: 0.9 },
+      { caseId: 'b', decision: 'INCORRECT' as const, confidence: 0.8 },
+      { caseId: 'c', decision: 'CORRECT' as const, confidence: 0.6 },
+    ];
+    const first = evaluateJudgePredictions(reviewedDataset, predictions);
+    const second = evaluateJudgePredictions(reviewedDataset, predictions);
+    expect(first.metrics.brierScoreInterval).toEqual(second.metrics.brierScoreInterval);
+    expect(first.metrics.expectedCalibrationErrorInterval).toEqual(second.metrics.expectedCalibrationErrorInterval);
+  });
+
   it('excludes pending human-review cases from the approved evaluation set', () => {
     const draft = { ...reviewedDataset, cases: reviewedDataset.cases.map(item => ({ ...item, labelStatus: 'pending_human_review' as const, reviewer: null, reviewedAt: null })) };
     expect(getApprovedEvaluationCases(draft)).toHaveLength(0);
