@@ -331,7 +331,7 @@ describe('Match settlement concurrent progression integration', () => {
         matchId: match.id,
         participantKey: `ai:${match.id}`,
         participantType: ParticipantType.AI,
-        language: 'en',
+        language: null,
         status: ParticipantStatus.COMPLETED,
         score: 10,
         finishedAt: completedAt,
