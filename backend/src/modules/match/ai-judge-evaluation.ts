@@ -241,7 +241,24 @@ export function evaluateJudgePredictions(
   const approvedIds = new Set(approved.map(item => item.id));
   const predictions = new Map<string, JudgePrediction>();
   for (const prediction of predictionsInput) {
-    if (!prediction?.caseId || !approvedIds.has(prediction.caseId)) throw new Error('Prediction contains an unknown or unapproved caseId');
+    if (prediction === null || typeof prediction !== 'object' || Array.isArray(prediction)) {
+      throw new Error('Each prediction must be an object');
+    }
+    const predictionKeys = Object.keys(prediction).sort();
+    if (predictionKeys.length !== 3 ||
+        predictionKeys[0] !== 'caseId' ||
+        predictionKeys[1] !== 'confidence' ||
+        predictionKeys[2] !== 'decision') {
+      throw new Error('Each prediction must contain exactly caseId, decision, and confidence');
+    }
+    if (typeof prediction.caseId !== 'string' || !prediction.caseId.trim() ||
+        !approvedIds.has(prediction.caseId)) {
+      throw new Error('Prediction contains an unknown or unapproved caseId');
+    }
+    assertDecision(prediction.decision, `Prediction ${prediction.caseId} decision`);
+    if (!Number.isFinite(prediction.confidence) || prediction.confidence < 0 || prediction.confidence > 1) {
+      throw new Error(`Prediction ${prediction.caseId} confidence must be between 0 and 1`);
+    }
     if (predictions.has(prediction.caseId)) throw new Error(`Duplicate prediction for case ${prediction.caseId}`);
     predictions.set(prediction.caseId, prediction);
   }
