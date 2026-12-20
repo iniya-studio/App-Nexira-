@@ -186,7 +186,7 @@ test('keeps a waiting match recoverable after a transient synchronization failur
     },
   });
   const adapter = createOnlineMatchAdapter(api);
-  await assert.rejects(adapter.start({ category: 'science', language: 'en' }), /temporary network failure/);
+  await assert.rejects(adapter.start({ category: 'science', subcategoryId: 'physics', language: 'en' }), /temporary network failure/);
   assert.equal(adapter.getView().phase, 'waiting-question');
   assert.deepEqual(adapter.getView().error, { code: 'MATCH_SYNC_FAILED', status: 0 });
   const recovered = await adapter.refresh();
@@ -221,7 +221,7 @@ test('keeps an accepted answer in waiting-result when the result read temporaril
     },
   });
   const adapter = createOnlineMatchAdapter(api, { createKey: () => 'stable-answer-key-456' });
-  await adapter.start({ category: 'knowledge', language: 'en' });
+  await adapter.start({ category: 'geography', subcategoryId: 'countries', language: 'en' });
   await adapter.refresh();
   failFirstRead = true;
   await assert.rejects(adapter.submitAnswer('Paris'), /result endpoint temporarily unavailable/);
