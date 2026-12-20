@@ -18,9 +18,9 @@ Before controlled acceptance testing:
 
 | ID | Scenario | Expected result | Evidence |
 |---|---|---|---|
-| 1 | Guest A and registered B enqueue the same category and language | Exactly one 1v1 match is created; both queue entries become MATCHED | Queue IDs, match ID, participant IDs |
+| 1 | Guest A and registered B enqueue the same category and subcategory; their languages may be equal or different | Exactly one 1v1 match is created; both queue entries become MATCHED. Language does not affect compatibility. | Queue IDs, match ID, participant IDs, each participant's language snapshot |
 | 2 | Same category and subcategory but different languages | Pair normally; each client receives its own localized rendering of the same canonical question, with identical option IDs, answer identity, difficulty, time limit, and shared deadline | Both queue entries MATCHED; same match/question IDs and deadline; localized payloads recorded for each participant |
-| 3 | Same language but different category or subcategory selection | No pairing across incompatible category/subcategory buckets | Both queue entries remain WAITING |
+| 3 | Same language but different category or subcategory selection | No pairing across incompatible category/subcategory buckets; both entries remain independently WAITING. | Both queue IDs and statuses; category/subcategory values |
 | 4 | One principal attempts to enqueue from two sessions/devices | Only one WAITING entry; second enqueue is rejected safely | Principal ID, both session IDs, one queue row |
 | 5 | Three or more compatible players enqueue | FIFO pairing; no queue entry is consumed twice | Queue timestamps and resulting match IDs |
 | 6 | Player cancels while another enqueue attempts pairing | Exactly one valid outcome: cancellation wins or pairing wins; never a half-match | Queue states and match rows |
@@ -41,6 +41,10 @@ Before controlled acceptance testing:
 - Confirm AI Question Generator and AI Judge behavior is unchanged.
 - Confirm shared Match Engine scoring, deadlines, and finalization behavior are unchanged.
 - Confirm 1v1 and 1vAI XP settlement is idempotent.
+- Confirm each mode has independent create/start and answer-submission rate-limit buckets; preserve the approved per-mode limits/windows and do not let activity in one mode consume another mode's quota.
+- During 1v1 queue start, recovery, cancellation, and pairing, confirm active 1vAI and Quick Battle state remains unchanged.
+- Confirm Quick Battle finalization/retry does not mutate standard XP or Ranking tables.
+- Confirm a registered 1vAI participant receives XP exactly once and does not receive competitive 1v1 Ranking entries.
 - Confirm guests earn XP/levels but do not enter registered-user ranking tables.
 - Confirm registered users update Global Ranking and the active Seasonal Ranking independently from XP.
 
@@ -68,6 +72,17 @@ All must pass on the current `main` commit:
 6. Frontend tests.
 7. Web/Android build.
 8. APK verification and artifact upload.
+
+### Current cross-mode regression evidence — 2026-12-20
+
+The following automated safeguards have been added to the current `main` implementation and are included in the Backend unit/PostgreSQL integration quality gate:
+
+- **Per-mode rate-limit isolation:** six independent buckets cover create/start and answer submission for 1v1, 1vAI, and Quick Battle. Existing per-mode limits and windows were preserved. Backend CI #1339 passed on the implementation commit.
+- **Cross-mode state isolation:** a PostgreSQL integration test keeps active 1vAI and Quick Battle records under observation while 1v1 enqueue, recovery, cancellation, re-enqueue, and pairing execute; the selected persisted state snapshots remain unchanged. Backend CI #1341 passed.
+- **Quick Battle progression isolation:** Quick Battle completion and retry assert that `UserProgress`, `XPTransaction`, `GlobalUserRanking`, `UserRanking`, and `RankingTransaction` remain unchanged. Backend CI #1350 passed.
+- **Registered-user 1vAI settlement:** a PostgreSQL integration test settles a registered ONE_V_AI participant twice in separate transactions, verifies the expected XP is credited exactly once, and verifies no competitive ranking records are created. Backend CI #1355 passed on `main` commit `57778b8fa4817aa2ae252ef6ebdc6e9e48e583a2` (Run ID `50597661626`).
+
+These results are automated regression evidence, not physical-device acceptance or live-provider acceptance. They do not waive any two-device scenario in Section 2.
 
 ## 5. Required evidence and pass criteria
 
