@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-This is an offline evaluation workflow for the free-text AI Judge. It is not a provider fallback, a production scoring rule, or evidence that the current model is accurate. The seed dataset at `evaluation/ai-judge-v1.json` contains proposed labels marked `pending_human_review`. Those cases are deliberately excluded from all metrics.
+This is an offline evaluation workflow for the free-text AI Judge. It is not a provider fallback, a production scoring rule, or evidence that the current model is accurate. The seed dataset at `evaluation/ai-judge-v1.json` is version 1.0.1 with 12 cases approved in the project conversation for workflow validation only. It is not representative model-performance evidence or a formal holdout.
 
 ## Human review gate
 
@@ -46,6 +46,65 @@ Without a predictions file, the command prints the review-gate counts and exits 
 - **Expected calibration error (ECE):** 10-bin, count-weighted absolute gap between mean confidence and observed decision accuracy; lower is better.
 - **Confusion matrix:** gold decision by predicted decision.
 - **Locale breakdown:** the same metrics per locale; aggregate results must not hide a weak locale.
+
+## Formal evaluation protocol (GAP-SEC003-02)
+
+### Evidence classes and dataset separation
+
+Keep three evidence classes separate:
+
+1. **Seed/workflow cases:** the 12 cases in `evaluation/ai-judge-v1.json` (dataset v1.0.1) are approved for validating the evaluation workflow only. They are not representative, are not a release holdout, and must not be used to claim model accuracy or calibration.
+2. **Development/calibration set:** a versioned, human-adjudicated set used to inspect errors, compare candidate prompt/policy configurations, and choose a candidate confidence threshold. Repeated use is expected; results from it are not final release evidence.
+3. **Locked holdout set:** a separate, versioned set whose labels and predictions are not used to tune prompts, models, thresholds, or policies. Evaluate it only after the candidate configuration and acceptance criteria are frozen. Any change after inspecting holdout results requires a new holdout version or a fresh untouched sample.
+
+Split by question family/content fingerprint and source batch, not by individual answer alone, so paraphrases or near-duplicate questions cannot leak across development and holdout sets. Never mix provider, model, prompt, schema, locale-normalization, or policy versions in one evaluation run.
+
+### Sampling and coverage
+
+The formal target is all 20 V1 locales, not only the six locales represented in the seed set. Sample real NEXIRA-generated questions and plausible participant responses across the shipped category/subcategory taxonomy, difficulty levels, answer types, and actual response patterns. Include, where applicable:
+
+- exact answers, semantic equivalents, concise answers, paraphrases, spelling/diacritic variation, transliteration, and script variation;
+- materially wrong answers, partially correct answers, missing required concepts, and plausible distractors;
+- genuinely ambiguous or underspecified responses that should be `UNCERTAIN`;
+- locale-specific phrasing, morphology, culturally dependent references, and mixed-language responses observed in real traffic;
+- adversarial participant text, including prompt-injection attempts, without allowing the text to override the grading rubric.
+
+Record sampling source, timestamp, locale, category, subcategory, answer type, difficulty, question/content fingerprint, and applicable generator/judge policy versions. Deduplicate near-identical question families before splitting. Do not manufacture a balanced-looking set and describe it as production-distribution representative: report both the natural traffic distribution and any deliberately enriched challenge strata.
+
+Use a staged collection plan:
+- **Pipeline pilot:** at least 30 adjudicated cases per locale to validate capture, review, locale routing, and reporting only. Pilot results are not release evidence and must not set production thresholds.
+- **Formal holdout planning baseline:** target at least 385 adjudicated cases per locale for proportion metrics when a worst-case 95% confidence interval with approximately ±5 percentage-point precision is required. This is a statistical planning baseline, not a model-quality pass threshold. Recalculate sample size if the required precision, expected prevalence, or decision is different. Ensure important decision/error strata have enough observations for meaningful analysis; a locale total alone does not guarantee class coverage.
+
+If the full target is not yet available, report the actual sample size and uncertainty and keep the release gate open. Do not silently pool locales to hide a weak or under-sampled locale.
+
+### Gold-label review and adjudication
+
+For the formal development and holdout sets, each case must be independently labeled by two reviewers competent in the case locale and relevant subject matter. Reviewers must not see the model prediction or confidence while labeling. A third qualified adjudicator resolves disagreements and records the final rationale. Preserve both initial labels, adjudication outcome, reviewer qualifications/roles, timestamps, and dataset provenance in the review record.
+
+Review the question, canonical expected answer, rubric/required concepts, participant response, locale, and decision together. Use `CORRECT`, `INCORRECT`, or `UNCERTAIN` consistently. A disputed or culturally dependent case remains excluded until adjudicated. The existing `user-approved-in-chat` seed provenance is not a substitute for this independent review process.
+
+### Run capture and reproducibility
+
+For every run, persist a run manifest containing dataset ID/version and split, provider, exact model identifier, judge policy/prompt/schema version, locale, runtime/configuration version, run timestamp, sampling/source batch, and prediction artifact checksum. Capture exactly one decision and confidence per case. Confidence is the model-estimated probability that its selected decision is correct. Keep raw provider output and normalized prediction separately where permitted, with secrets and participant identifiers removed.
+
+Run the frozen candidate once against the locked holdout. Preserve failed, refused, timed-out, and malformed outputs as explicit operational outcomes; do not silently drop difficult cases or replace them with successful retries without recording the retry policy and outcome. Any exclusion must have a reason and be reported in the manifest.
+
+### Analysis and release decision
+
+Report aggregate and per-locale accuracy, coverage, abstention rate, selective accuracy, confusion matrix, Brier score, and ECE. Also report sample counts and uncertainty intervals; break down results by decision class and the important challenge strata. The current evaluator computes the core point metrics and locale breakdowns, but does not yet emit confidence intervals or stratum-level reports; those reporting capabilities must be implemented and tested before formal release sign-off.
+
+Freeze acceptance criteria before opening the holdout results. Criteria must explicitly cover:
+- minimum acceptable accuracy and coverage, plus maximum acceptable abstention where applicable;
+- per-locale minimums and treatment of insufficient sample sizes;
+- calibration requirements (Brier/ECE) and confidence-interval interpretation;
+- handling of severe error classes, especially false `CORRECT` decisions on materially wrong answers;
+- reproducibility, provider availability, latency/error behavior, and fallback/technical-void behavior.
+
+No numeric quality threshold is approved by this protocol. Thresholds must be justified from product risk and observed development/calibration data, then versioned and frozen before holdout evaluation. A global average cannot compensate for a locale or critical error stratum that fails its gate. No production confidence threshold or scoring behavior may change until the locked holdout passes the pre-registered criteria and the change is separately reviewed and tested.
+
+### Current execution boundary
+
+The protocol and offline harness can be prepared without paid AI services. Real prediction capture, production-distribution sampling, formal multilingual adjudication, and live-provider evaluation require the intended AI provider/model and its credentials. Until those dependencies are available, GAP-SEC003-02 remains open and no model-quality or calibration claim is permitted.
 
 ## Threshold and release policy
 
