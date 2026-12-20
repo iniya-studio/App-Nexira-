@@ -24,17 +24,17 @@ After human review and when the intended provider/model is available, run each a
 ]
 ```
 
-The confidence field means the model's estimated probability that its selected decision is correct. Capture the provider, model, policy version, timestamp, and runtime configuration alongside the evaluation run in the run record; never mix policy versions in one run.
+The confidence field means the model's estimated probability that its selected decision is correct. Capture the provider, exact model, policy/prompt/schema versions, runtime/configuration version, locale set, timestamp, source batch, and prediction artifact SHA-256 in the required run manifest. Never mix policy versions in one run.
 
 ## Run
 
 From `backend/`:
 
 ```bash
-npm run ai-judge:eval -- ./path/to/predictions.json
+npm run ai-judge:eval -- ./path/to/predictions.json ./path/to/run-manifest.json
 ```
 
-Without a predictions file, the command prints the review-gate counts and exits non-zero. It refuses to calculate metrics unless every approved case has exactly one valid prediction and no unapproved/unknown case is included.
+Without both files, the command prints the review-gate counts and exits non-zero. Before calculating metrics, it validates the manifest against the dataset ID/version, the complete approved locale set, prediction count, exact prediction filename, and SHA-256 of the prediction file bytes. It refuses metrics unless every approved case has exactly one valid prediction and no unapproved/unknown case is included.
 
 ## Metrics
 
@@ -97,7 +97,7 @@ Review the question, canonical expected answer, rubric/required concepts, partic
 
 ### Run capture and reproducibility
 
-For every run, persist a run manifest containing dataset ID/version and split, provider, exact model identifier, judge policy/prompt/schema version, locale, runtime/configuration version, run timestamp, sampling/source batch, and prediction artifact checksum. Capture exactly one decision and confidence per case. Confidence is the model-estimated probability that its selected decision is correct. Keep raw provider output and normalized prediction separately where permitted, with secrets and participant identifiers removed.
+For every run, persist a version-1 JSON run manifest containing dataset ID/version and split, provider, exact model identifier, judge policy/prompt/schema version, locale set, runtime/configuration version, run timestamp, sampling/source batch, and prediction artifact SHA-256. The CLI validates the manifest against the exact dataset and prediction artifact before metrics are calculated. The manifest schema is implemented in `src/modules/match/ai-judge-run-manifest.ts`; it rejects missing/extra fields, unsupported split values, dataset or locale drift, path-like artifact names, mismatched case counts, and checksum mismatch. The prediction filename is the basename of the supplied file. Store only version identifiers and commit references in runtime/configuration metadata; never store API keys, tokens, credentials, participant identifiers, or raw provider secrets. Capture exactly one decision and confidence per case. Confidence is the model-estimated probability that its selected decision is correct. Keep raw provider output and normalized prediction separately where permitted, with secrets and participant identifiers removed.
 
 Run the frozen candidate once against the locked holdout. Preserve failed, refused, timed-out, and malformed outputs as explicit operational outcomes; do not silently drop difficult cases or replace them with successful retries without recording the retry policy and outcome. Any exclusion must have a reason and be reported in the manifest.
 
@@ -121,3 +121,10 @@ The protocol and offline harness can be prepared without paid AI services. Real 
 ## Threshold and release policy
 
 No numeric threshold is pre-approved by this document. Do not select one from the pending seed labels, unit-test fixtures, a tiny sample, or aggregate accuracy alone. Thresholds require a sufficiently sized, representative, human-approved holdout set, documented minimums for accuracy/coverage and calibration, per-locale analysis, and a live evaluation of the intended provider/model. A threshold change must be versioned and separately tested before any production scoring behavior consumes it.
+
+
+### Run manifest format
+
+The manifest is a separate JSON file passed as the second CLI argument. Required top-level fields are `manifestVersion`, `runId`, `dataset`, `provider`, `judge`, `runtime`, `locales`, `startedAt`, `sourceBatches`, and `predictions`. Dataset split must be one of `seed_workflow`, `pipeline_pilot`, `development_calibration`, or `locked_holdout`. `predictions.sha256` is the lowercase SHA-256 digest of the exact UTF-8 prediction file content, including whitespace and final newline. `predictions.caseCount` must equal the number of prediction entries.
+
+The manifest is provenance metadata, not proof that a provider actually produced the predictions or that labels are independently adjudicated. Do not populate provider/model with placeholders for a formal run; identify the exact service and model actually used. Do not place secrets in the manifest.
