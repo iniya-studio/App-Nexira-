@@ -1455,3 +1455,12 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** این CI صحت فنی validation/evaluator و Manifest را در محیط تست تأیید می‌کند؛ کیفیت تصمیم‌های Provider واقعی، نمایندگی داده‌ها، صحت برچسب‌های gold، کالیبراسیون در شرایط واقعی و آمادگی انتشار را اثبات نمی‌کند.
 - **وضعیت GAP-SEC003-02:** همچنان باز است تا predictions واقعی Provider، نمونه‌های نماینده برای localeهای هدف، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش از پیش تثبیت‌شده فراهم و ارزیابی شوند. هیچ threshold یا رفتار امتیازدهی Production در این گام تغییر نکرده است.
 - **CI:** [Backend CI #1416](https://github.com/iniya-studio/App-Nexira-/actions/runs/50666003180)
+
+## 2026-12-20 — GAP-SEC003-02: strict validation of evaluation dataset structure
+
+- **یافته بازبینی:** evaluator ورودی prediction را به‌صورت strict اعتبارسنجی می‌کرد، اما dataset ساختار و محتوای caseها را به همان اندازه کنترل نمی‌کرد. در نتیجه، برخی ورودی‌های معیوب مانند case غیرشیء، tag خالی/تکراری، labelSource خالی، rubric غیرشیء یا فیلدهای ثبت‌نشده می‌توانستند از دروازه اولیه عبور کنند یا گزارش‌های strata را مخدوش کنند.
+- **اصلاح:** ساختار سطح dataset و هر case اکنون با کلیدهای دقیق بررسی می‌شود؛ فیلدهای متنی الزامی، gradingRubric شیء، و tags آرایه‌ای غیرخالی از رشته‌های یکتا و غیرخالی هستند. labelSource نیز اجباری است. رکوردهای malformed پیش از محاسبه metrics رد می‌شوند.
+- **Regression tests:** موارد tags خالی، labelSource خالی، case غیرشیء و فیلد اضافی در dataset پوشش داده شدند.
+- **Commits:** validator 41c8b03150fd687026b669eb658d6e37ae6af555؛ تست‌ها 72ed088200b105dae89480ef48826878c02e658a.
+- **Verification:** اجرای Backend CI برای این تغییرات هنوز لازم است؛ تا دریافت نتیجه سبز، این گام تأییدشده اعلام نمی‌شود.
+- **مرز تغییر:** هیچ داده gold، metric formula، confidence threshold یا رفتار Production تغییر نکرده است. این کنترل فقط صحت ساختار artifact ارزیابی را سخت‌گیرانه‌تر می‌کند. GAP-SEC003-02 همچنان باز است.
