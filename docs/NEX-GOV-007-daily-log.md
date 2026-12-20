@@ -1372,3 +1372,12 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **شکاف فنی باقی‌مانده:** evaluator فعلی point metrics و locale breakdown را دارد، اما confidence intervals و گزارش stratum-level را تولید نمی‌کند؛ پیاده‌سازی و تست این قابلیت‌ها پیش از sign-off رسمی لازم است. هیچ عددی برای کیفیت/کالیبراسیون به‌عنوان pass threshold تصویب نشده و هیچ thresholdی به Production وصل نمی‌شود.
 - **وابستگی خارجی:** جمع‌آوری prediction واقعی، نمونه‌گیری از توزیع واقعی ترافیک، adjudication رسمی چندزبانه و اجرای مدل زنده نیازمند AI Provider و credentials است. تا آن زمان GAP-SEC003-02 باز می‌ماند و هیچ ادعای کیفیت/کالیبراسیون مدل مجاز نیست.
 - **وضعیت:** پروتکل در سطح مستندات تعریف شد؛ این اقدام به معنی اجرای ارزیابی زنده یا بستن GAP نیست. گام فنی مستقل بعدی: توسعه evaluator برای confidence intervals و گزارش تفکیک‌شده بر اساس strata، همراه با تست.
+
+
+### 2026-12-20 — توسعه evaluator برای عدم‌قطعیت و تحلیل strata در GAP-SEC003-02
+
+- **پیاده‌سازی:** `ai-judge-evaluation.ts` اکنون برای Accuracy، Coverage و Selective Accuracy بازه اطمینان ۹۵٪ Wilson را در سطح aggregate و هر locale محاسبه می‌کند؛ برای حالت بدون نمونه پوشش‌یافته، Selective Accuracy و بازه آن `null` باقی می‌ماند.
+- **تحلیل strata:** گزارش `byTag` اضافه شد تا سناریوهایی مانند semantic equivalence، materially incorrect، ambiguous و prompt injection جداگانه دیده شوند. اعتبارسنجی Dataset نیز وجود آرایه tags را کنترل می‌کند.
+- **تست‌ها:** تست evaluator برای وجود بازه Wilson، قرارگرفتن مقدار مشاهده‌شده در بازه، تفکیک locale و تفکیک tag به‌روزرسانی شد.
+- **مرز آماری:** Brier Score و ECE فعلاً point estimate هستند و confidence interval ندارند؛ این محدودیت در هر دو مستند ارزیابی و NEX-BE-008 صریح شده است. Bootstrap interval برای معیارهای calibration هنوز پیاده‌سازی نشده است.
+- **وضعیت:** کد و تست ثبت شده‌اند؛ نتیجه CI هنوز باید بررسی شود. این تغییر هنوز GAP-SEC003-02 را نمی‌بندد و هیچ ادعای عملکرد Provider واقعی ایجاد نمی‌کند.
