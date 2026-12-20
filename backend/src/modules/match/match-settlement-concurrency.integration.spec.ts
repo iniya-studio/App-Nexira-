@@ -295,6 +295,130 @@ describe('Match settlement concurrent progression integration', () => {
     expect(rankingEvents.filter((event) => event.scope === 'GLOBAL')).toHaveLength(2);
     expect(rankingEvents.filter((event) => event.scope === 'SEASON')).toHaveLength(2);
   });
+  it('settles a registered 1vAI participant into user XP exactly once without competitive ranking', async () => {
+    const user = await prisma.user.create({
+      data: { username: `registered-ai-settlement-${randomUUID()}`, displayName: 'Registered AI Settlement User' },
+    });
+    userIds.push(user.id);
+
+    const completedAt = new Date('2103-06-15T12:00:00.000Z');
+    const match = await prisma.match.create({
+      data: {
+        mode: MatchMode.ONE_V_AI,
+        status: MatchStatus.COMPLETED,
+        currentRound: 1,
+        roundsTarget: 10,
+        startedAt: new Date(completedAt.getTime() - 60_000),
+        completedAt,
+      },
+    });
+    matchIds.push(match.id);
+
+    const human = await prisma.matchParticipant.create({
+      data: {
+        matchId: match.id,
+        userId: user.id,
+        participantKey: `user:${user.id}`,
+        participantType: ParticipantType.HUMAN,
+        language: 'en',
+        status: ParticipantStatus.COMPLETED,
+        score: 0,
+        finishedAt: completedAt,
+      },
+    });
+    const ai = await prisma.matchParticipant.create({
+      data: {
+        matchId: match.id,
+        participantKey: `ai:${match.id}`,
+        participantType: ParticipantType.AI,
+        language: 'en',
+        status: ParticipantStatus.COMPLETED,
+        score: 10,
+        finishedAt: completedAt,
+      },
+    });
+
+    const question = await prisma.question.create({
+      data: {
+        canonicalLanguage: 'en',
+        answerType: 'FREE_TEXT',
+        canonicalPrompt: 'Name the red planet.',
+        answerKey: 'Mars',
+        gradingRubric: { requiredConcepts: ['Mars'] },
+        localized: { en: { prompt: 'Name the red planet.' } },
+        timeLimitSeconds: 30,
+        contentVersion: `registered-ai-settlement-${randomUUID()}`,
+      },
+    });
+    questionIds.push(question.id);
+
+    const round = await prisma.round.create({
+      data: {
+        matchId: match.id,
+        roundNumber: 1,
+        questionId: question.id,
+        startedAt: new Date(completedAt.getTime() - 30_000),
+        deadlineAt: completedAt,
+        completedAt,
+      },
+    });
+
+    await prisma.answer.create({
+      data: {
+        matchId: match.id,
+        roundId: round.id,
+        participantId: human.id,
+        responseText: 'Mars',
+        status: AnswerStatus.ANSWERED,
+        judgeStatus: JudgeStatus.COMPLETED,
+        decision: JudgeDecision.CORRECT,
+        elapsedMs: 2_000,
+        points: 10,
+      },
+    });
+
+    await prisma.matchResult.create({
+      data: {
+        matchId: match.id,
+        winnerParticipantId: ai.id,
+        resultSummary: {
+          outcome: 'SCORE_WIN',
+          roundsPlayed: 1,
+          finalScores: { [human.id]: 0, [ai.id]: 10 },
+        },
+        completedAt,
+      },
+    });
+
+    await prisma.$transaction((tx) => settlement.settleCompletedMatch(tx, match.id));
+    await prisma.$transaction((tx) => settlement.settleCompletedMatch(tx, match.id));
+
+    const [progress, xpEvents, globalRankingCount, seasonalRankingCount, rankingEventCount] = await Promise.all([
+      prisma.userProgress.findUniqueOrThrow({ where: { userId: user.id } }),
+      prisma.xPTransaction.findMany({ where: { userId: user.id, matchId: match.id } }),
+      prisma.globalUserRanking.count({ where: { userId: user.id } }),
+      prisma.userRanking.count({ where: { userId: user.id } }),
+      prisma.rankingTransaction.count({ where: { userId: user.id, matchId: match.id } }),
+    ]);
+
+    expect(progress).toMatchObject({
+      totalXp: BigInt(12),
+      level: 1,
+      currentLevelXp: 12,
+    });
+    expect(xpEvents).toHaveLength(1);
+    expect(xpEvents[0]).toMatchObject({
+      userId: user.id,
+      matchId: match.id,
+      amount: 12,
+      reason: 'MATCH_REWARD',
+      idempotencyKey: `match:${match.id}:user:${user.id}:xp:v1`,
+    });
+    expect(globalRankingCount).toBe(0);
+    expect(seasonalRankingCount).toBe(0);
+    expect(rankingEventCount).toBe(0);
+  });
+
   it('rolls back all settlement writes when overlapping active seasons violate the invariant', async () => {
     const firstUser = await prisma.user.create({
       data: { username: `overlap-season-a-${randomUUID()}`, displayName: 'Overlap Season Player A' },
