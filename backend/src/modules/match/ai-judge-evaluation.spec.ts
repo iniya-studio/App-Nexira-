@@ -9,9 +9,9 @@ const reviewedDataset: EvaluationDataset = {
   version: 'test-v1',
   description: 'Unit-test fixture only; not production evaluation evidence.',
   cases: [
-    { id: 'a', locale: 'en', tags: [], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: {}, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
-    { id: 'b', locale: 'en', tags: [], canonicalQuestion: 'Q2', expectedAnswer: 'A2', gradingRubric: {}, participantResponse: 'wrong', goldDecision: 'INCORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
-    { id: 'c', locale: 'fa', tags: [], canonicalQuestion: 'سوال', expectedAnswer: 'پاسخ', gradingRubric: {}, participantResponse: 'مبهم', goldDecision: 'UNCERTAIN', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'a', locale: 'en', tags: ['semantic_equivalence', 'concise_answer'], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: {}, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'b', locale: 'en', tags: ['materially_incorrect'], canonicalQuestion: 'Q2', expectedAnswer: 'A2', gradingRubric: {}, participantResponse: 'wrong', goldDecision: 'INCORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'c', locale: 'fa', tags: ['ambiguous'], canonicalQuestion: 'سوال', expectedAnswer: 'پاسخ', gradingRubric: {}, participantResponse: 'مبهم', goldDecision: 'UNCERTAIN', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
   ],
 };
 
