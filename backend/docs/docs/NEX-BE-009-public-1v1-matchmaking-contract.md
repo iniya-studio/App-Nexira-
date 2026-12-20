@@ -23,7 +23,7 @@ Implemented on `main`:
 - Atomic category/subcategory pairing with FIFO ordering, PostgreSQL locking, cancellation-race handling, and retry-worker recovery.
 - Atomic queue-to-match/participant/question-job creation through the existing MatchService transaction.
 - Guest and registered principal support, including queue and active-match ownership transfer during guest conversion with session revalidation.
-- Shared PostgreSQL rate limits for match creation and answer submission across 1v1, 1vAI, and Quick Battle.
+- PostgreSQL-backed rate limiting with independent buckets per mode for match creation and answer submission across 1v1, 1vAI, and Quick Battle; the approved per-mode thresholds and windows are preserved, so activity in one mode does not consume another mode's quota.
 - Authenticated Socket.IO `/matchmaking` namespace for authorized subscription and post-commit match-found notification.
 - Production client 1v1 entry, persistent queue start/status/cancel, waiting UI, REST polling, back cancellation, process-restart recovery, and handoff to the shared online Match adapter.
 - Automated PostgreSQL integration coverage for public queue-to-ten-round settlement, locale snapshots, guest conversion during an active round, queue fairness, and relevant concurrency/recovery paths.
