@@ -66,9 +66,9 @@ The production 1vAI lifecycle is implemented through the existing REST contracts
 - Transient API failures during waiting-question/waiting-result do not discard the recoverable lifecycle phase; polling can continue. If answer submission is accepted but the subsequent result read fails, the client preserves `waiting-result` and does not misclassify the accepted answer as a failed submission or send it again.
 - Live provider execution still requires a deployed API, PostgreSQL, HTTPS API origin in the Android build, and server-side OpenAI credentials/model configuration for Question Generator, AI Opponent, and AI Judge. CI uses deterministic test providers and does not prove production provider connectivity.
 - Full device-level 10-round acceptance against a deployed API and live OpenAI is still pending.
-- Match-result-to-XP/Ranking progression policy and integration remain separate open V1 work; match score and XP must remain distinct.
+- Match score, XP, and competitive Ranking remain distinct. The current settlement contract is implemented and covered by PostgreSQL lifecycle/idempotency tests: eligible 1v1 results settle XP and Global Ranking exactly once; 1vAI awards XP without competitive 1v1 Ranking; Quick Battle uses its separate result path and must not mutate standard XP/Ranking tables.
 
-The production Android app now selects the online 1vAI adapter; the local adapter remains a development/demo path only. It must never silently fall back to local scoring after an online failure. 1v1 stays unavailable in production until matchmaking and pairing are implemented. No identity/session or match-engine redesign is required; only narrow gap-closing contracts and tests are permitted.
+The production Android app selects the online 1vAI adapter; the local adapter remains a development/demo path only. It must never silently fall back to local scoring after an online failure. Public 1v1 matchmaking and pairing are implemented on `main`, but remain disabled for general production until the required live two-device acceptance in NEX-BE-011 passes. No identity/session or match-engine redesign is required; only narrow gap-closing contracts and tests are permitted.
 
 ## 5. Implemented client architecture
 
