@@ -206,6 +206,22 @@ export function getApprovedEvaluationCases(dataset: EvaluationDataset): Evaluati
     assertDatasetString(item.labelSource, `Evaluation case ${item.id} labelSource`);
     assertDatasetString(item.rationale, `Evaluation case ${item.id} rationale`);
     assertDatasetRecord(item.gradingRubric, `Evaluation case ${item.id} gradingRubric`);
+    const rubric = item.gradingRubric;
+    const rubricKeys = Object.keys(rubric);
+    if (!rubricKeys.includes('requiredConcepts') ||
+        rubricKeys.some(key => !['requiredConcepts', 'acceptEquivalentWording', 'notes'].includes(key))) {
+      throw new Error(`Evaluation case ${item.id} gradingRubric must contain requiredConcepts and only supported optional fields`);
+    }
+    const requiredConcepts = rubric.requiredConcepts;
+    if (!Array.isArray(requiredConcepts) || requiredConcepts.length === 0 ||
+        requiredConcepts.some(concept => typeof concept !== 'string' || concept.trim().length === 0) ||
+        new Set(requiredConcepts).size !== requiredConcepts.length) {
+      throw new Error(`Evaluation case ${item.id} gradingRubric.requiredConcepts must be a non-empty array of unique non-empty strings`);
+    }
+    if ('acceptEquivalentWording' in rubric && typeof rubric.acceptEquivalentWording !== 'boolean') {
+      throw new Error(`Evaluation case ${item.id} gradingRubric.acceptEquivalentWording must be a boolean`);
+    }
+    if ('notes' in rubric) assertDatasetString(rubric.notes, `Evaluation case ${item.id} gradingRubric.notes`);
     if (!Array.isArray(item.tags) || item.tags.length === 0 ||
         item.tags.some(tag => typeof tag !== 'string' || tag.trim().length === 0) ||
         new Set(item.tags).size !== item.tags.length) {
@@ -215,7 +231,9 @@ export function getApprovedEvaluationCases(dataset: EvaluationDataset): Evaluati
     if (item.reviewer !== null) assertDatasetString(item.reviewer, `Evaluation case ${item.id} reviewer`);
     if (item.reviewedAt !== null) assertDatasetString(item.reviewedAt, `Evaluation case ${item.id} reviewedAt`);
     if (item.labelStatus === 'approved') {
-      if (!item.reviewer || !item.reviewedAt || Number.isNaN(Date.parse(item.reviewedAt))) {
+      if (!item.reviewer || !item.reviewedAt ||
+          !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(item.reviewedAt) ||
+          Number.isNaN(Date.parse(item.reviewedAt))) {
         throw new Error(`Approved evaluation case ${item.id} requires reviewer and valid reviewedAt`);
       }
     } else if (item.labelStatus !== 'pending_human_review') {
