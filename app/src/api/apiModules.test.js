@@ -43,14 +43,14 @@ test('session API uses the backend routes and keeps public auth requests unauthe
 test('match API builds encoded routes and submits the exact backend DTO', async () => {
   const { calls, http } = createRecorder();
   const api = createMatchApi(http);
-  await api.createAiMatch({ category: 'science', language: 'fa' });
+  await api.createAiMatch({ category: 'science', subcategoryId: 'physics', language: 'fa' });
   await api.getActiveAiMatch();
   await api.getMatchResult('match-id');
   await api.getRoundResult('match/id', 'round/id');
   await api.getRoundQuestion('match/id', 'round/id', 'fa-IR');
 
   assert.equal(calls[0].path, '/matches/ai');
-  assert.deepEqual(calls[0].body, { category: 'science', language: 'fa' });
+  assert.deepEqual(calls[0].body, { category: 'science', subcategoryId: 'physics', language: 'fa' });
   assert.equal(calls[1].path, '/matches/active/ai');
   assert.equal(calls[2].path, '/matches/match-id/result');
   assert.equal(calls[3].path, '/matches/match%2Fid/rounds/round%2Fid/result');
