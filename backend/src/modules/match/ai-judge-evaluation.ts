@@ -36,6 +36,15 @@ export type ProportionConfidenceInterval = {
   method: 'wilson';
 };
 
+export type BootstrapConfidenceInterval = {
+  lower: number;
+  upper: number;
+  confidenceLevel: 0.95;
+  method: 'percentile-bootstrap';
+  replicates: number;
+  seed: number;
+};
+
 export type CalibrationMetrics = {
   total: number;
   accuracy: number;
@@ -46,11 +55,15 @@ export type CalibrationMetrics = {
   selectiveAccuracy: number | null;
   selectiveAccuracyInterval: ProportionConfidenceInterval | null;
   brierScore: number;
+  brierScoreInterval: BootstrapConfidenceInterval;
   expectedCalibrationError: number;
+  expectedCalibrationErrorInterval: BootstrapConfidenceInterval;
   confusionMatrix: Record<JudgeEvalDecision, Record<JudgeEvalDecision, number>>;
 };
 
 const DECISIONS: JudgeEvalDecision[] = ['CORRECT', 'INCORRECT', 'UNCERTAIN'];
+const BOOTSTRAP_REPLICATES = 2_000;
+const BOOTSTRAP_SEED = 0x4e455849;
 
 function assertDecision(value: unknown, field: string): asserts value is JudgeEvalDecision {
   if (!DECISIONS.includes(value as JudgeEvalDecision)) {
@@ -73,6 +86,76 @@ function wilsonInterval(successes: number, total: number): ProportionConfidenceI
     confidenceLevel: 0.95,
     method: 'wilson',
   };
+}
+
+function createSeededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  if (state === 0) state = 0x6d2b79f5;
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 0x1_0000_0000;
+  };
+}
+
+function percentile(sortedValues: number[], probability: number): number {
+  const position = (sortedValues.length - 1) * probability;
+  const lowerIndex = Math.floor(position);
+  const upperIndex = Math.ceil(position);
+  if (lowerIndex === upperIndex) return sortedValues[lowerIndex];
+  const weight = position - lowerIndex;
+  return sortedValues[lowerIndex] + (sortedValues[upperIndex] - sortedValues[lowerIndex]) * weight;
+}
+
+function bootstrapInterval(
+  cases: EvaluationCase[],
+  predictions: Map<string, JudgePrediction>,
+  binCount: number,
+  metric: 'brierScore' | 'expectedCalibrationError',
+): BootstrapConfidenceInterval {
+  if (cases.length === 0) throw new Error('Bootstrap interval requires at least one observation');
+  const random = createSeededRandom(BOOTSTRAP_SEED);
+  const samples: number[] = [];
+  for (let replicate = 0; replicate < BOOTSTRAP_REPLICATES; replicate += 1) {
+    const resampled = Array.from({ length: cases.length }, () => {
+      const index = Math.floor(random() * cases.length);
+      return cases[index];
+    });
+    samples.push(calibrationPointMetrics(resampled, predictions, binCount)[metric]);
+  }
+  samples.sort((a, b) => a - b);
+  return {
+    lower: Math.max(0, percentile(samples, 0.025)),
+    upper: Math.min(1, percentile(samples, 0.975)),
+    confidenceLevel: 0.95,
+    method: 'percentile-bootstrap',
+    replicates: BOOTSTRAP_REPLICATES,
+    seed: BOOTSTRAP_SEED,
+  };
+}
+
+function calibrationPointMetrics(
+  cases: EvaluationCase[],
+  predictions: Map<string, JudgePrediction>,
+  binCount: number,
+): { brierScore: number; expectedCalibrationError: number } {
+  let brierTotal = 0;
+  const bins = Array.from({ length: binCount }, () => ({ count: 0, confidence: 0, correct: 0 }));
+  for (const item of cases) {
+    const prediction = predictions.get(item.id);
+    if (!prediction) throw new Error(`Missing prediction for approved case ${item.id}`);
+    const isCorrect = prediction.decision === item.goldDecision;
+    brierTotal += (prediction.confidence - (isCorrect ? 1 : 0)) ** 2;
+    const binIndex = Math.min(Math.floor(prediction.confidence * binCount), binCount - 1);
+    bins[binIndex].count += 1;
+    bins[binIndex].confidence += prediction.confidence;
+    bins[binIndex].correct += isCorrect ? 1 : 0;
+  }
+  const total = cases.length;
+  const ece = bins.reduce((sum, bin) => bin.count === 0 ? sum :
+    sum + (bin.count / total) * Math.abs(bin.correct / bin.count - bin.confidence / bin.count), 0);
+  return { brierScore: brierTotal / total, expectedCalibrationError: ece };
 }
 
 export function getApprovedEvaluationCases(dataset: EvaluationDataset): EvaluationCase[] {
@@ -107,8 +190,6 @@ function metricsFor(cases: EvaluationCase[], predictions: Map<string, JudgePredi
   let correct = 0;
   let covered = 0;
   let selectiveCorrect = 0;
-  let brierTotal = 0;
-  const bins = Array.from({ length: binCount }, () => ({ count: 0, confidence: 0, correct: 0 }));
   for (const item of cases) {
     const prediction = predictions.get(item.id);
     if (!prediction) throw new Error(`Missing prediction for approved case ${item.id}`);
@@ -123,26 +204,21 @@ function metricsFor(cases: EvaluationCase[], predictions: Map<string, JudgePredi
       if (isCorrect) selectiveCorrect += 1;
     }
     confusion[item.goldDecision][prediction.decision] += 1;
-    brierTotal += (prediction.confidence - (isCorrect ? 1 : 0)) ** 2;
-    const binIndex = Math.min(Math.floor(prediction.confidence * binCount), binCount - 1);
-    bins[binIndex].count += 1;
-    bins[binIndex].confidence += prediction.confidence;
-    bins[binIndex].correct += isCorrect ? 1 : 0;
   }
-  const total = cases.length;
-  const ece = bins.reduce((sum, bin) => bin.count === 0 ? sum :
-    sum + (bin.count / total) * Math.abs(bin.correct / bin.count - bin.confidence / bin.count), 0);
+  const calibration = calibrationPointMetrics(cases, predictions, binCount);
   return {
-    total,
-    accuracy: correct / total,
-    accuracyInterval: wilsonInterval(correct, total),
-    coverage: covered / total,
-    coverageInterval: wilsonInterval(covered, total),
-    abstentionRate: (total - covered) / total,
+    total: cases.length,
+    accuracy: correct / cases.length,
+    accuracyInterval: wilsonInterval(correct, cases.length),
+    coverage: covered / cases.length,
+    coverageInterval: wilsonInterval(covered, cases.length),
+    abstentionRate: (cases.length - covered) / cases.length,
     selectiveAccuracy: covered === 0 ? null : selectiveCorrect / covered,
     selectiveAccuracyInterval: covered === 0 ? null : wilsonInterval(selectiveCorrect, covered),
-    brierScore: brierTotal / total,
-    expectedCalibrationError: ece,
+    brierScore: calibration.brierScore,
+    brierScoreInterval: bootstrapInterval(cases, predictions, binCount, 'brierScore'),
+    expectedCalibrationError: calibration.expectedCalibrationError,
+    expectedCalibrationErrorInterval: bootstrapInterval(cases, predictions, binCount, 'expectedCalibrationError'),
     confusionMatrix: confusion,
   };
 }
