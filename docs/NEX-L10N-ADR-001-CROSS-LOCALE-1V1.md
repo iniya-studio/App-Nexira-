@@ -10,7 +10,7 @@
 
 NEXIRA V1 must support public 1v1 matches between players who selected different UI/game languages.
 
-The matchmaking compatibility key is the normalized game category, not the selected language. A participant's selected language is retained as a participant-level locale snapshot for the duration of the match.
+The matchmaking compatibility key is the normalized game category plus selected subcategory, not the selected language. A participant's selected language is retained as a participant-level locale snapshot for the duration of the match.
 
 Both participants must receive the same semantic question, difficulty, time limit, answer identity, option identity/order, round start, and deadline. Each participant sees the question, options, hints, and explanation in their own selected locale. A language difference must never change scoring, accepted answer meaning, or competitive conditions.
 
@@ -54,8 +54,8 @@ The earlier `(category, language)` compatibility implementation described in the
 
 Required behavior:
 1. Validate the participant locale against the complete enabled-locale registry.
-2. Lock the category compatibility bucket, not a category+locale bucket.
-3. Pair FIFO across locales within the same category, while retaining self-match prevention, active-session checks, idempotency, cancellation serialization, expiry, and atomic queue-to-match creation.
+2. Lock the category+subcategory compatibility bucket, not a category+locale bucket.
+3. Pair FIFO across locales within the same category and subcategory, while retaining self-match prevention, active-session checks, idempotency, cancellation serialization, expiry, and atomic queue-to-match creation.
 4. Persist each participant's locale snapshot on a suitable existing participant/session snapshot model. Add a migration only after schema audit proves the exact field and migration shape.
 5. Persist or deterministically recover the localized question variants required by every participant in the match. A reconnect must return the same locale variant and same semantic question.
 6. Preserve queue locale in status/recovery responses for that caller.
