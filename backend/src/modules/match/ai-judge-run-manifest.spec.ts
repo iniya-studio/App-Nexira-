@@ -5,7 +5,7 @@ import {
 } from './ai-judge-run-manifest';
 
 const predictionsContent = JSON.stringify([
-  { caseId: 'case-1', decision: 'CORRECT', confidence: 0.9 },
+  { caseId: 'case-1', status: 'completed', decision: 'CORRECT', confidence: 0.9 },
 ]);
 const manifest: AiJudgeRunManifest = {
   manifestVersion: 1,
