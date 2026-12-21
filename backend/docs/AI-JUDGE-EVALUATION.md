@@ -2,9 +2,11 @@
 
 ## Purpose and status
 
-This is an offline evaluation workflow for the free-text AI Judge. It is not a provider fallback, a production scoring rule, or evidence that the current model is accurate. The seed dataset at `evaluation/ai-judge-v1.json` is version 1.0.1 with 12 cases approved in the project conversation for workflow validation only. It is not representative model-performance evidence or a formal holdout.
+This is an offline evaluation workflow for the free-text AI Judge. It is not a provider fallback, a production scoring rule, or evidence that the current model is accurate. The seed dataset at `evaluation/ai-judge-v1.json` is version 1.0.2 with 12 cases approved in the project conversation for workflow validation only. It is not representative model-performance evidence or a formal holdout.
 
 ## Human review gate
+
+Every case must include a stable `questionFamilyId` that groups paraphrases, translations, near-duplicates, and responses derived from the same underlying question family. Family identifiers are required for cluster-aware uncertainty estimates and must be assigned before splitting development and holdout sets.
 
 For every case, a reviewer must validate the canonical question, selected locale, expected answer, grading rubric, participant response, proposed gold decision, and rationale. Only then may the case be changed to:
 
@@ -24,7 +26,7 @@ After human review and when the intended provider/model is available, run each a
 ]
 ```
 
-The confidence field means the model's estimated probability that its selected decision is correct. Capture the provider, exact model, policy/prompt/schema versions, runtime/configuration version, locale set, timestamp, source batch, and prediction artifact SHA-256 in the required run manifest. Never mix policy versions in one run.
+The required `questionFamilyId` is the statistical resampling unit; cases sharing it are sampled together. The confidence field means the model's estimated probability that its selected decision is correct. Capture the provider, exact model, policy/prompt/schema versions, runtime/configuration version, locale set, timestamp, source batch, and prediction artifact SHA-256 in the required run manifest. Never mix policy versions in one run.
 
 ## Run
 
@@ -51,13 +53,14 @@ Without both files, the command prints the review-gate counts and exits non-zero
 
 ### Bootstrap uncertainty for calibration metrics
 
-The evaluator uses a deterministic, nonparametric percentile bootstrap for Brier score and 10-bin ECE:
-- 2,000 resamples per reported stratum, sampling cases with replacement at the same stratum size;
+The evaluator uses a deterministic, nonparametric question-family cluster percentile bootstrap for accuracy, coverage, selective accuracy, Brier score, and 10-bin ECE:
+- 2,000 resamples per reported stratum, sampling question-family clusters with replacement; every case in a selected family is retained together, preserving within-family dependence;
 - a fixed PRNG seed (`0x4e455849`) so identical inputs produce byte-for-byte reproducible interval values;
 - the 2.5th and 97.5th empirical percentiles form the 95% interval;
-- the same procedure is applied to aggregate, per-locale, and per-tag results.
+- the same procedure is applied to aggregate, per-locale, and per-tag results; each report exposes its case count and distinct question-family cluster count.
+- selective-accuracy intervals are omitted if any bootstrap replicate has zero covered cases, rather than conditioning the interval on only replicates with coverage.
 
-These are case-resampling intervals conditional on the supplied labeled dataset and predictions. They do not correct sampling bias, label error, question-family leakage, provider drift, or inadequate sample sizes. ECE is sensitive to the fixed bin count and sparse bins; report the point estimate, interval, sample count, bin count, and stratum together. Very small strata can yield degenerate or unstable intervals and must not be interpreted as strong evidence. Bootstrap intervals do not establish that a model is calibrated or fit for release.
+These are cluster-resampling intervals conditional on the supplied labeled dataset and predictions. They account for dependence among cases assigned to the same question family, but do not correct sampling bias, label error, incorrect family assignments, provider drift, or inadequate numbers of independent families. ECE is sensitive to the fixed bin count and sparse bins; report the point estimate, interval, sample count, bin count, and stratum together. Very small strata can yield degenerate or unstable intervals and must not be interpreted as strong evidence. Bootstrap intervals do not establish that a model is calibrated or fit for release.
 
 ## Formal evaluation protocol (GAP-SEC003-02)
 
@@ -65,7 +68,7 @@ These are case-resampling intervals conditional on the supplied labeled dataset 
 
 Keep three evidence classes separate:
 
-1. **Seed/workflow cases:** the 12 cases in `evaluation/ai-judge-v1.json` (dataset v1.0.1) are approved for validating the evaluation workflow only. They are not representative, are not a release holdout, and must not be used to claim model accuracy or calibration.
+1. **Seed/workflow cases:** the 12 cases in `evaluation/ai-judge-v1.json` (dataset v1.0.2) are approved for validating the evaluation workflow only. They are not representative, are not a release holdout, and must not be used to claim model accuracy or calibration.
 2. **Development/calibration set:** a versioned, human-adjudicated set used to inspect errors, compare candidate prompt/policy configurations, and choose a candidate confidence threshold. Repeated use is expected; results from it are not final release evidence.
 3. **Locked holdout set:** a separate, versioned set whose labels and predictions are not used to tune prompts, models, thresholds, or policies. Evaluate it only after the candidate configuration and acceptance criteria are frozen. Any change after inspecting holdout results requires a new holdout version or a fresh untouched sample.
 
@@ -97,13 +100,13 @@ Review the question, canonical expected answer, rubric/required concepts, partic
 
 ### Run capture and reproducibility
 
-For every run, persist a version-1 JSON run manifest containing dataset ID/version and split, provider, exact model identifier, judge policy/prompt/schema version, locale set, runtime/configuration version, run timestamp, sampling/source batch, and prediction artifact SHA-256. The CLI validates the manifest against the exact dataset and prediction artifact before metrics are calculated. The manifest schema is implemented in `src/modules/match/ai-judge-run-manifest.ts`; it rejects missing/extra fields, unsupported split values, dataset or locale drift, path-like artifact names (including both `/` and `\\` separators), mismatched case counts, and checksum mismatch. The prediction filename is the basename of the supplied file. Store only version identifiers and commit references in runtime/configuration metadata; never store API keys, tokens, credentials, participant identifiers, or raw provider secrets. Capture exactly one decision and confidence per case. Confidence is the model-estimated probability that its selected decision is correct. Keep raw provider output and normalized prediction separately where permitted, with secrets and participant identifiers removed.
+For every run, persist a version-1 JSON run manifest containing dataset ID/version and split, provider, exact model identifier, judge policy/prompt/schema version, locale set, runtime/configuration version, run timestamp, sampling/source batch, and prediction artifact SHA-256. The CLI validates the manifest against the exact dataset and prediction artifact before metrics are calculated. Each evaluation case also carries a required `questionFamilyId`; cluster-aware bootstrap resampling uses this identifier to keep dependent cases together. The manifest schema is implemented in `src/modules/match/ai-judge-run-manifest.ts`; it rejects missing/extra fields, unsupported split values, dataset or locale drift, path-like artifact names (including both `/` and `\\` separators), mismatched case counts, and checksum mismatch. The prediction filename is the basename of the supplied file. Store only version identifiers and commit references in runtime/configuration metadata; never store API keys, tokens, credentials, participant identifiers, or raw provider secrets. Capture exactly one decision and confidence per case. Confidence is the model-estimated probability that its selected decision is correct. Keep raw provider output and normalized prediction separately where permitted, with secrets and participant identifiers removed.
 
 Run the frozen candidate once against the locked holdout. Preserve failed, refused, timed-out, and malformed outputs as explicit operational outcomes; do not silently drop difficult cases or replace them with successful retries without recording the retry policy and outcome. Any exclusion must have a reason and be reported in the manifest.
 
 ### Analysis and release decision
 
-Report aggregate and per-locale accuracy, coverage, abstention rate, selective accuracy, confusion matrix, Brier score, and ECE. Also report sample counts and uncertainty intervals; break down results by decision class and the important challenge strata. The evaluator emits 95% Wilson intervals for proportion metrics (accuracy, coverage, selective accuracy) and tag-level strata alongside locale breakdowns. Brier score and ECE also include 95% deterministic percentile-bootstrap intervals for aggregate, locale, and tag strata, subject to the sampling limitations described above.
+Report aggregate and per-locale accuracy, coverage, abstention rate, selective accuracy, confusion matrix, Brier score, and ECE. Also report sample counts and uncertainty intervals; break down results by decision class and the important challenge strata. The evaluator emits 95% question-family cluster-bootstrap intervals for proportion metrics (accuracy, coverage, selective accuracy) and tag-level strata alongside locale breakdowns. Brier score and ECE also include 95% deterministic percentile-bootstrap intervals for aggregate, locale, and tag strata, subject to the sampling limitations described above.
 
 Freeze acceptance criteria before opening the holdout results. Criteria must explicitly cover:
 - minimum acceptable accuracy and coverage, plus maximum acceptable abstention where applicable;
