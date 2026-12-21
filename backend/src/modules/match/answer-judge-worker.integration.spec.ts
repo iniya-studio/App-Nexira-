@@ -172,6 +172,57 @@ describe('Free-text AI Judge worker integration', () => {
     expect(judge.judge).toHaveBeenCalledTimes(1);
   });
 
+  it('prevents two independent workers from judging and scoring the same leased answer concurrently', async () => {
+    const { matchId, guestId, answerId } = await createPendingAnswer(
+      'The fourth planet from the Sun is Mars.',
+    );
+    let releaseJudge!: (result: FreeTextJudgeResult) => void;
+    let signalProviderCalled!: () => void;
+    const providerCalled = new Promise<void>((resolve) => {
+      signalProviderCalled = resolve;
+    });
+    const pendingJudge = new Promise<FreeTextJudgeResult>((resolve) => {
+      releaseJudge = resolve;
+    });
+    const judge: FreeTextAnswerJudge = {
+      judge: jest.fn(() => {
+        signalProviderCalled();
+        return pendingJudge;
+      }),
+    };
+    const firstWorker = new AnswerJudgeWorker(prisma, judge);
+    const secondWorker = new AnswerJudgeWorker(prisma, judge);
+
+    const firstRun = firstWorker.runOnce(matchId);
+    await providerCalled;
+
+    // The first worker still owns the live lease while its provider call is pending.
+    await expect(secondWorker.runOnce(matchId)).resolves.toBe(false);
+    expect(judge.judge).toHaveBeenCalledTimes(1);
+
+    releaseJudge(judgeResult(JudgeDecision.CORRECT));
+    await expect(firstRun).resolves.toBe(true);
+
+    const persisted = await prisma.answer.findUniqueOrThrow({
+      where: { id: answerId },
+    });
+    expect(persisted).toMatchObject({
+      judgeStatus: 'COMPLETED',
+      decision: 'CORRECT',
+      judgeAttempts: 1,
+      judgeLeaseId: null,
+    });
+
+    const participant = await prisma.matchParticipant.findFirstOrThrow({
+      where: { matchId, guestIdentityId: guestId },
+    });
+    expect(participant.score).toBe(persisted.points);
+    await expect(
+      prisma.matchScoreEntry.count({ where: { answerId } }),
+    ).resolves.toBe(1);
+    expect(judge.judge).toHaveBeenCalledTimes(1);
+  });
+
   it('judges a free-text answer using the immutable Persian participant rendering', async () => {
     const { answerId } = await createPendingAnswer('مریخ', 'fa');
     const judge: FreeTextAnswerJudge = {
