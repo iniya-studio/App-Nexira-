@@ -51,6 +51,24 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.byTag.concise_answer.total).toBe(1);
   });
 
+  it('does not report selective-accuracy intervals when a bootstrap sample can have zero coverage', () => {
+    const result = evaluateJudgePredictions(
+      { ...reviewedDataset, cases: [reviewedDataset.cases[0]] },
+      [{ caseId: 'a', decision: 'UNCERTAIN', confidence: 0.7 }],
+    );
+    expect(result.metrics.coverage).toBe(0);
+    expect(result.metrics.selectiveAccuracy).toBeNull();
+    expect(result.metrics.selectiveAccuracyInterval).toBeNull();
+  });
+
+  it('requires a question-family identifier for every dataset case', () => {
+    const { questionFamilyId: _questionFamilyId, ...caseWithoutFamily } = reviewedDataset.cases[0];
+    expect(() => getApprovedEvaluationCases({
+      ...reviewedDataset,
+      cases: [caseWithoutFamily as never],
+    })).toThrow('Evaluation case must contain exactly');
+  });
+
   it('produces identical bootstrap intervals for identical inputs', () => {
     const predictions = [
       { caseId: 'a', decision: 'CORRECT' as const, confidence: 0.9 },
