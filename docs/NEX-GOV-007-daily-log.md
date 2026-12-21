@@ -1580,3 +1580,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز شواهد:** این توالی علت اختلاف commitها را توضیح می‌دهد؛ اما به‌خودی‌خود به معنای اجرای مجدد Android APK/Keystore روی commit `e2e584f` یا تأیید Android روی همان نسخه نهایی نیست. چنین اجرایی در این رکورد ادعا نمی‌شود.
 - **منشأ توضیح ترتیب رخدادها:** توضیح مستقیم مالک محصول در مکالمه مورخ 2026-12-21؛ شناسه‌ها و SHAهای Workflowها با سوابق GitHub ثبت‌شده تطبیق داده شده‌اند.
 - **وضعیت GAP-SEC003-02:** بدون تغییر و همچنان باز؛ این یادداشت صرفاً علت اختلاف commitها را روشن می‌کند و معیارهای پذیرش GAP را تغییر نمی‌دهد.
+
+
+## 2026-12-21 — Backend CI #1457: تأیید اصلاح نوع fixture در GAP-SEC003-02
+
+- **Commit بررسی‌شده:** `0b35acd43221903aa29a5341dbbc9c5bff03188a` روی شاخه `main`؛ عنوان: `Type AI Judge manifest test fixture`.
+- **Backend CI #1457:** Run ID `50868332937` — نتیجه نهایی `completed / success`.
+- **Job اصلی:** `Backend Quality Checks`، Job ID `157008272577` — نتیجه `completed / success`.
+- **مراحل pipeline:** هر ۱۴ مرحله اصلی موفق شدند؛ شامل نصب وابستگی‌ها، Prisma formatting/schema validation/client generation، migration روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و ساخت Staging Backend image.
+- **علت اصلاح:** CI #1456 هنگام TypeScript compile در fixture فایل `ai-judge-run-manifest.spec.ts` شکست خورد؛ مقدار `datasetSplit` در fixture به‌صورت `string` استنتاج شده بود، درحالی‌که validator نوع `EvaluationDatasetSplit` را انتظار داشت. در commit حاضر نوع متغیر `expected` مستقیماً از پارامتر دوم `validateAiJudgeRunManifest` استخراج شد تا fixture با قرارداد واقعی تابع هم‌نوع باشد؛ بدون استفاده از `any` یا cast.
+- **نتیجه راستی‌آزمایی:** Backend CI #1457 پس از این اصلاح با موفقیت کامل شد. این نتیجه شکست نوعی fixture در CI #1456 را برطرف‌شده نشان می‌دهد و اجرای موفق pipeline را روی SHA مشخص‌شده تأیید می‌کند.
+- **Workflow:** [Backend CI #1457](https://github.com/iniya-studio/App-Nexira-/actions/runs/50868332937).
+- **Workflow مستقل Codespace Push Synchronization:** اجرای متناظر روی همین commit با نتیجه failure خاتمه یافت؛ این Workflow از Backend CI جداست و نباید نتیجه آن با وضعیت Backend Quality Checks ادغام شود. علت و اثر آن بر همگام‌سازی محیط Codespace در این رکورد بررسی نشده و موفقیت Backend CI را نقض نمی‌کند.
+- **مرز تأیید:** این CI صحت اجرای تست‌ها و مراحل Backend pipeline را در commit مشخص‌شده تأیید می‌کند؛ کیفیت واقعی AI Judge، اعتبار مستقل Gold Labelها، نمایندگی داده‌های چندزبانه، Provider واقعی یا Locked Holdout را اثبات نمی‌کند. هیچ Production scoring، confidence threshold یا Gold Decision در این اصلاح تغییر نکرده است.
+- **وضعیت GAP-SEC003-02:** همچنان **باز**؛ Provider predictions واقعی، نمونه‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده همچنان لازم‌اند.
+- **گام بعدی:** ادامه کار از وضعیت فعلی GAP-SEC003-02، بدون تکرار ممیزی‌های بسته‌شده و بدون تغییر Production scoring.
