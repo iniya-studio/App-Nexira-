@@ -37,6 +37,23 @@ export type JudgePrediction = {
   confidence: number;
 };
 
+export type JudgePredictionOutcome =
+  | ({ caseId: string; status: 'completed' } & Omit<JudgePrediction, 'caseId'>)
+  | { caseId: string; status: 'refused' | 'timeout' | 'provider_error' | 'malformed_output' };
+
+export type JudgeOperationalMetrics = {
+  approvedCaseCount: number;
+  outcomeCounts: Record<JudgePredictionOutcome['status'], number>;
+  completionRate: number;
+  effectiveCoverage: number;
+};
+
+export type EvaluationStratum = {
+  approvedCaseCount: number;
+  operational: JudgeOperationalMetrics;
+  metrics: CalibrationMetrics | null;
+};
+
 export type BootstrapConfidenceInterval = {
   lower: number;
   upper: number;
@@ -335,57 +352,108 @@ function metricsFor(cases: EvaluationCase[], predictions: Map<string, JudgePredi
 
 export function evaluateJudgePredictions(
   dataset: EvaluationDataset,
-  predictionsInput: JudgePrediction[],
+  predictionsInput: JudgePredictionOutcome[],
   binCount = 10,
 ): {
   datasetId: string;
   datasetVersion: string;
-  metrics: CalibrationMetrics;
-  byLocale: Record<string, CalibrationMetrics>;
-  byTag: Record<string, CalibrationMetrics>;
+  metrics: CalibrationMetrics | null;
+  operational: JudgeOperationalMetrics;
+  byLocale: Record<string, EvaluationStratum>;
+  byTag: Record<string, EvaluationStratum>;
 } {
   if (!Number.isInteger(binCount) || binCount < 2 || binCount > 100) throw new Error('binCount must be an integer from 2 to 100');
   const approved = getApprovedEvaluationCases(dataset);
-  if (approved.length === 0) throw new Error('No human-approved evaluation cases; refusing to calculate calibration metrics');
+  if (approved.length === 0) throw new Error('No human-approved evaluation cases; refusing to calculate evaluation metrics');
   if (!Array.isArray(predictionsInput)) throw new Error('Predictions must be a JSON array');
   const approvedIds = new Set(approved.map(item => item.id));
-  const predictions = new Map<string, JudgePrediction>();
-  for (const prediction of predictionsInput) {
-    if (prediction === null || typeof prediction !== 'object' || Array.isArray(prediction)) {
-      throw new Error('Each prediction must be an object');
+  const outcomes = new Map<string, JudgePredictionOutcome>();
+  const outcomeCounts: JudgeOperationalMetrics['outcomeCounts'] = {
+    completed: 0,
+    refused: 0,
+    timeout: 0,
+    provider_error: 0,
+    malformed_output: 0,
+  };
+  for (const outcome of predictionsInput) {
+    if (outcome === null || typeof outcome !== 'object' || Array.isArray(outcome)) {
+      throw new Error('Each prediction outcome must be an object');
     }
-    const predictionKeys = Object.keys(prediction).sort();
-    if (predictionKeys.length !== 3 ||
-        predictionKeys[0] !== 'caseId' ||
-        predictionKeys[1] !== 'confidence' ||
-        predictionKeys[2] !== 'decision') {
-      throw new Error('Each prediction must contain exactly caseId, decision, and confidence');
-    }
-    if (typeof prediction.caseId !== 'string' || !prediction.caseId.trim() ||
-        !approvedIds.has(prediction.caseId)) {
+    if (typeof outcome.caseId !== 'string' || !outcome.caseId.trim() || !approvedIds.has(outcome.caseId)) {
       throw new Error('Prediction contains an unknown or unapproved caseId');
     }
-    assertDecision(prediction.decision, `Prediction ${prediction.caseId} decision`);
-    if (!Number.isFinite(prediction.confidence) || prediction.confidence < 0 || prediction.confidence > 1) {
-      throw new Error(`Prediction ${prediction.caseId} confidence must be between 0 and 1`);
+    if (outcomes.has(outcome.caseId)) throw new Error(`Duplicate prediction outcome for case ${outcome.caseId}`);
+    if (outcome.status === 'completed') {
+      const keys = Object.keys(outcome).sort();
+      if (keys.join(',') !== 'caseId,confidence,decision,status') {
+        throw new Error('Completed outcome must contain exactly caseId, status, decision, and confidence');
+      }
+      assertDecision(outcome.decision, `Prediction ${outcome.caseId} decision`);
+      if (!Number.isFinite(outcome.confidence) || outcome.confidence < 0 || outcome.confidence > 1) {
+        throw new Error(`Prediction ${outcome.caseId} confidence must be between 0 and 1`);
+      }
+    } else if (['refused', 'timeout', 'provider_error', 'malformed_output'].includes(outcome.status)) {
+      const keys = Object.keys(outcome).sort();
+      if (keys.join(',') !== 'caseId,status') {
+        throw new Error('Non-completed outcome must contain exactly caseId and status; provider payloads and error details are not permitted');
+      }
+    } else {
+      throw new Error(`Prediction ${outcome.caseId} has an unsupported outcome status`);
     }
-    if (predictions.has(prediction.caseId)) throw new Error(`Duplicate prediction for case ${prediction.caseId}`);
-    predictions.set(prediction.caseId, prediction);
+    outcomes.set(outcome.caseId, outcome);
+    outcomeCounts[outcome.status] += 1;
   }
-  if (predictions.size !== approved.length) throw new Error('Predictions must contain exactly one entry for every approved case');
-  const byLocale: Record<string, CalibrationMetrics> = {};
+  if (outcomes.size !== approved.length) {
+    throw new Error('Prediction outcomes must contain exactly one entry for every approved case');
+  }
+
+  const buildStratum = (cases: EvaluationCase[]): EvaluationStratum => {
+    const completedCases = cases.filter(item => outcomes.get(item.id)?.status === 'completed');
+    const completedPredictions = new Map<string, JudgePrediction>();
+    for (const item of completedCases) {
+      const outcome = outcomes.get(item.id);
+      if (!outcome || outcome.status !== 'completed') throw new Error('Internal completed-outcome consistency failure');
+      completedPredictions.set(item.id, {
+        caseId: outcome.caseId,
+        decision: outcome.decision,
+        confidence: outcome.confidence,
+      });
+    }
+    const coveredCompleted = completedCases.filter(item => completedPredictions.get(item.id)?.decision !== 'UNCERTAIN').length;
+    const localCounts: JudgeOperationalMetrics['outcomeCounts'] = {
+      completed: 0, refused: 0, timeout: 0, provider_error: 0, malformed_output: 0,
+    };
+    for (const item of cases) {
+      const outcome = outcomes.get(item.id);
+      if (!outcome) throw new Error(`Missing prediction outcome for approved case ${item.id}`);
+      localCounts[outcome.status] += 1;
+    }
+    return {
+      approvedCaseCount: cases.length,
+      operational: {
+        approvedCaseCount: cases.length,
+        outcomeCounts: localCounts,
+        completionRate: localCounts.completed / cases.length,
+        effectiveCoverage: coveredCompleted / cases.length,
+      },
+      metrics: completedCases.length === 0 ? null : metricsFor(completedCases, completedPredictions, binCount),
+    };
+  };
+
+  const overall = buildStratum(approved);
+  const byLocale: Record<string, EvaluationStratum> = {};
   for (const locale of [...new Set(approved.map(item => item.locale))].sort()) {
-    byLocale[locale] = metricsFor(approved.filter(item => item.locale === locale), predictions, binCount);
+    byLocale[locale] = buildStratum(approved.filter(item => item.locale === locale));
   }
-  const byTag: Record<string, CalibrationMetrics> = {};
+  const byTag: Record<string, EvaluationStratum> = {};
   for (const tag of [...new Set(approved.flatMap(item => item.tags))].sort()) {
-    const taggedCases = approved.filter(item => item.tags.includes(tag));
-    byTag[tag] = metricsFor(taggedCases, predictions, binCount);
+    byTag[tag] = buildStratum(approved.filter(item => item.tags.includes(tag)));
   }
   return {
     datasetId: dataset.datasetId,
     datasetVersion: dataset.version,
-    metrics: metricsFor(approved, predictions, binCount),
+    metrics: overall.metrics,
+    operational: overall.operational,
     byLocale,
     byTag,
   };
