@@ -1,0 +1,114 @@
+name: NEXIRA Codespace Push Synchronization
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexira-codespace-sync-main
+  cancel-in-progress: false
+
+jobs:
+  synchronize:
+    name: Safely synchronize the persistent Codespace
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ secrets.NEXIRA_CODESPACES_TOKEN }}
+      REPOSITORY: ${{ github.repository }}
+      EVENT_SHA: ${{ github.sha }}
+      CONFIGURED_CODESPACE: ${{ vars.NEXIRA_CODESPACE_NAME }}
+    steps:
+      - name: Checkout the triggering main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Validate synchronization script
+        run: bash -n .github/scripts/codespace-fast-forward-sync.sh
+
+      - name: Check Codespaces credential
+        shell: bash
+        run: |
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error title=Missing secret::Add repository Actions secret NEXIRA_CODESPACES_TOKEN before enabling automatic Codespace synchronization."
+            exit 1
+          fi
+          gh --version
+
+      - name: Resolve the single intended Codespace
+        id: resolve
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIST="$(gh codespace list --repo "$REPOSITORY" --json name,repository,state)"
+          MATCHES="$(jq -c --arg repo "$REPOSITORY" '[.[] | select(.repository == $repo)]' <<< "$LIST")"
+          COUNT="$(jq 'length' <<< "$MATCHES")"
+
+          if [[ -n "$CONFIGURED_CODESPACE" ]]; then
+            CODESPACE_NAME="$CONFIGURED_CODESPACE"
+            if ! jq -e --arg name "$CODESPACE_NAME" 'any(.[]; .name == $name)' <<< "$MATCHES" >/dev/null; then
+              echo "::error title=Codespace mismatch::NEXIRA_CODESPACE_NAME does not identify a Codespace for $REPOSITORY."
+              exit 1
+            fi
+          else
+            if [[ "$COUNT" -ne 1 ]]; then
+              echo "::error title=Ambiguous Codespace target::Found $COUNT Codespaces for $REPOSITORY. Set repository variable NEXIRA_CODESPACE_NAME to the exact persistent Codespace name."
+              jq -r '.[] | [.name, .state] | @tsv' <<< "$MATCHES"
+              exit 1
+            fi
+            CODESPACE_NAME="$(jq -r '.[0].name' <<< "$MATCHES")"
+          fi
+
+          STATE="$(jq -r --arg name "$CODESPACE_NAME" '.[] | select(.name == $name) | .state' <<< "$MATCHES")"
+          echo "name=$CODESPACE_NAME" >> "$GITHUB_OUTPUT"
+          echo "state=$STATE" >> "$GITHUB_OUTPUT"
+          if [[ "$STATE" == "Shutdown" ]]; then
+            echo "was_stopped=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "was_stopped=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Target Codespace: $CODESPACE_NAME ($STATE)"
+
+      - name: Start Codespace only when it was stopped
+        if: steps.resolve.outputs.was_stopped == 'true'
+        run: gh codespace start --codespace "${{ steps.resolve.outputs.name }}"
+
+      - name: Wait for Codespace availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            STATE="$(gh codespace view --codespace "${{ steps.resolve.outputs.name }}" --json state --jq '.state')"
+            echo "Codespace state: $STATE (attempt $attempt/30)"
+            if [[ "$STATE" == "Available" ]]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error title=Codespace startup timeout::Codespace did not become Available within five minutes."
+          exit 1
+
+      - name: Transfer the guarded sync script
+        run: |
+          gh codespace cp --codespace "${{ steps.resolve.outputs.name }}" \
+            .github/scripts/codespace-fast-forward-sync.sh \
+            remote:/tmp/nexira-codespace-fast-forward-sync.sh
+
+      - name: Execute guarded fast-forward synchronization
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh codespace ssh --codespace "${{ steps.resolve.outputs.name }}" -- \
+            bash /tmp/nexira-codespace-fast-forward-sync.sh "$EVENT_SHA"
+
+      - name: Restore stopped state when this workflow started the Codespace
+        if: always() && steps.resolve.outputs.was_stopped == 'true'
+        continue-on-error: true
+        run: gh codespace stop --codespace "${{ steps.resolve.outputs.name }}"
