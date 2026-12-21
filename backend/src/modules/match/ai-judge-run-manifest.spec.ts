@@ -80,6 +80,21 @@ describe('AI Judge run manifest', () => {
     }, expected)).toThrow('file name, not a path');
   });
 
+  it('rejects impossible calendar dates and accepts a valid leap day in startedAt', () => {
+    expect(() => validateAiJudgeRunManifest({
+      ...manifest,
+      startedAt: '2026-02-31T12:00:00.000Z',
+    }, expected)).toThrow('startedAt must be a valid ISO-8601 timestamp');
+    expect(() => validateAiJudgeRunManifest({
+      ...manifest,
+      startedAt: '2025-02-29T12:00:00.000Z',
+    }, expected)).toThrow('startedAt must be a valid ISO-8601 timestamp');
+    expect(validateAiJudgeRunManifest({
+      ...manifest,
+      startedAt: '2024-02-29T12:00:00.000Z',
+    }, expected).startedAt).toBe('2024-02-29T12:00:00.000Z');
+  });
+
   it('rejects a prediction count that differs from the artifact metadata', () => {
     expect(() => validateAiJudgeRunManifest({
       ...manifest,
