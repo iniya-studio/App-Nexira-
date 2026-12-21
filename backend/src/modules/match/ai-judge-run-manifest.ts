@@ -58,6 +58,25 @@ function requiredString(value: unknown, field: string): asserts value is string 
   }
 }
 
+function isValidIsoTimestamp(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
+  if (!match) return false;
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , , offsetHourText, offsetMinuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const offsetHour = offsetHourText === undefined ? 0 : Number(offsetHourText);
+  const offsetMinute = offsetMinuteText === undefined ? 0 : Number(offsetMinuteText);
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59 ||
+      offsetHour > 23 || offsetMinute > 59) return false;
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= daysInMonth[month - 1] && Number.isFinite(Date.parse(value));
+}
+
 function assertStringArray(value: unknown, field: string): asserts value is string[] {
   if (!Array.isArray(value) || value.length === 0 ||
       value.some(item => typeof item !== 'string' || item.trim().length === 0) ||
@@ -124,8 +143,8 @@ export function validateAiJudgeRunManifest(
     throw new Error('Run manifest locales must exactly match approved dataset locales');
   }
   requiredString(input.startedAt, 'startedAt');
-  if (Number.isNaN(Date.parse(input.startedAt)) || !/^\d{4}-\d{2}-\d{2}T/.test(input.startedAt)) {
-    throw new Error('startedAt must be an ISO-8601 timestamp');
+  if (!isValidIsoTimestamp(input.startedAt)) {
+    throw new Error('startedAt must be a valid ISO-8601 timestamp');
   }
   assertStringArray(input.sourceBatches, 'sourceBatches');
 
