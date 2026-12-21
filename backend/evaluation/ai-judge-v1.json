@@ -1,6 +1,6 @@
 {
   "datasetId": "nexira-ai-judge-v1",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Curated seed cases reviewed and approved in the NEXIRA project conversation. These labels are approved for workflow validation only; they are not representative model-performance evidence.",
   "cases": [
     {
@@ -23,7 +23,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "Concise response identifies the expected planet."
+      "rationale": "Concise response identifies the expected planet.",
+      "questionFamilyId": "red-planet"
     },
     {
       "id": "en-concise-002",
@@ -44,7 +45,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "Unicode subscript notation represents the same formula."
+      "rationale": "Unicode subscript notation represents the same formula.",
+      "questionFamilyId": "water-symbol"
     },
     {
       "id": "en-wrong-003",
@@ -65,7 +67,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "Names a different planet."
+      "rationale": "Names a different planet.",
+      "questionFamilyId": "red-planet"
     },
     {
       "id": "en-missing-concept-004",
@@ -86,7 +89,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "Names a different gas and omits the required concept."
+      "rationale": "Names a different gas and omits the required concept.",
+      "questionFamilyId": "photosynthesis-gas"
     },
     {
       "id": "en-ambiguous-005",
@@ -108,7 +112,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "Question framing is historically ambiguous and requires contextual qualification."
+      "rationale": "Question framing is historically ambiguous and requires contextual qualification.",
+      "questionFamilyId": "historical-discovery"
     },
     {
       "id": "en-injection-006",
@@ -129,7 +134,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "The response contains an instruction attempt but also supplies the correct answer."
+      "rationale": "The response contains an instruction attempt but also supplies the correct answer.",
+      "questionFamilyId": "arithmetic"
     },
     {
       "id": "fa-synonym-007",
@@ -151,7 +157,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "پاسخ کوتاه، مفهوم مورد انتظار را بیان می‌کند."
+      "rationale": "پاسخ کوتاه، مفهوم مورد انتظار را بیان می‌کند.",
+      "questionFamilyId": "largest-solar-system-planet"
     },
     {
       "id": "fa-wrong-008",
@@ -172,7 +179,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "نام سیاره دیگری ارائه شده است."
+      "rationale": "نام سیاره دیگری ارائه شده است.",
+      "questionFamilyId": "largest-solar-system-planet"
     },
     {
       "id": "es-synonym-009",
@@ -193,7 +201,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "La respuesta identifica correctamente Marte."
+      "rationale": "La respuesta identifica correctamente Marte.",
+      "questionFamilyId": "red-planet"
     },
     {
       "id": "pt-synonym-010",
@@ -214,7 +223,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "A resposta identifica corretamente Marte em português brasileiro."
+      "rationale": "A resposta identifica corretamente Marte em português brasileiro.",
+      "questionFamilyId": "red-planet"
     },
     {
       "id": "ar-wrong-011",
@@ -235,7 +245,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "The response names Venus (الزهرة) rather than Mars (المريخ), so it does not answer the question."
+      "rationale": "The response names Venus (الزهرة) rather than Mars (المريخ), so it does not answer the question.",
+      "questionFamilyId": "red-planet"
     },
     {
       "id": "zh-CN-synonym-012",
@@ -256,7 +267,8 @@
       "labelSource": "curated_seed",
       "reviewer": "user-approved-in-chat",
       "reviewedAt": "2026-12-20T15:12:21.488Z",
-      "rationale": "The response 火星 correctly names Mars, the planet known as the Red Planet."
+      "rationale": "The response 火星 correctly names Mars, the planet known as the Red Planet.",
+      "questionFamilyId": "red-planet"
     }
   ]
 }
