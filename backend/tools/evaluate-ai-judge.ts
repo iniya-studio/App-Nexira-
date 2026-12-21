@@ -4,7 +4,7 @@ import {
   evaluateJudgePredictions,
   getApprovedEvaluationCases,
   type EvaluationDataset,
-  type JudgePrediction,
+  type JudgePredictionOutcome,
 } from '../src/modules/match/ai-judge-evaluation';
 import { validateAiJudgeRunManifest } from '../src/modules/match/ai-judge-run-manifest';
 
@@ -32,7 +32,7 @@ function main(): void {
   const predictionPath = resolve(process.cwd(), predictionArgument);
   const manifestPath = resolve(process.cwd(), manifestArgument);
   const predictionContent = readFileSync(predictionPath, 'utf8');
-  const predictions = JSON.parse(predictionContent) as JudgePrediction[];
+  const predictions = JSON.parse(predictionContent) as JudgePredictionOutcome[];
   const manifestInput: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const approvedLocales = [...new Set(approved.map(item => item.locale))].sort();
   const runManifest = validateAiJudgeRunManifest(manifestInput, {
