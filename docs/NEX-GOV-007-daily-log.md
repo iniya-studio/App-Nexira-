@@ -1625,3 +1625,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** این CI سازگاری build، تست‌ها و pipeline را برای commit مشخص‌شده تأیید می‌کند. این نتیجه به‌تنهایی اجرای واقعی Provider، اعتبار داده‌های واقعی، adjudication مستقل چندزبانه، کیفیت مدل یا Locked Holdout را اثبات نمی‌کند. هیچ تغییری در Production Judge scoring یا confidence threshold در این دو اصلاح ثبت نشده است.
 - **وضعیت GAP-SEC003-02:** همچنان **باز** است؛ اجرای واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده باقی‌اند.
 - **گام بعدی:** ادامه بررسی صحت و یکپارچگی مسیر outcome و گزارش‌های عملیاتی، بدون بستن زودهنگام GAP.
+
+
+## 2026-12-22 — Backend CI #1472: تأیید تطبیق شمارش عملیاتی و مخرج شاخص‌ها در سطح کل و locale
+
+- **Commit بررسی‌شده:** `d13e8f5a053c7e97cb3eec05adb4e145013d62ea` روی شاخه `main`؛ شامل تست reconciliation برای شمارش outcomeها و denominatorها در گزارش کلی و strataهای locale.
+- **Backend CI #1472:** Run ID `50909448863` — نتیجه نهایی `completed / success`.
+- **Job اصلی:** `Backend Quality Checks`، Job ID `157150094545` — نتیجه `completed / success`.
+- **مراحل pipeline:** هر ۱۴ مرحله اصلی موفق شدند؛ شامل راه‌اندازی containerها، checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client generation، migration روی CI PostgreSQL، NestJS production build، تست‌های واحد و PostgreSQL integration، ESLint، Staging Compose validation و ساخت Staging Backend image.
+- **تست افزوده‌شده:** تست `reconciles aggregate operational counts and denominators exactly with exclusive locale strata` تأیید می‌کند مجموع تعداد caseهای تأییدشده و شمارش هر outcome در localeهای مجزا دقیقاً با گزارش کلی برابر باشد؛ همچنین completion rate و effective coverage با مخرج‌های تعریف‌شده تطبیق داشته باشند و معیارهای semantic فقط بر اساس outcomeهای completed محاسبه شوند. در locale فاقد خروجی completed، معیارهای semantic برابر null باقی می‌مانند.
+- **مستندات هم‌زمان:** commit `74bf0bb66911b0d64c5477950657deb4d33856e2` در `backend/docs/AI-JUDGE-EVALUATION.md` مخرج شاخص‌های semantic و عملیاتی را از هم تفکیک کرد، نسخه seed dataset را به 1.0.3 اصلاح کرد و تصریح کرد که operational rates فعلاً point estimate هستند و bootstrap CI برای آن‌ها محاسبه نمی‌شود. تست reconciliation در commit بالا ثبت شد.
+- **اجرای میانی:** Backend CI #1471 با Run ID `50909411718` روی commit مستنداتی میانی `74bf0bb66911b0d64c5477950657deb4d33856e2` لغو شد؛ بنابراین به‌عنوان اجرای موفق یا مدرک سبز ثبت نمی‌شود. نتیجه معتبر نهایی برای زنجیره حاضر Backend CI #1472 روی commit تست است.
+- **Workflow:** [Backend CI #1472](https://github.com/iniya-studio/App-Nexira-/actions/runs/50909448863).
+- **مرز تأیید:** CI #1472 تأیید می‌کند تست‌های reconciliation و Backend pipeline روی SHA مشخص‌شده موفق‌اند. این نتیجه اجرای واقعی Provider، نمایندگی داده‌ها، adjudication مستقل چندزبانه، کیفیت مدل، calibration یا Locked Holdout را اثبات نمی‌کند. operational rates هنوز CI جداگانه ندارند و به‌صورت point estimate گزارش می‌شوند. هیچ Production scoring یا confidence threshold در این اصلاح تغییر نکرده است.
+- **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده لازم‌اند.
