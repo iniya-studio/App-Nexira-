@@ -62,7 +62,9 @@ describe('AI Judge evaluation metrics', () => {
   });
 
   it('requires a question-family identifier for every dataset case', () => {
-    const { questionFamilyId: _questionFamilyId, ...caseWithoutFamily } = reviewedDataset.cases[0];
+    const caseWithoutFamily = Object.fromEntries(
+      Object.entries(reviewedDataset.cases[0]).filter(([key]) => key !== 'questionFamilyId'),
+    );
     expect(() => getApprovedEvaluationCases({
       ...reviewedDataset,
       cases: [caseWithoutFamily as never],
