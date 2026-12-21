@@ -9,9 +9,9 @@ const reviewedDataset: EvaluationDataset = {
   version: 'test-v1',
   description: 'Unit-test fixture only; not production evaluation evidence.',
   cases: [
-    { id: 'a', locale: 'en', tags: ['semantic_equivalence', 'concise_answer'], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
-    { id: 'b', locale: 'en', tags: ['materially_incorrect'], canonicalQuestion: 'Q2', expectedAnswer: 'A2', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'wrong', goldDecision: 'INCORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
-    { id: 'c', locale: 'fa', tags: ['ambiguous'], canonicalQuestion: 'سوال', expectedAnswer: 'پاسخ', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'مبهم', goldDecision: 'UNCERTAIN', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'a', questionFamilyId: 'family-red-planet', locale: 'en', tags: ['semantic_equivalence', 'concise_answer'], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'b', questionFamilyId: 'family-red-planet', locale: 'en', tags: ['materially_incorrect'], canonicalQuestion: 'Q2', expectedAnswer: 'A2', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'wrong', goldDecision: 'INCORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
+    { id: 'c', questionFamilyId: 'family-ambiguous', locale: 'fa', tags: ['ambiguous'], canonicalQuestion: 'سوال', expectedAnswer: 'پاسخ', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'مبهم', goldDecision: 'UNCERTAIN', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
   ],
 };
 
@@ -29,8 +29,8 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.metrics.selectiveAccuracy).toBeCloseTo(2 / 3);
     expect(result.metrics.brierScore).toBeCloseTo(0.1366667);
     expect(result.metrics.expectedCalibrationError).toBeCloseTo(0.3);
-    expect(result.metrics.brierScoreInterval.method).toBe('percentile-bootstrap');
-    expect(result.metrics.expectedCalibrationErrorInterval.method).toBe('percentile-bootstrap');
+    expect(result.metrics.brierScoreInterval.method).toBe('cluster-percentile-bootstrap');
+    expect(result.metrics.expectedCalibrationErrorInterval.method).toBe('cluster-percentile-bootstrap');
     expect(result.metrics.brierScoreInterval.confidenceLevel).toBe(0.95);
     expect(result.metrics.expectedCalibrationErrorInterval.replicates).toBe(2_000);
     expect(result.metrics.brierScoreInterval.lower).toBeLessThanOrEqual(result.metrics.brierScore);
@@ -38,8 +38,11 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.metrics.expectedCalibrationErrorInterval.lower).toBeLessThanOrEqual(result.metrics.expectedCalibrationError);
     expect(result.metrics.expectedCalibrationErrorInterval.upper).toBeGreaterThanOrEqual(result.metrics.expectedCalibrationError);
     expect(result.metrics.confusionMatrix.UNCERTAIN.CORRECT).toBe(1);
-    expect(result.metrics.accuracyInterval.method).toBe('wilson');
+    expect(result.metrics.accuracyInterval.method).toBe('cluster-percentile-bootstrap');
     expect(result.metrics.accuracyInterval.confidenceLevel).toBe(0.95);
+    expect(result.metrics.clusterCount).toBe(2);
+    expect(result.metrics.accuracyInterval.clusterCount).toBe(2);
+    expect(result.metrics.coverageInterval.method).toBe('cluster-percentile-bootstrap');
     expect(result.metrics.accuracyInterval.lower).toBeLessThanOrEqual(result.metrics.accuracy);
     expect(result.metrics.accuracyInterval.upper).toBeGreaterThanOrEqual(result.metrics.accuracy);
     expect(result.byLocale.fa.total).toBe(1);
