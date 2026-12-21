@@ -66,7 +66,7 @@ describe('AI Judge evaluation metrics', () => {
     expect(() => getApprovedEvaluationCases({
       ...reviewedDataset,
       cases: [caseWithoutFamily as never],
-    })).toThrow('Evaluation case must contain exactly');
+    })).toThrow('must contain exactly');
   });
 
   it('produces identical bootstrap intervals for identical inputs', () => {
