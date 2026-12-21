@@ -1542,3 +1542,19 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - وضعیت `GAP-SEC003-02`: **باز**؛ Provider واقعی، داده‌های نمایندهٔ توزیع تولید، adjudication مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌منجمدشده همچنان لازم‌اند.
 - شواهد: https://github.com/iniya-studio/App-Nexira-/actions/runs/50851213205
 
+
+
+## 2026-12-21 — Backend CI #1445: تأیید evaluator و اصلاح وابستگی نصب در GAP-SEC003-02
+
+- **Commit بررسی‌شده:** `e2e584fb98a026a20f0629db20b84112bee1804a` روی شاخه `main`.
+- **Backend CI #1445:** Run ID `50855627745` — نتیجه نهایی `completed / success`.
+- **Job اصلی:** `Backend Quality Checks`، Job ID `156963698135` — نتیجه `completed / success`.
+- **مراحل اصلی:** هر ۱۴ مرحله اصلی موفق شدند: Initialize containers، Checkout، Node.js 24، Install dependencies، Prisma formatting، Prisma schema validation، Prisma Client generation، اعمال migrationها روی PostgreSQL CI، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و Staging backend image build.
+- **علت و اصلاح وابستگی:** در CI #1444 نصب وابستگی‌ها به‌علت نبود نسخه `@typescript-eslint/eslint-plugin@8.77.0` با خطای ETARGET متوقف شده بود. وابستگی مستقیم `typescript-eslint` در `backend/package.json` از بازه شناور `^8.22.0` به نسخه مشخص منتشرشده `8.76.0` محدود شد. CI #1445 موفقیت نصب و عبور کامل pipeline را روی commit اصلاحی تأیید کرد.
+- **اصلاح تستی پیشین:** خطای ESLint در CI #1443 ناشی از متغیر destructureشده و استفاده‌نشده در fixture تست بود؛ fixture به‌گونه‌ای بازنویسی شد که حذف `questionFamilyId` را بدون متغیر بلااستفاده شبیه‌سازی کند. این اصلاح در commit پیشین `7ee1291345182cac284024589dac69cf8c907e93` ثبت شده بود.
+- **Android APK / Keystore #1101:** مالک محصول نتیجه سبز هر دو بخش را گزارش کرده است. شناسه عددی Run ID و commit متصل این اجرا در این ثبت راستی‌آزمایی نشده‌اند؛ بنابراین ارتباط آن با commit مربوط به Backend CI #1445 ادعا نمی‌شود.
+- **مرز تأیید:** CI #1445 نصب وابستگی‌ها، اجرای تست‌های واحد و PostgreSQL integration، lint، build و مراحل staging را روی commit مشخص‌شده تأیید می‌کند. این نتیجه به‌تنهایی کیفیت واقعی AI Judge، اعتبار مستقل Gold Labelها، نمایندگی داده‌های چندزبانه، ارزیابی Provider زنده یا آمادگی انتشار را اثبات نمی‌کند. هیچ تغییری در Production scoring، confidence threshold یا Gold Decisionها در این مرحله ثبت نشده است.
+- **وضعیت GAP-SEC003-02:** همچنان **باز** است؛ Dataset seed فعلی با ۱۲ نمونه و ۶ خانواده مستقل برای نتیجه‌گیری درباره کیفیت واقعی مدل کافی نیست. Predictions واقعی Provider، نمونه‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده همچنان لازم‌اند.
+- **Workflow:** [Backend CI #1445](https://github.com/iniya-studio/App-Nexira-/actions/runs/50855627745).
+- **گام بعدی:** ادامه کار از وضعیت فعلی GAP-SEC003-02؛ بدون تکرار ممیزی‌های بسته‌شده و بدون تغییر Production scoring.
+
