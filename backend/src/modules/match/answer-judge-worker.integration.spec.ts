@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AnswerService } from './answer.service';
 import { AnswerJudgeWorker } from './answer-judge.worker';
 import { MatchService } from './match.service';
-import { FreeTextAnswerJudge, FreeTextJudgeResult } from './answer-judge.port';
+import { FreeTextAnswerJudge, FreeTextJudgeError, FreeTextJudgeResult } from './answer-judge.port';
 import { GeneratedQuestion } from './question.types';
 import { RoundService } from './round.service';
 
@@ -269,6 +269,42 @@ describe('Free-text AI Judge worker integration', () => {
     });
     expect(afterRetry.score).toBe(resolved.points);
     expect(judge.judge).toHaveBeenCalledTimes(2);
+  });
+
+  it('marks the answer FAILED after the maximum provider-error attempts without awarding points', async () => {
+    const { matchId, guestId, answerId } = await createPendingAnswer('Mars');
+    const judge: FreeTextAnswerJudge = {
+      judge: jest.fn().mockRejectedValue(
+        new FreeTextJudgeError('JUDGE_PROVIDER_NETWORK_ERROR', 'Provider unavailable.'),
+      ),
+    };
+    const worker = new AnswerJudgeWorker(prisma, judge);
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await expect(worker.runOnce(matchId)).resolves.toBe(true);
+      const persisted = await prisma.answer.findUniqueOrThrow({ where: { id: answerId } });
+      expect(persisted.judgeAttempts).toBe(attempt);
+      if (attempt < 3) {
+        expect(persisted.judgeStatus).toBe('PENDING');
+        await prisma.answer.update({
+          where: { id: answerId },
+          data: { judgeAvailableAt: new Date(Date.now() - 1_000) },
+        });
+      } else {
+        expect(persisted.judgeStatus).toBe('FAILED');
+        expect(persisted.judgeReason).toBe('JUDGE_RETRY_EXHAUSTED');
+        expect(persisted.points).toBe(0);
+        expect(persisted.decision).toBeNull();
+      }
+    }
+
+    const participant = await prisma.matchParticipant.findFirstOrThrow({
+      where: { matchId, guestIdentityId: guestId },
+    });
+    expect(participant.score).toBe(0);
+    expect(await prisma.matchScoreEntry.count({ where: { answerId } })).toBe(0);
+    expect(judge.judge).toHaveBeenCalledTimes(3);
+    await expect(worker.runOnce(matchId)).resolves.toBe(false);
   });
 
   it('judges both participants in a cross-locale 1v1 using their immutable locale snapshots', async () => {
