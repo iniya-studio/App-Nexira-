@@ -1513,3 +1513,32 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** CI اجرای موفق validation و regression tests را در pipeline تأیید می‌کند؛ هویت یا صلاحیت واقعی reviewer، استقلال adjudication، کیفیت تصمیم‌های Provider واقعی، نمایندگی داده‌ها و کالیبراسیون در شرایط واقعی را اثبات نمی‌کند. هیچ Gold label، metric formula، Production threshold یا scoring behavior تغییر نکرده است.
 - **وضعیت GAP-SEC003-02:** همچنان باز است. شواهد Provider واقعی، داده نماینده localeهای هدف، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش از پیش تثبیت‌شده هنوز لازم‌اند.
 - **گام بعدی:** ادامه بازبینی مستقل evaluator و پروتکل ارزیابی، بدون تکرار مراحل بسته‌شده و بدون تغییر Production scoring.
+
+
+## 2026-12-20 — Backend CI #1433: تأیید اعتبارسنجی تقویمی Run Manifest در GAP-SEC003-02
+
+- Commit نهایی کد: `f31778c41ca721ab29740d500f33438f6c5638e5`.
+- Commit تست رگرسیون: `09eaecc3925de62eb5dc78570a0bb63ee9092f5b`.
+- Backend CI #1433 — Run ID: `50851213205` — نتیجه: `completed / success`.
+- Job: `Backend Quality Checks` — Job ID: `156948485627` — نتیجه: `completed / success`.
+- هر ۱۴ مرحله اصلی pipeline موفق:
+  1. Initialize containers
+  2. Checkout repository
+  3. Set up Node.js 24
+  4. Install dependencies
+  5. Verify Prisma formatting
+  6. Validate Prisma schema
+  7. Generate Prisma Client
+  8. Apply migrations to CI PostgreSQL
+  9. Build NestJS for production
+  10. Run unit and PostgreSQL integration tests
+  11. Run ESLint
+  12. Validate staging Compose configuration
+  13. Build staging backend image
+- اصلاح: اعتبارسنجی `startedAt` در AI Judge Run Manifest اکنون قالب ISO-8601 همراه با اعتبار واقعی روز/ماه، سال کبیسه، ساعت و offset را کنترل می‌کند؛ تاریخ‌های ناممکن مانند `2026-02-31` و `2025-02-29` رد می‌شوند و تاریخ معتبر کبیسه پذیرفته می‌شود.
+- تست‌های رگرسیون برای دو تاریخ نامعتبر و یک تاریخ معتبر اضافه شدند.
+- این تغییر فقط اعتبارسنجی provenance/run manifest است؛ هیچ تغییری در Gold Labelها، فرمول metricها، confidence threshold یا Production Scoring ایجاد نشده است.
+- CI سبز، صحت همین pipeline و تست‌های اجراشده را تأیید می‌کند؛ نه اعتبار Provider واقعی، کیفیت AI Judge، نمایندگی Dataset چندزبانه، پذیرش مستقل Gold Labelها یا آمادگی انتشار را.
+- وضعیت `GAP-SEC003-02`: **باز**؛ Provider واقعی، داده‌های نمایندهٔ توزیع تولید، adjudication مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌منجمدشده همچنان لازم‌اند.
+- شواهد: https://github.com/iniya-studio/App-Nexira-/actions/runs/50851213205
+
