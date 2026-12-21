@@ -32,7 +32,7 @@ const manifest: AiJudgeRunManifest = {
   },
 };
 
-const expected = {
+const expected: Parameters<typeof validateAiJudgeRunManifest>[1] = {
   datasetId: 'nexira-ai-judge-v1',
   datasetVersion: '1.0.3',
   datasetSplit: 'seed_workflow',
