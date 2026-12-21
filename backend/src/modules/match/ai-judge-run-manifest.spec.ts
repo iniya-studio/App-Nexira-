@@ -10,7 +10,7 @@ const predictionsContent = JSON.stringify([
 const manifest: AiJudgeRunManifest = {
   manifestVersion: 1,
   runId: 'run-2026-12-20-seed-001',
-  dataset: { id: 'nexira-ai-judge-v1', version: '1.0.1', split: 'seed_workflow' },
+  dataset: { id: 'nexira-ai-judge-v1', version: '1.0.3', split: 'seed_workflow' },
   provider: { name: 'provider-not-yet-run', model: 'not-yet-run' },
   judge: {
     policyVersion: 'free-text-semantic-v2-confidence-probability',
@@ -34,7 +34,8 @@ const manifest: AiJudgeRunManifest = {
 
 const expected = {
   datasetId: 'nexira-ai-judge-v1',
-  datasetVersion: '1.0.1',
+  datasetVersion: '1.0.3',
+  datasetSplit: 'seed_workflow',
   locales: ['en'],
   predictionContent: predictionsContent,
   predictionCount: 1,
@@ -61,6 +62,13 @@ describe('AI Judge run manifest', () => {
       ...expected,
       locales: ['en', 'fa'],
     })).toThrow('locales must exactly match');
+  });
+
+  it('rejects a manifest split that differs from the dataset split', () => {
+    expect(() => validateAiJudgeRunManifest(manifest, {
+      ...expected,
+      datasetSplit: 'locked_holdout',
+    })).toThrow('dataset split does not match');
   });
 
   it('rejects missing provenance fields and unexpected fields', () => {
