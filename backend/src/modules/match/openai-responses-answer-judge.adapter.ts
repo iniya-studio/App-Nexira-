@@ -153,7 +153,15 @@ export class OpenAiResponsesAnswerJudgeAdapter implements FreeTextAnswerJudge {
       );
     }
 
-    const payload = (await response.json()) as ResponsesApiPayload;
+    let payload: ResponsesApiPayload;
+    try {
+      payload = await response.json() as ResponsesApiPayload;
+    } catch {
+      throw new FreeTextJudgeError(
+        'JUDGE_PROVIDER_INVALID_RESPONSE',
+        'AI Judge provider returned an unreadable response body',
+      );
+    }
     if (payload.status && payload.status !== 'completed') {
       throw new FreeTextJudgeError(
         'JUDGE_PROVIDER_INCOMPLETE',
@@ -223,7 +231,10 @@ export class OpenAiResponsesAnswerJudgeAdapter implements FreeTextAnswerJudge {
     }
 
     const result = value as Record<string, unknown>;
+    const expectedKeys = ['decision', 'confidence', 'reason_code', 'rationale'];
     if (
+      Object.keys(result).length !== expectedKeys.length ||
+      expectedKeys.some((key) => !Object.prototype.hasOwnProperty.call(result, key)) ||
       !Object.values(JudgeDecision).includes(result.decision as JudgeDecision) ||
       typeof result.confidence !== 'number' ||
       !Number.isFinite(result.confidence) ||
