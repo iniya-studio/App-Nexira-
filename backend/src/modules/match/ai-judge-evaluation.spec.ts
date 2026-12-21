@@ -105,7 +105,7 @@ describe('AI Judge evaluation metrics', () => {
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'other', status: 'completed', decision: 'CORRECT', confidence: 0.9 }])).toThrow('unknown or unapproved');
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', status: 'completed', decision: 'CORRECT', confidence: 1.1 }])).toThrow('between 0 and 1');
     const predictionWithExtraField = {
-      caseId: 'a', decision: 'CORRECT', confidence: 0.9, provider: 'untrusted-extra-field',
+      caseId: 'a', status: 'completed', decision: 'CORRECT', confidence: 0.9, provider: 'untrusted-extra-field',
     } as never;
     expect(() => evaluateJudgePredictions(one, [predictionWithExtraField]))
       .toThrow('Completed outcome must contain exactly');
