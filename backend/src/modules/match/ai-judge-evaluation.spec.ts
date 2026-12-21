@@ -79,14 +79,14 @@ describe('AI Judge evaluation metrics', () => {
 
   it('produces identical bootstrap intervals for identical inputs', () => {
     const predictions = [
-      { caseId: 'a', status: 'completed', status: 'completed' as const, decision: 'CORRECT' as const, confidence: 0.9 },
-      { caseId: 'b', status: 'completed', status: 'completed' as const, decision: 'INCORRECT' as const, confidence: 0.8 },
-      { caseId: 'c', status: 'completed', status: 'completed' as const, decision: 'CORRECT' as const, confidence: 0.6 },
+      { caseId: 'a', status: 'completed' as const, decision: 'CORRECT' as const, confidence: 0.9 },
+      { caseId: 'b', status: 'completed' as const, decision: 'INCORRECT' as const, confidence: 0.8 },
+      { caseId: 'c', status: 'completed' as const, decision: 'CORRECT' as const, confidence: 0.6 },
     ];
     const first = evaluateJudgePredictions(reviewedDataset, predictions);
     const second = evaluateJudgePredictions(reviewedDataset, predictions);
-    expect(first.metrics.brierScoreInterval).toEqual(second.metrics.brierScoreInterval);
-    expect(first.metrics.expectedCalibrationErrorInterval).toEqual(second.metrics.expectedCalibrationErrorInterval);
+    expect(first.metrics!.brierScoreInterval).toEqual(second.metrics!.brierScoreInterval);
+    expect(first.metrics!.expectedCalibrationErrorInterval).toEqual(second.metrics!.expectedCalibrationErrorInterval);
   });
 
   it('excludes pending human-review cases from the approved evaluation set', () => {
@@ -100,15 +100,15 @@ describe('AI Judge evaluation metrics', () => {
     expect(() => evaluateJudgePredictions(one, [
       { caseId: 'a', status: 'completed', decision: 'CORRECT', confidence: 0.9 },
       { caseId: 'a', status: 'completed', decision: 'CORRECT', confidence: 0.9 },
-    ])).toThrow('Duplicate prediction');
+    ])).toThrow('Duplicate prediction outcome');
     expect(() => evaluateJudgePredictions(one, [])).toThrow('exactly one entry');
-    expect(() => evaluateJudgePredictions(one, [{ caseId: 'other', decision: 'CORRECT', confidence: 0.9 }])).toThrow('unknown or unapproved');
+    expect(() => evaluateJudgePredictions(one, [{ caseId: 'other', status: 'completed', decision: 'CORRECT', confidence: 0.9 }])).toThrow('unknown or unapproved');
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', status: 'completed', decision: 'CORRECT', confidence: 1.1 }])).toThrow('between 0 and 1');
     const predictionWithExtraField = {
       caseId: 'a', decision: 'CORRECT', confidence: 0.9, provider: 'untrusted-extra-field',
     } as never;
     expect(() => evaluateJudgePredictions(one, [predictionWithExtraField]))
-      .toThrow('exactly caseId, decision, and confidence');
+      .toThrow('Completed outcome must contain exactly');
     expect(() => evaluateJudgePredictions(one, [null as never])).toThrow('Each prediction must be an object');
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', status: 'completed', decision: 'MAYBE' as never, confidence: 0.9 }]))
       .toThrow('must be CORRECT, INCORRECT, or UNCERTAIN');
