@@ -1610,3 +1610,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** CI #1466 اجرای موفق Backend pipeline و تست‌های مربوط به قرارداد جدید outcome را روی SHA مشخص‌شده تأیید می‌کند. این نتیجه به‌تنهایی اجرای واقعی Provider، صحت داده‌های واقعی Provider، ارزیابی چندزبانه مستقل، کیفیت مدل، calibration یا Locked Holdout را اثبات نمی‌کند. هیچ تغییری در Production scoring، منطق تصمیم‌گیری Judge یا confidence threshold ثبت نشده است.
 - **وضعیت GAP-SEC003-02:** همچنان **باز** است. اجرای واقعی Provider و گردآوری predictions، نمونه‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده همچنان باقی‌اند.
 - **گام بعدی:** ادامه GAP-SEC003-02 از وضعیت فعلی، با تمرکز بر اعتبارسنجی کامل قرارداد outcome و آماده‌سازی مسیر ارزیابی واقعی Provider؛ بدون بستن زودهنگام GAP و بدون تغییر Production scoring.
+
+
+## 2026-12-22 — Backend CI #1469: هم‌ترازی مستندات و Fixture با قرارداد outcome
+
+- **Commit اجراشده:** `96a4af093e44031785082c4afac1a692398d888d` روی شاخه `main`؛ عنوان: `test(ai-judge): align manifest fixture with outcome schema`.
+- **تغییرات زنجیره‌ای پیش از اجرا:**
+  - مستندات `backend/docs/AI-JUDGE-EVALUATION.md` در commit `60fc6347d67518548462ad467fee5178e5875f52` به قالب جدید outcome شامل `status` به‌روزرسانی شد.
+  - Fixture تست `backend/src/modules/match/ai-judge-run-manifest.spec.ts` در commit `96a4af093e44031785082c4afac1a692398d888d` با قالب جدید هم‌تراز شد.
+- **Backend CI #1469:** Run ID `50899789829` — نتیجه `completed / success`.
+- **Job:** `Backend Quality Checks`، Job ID `157117198346` — نتیجه `completed / success`.
+- **مراحل اصلی:** هر ۱۴ مرحله موفق شدند: Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client، اجرای migrations روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و Staging backend image build.
+- **Workflow:** [Backend CI #1469](https://github.com/iniya-studio/App-Nexira-/actions/runs/50899789829).
+- **مرز تأیید:** این CI سازگاری build، تست‌ها و pipeline را برای commit مشخص‌شده تأیید می‌کند. این نتیجه به‌تنهایی اجرای واقعی Provider، اعتبار داده‌های واقعی، adjudication مستقل چندزبانه، کیفیت مدل یا Locked Holdout را اثبات نمی‌کند. هیچ تغییری در Production Judge scoring یا confidence threshold در این دو اصلاح ثبت نشده است.
+- **وضعیت GAP-SEC003-02:** همچنان **باز** است؛ اجرای واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده باقی‌اند.
+- **گام بعدی:** ادامه بررسی صحت و یکپارچگی مسیر outcome و گزارش‌های عملیاتی، بدون بستن زودهنگام GAP.
