@@ -1558,3 +1558,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Workflow:** [Backend CI #1445](https://github.com/iniya-studio/App-Nexira-/actions/runs/50855627745).
 - **گام بعدی:** ادامه کار از وضعیت فعلی GAP-SEC003-02؛ بدون تکرار ممیزی‌های بسته‌شده و بدون تغییر Production scoring.
 
+
+
+## 2026-12-21 — یادداشت تکمیلی: راستی‌آزمایی Android APK / Keystore #1101
+
+- **اصلاح تکمیلی رکورد Backend CI #1445:** مالک محصول commit مربوط به Android Workflow #1101 را ارائه کرد: `7ee1291345182cac284024589dac69cf8c907e93`. این commit با بررسی GitHub تأیید شد.
+- **Android Workflow #1101:** Run ID `50855134752` — نتیجه نهایی `completed / success`.
+- **Job ساخت APK:** `Build and verify Android debug APK`، Job ID `156962009548` — `completed / success`. تمام ۱۲ مرحله اصلی، شامل frontend و match-engine tests، آماده‌سازی signing key، بررسی تنظیمات API، ساخت web app و Android package، تأیید APK و upload artifact موفق شدند.
+- **Job Keystore:** `Verify Android Keystore encrypted session storage`، Job ID `156962010036` — `completed / success`. مرحله `Run Android Keystore instrumentation tests` نیز موفق شد.
+- **رابطه commitها:** Android APK/Keystore #1101 روی commit `7ee1291345182cac284024589dac69cf8c907e93` اجرا شده است؛ Backend CI #1445 روی commit بعدی `e2e584fb98a026a20f0629db20b84112bee1804a` اجرا شده است. بنابراین دو Workflow سبز هستند اما روی دو commit متفاوت؛ نباید آن‌ها را یک اجرای واحد روی یک SHA گزارش کرد.
+- **شواهد:** [Android Workflow #1101](https://github.com/iniya-studio/App-Nexira-/actions/runs/50855134752).
+- **مرز تأیید:** این نتیجه ساخت و بررسی APK و آزمون‌های Android Keystore encrypted session storage را در CI تأیید می‌کند؛ پذیرش نصب و استفاده روی گوشی واقعی یا اتصال Backend/AI زنده را اثبات نمی‌کند.
+
