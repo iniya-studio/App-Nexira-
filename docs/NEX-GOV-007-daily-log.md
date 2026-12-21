@@ -3,7 +3,7 @@
 **شناسه:** NEX-GOV-007  
 **نسخه:** 2.0  
 **وضعیت:** مرجع فعال ثبت پیشرفت  
-**تاریخ بازنگری:** 2026-12-17  
+**تاریخ بازنگری:** 2026-12-20  
 **مسیر مخزن:** `docs/NEX-GOV-007-daily-log.md`  
 **شاخه مرجع:** `main`  
 **نقشه راه و اصول حاکم:** [NEX-GOV-001 — اصول بنیادین و راهبرد آمادگی انتشار NEXIRA](./NEX-GOV-001-foundational-principles.md)
@@ -54,7 +54,7 @@
 |---|---|---|---|
 | SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01، GAP-SEC001-02 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-05 با شواهد Backend CI #1304 بسته شده است؛ GAP-SEC001-03/06/07 باز هستند. بسته‌شدن هر GAP فقط به محدوده و معیارهای پذیرش همان شکاف مربوط است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
 | SEC-002 | مسابقه 1v1 | تکمیل کارهای مستقل — منتظر پذیرش زنده | GAP-XMODE-01 تا GAP-XMODE-07 در محدوده آزمون/اصلاح مستقل بسته شده‌اند؛ ممیزی نهایی مستندات نیز هم‌ترازی شد. پذیرش واقعی دو دستگاه، Backend/HTTPS عملیاتی، آزمون زنده cross-locale و تأیید کیفیت محتوای همه ۲۰ locale همچنان باز است؛ Feature Flagهای عمومی خاموش می‌مانند. |
-| SEC-003 | مسابقه 1vAI | در حال انجام | ممیزی اولیه آغاز شده؛ چرخه کامل PostgreSQL و سه Adapter موجودند؛ شکاف آزمون UNCERTAIN exhaustion، کالیبراسیون AI Judge و اعتبارسنجی معنایی موضوع سؤال در حال بررسی‌اند؛ Provider زنده معوق است. |
+| SEC-003 | مسابقه 1vAI | در حال انجام | GAP-SEC003-01 و GAP-SEC003-05 با شواهد آزمون/CI بسته شده‌اند؛ GAP-SEC003-02 همچنان باز است (زیرساخت evaluator، dataset، run manifest و validation توسعه یافته، اما ارزیابی واقعی Provider، adjudication رسمی چندزبانه و Locked Holdout باقی‌اند)؛ GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-06 باز هستند. |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
 | SEC-005 | Backend و API | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
 | SEC-006 | پایگاه داده و Migrationها | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
@@ -1484,3 +1484,19 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Commits:** evaluator rubric validation e82860951eb3eb72f17ef0227f008634900a27d0؛ regression tests 06de31ed0aa3514104fa123b5165f9afffa6b87e؛ اصلاح regex timestamp e30c28da8f54b29af620dc5bac395116c72f2cd5.
 - **Verification:** اجرای Backend CI برای commitهای این مرحله هنوز لازم است؛ تا CI سبز و بررسی job/test logs، این اصلاحات تأییدشده اعلام نمی‌شوند.
 - **مرز تأیید:** هیچ Gold label، dataset seed content، metric formula، production threshold یا scoring behavior تغییر نکرده است. این اصلاح فقط validation ورودی‌های evaluation را سخت‌گیرانه‌تر می‌کند. GAP-SEC003-02 باز می‌ماند؛ live Provider predictions، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout همچنان لازم‌اند.
+
+
+## 2026-12-20 — ثبت شواهد نهایی Backend CI #1425 و Android Keystore/APK #1100
+
+- **Commit مشترک:** `3981ad513591d4dd120580970e3535e5a590898f` روی شاخه `main`؛ عنوان commit: `Document AI Judge evaluation rubric validation hardening`.
+- **Backend CI #1425:** Run ID `50671473393`، نتیجه نهایی `completed / success`. Job اصلی Backend Quality Checks موفق شد؛ ۱۴ مرحله اصلی pipeline شامل Prisma format/schema validation و Client generation، اعمال migrationها روی PostgreSQL CI، NestJS production build، Unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose و ساخت Staging Backend image موفق شدند.
+- **Android Workflow #1100:** Run ID `50671672672`، نتیجه نهایی `completed / success`. هر دو Job اصلی موفق شدند:
+  - `Build and verify Android debug APK`: تست‌های frontend و match-engine، آماده‌سازی debug signing، build برنامه و Android package، بررسی APK و upload artifact موفق شدند.
+  - `Verify Android Keystore encrypted session storage`: تست‌های instrumentation مربوط به ذخیره‌سازی امن نشست موفق شدند.
+- **Artifact:** `NEXIRA-Android-debug` با اندازه `41,552,463 bytes` (حدود 41.55 MB)؛ Artifact diagnostics نیز با اندازه `634,499 bytes` ثبت شد. Artifact در زمان بررسی منقضی نشده بود. این اندازه، اندازه Artifact گزارش‌شده است و نباید به‌عنوان SHA-256 یا اندازه مستقل APK تعبیر شود.
+- **لینک شواهد:** [Backend CI #1425](https://github.com/iniya-studio/App-Nexira-/actions/runs/50671473393)؛ [Android Workflow #1100](https://github.com/iniya-studio/App-Nexira-/actions/runs/50671672672).
+- **نتیجه فنی:** این دو Workflow همان commit را بررسی کرده‌اند و موفقیت اجرای Backend quality pipeline، ساخت APK و آزمون Keystore را تأیید می‌کنند.
+- **مرز تأیید:** این نتایج به‌تنهایی پذیرش نصب و استفاده روی گوشی واقعی، اتصال Backend/AI زنده، آزمون دو دستگاه، کیفیت واقعی تصمیم‌های AI Judge یا آمادگی انتشار را اثبات نمی‌کنند. هیچ‌یک از این موارد با سبزشدن CI بسته اعلام نمی‌شوند.
+- **ارتباط با GAP-SEC003-02:** CI #1425 اعتبارسنجی سخت‌گیرانه gradingRubric و timestamp بازبین را در commit نهایی تأیید کرد؛ Android #1100 نیز build و Keystore را روی همان commit تأیید کرد. GAP-SEC003-02 همچنان باز است تا شواهد Provider واقعی، داده نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش از پیش تثبیت‌شده فراهم شوند.
+- **وضعیت بخش SEC-003:** GAP-SEC003-01 و GAP-SEC003-05 بسته‌شده با شواهد قبلی باقی می‌مانند؛ GAP-SEC003-02، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-06 باز هستند. وضعیت هیچ‌یک از این چهار شکاف با این دو CI تغییر نمی‌کند.
+- **گام بعدی:** ادامه کار از وضعیت فعلی GAP-SEC003-02، بدون تکرار ممیزی‌ها یا بازنویسی سوابق قبلی.
