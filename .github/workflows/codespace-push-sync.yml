@@ -78,7 +78,7 @@ jobs:
 
       - name: Start Codespace only when it was stopped
         if: steps.resolve.outputs.was_stopped == 'true'
-        run: gh codespace start --codespace "${{ steps.resolve.outputs.name }}"
+        run: gh api --method POST "user/codespaces/${{ steps.resolve.outputs.name }}/start"
 
       - name: Wait for Codespace availability
         shell: bash
