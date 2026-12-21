@@ -1595,3 +1595,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** این CI صحت اجرای تست‌ها و مراحل Backend pipeline را در commit مشخص‌شده تأیید می‌کند؛ کیفیت واقعی AI Judge، اعتبار مستقل Gold Labelها، نمایندگی داده‌های چندزبانه، Provider واقعی یا Locked Holdout را اثبات نمی‌کند. هیچ Production scoring، confidence threshold یا Gold Decision در این اصلاح تغییر نکرده است.
 - **وضعیت GAP-SEC003-02:** همچنان **باز**؛ Provider predictions واقعی، نمونه‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده همچنان لازم‌اند.
 - **گام بعدی:** ادامه کار از وضعیت فعلی GAP-SEC003-02، بدون تکرار ممیزی‌های بسته‌شده و بدون تغییر Production scoring.
+
+
+
+## 2026-12-22 — Backend CI #1466: تأیید ثبت صریح نتایج عملیاتی Provider در ارزیابی AI Judge
+
+- **Commit بررسی‌شده:** `e1b121bcec2c35bf7096ca00e8fd60d56dad4345` روی شاخه `main`؛ عنوان: `test(ai-judge): align malformed outcome assertion`.
+- **Backend CI #1466:** Run ID `50883145993` — نتیجه نهایی `completed / success`؛ اجرای push روی `main`.
+- **Job اصلی:** `Backend Quality Checks`، Job ID `157059729994` — نتیجه `completed / success`.
+- **مراحل pipeline:** هر ۱۴ مرحله اصلی موفق شدند؛ شامل راه‌اندازی containerها، checkout، Node.js 24، نصب وابستگی‌ها، بررسی فرمت و schema مربوط به Prisma، تولید Prisma Client، اجرای migration روی CI PostgreSQL، NestJS production build، تست‌های واحد و PostgreSQL integration، ESLint، اعتبارسنجی Staging Compose و ساخت Staging Backend image.
+- **اصلاح مستقیم این اجرا:** CI #1465 به‌دلیل قدیمی‌بودن متن assertion در تست malformed outcome شکست خورده بود؛ قرارداد جدید خطا را با پیام `Each prediction outcome must be an object` گزارش می‌کند، درحالی‌که تست هنوز پیام قبلی را انتظار داشت. در commit حاضر فقط assertion تست با پیام واقعی قرارداد جدید هماهنگ شد؛ منطق evaluator یا Production Judge تغییر نکرد.
+- **دامنه قابلیت ارزیابی که در این زنجیره تغییر کرده است:** قرارداد outcome برای هر case اکنون نتیجه‌های `completed`، `refused`، `timeout`، `provider_error` و `malformed_output` را به‌صورت صریح نگه می‌دارد. شمارش عملیاتی بر مبنای همه caseهای تأییدشده انجام می‌شود؛ معیارهای کیفیت تصمیم فقط روی خروجی‌های completed محاسبه می‌شوند و در نبود خروجی completed مقدار آن‌ها null است. ردیف‌های غیرموفق نباید از مخرج شاخص‌های عملیاتی حذف شوند.
+- **Workflow:** [Backend CI #1466](https://github.com/iniya-studio/App-Nexira-/actions/runs/50883145993).
+- **مرز تأیید:** CI #1466 اجرای موفق Backend pipeline و تست‌های مربوط به قرارداد جدید outcome را روی SHA مشخص‌شده تأیید می‌کند. این نتیجه به‌تنهایی اجرای واقعی Provider، صحت داده‌های واقعی Provider، ارزیابی چندزبانه مستقل، کیفیت مدل، calibration یا Locked Holdout را اثبات نمی‌کند. هیچ تغییری در Production scoring، منطق تصمیم‌گیری Judge یا confidence threshold ثبت نشده است.
+- **وضعیت GAP-SEC003-02:** همچنان **باز** است. اجرای واقعی Provider و گردآوری predictions، نمونه‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده همچنان باقی‌اند.
+- **گام بعدی:** ادامه GAP-SEC003-02 از وضعیت فعلی، با تمرکز بر اعتبارسنجی کامل قرارداد outcome و آماده‌سازی مسیر ارزیابی واقعی Provider؛ بدون بستن زودهنگام GAP و بدون تغییر Production scoring.
