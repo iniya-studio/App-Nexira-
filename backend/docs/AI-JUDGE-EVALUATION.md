@@ -22,9 +22,12 @@ After human review and when the intended provider/model is available, run each a
 
 ```json
 [
-  { "caseId": "en-synonym-001", "decision": "CORRECT", "confidence": 0.91 }
+  { "caseId": "en-synonym-001", "status": "completed", "decision": "CORRECT", "confidence": 0.91 },
+  { "caseId": "en-concise-002", "status": "timeout" }
 ]
 ```
+
+Every approved case must have exactly one outcome row. A completed row carries its decision and confidence; a non-completed row carries only its case ID and one supported status (`refused`, `timeout`, `provider_error`, or `malformed_output`). The example is illustrative only; a formal artifact must cover every approved case in the selected dataset.
 
 The required `questionFamilyId` is the statistical resampling unit; cases sharing it are sampled together. The confidence field means the model's estimated probability that its selected decision is correct. Capture the provider, exact model, policy/prompt/schema versions, runtime/configuration version, locale set, timestamp, source batch, and prediction artifact SHA-256 in the required run manifest. Never mix policy versions in one run.
 
