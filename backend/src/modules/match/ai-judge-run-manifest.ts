@@ -1,10 +1,5 @@
 import { createHash } from 'node:crypto';
-
-export type EvaluationDatasetSplit =
-  | 'seed_workflow'
-  | 'pipeline_pilot'
-  | 'development_calibration'
-  | 'locked_holdout';
+import type { EvaluationDatasetSplit } from './ai-judge-evaluation';
 
 export type AiJudgeRunManifest = {
   manifestVersion: 1;
@@ -94,6 +89,7 @@ export function validateAiJudgeRunManifest(
   expected: {
     datasetId: string;
     datasetVersion: string;
+    datasetSplit: EvaluationDatasetSplit;
     locales: string[];
     predictionContent: string | Buffer;
     predictionCount: number;
@@ -116,6 +112,9 @@ export function validateAiJudgeRunManifest(
   }
   if (input.dataset.id !== expected.datasetId || input.dataset.version !== expected.datasetVersion) {
     throw new Error('Run manifest dataset ID/version does not match the evaluated dataset');
+  }
+  if (input.dataset.split !== expected.datasetSplit) {
+    throw new Error('Run manifest dataset split does not match the evaluated dataset');
   }
 
   assertRecord(input.provider, 'provider');
