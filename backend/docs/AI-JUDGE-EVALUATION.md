@@ -43,10 +43,12 @@ Without both files, the command prints the review-gate counts and exits non-zero
 
 ## Metrics
 
-- **Accuracy:** fraction of all decisions (including UNCERTAIN) matching the approved gold decision.
-- **Coverage:** fraction of cases receiving CORRECT or INCORRECT rather than UNCERTAIN.
-- **Abstention rate:** fraction receiving UNCERTAIN.
-- **Selective accuracy:** accuracy among covered cases.
+- **Semantic accuracy:** fraction of completed outcomes whose decision (including `UNCERTAIN`) matches the approved gold decision; this metric is conditional on Provider completion and its `total` is the completed-case count.
+- **Semantic coverage:** fraction of completed outcomes receiving `CORRECT` or `INCORRECT` rather than `UNCERTAIN`; this is conditional on Provider completion.
+- **Semantic abstention rate:** fraction of completed outcomes receiving `UNCERTAIN`; this is conditional on Provider completion.
+- **Selective accuracy:** accuracy among completed and covered cases (`CORRECT` or `INCORRECT`).
+- **Operational completion rate:** completed outcomes divided by all approved cases.
+- **Operational effective coverage:** completed and covered outcomes divided by all approved cases; non-completed outcomes remain in this denominator.
 - **Brier score:** mean squared error between confidence and the binary outcome “selected decision matches gold decision”; lower is better.
 - **Expected calibration error (ECE):** 10-bin, count-weighted absolute gap between mean confidence and observed decision accuracy; lower is better.
 - **Confusion matrix:** gold decision by predicted decision.
@@ -71,7 +73,7 @@ These are cluster-resampling intervals conditional on the supplied labeled datas
 
 Keep three evidence classes separate:
 
-1. **Seed/workflow cases:** the 12 cases in `evaluation/ai-judge-v1.json` (dataset v1.0.2) are approved for validating the evaluation workflow only. They are not representative, are not a release holdout, and must not be used to claim model accuracy or calibration.
+1. **Seed/workflow cases:** the 12 cases in `evaluation/ai-judge-v1.json` (dataset v1.0.3) are approved for validating the evaluation workflow only. They are not representative, are not a release holdout, and must not be used to claim model accuracy or calibration.
 2. **Development/calibration set:** a versioned, human-adjudicated set used to inspect errors, compare candidate prompt/policy configurations, and choose a candidate confidence threshold. Repeated use is expected; results from it are not final release evidence.
 3. **Locked holdout set:** a separate, versioned set whose labels and predictions are not used to tune prompts, models, thresholds, or policies. Evaluate it only after the candidate configuration and acceptance criteria are frozen. Any change after inspecting holdout results requires a new holdout version or a fresh untouched sample.
 
@@ -109,7 +111,7 @@ Run the frozen candidate once against the locked holdout. Preserve failed, refus
 
 ### Analysis and release decision
 
-Report aggregate and per-locale accuracy, coverage, abstention rate, selective accuracy, confusion matrix, Brier score, and ECE. Also report sample counts and uncertainty intervals; break down results by decision class and the important challenge strata. The evaluator reports operational outcome counts and completion rate over all approved cases, plus effective coverage over that same denominator. Semantic metrics (accuracy, semantic coverage, abstention, selective accuracy, confusion matrix, Brier score, and ECE) are calculated only on completed outcomes and must be interpreted as conditional on completion; their reported `total` is the completed-case count. If a stratum has no completed outcomes, its semantic `metrics` is `null` rather than a fabricated zero. Failed/refused/timed-out/malformed outcomes remain in operational denominators and are never silently removed. The evaluator emits 95% question-family cluster-bootstrap intervals for proportion metrics (accuracy, semantic coverage, selective accuracy) and tag-level strata alongside locale breakdowns. Brier score and ECE also include 95% deterministic percentile-bootstrap intervals for aggregate, locale, and tag strata, subject to the sampling limitations described above.
+Report aggregate and per-locale accuracy, coverage, abstention rate, selective accuracy, confusion matrix, Brier score, and ECE. Also report sample counts and uncertainty intervals; break down results by decision class and the important challenge strata. The evaluator reports operational outcome counts and completion rate over all approved cases, plus effective coverage over that same denominator. Semantic metrics (accuracy, semantic coverage, abstention, selective accuracy, confusion matrix, Brier score, and ECE) are calculated only on completed outcomes and must be interpreted as conditional on completion; their reported `total` is the completed-case count. If a stratum has no completed outcomes, its semantic `metrics` is `null` rather than a fabricated zero. Failed/refused/timed-out/malformed outcomes remain in operational denominators and are never silently removed. The evaluator emits 95% question-family cluster-bootstrap intervals for completed-outcome semantic proportion metrics (accuracy, semantic coverage, selective accuracy) and tag-level strata alongside locale breakdowns. Operational completion rate and effective coverage are point estimates over all approved cases; they are not currently accompanied by bootstrap intervals. Brier score and ECE also include 95% deterministic percentile-bootstrap intervals for aggregate, locale, and tag strata, subject to the sampling limitations described above.
 
 Freeze acceptance criteria before opening the holdout results. Criteria must explicitly cover:
 - minimum acceptable accuracy and coverage, plus maximum acceptable abstention where applicable;
