@@ -49,7 +49,7 @@ Without both files, the command prints the review-gate counts and exits non-zero
 - **Confusion matrix:** gold decision by predicted decision.
 - **Locale breakdown:** the same metrics per locale; aggregate results must not hide a weak locale.
 - **Tag/stratum breakdown:** the same metrics for each case tag, such as semantic equivalence, materially incorrect, ambiguous, or prompt injection.
-- **Uncertainty intervals:** 95% Wilson score intervals for accuracy, coverage, and selective accuracy, both aggregate and per locale/tag. Brier score and ECE also include 95% nonparametric percentile-bootstrap intervals, calculated independently for aggregate, locale, and tag strata.
+- **Uncertainty intervals:** 95% question-family cluster percentile-bootstrap intervals for accuracy, coverage, selective accuracy, Brier score, and ECE, calculated independently for aggregate, locale, and tag strata. Each metric report includes case count and distinct family-cluster count.
 
 ### Bootstrap uncertainty for calibration metrics
 
