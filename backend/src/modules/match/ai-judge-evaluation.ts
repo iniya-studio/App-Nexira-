@@ -2,6 +2,7 @@ export type JudgeEvalDecision = 'CORRECT' | 'INCORRECT' | 'UNCERTAIN';
 
 export type EvaluationCase = {
   id: string;
+  questionFamilyId: string;
   locale: string;
   tags: string[];
   canonicalQuestion: string;
@@ -29,31 +30,27 @@ export type JudgePrediction = {
   confidence: number;
 };
 
-export type ProportionConfidenceInterval = {
-  lower: number;
-  upper: number;
-  confidenceLevel: 0.95;
-  method: 'wilson';
-};
-
 export type BootstrapConfidenceInterval = {
   lower: number;
   upper: number;
   confidenceLevel: 0.95;
-  method: 'percentile-bootstrap';
+  method: 'cluster-percentile-bootstrap';
   replicates: number;
+  validReplicates: number;
+  clusterCount: number;
   seed: number;
 };
 
 export type CalibrationMetrics = {
   total: number;
+  clusterCount: number;
   accuracy: number;
-  accuracyInterval: ProportionConfidenceInterval;
+  accuracyInterval: BootstrapConfidenceInterval;
   coverage: number;
-  coverageInterval: ProportionConfidenceInterval;
+  coverageInterval: BootstrapConfidenceInterval;
   abstentionRate: number;
   selectiveAccuracy: number | null;
-  selectiveAccuracyInterval: ProportionConfidenceInterval | null;
+  selectiveAccuracyInterval: BootstrapConfidenceInterval | null;
   brierScore: number;
   brierScoreInterval: BootstrapConfidenceInterval;
   expectedCalibrationError: number;
@@ -69,23 +66,6 @@ function assertDecision(value: unknown, field: string): asserts value is JudgeEv
   if (!DECISIONS.includes(value as JudgeEvalDecision)) {
     throw new Error(`${field} must be CORRECT, INCORRECT, or UNCERTAIN`);
   }
-}
-
-function wilsonInterval(successes: number, total: number): ProportionConfidenceInterval {
-  if (total <= 0) throw new Error('Wilson interval requires at least one observation');
-  const z = 1.959963984540054;
-  const proportion = successes / total;
-  const zSquared = z * z;
-  const denominator = 1 + zSquared / total;
-  const center = (proportion + zSquared / (2 * total)) / denominator;
-  const margin = (z * Math.sqrt((proportion * (1 - proportion) / total) +
-    (zSquared / (4 * total * total)))) / denominator;
-  return {
-    lower: Math.max(0, center - margin),
-    upper: Math.min(1, center + margin),
-    confidenceLevel: 0.95,
-    method: 'wilson',
-  };
 }
 
 function createSeededRandom(seed: number): () => number {
@@ -108,29 +88,68 @@ function percentile(sortedValues: number[], probability: number): number {
   return sortedValues[lowerIndex] + (sortedValues[upperIndex] - sortedValues[lowerIndex]) * weight;
 }
 
+type BootstrapMetric =
+  | 'accuracy'
+  | 'coverage'
+  | 'selectiveAccuracy'
+  | 'brierScore'
+  | 'expectedCalibrationError';
+
 function bootstrapInterval(
   cases: EvaluationCase[],
   predictions: Map<string, JudgePrediction>,
   binCount: number,
-  metric: 'brierScore' | 'expectedCalibrationError',
-): BootstrapConfidenceInterval {
+  metric: BootstrapMetric,
+): BootstrapConfidenceInterval | null {
   if (cases.length === 0) throw new Error('Bootstrap interval requires at least one observation');
+  const clusters = new Map<string, EvaluationCase[]>();
+  for (const item of cases) {
+    const cluster = clusters.get(item.questionFamilyId) ?? [];
+    cluster.push(item);
+    clusters.set(item.questionFamilyId, cluster);
+  }
+  const clusterGroups = [...clusters.values()];
   const random = createSeededRandom(BOOTSTRAP_SEED);
   const samples: number[] = [];
   for (let replicate = 0; replicate < BOOTSTRAP_REPLICATES; replicate += 1) {
-    const resampled = Array.from({ length: cases.length }, () => {
-      const index = Math.floor(random() * cases.length);
-      return cases[index];
-    });
-    samples.push(calibrationPointMetrics(resampled, predictions, binCount)[metric]);
+    const resampled = Array.from({ length: clusterGroups.length }, () => {
+      const index = Math.floor(random() * clusterGroups.length);
+      return clusterGroups[index];
+    }).flat();
+    let value: number | null;
+    if (metric === 'brierScore' || metric === 'expectedCalibrationError') {
+      value = calibrationPointMetrics(resampled, predictions, binCount)[metric];
+    } else {
+      let correct = 0;
+      let covered = 0;
+      let selectiveCorrect = 0;
+      for (const item of resampled) {
+        const prediction = predictions.get(item.id);
+        if (!prediction) throw new Error(`Missing prediction for approved case ${item.id}`);
+        const isCorrect = prediction.decision === item.goldDecision;
+        if (isCorrect) correct += 1;
+        if (prediction.decision !== 'UNCERTAIN') {
+          covered += 1;
+          if (isCorrect) selectiveCorrect += 1;
+        }
+      }
+      value = metric === 'accuracy' ? correct / resampled.length
+        : metric === 'coverage' ? covered / resampled.length
+        : covered === 0 ? null : selectiveCorrect / covered;
+    }
+    if (value !== null) samples.push(value);
   }
+  // Do not condition selective-accuracy intervals on only resamples with coverage.
+  if (samples.length !== BOOTSTRAP_REPLICATES) return null;
   samples.sort((a, b) => a - b);
   return {
     lower: Math.max(0, percentile(samples, 0.025)),
     upper: Math.min(1, percentile(samples, 0.975)),
     confidenceLevel: 0.95,
-    method: 'percentile-bootstrap',
+    method: 'cluster-percentile-bootstrap',
     replicates: BOOTSTRAP_REPLICATES,
+    validReplicates: samples.length,
+    clusterCount: clusterGroups.length,
     seed: BOOTSTRAP_SEED,
   };
 }
@@ -206,7 +225,7 @@ export function getApprovedEvaluationCases(dataset: EvaluationDataset): Evaluati
   if (!Array.isArray(dataset.cases)) throw new Error('Evaluation dataset cases must be an array');
 
   const caseKeys = [
-    'id', 'locale', 'tags', 'canonicalQuestion', 'expectedAnswer', 'gradingRubric',
+    'id', 'questionFamilyId', 'locale', 'tags', 'canonicalQuestion', 'expectedAnswer', 'gradingRubric',
     'participantResponse', 'goldDecision', 'labelStatus', 'labelSource',
     'reviewer', 'reviewedAt', 'rationale',
   ];
@@ -218,6 +237,7 @@ export function getApprovedEvaluationCases(dataset: EvaluationDataset): Evaluati
     assertDatasetString(item.id, `Evaluation case at index ${index} id`);
     if (ids.has(item.id)) throw new Error('Evaluation case IDs must be non-empty and unique');
     ids.add(item.id);
+    assertDatasetString(item.questionFamilyId, `Evaluation case ${item.id} questionFamilyId`);
     assertDatasetString(item.locale, `Evaluation case ${item.id} locale`);
     assertDatasetString(item.canonicalQuestion, `Evaluation case ${item.id} canonicalQuestion`);
     assertDatasetString(item.expectedAnswer, `Evaluation case ${item.id} expectedAnswer`);
@@ -287,17 +307,18 @@ function metricsFor(cases: EvaluationCase[], predictions: Map<string, JudgePredi
   const calibration = calibrationPointMetrics(cases, predictions, binCount);
   return {
     total: cases.length,
+    clusterCount: new Set(cases.map(item => item.questionFamilyId)).size,
     accuracy: correct / cases.length,
-    accuracyInterval: wilsonInterval(correct, cases.length),
+    accuracyInterval: bootstrapInterval(cases, predictions, binCount, 'accuracy')!,
     coverage: covered / cases.length,
-    coverageInterval: wilsonInterval(covered, cases.length),
+    coverageInterval: bootstrapInterval(cases, predictions, binCount, 'coverage')!,
     abstentionRate: (cases.length - covered) / cases.length,
     selectiveAccuracy: covered === 0 ? null : selectiveCorrect / covered,
-    selectiveAccuracyInterval: covered === 0 ? null : wilsonInterval(selectiveCorrect, covered),
+    selectiveAccuracyInterval: covered === 0 ? null : bootstrapInterval(cases, predictions, binCount, 'selectiveAccuracy'),
     brierScore: calibration.brierScore,
-    brierScoreInterval: bootstrapInterval(cases, predictions, binCount, 'brierScore'),
+    brierScoreInterval: bootstrapInterval(cases, predictions, binCount, 'brierScore')!,
     expectedCalibrationError: calibration.expectedCalibrationError,
-    expectedCalibrationErrorInterval: bootstrapInterval(cases, predictions, binCount, 'expectedCalibrationError'),
+    expectedCalibrationErrorInterval: bootstrapInterval(cases, predictions, binCount, 'expectedCalibrationError')!,
     confusionMatrix: confusion,
   };
 }
