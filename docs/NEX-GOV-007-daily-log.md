@@ -1639,3 +1639,20 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Workflow:** [Backend CI #1472](https://github.com/iniya-studio/App-Nexira-/actions/runs/50909448863).
 - **مرز تأیید:** CI #1472 تأیید می‌کند تست‌های reconciliation و Backend pipeline روی SHA مشخص‌شده موفق‌اند. این نتیجه اجرای واقعی Provider، نمایندگی داده‌ها، adjudication مستقل چندزبانه، کیفیت مدل، calibration یا Locked Holdout را اثبات نمی‌کند. operational rates هنوز CI جداگانه ندارند و به‌صورت point estimate گزارش می‌شوند. هیچ Production scoring یا confidence threshold در این اصلاح تغییر نکرده است.
 - **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده لازم‌اند.
+
+
+## 2026-12-22 — Backend CI #1476: پوشش خطای پاسخ Provider و اتمام retryهای AI Judge
+
+- **Commit بررسی‌شده:** `f724916b4c0495274a7805f69b9ad6c338feec44` روی شاخه `main`؛ عنوان: `test(ai-judge): cover provider retry exhaustion without scoring`.
+- **تغییرات فنی این زنجیره:**
+  - در آداپتور OpenAI Responses، شکست `response.json()` به خطای استاندارد `JUDGE_PROVIDER_INVALID_RESPONSE` تبدیل می‌شود.
+  - اعتبارسنجی خروجی Provider دقیقاً کلیدهای مورد انتظار `decision`، `confidence`، `reason_code` و `rationale` را می‌پذیرد و کلید اضافه/کم را رد می‌کند.
+  - تست‌های آداپتور، JSON نامعتبر و فیلد اضافی را پوشش می‌دهند.
+  - تست integration مربوط به Worker، سه شکست متوالی Provider و پایان retryها را بررسی می‌کند: وضعیت نهایی `FAILED`، علت `JUDGE_RETRY_EXHAUSTED`، امتیاز صفر، بدون decision و بدون ثبت score entry؛ فراخوانی Provider دقیقاً سه بار انجام می‌شود و اجرای بعدی Worker مورد را دوباره پردازش نمی‌کند.
+- **Backend CI #1476:** Run ID `50912326252` — نتیجه نهایی `completed / success`، رویداد push روی `main`.
+- **Job اصلی:** `Backend Quality Checks`، Job ID `157159922092` — `completed / success`.
+- **مراحل pipeline:** هر ۱۴ مرحله اصلی موفق شدند؛ شامل Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client generation، اجرای migration روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و ساخت Staging backend image.
+- **Workflow:** [Backend CI #1476](https://github.com/iniya-studio/App-Nexira-/actions/runs/50912326252).
+- **مرز تأیید:** این CI اجرای موفق تست‌های مستقل و Backend pipeline را روی SHA مشخص‌شده تأیید می‌کند؛ اتصال و رفتار Provider زنده، کیفیت واقعی داوری، ارزیابی چندزبانه مستقل یا آمادگی انتشار را اثبات نمی‌کند. هیچ تغییری در Production scoring یا confidence threshold در این زنجیره ثبت نشده است.
+- **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده لازم‌اند.
+- **گام بعدی:** ثبت و راستی‌آزمایی این مدرک در دفتر روزانه انجام شد؛ ادامه ممیزی رگرسیون‌های AI Judge با تمرکز بر صحت مرزهای Worker و جلوگیری از ثبت امتیاز تکراری، بدون بستن زودهنگام GAP.
