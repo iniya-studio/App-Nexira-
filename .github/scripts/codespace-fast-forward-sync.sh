@@ -75,18 +75,31 @@ local_ignored = paths("git", "ls-files", "--others", "--ignored", "--exclude-sta
 protected = set(local_ignored)
 protected.update(p for p in local_untracked if p == backup_root or p.startswith(backup_root + "/"))
 
+incoming_set = set(incoming)
+incoming_sorted = sorted(incoming)
+from bisect import bisect_left
+
 collisions = []
 for local_path in protected:
-    local_is_dir = local_path.endswith("/")
-    local_prefix = local_path.rstrip("/") + "/"
-    for incoming_path in incoming:
-        if (
-            incoming_path == local_path
-            or incoming_path.startswith(local_prefix)
-            or local_path.startswith(incoming_path.rstrip("/") + "/")
-        ):
-            collisions.append((local_path, incoming_path))
-            break
+    # Exact file collision.
+    if local_path in incoming_set:
+        collisions.append((local_path, local_path))
+        continue
+
+    # A local file cannot become a directory, or vice versa.
+    parts = local_path.split("/")
+    ancestor_collision = next(
+        ("/".join(parts[:i]) for i in range(1, len(parts)) if "/".join(parts[:i]) in incoming_set),
+        None,
+    )
+    if ancestor_collision:
+        collisions.append((local_path, ancestor_collision))
+        continue
+
+    prefix = local_path.rstrip("/") + "/"
+    index = bisect_left(incoming_sorted, prefix)
+    if index < len(incoming_sorted) and incoming_sorted[index].startswith(prefix):
+        collisions.append((local_path, incoming_sorted[index]))
 
 if collisions:
     print("ERROR: Incoming main tree collides with ignored or preserved local paths:")
