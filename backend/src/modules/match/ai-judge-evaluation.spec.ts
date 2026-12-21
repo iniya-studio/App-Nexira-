@@ -106,6 +106,17 @@ describe('AI Judge evaluation metrics', () => {
     expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [malformedReviewTimestamp] }))
       .toThrow('requires reviewer and valid reviewedAt');
 
+    const impossibleCalendarDate = { ...reviewedDataset.cases[0], reviewedAt: '2026-02-31T00:00:00.000Z' };
+    expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [impossibleCalendarDate] }))
+      .toThrow('requires reviewer and valid reviewedAt');
+
+    const invalidLeapDay = { ...reviewedDataset.cases[0], reviewedAt: '2025-02-29T00:00:00.000Z' };
+    expect(() => getApprovedEvaluationCases({ ...reviewedDataset, cases: [invalidLeapDay] }))
+      .toThrow('requires reviewer and valid reviewedAt');
+
+    const validLeapDay = { ...reviewedDataset.cases[0], reviewedAt: '2024-02-29T00:00:00.000Z' };
+    expect(getApprovedEvaluationCases({ ...reviewedDataset, cases: [validLeapDay] })).toHaveLength(1);
+
     expect(() => getApprovedEvaluationCases({
       ...reviewedDataset,
       cases: [null as never],
