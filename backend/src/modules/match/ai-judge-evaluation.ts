@@ -17,9 +17,16 @@ export type EvaluationCase = {
   rationale: string;
 };
 
+export type EvaluationDatasetSplit =
+  | 'seed_workflow'
+  | 'pipeline_pilot'
+  | 'development_calibration'
+  | 'locked_holdout';
+
 export type EvaluationDataset = {
   datasetId: string;
   version: string;
+  split: EvaluationDatasetSplit;
   description: string;
   cases: EvaluationCase[];
 };
@@ -218,9 +225,12 @@ function isValidIsoTimestamp(value: string): boolean {
 
 export function getApprovedEvaluationCases(dataset: EvaluationDataset): EvaluationCase[] {
   assertDatasetRecord(dataset, 'Evaluation dataset');
-  assertDatasetKeys(dataset, ['datasetId', 'version', 'description', 'cases'], 'Evaluation dataset');
+  assertDatasetKeys(dataset, ['datasetId', 'version', 'split', 'description', 'cases'], 'Evaluation dataset');
   assertDatasetString(dataset.datasetId, 'datasetId');
   assertDatasetString(dataset.version, 'version');
+  if (!['seed_workflow', 'pipeline_pilot', 'development_calibration', 'locked_holdout'].includes(dataset.split)) {
+    throw new Error('Evaluation dataset split is unsupported');
+  }
   assertDatasetString(dataset.description, 'description');
   if (!Array.isArray(dataset.cases)) throw new Error('Evaluation dataset cases must be an array');
 
