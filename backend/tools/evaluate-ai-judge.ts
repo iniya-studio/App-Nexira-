@@ -38,6 +38,7 @@ function main(): void {
   const runManifest = validateAiJudgeRunManifest(manifestInput, {
     datasetId: dataset.datasetId,
     datasetVersion: dataset.version,
+    datasetSplit: dataset.split,
     locales: approvedLocales,
     predictionContent,
     predictionCount: Array.isArray(predictions) ? predictions.length : -1,
