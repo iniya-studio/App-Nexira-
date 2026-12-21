@@ -73,7 +73,7 @@ function isValidIsoTimestamp(value: string): boolean {
   if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59 ||
       offsetHour > 23 || offsetMinute > 59) return false;
   const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 31, 30, 31, 30, 31];
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   return day >= 1 && day <= daysInMonth[month - 1] && Number.isFinite(Date.parse(value));
 }
 
