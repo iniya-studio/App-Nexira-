@@ -48,8 +48,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LIST="$(gh codespace list --repo "$REPOSITORY" --json name,repository,state)"
-          MATCHES="$(jq -c --arg repo "$REPOSITORY" '[.[] | select(.repository == $repo)]' <<< "$LIST")"
+          LIST="$(gh api --paginate --slurp "repos/$REPOSITORY/codespaces?per_page=100")"
+          MATCHES="$(jq -c --arg repo "$REPOSITORY" '[.[] | .codespaces[]? | select(.repository.full_name == $repo) | {name, state, repository: .repository.full_name}]' <<< "$LIST")"
           COUNT="$(jq 'length' <<< "$MATCHES")"
 
           if [[ -n "$CONFIGURED_CODESPACE" ]]; then
