@@ -7,6 +7,7 @@ import {
 const reviewedDataset: EvaluationDataset = {
   datasetId: 'test-fixture',
   version: 'test-v1',
+  split: 'seed_workflow',
   description: 'Unit-test fixture only; not production evaluation evidence.',
   cases: [
     { id: 'a', questionFamilyId: 'family-red-planet', locale: 'en', tags: ['semantic_equivalence', 'concise_answer'], canonicalQuestion: 'Q1', expectedAnswer: 'A1', gradingRubric: { requiredConcepts: ['expected'] }, participantResponse: 'A1', goldDecision: 'CORRECT', labelStatus: 'approved', labelSource: 'unit_test_fixture', reviewer: 'test-reviewer', reviewedAt: '2026-12-20T00:00:00.000Z', rationale: 'Fixture.' },
@@ -59,6 +60,11 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.metrics.coverage).toBe(0);
     expect(result.metrics.selectiveAccuracy).toBeNull();
     expect(result.metrics.selectiveAccuracyInterval).toBeNull();
+  });
+
+  it('rejects unsupported dataset split labels', () => {
+    expect(() => getApprovedEvaluationCases({ ...reviewedDataset, split: 'locked' as never }))
+      .toThrow('Evaluation dataset split is unsupported');
   });
 
   it('requires a question-family identifier for every dataset case', () => {
