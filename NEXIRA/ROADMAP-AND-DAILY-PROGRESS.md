@@ -920,3 +920,72 @@ This is an explicit required part of the current Account/Session localization ph
 - `NEXIRA/LOCALIZATION-20-LOCALE-PLAN.md` and `docs/LOCALIZATION_GLOBALIZATION_AUDIT.md`: historical baseline statements superseded by current evidence and explicit scope boundary.
 
 **Current stage:** ACCOUNT UI + ANDROID ACCEPTANCE — OPEN. First implementation task: add focused AccountSessionPanel interaction tests and verify scroll/touch/submit behavior without changing the existing auth/security contracts. External OAuth/SMTP acceptance remains blocked until real deployment configuration is supplied.
+
+
+## R-055 — Git synchronization, Codespace integrity and continuous health monitoring
+
+**Date:** 2026-12-21  
+**Status:** PLANNED — read-only baseline audit is the next execution step. No synchronization or automation is considered implemented or accepted yet.
+
+### Purpose and authoritative model
+- GitHub `main` is the sole source of truth for NEXIRA source, tracked assets and accepted commits.
+- The owner performs project development and commits on GitHub. The single persistent NEXIRA Codespace is an operational workspace for reports, audits and maintenance; it is not an independent development source.
+- Codespace must follow `origin/main`; it must never push, rewrite or replace the authoritative branch as part of synchronization.
+- The previously reported 276-commit lag is a historical observation only. The exact current ahead/behind counts and commit graph must be measured during the baseline audit.
+- Work remains on `main`. No branch creation is permitted without the owner's explicit approval.
+
+### Execution sequence
+
+1. **Read-only current-state audit**
+   - Identify the current authoritative `main` SHA and Codespace local HEAD, configured remotes and branch.
+   - Measure ahead/behind counts, merge base, divergence and history integrity.
+   - Inventory tracked, modified, staged, untracked, ignored and missing files; inspect relevant ignore rules and Git LFS pointers/objects.
+   - Assess asset integrity and distinguish repository-backed assets from local-only, ignored, externally stored or otherwise unbacked assets.
+   - Record current Codespace state, last known synchronization evidence and any available backup/recovery evidence.
+   - Do not fetch, pull, checkout, reset, clean, delete, overwrite or otherwise mutate the Codespace during this phase. Inspection commands must be read-only.
+
+2. **Establish and protect the reference state**
+   - Confirm `origin/main` as the authoritative version and record exact SHAs and evidence.
+   - Protect local changes and any untracked/ignored assets before synchronization. Determine a recoverable backup strategy and verify it rather than assuming a copy is a valid backup.
+   - Perform a controlled synchronization only after the audit is complete and the owner has reviewed any unexpected local state.
+   - Use fast-forward-only behavior where safe. If local changes, divergence, conflicts, missing assets, or uncertain recovery state are detected, stop and report; never force synchronization.
+
+3. **Git Synchronization Health Check — read-only first**
+   - Report local HEAD and `origin/main` SHA, branch identity, ahead/behind counts, merge base and divergence.
+   - Validate repository/history consistency and report fetch/sync timestamps and last known result.
+   - Inventory modified, staged, untracked, ignored and missing files.
+   - Inspect Git LFS pointer coverage and availability of referenced objects where applicable.
+   - Check asset integrity and flag important assets that are ignored, untracked, absent from GitHub or lack verified backup.
+   - Emit a machine-readable and human-readable report with warnings, failures and evidence. The first implementation must diagnose only; it must not repair or mutate state automatically.
+
+4. **Startup Synchronization**
+   - On Codespace start, run a preflight inspection before any pull.
+   - If the worktree and asset safety checks pass and the remote history permits a fast-forward, update from `origin/main` and verify exact SHA equality.
+   - If the environment is dirty, divergent, conflicting, offline or otherwise unsafe, do not pull; preserve state and report the reason.
+   - Validate lifecycle behavior on the actual persistent Codespace; do not assume that opening an editor, restarting a container and creating a Codespace invoke identical lifecycle hooks.
+
+5. **Push-Triggered Synchronization**
+   - A push event to GitHub `main` triggers the synchronization workflow; the trigger is each push, not every local commit before it is pushed.
+   - Identify and target only the single designated NEXIRA Codespace.
+   - Before updating it, run the same safety preflight and preserve local state.
+   - Verify whether GitHub Actions can securely reach and control this Codespace using a supported authentication and lifecycle mechanism. Do not assume that a normal Actions runner can directly execute commands inside an arbitrary Codespace.
+   - If secure access, stopped/running-state handling, or least-privilege authorization cannot be established, stop and document the limitation rather than introducing broad credentials or an unsafe workaround.
+   - Record trigger commit, target Codespace identity, previous and resulting SHA, outcome, timestamps and actionable errors.
+
+6. **Final acceptance**
+   - Test multiple pushes to `main`, startup/restart behavior, stopped Codespace, offline/network failure, local modified and untracked files, ignored assets, LFS availability, divergence/conflict and concurrent workflow runs.
+   - Confirm that safe cases reach the exact authoritative SHA and unsafe cases stop without data loss.
+   - Confirm Health Check detects each injected condition accurately and emits traceable evidence.
+   - Close this work only after operational tests on the actual persistent Codespace; workflow syntax or a green CI run alone is insufficient.
+
+### Non-negotiable safety constraints
+- No force push, hard reset, `git clean`, destructive checkout, automatic deletion or overwrite of local files.
+- No blind `git pull`; preflight first and fast-forward-only when safe.
+- Any unexpected local change, untracked/ignored asset, conflict, divergence or uncertain backup state is a stop condition.
+- GitHub success does not prove that ignored/local assets are backed up. Asset integrity is a separate acceptance criterion.
+- Never store credentials, personal access tokens or secrets in the repository or logs. Use least privilege and approved secret storage.
+- Every run must leave an auditable record; failures must remain visible and must not be reported as successful synchronization.
+
+### Completion evidence
+The work is complete only when the six execution stages above have documented results, exact SHA evidence, tested safety/failure scenarios, verified asset preservation and successful operational acceptance on the single persistent Codespace. Until then this item remains OPEN.
+
