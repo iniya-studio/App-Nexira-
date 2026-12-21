@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      GH_TOKEN: ${{ secrets.NEXIRA_CODESPACES_TOKEN }}
+      GH_TOKEN: ${{ secrets.NEXIRA_CODESPACES_TOKEEN }}
       REPOSITORY: ${{ github.repository }}
       EVENT_SHA: ${{ github.sha }}
       CONFIGURED_CODESPACE: ${{ vars.NEXIRA_CODESPACE_NAME }}
@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           if [[ -z "${GH_TOKEN:-}" ]]; then
-            echo "::error title=Missing secret::Add repository Actions secret NEXIRA_CODESPACES_TOKEN before enabling automatic Codespace synchronization."
+            echo "::error title=Missing secret::Add repository Actions secret NEXIRA_CODESPACES_TOKEEN before enabling automatic Codespace synchronization."
             exit 1
           fi
           gh --version
