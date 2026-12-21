@@ -109,7 +109,7 @@ describe('AI Judge evaluation metrics', () => {
     } as never;
     expect(() => evaluateJudgePredictions(one, [predictionWithExtraField]))
       .toThrow('Completed outcome must contain exactly');
-    expect(() => evaluateJudgePredictions(one, [null as never])).toThrow('Each prediction must be an object');
+    expect(() => evaluateJudgePredictions(one, [null as never])).toThrow('Each prediction outcome must be an object');
     expect(() => evaluateJudgePredictions(one, [{ caseId: 'a', status: 'completed', decision: 'MAYBE' as never, confidence: 0.9 }]))
       .toThrow('must be CORRECT, INCORRECT, or UNCERTAIN');
   });
