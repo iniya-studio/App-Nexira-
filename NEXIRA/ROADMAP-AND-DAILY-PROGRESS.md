@@ -925,7 +925,7 @@ This is an explicit required part of the current Account/Session localization ph
 ## R-055 — Git synchronization, Codespace integrity and continuous health monitoring
 
 **Date:** 2026-12-21  
-**Status:** PLANNED — read-only baseline audit is the next execution step. No synchronization or automation is considered implemented or accepted yet.
+**Status:** IN PROGRESS — the initial read-only baseline audit, verified external backup, and fast-forward synchronization to `main` were completed on 2026-12-21. The first push-triggered synchronization implementation is committed; operational acceptance is pending Codespaces credentials and a real run.
 
 ### Purpose and authoritative model
 - GitHub `main` is the sole source of truth for NEXIRA source, tracked assets and accepted commits.
@@ -985,6 +985,17 @@ This is an explicit required part of the current Account/Session localization ph
 - GitHub success does not prove that ignored/local assets are backed up. Asset integrity is a separate acceptance criterion.
 - Never store credentials, personal access tokens or secrets in the repository or logs. Use least privilege and approved secret storage.
 - Every run must leave an auditable record; failures must remain visible and must not be reported as successful synchronization.
+
+### Implementation checkpoint — 2026-12-21
+
+- **Reference state established:** the persistent Codespace was backed up outside the repository and safely fast-forwarded to GitHub `main`. The verified post-sync SHA was `a97feb6c7f19a1a81abebde5777e6ba15c600e5a`; the workspace report confirmed zero staged, modified, deleted, or conflicted tracked files after the pull. The preserved untracked `NEXIRA_OLD_BACKUP/` directory remains untouched.
+- **Repository access and preflight:** GitHub repository `iniya-studio/App-Nexira-` was inspected through the connected GitHub integration. The integration reports admin permission. Current `main` was confirmed at the SHA above before implementation. No branch was created; all changes were committed directly to `main`.
+- **Added:** `.github/scripts/codespace-fast-forward-sync.sh`. It verifies repository identity and `main`, refuses tracked/staged changes and unexpected untracked paths, preserves the known `NEXIRA_OLD_BACKUP/` directory, checks ignored/preserved local paths for collisions with incoming tracked paths, fetches `origin/main`, requires fast-forward ancestry, and verifies exact SHA equality after synchronization. It never resets, cleans, stashes, force-pushes, deletes, or overwrites local files.
+- **Added:** `.github/workflows/codespace-push-sync.yml`. It triggers on pushes to `main` and manual dispatch, serializes runs, identifies the repository's Codespace, starts it only when stopped, transfers the guarded script using GitHub CLI, executes it through the supported Codespaces SSH command path, and restores the stopped state if the workflow started it.
+- **Credential prerequisite:** repository Actions secret `NEXIRA_CODESPACES_TOKEN` must be configured with the minimum Codespaces permissions required for listing/starting the user's Codespace and using Codespaces SSH. Optional repository variable `NEXIRA_CODESPACE_NAME` pins the exact persistent Codespace. If it is not set, the workflow proceeds only when exactly one Codespace is found for this repository; ambiguity is a hard stop.
+- **Important boundary:** the workflow and script are implemented, but automatic synchronization is **not yet operationally accepted**. It has not been proven until the credential is configured and a real push-triggered run successfully starts/reaches the existing Codespace, executes the script, verifies SHA equality, and restores the original stopped/running state. SSH server availability and token permissions must also be verified by that run.
+- **Commits:** script `d4aa9eda635d2170a42f053ba584e5c939c54bb0`; workflow `ea556461b78ac1b58aa2182f60e62498077cca23`; supported REST start correction `f3adc277b8153da3fbbc36405d3a5fe88b8aacfb`.
+- **Not yet implemented:** automatic synchronization on Codespace container startup, comprehensive health-check reporting, and final failure/concurrency acceptance matrix.
 
 ### Completion evidence
 The work is complete only when the six execution stages above have documented results, exact SHA evidence, tested safety/failure scenarios, verified asset preservation and successful operational acceptance on the single persistent Codespace. Until then this item remains OPEN.
