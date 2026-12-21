@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-This is an offline evaluation workflow for the free-text AI Judge. It is not a provider fallback, a production scoring rule, or evidence that the current model is accurate. The seed dataset at `evaluation/ai-judge-v1.json` is version 1.0.2 with 12 cases approved in the project conversation for workflow validation only. It is not representative model-performance evidence or a formal holdout.
+This is an offline evaluation workflow for the free-text AI Judge. It is not a provider fallback, a production scoring rule, or evidence that the current model is accurate. The seed dataset at `evaluation/ai-judge-v1.json` is version 1.0.3 with 12 cases approved in the project conversation for workflow validation only. It is not representative model-performance evidence or a formal holdout.
 
 ## Human review gate
 
@@ -36,7 +36,7 @@ From `backend/`:
 npm run ai-judge:eval -- ./path/to/predictions.json ./path/to/run-manifest.json
 ```
 
-Without both files, the command prints the review-gate counts and exits non-zero. Before calculating metrics, it validates the manifest against the dataset ID/version, the complete approved locale set, prediction count, exact prediction filename, and SHA-256 of the prediction file bytes. It refuses metrics unless every approved case has exactly one valid prediction and no unapproved/unknown case is included.
+Without both files, the command prints the review-gate counts and exits non-zero. Before calculating metrics, it validates the manifest against the dataset ID/version and the split declared by the dataset itself, the complete approved locale set, prediction count, exact prediction filename, and SHA-256 of the prediction file bytes. It refuses metrics unless every approved case has exactly one valid prediction and no unapproved/unknown case is included.
 
 ## Metrics
 
@@ -131,3 +131,8 @@ No numeric threshold is pre-approved by this document. Do not select one from th
 The manifest is a separate JSON file passed as the second CLI argument. Required top-level fields are `manifestVersion`, `runId`, `dataset`, `provider`, `judge`, `runtime`, `locales`, `startedAt`, `sourceBatches`, and `predictions`. Dataset split must be one of `seed_workflow`, `pipeline_pilot`, `development_calibration`, or `locked_holdout`. `predictions.sha256` is the lowercase SHA-256 digest of the exact UTF-8 prediction file content, including whitespace and final newline. `predictions.caseCount` must equal the number of prediction entries.
 
 The manifest is provenance metadata, not proof that a provider actually produced the predictions or that labels are independently adjudicated. Do not populate provider/model with placeholders for a formal run; identify the exact service and model actually used. Do not place secrets in the manifest.
+
+
+### Dataset/manifest split binding
+
+The dataset itself carries a required `split` field (`seed_workflow`, `pipeline_pilot`, `development_calibration`, or `locked_holdout`). The run-manifest validator requires an exact match between the manifest split and the dataset split, so a seed dataset cannot be relabeled as a locked holdout merely by editing the manifest. This binding does not independently prove that separate datasets have no overlapping question families; family/source-batch disjointness remains a governed dataset-construction and review requirement.
