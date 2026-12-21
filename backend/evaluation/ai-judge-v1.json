@@ -1,6 +1,7 @@
 {
   "datasetId": "nexira-ai-judge-v1",
-  "version": "1.0.2",
+  "version": "1.0.3",
+  "split": "seed_workflow",
   "description": "Curated seed cases reviewed and approved in the NEXIRA project conversation. These labels are approved for workflow validation only; they are not representative model-performance evidence.",
   "cases": [
     {
