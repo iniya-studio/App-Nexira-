@@ -131,6 +131,31 @@ describe('AI Judge evaluation metrics', () => {
     expect(result.byLocale.fa.operational.completionRate).toBe(0);
   });
 
+  it('reconciles aggregate operational counts and denominators exactly with exclusive locale strata', () => {
+    const result = evaluateJudgePredictions(reviewedDataset, [
+      { caseId: 'a', status: 'completed', decision: 'CORRECT', confidence: 0.9 },
+      { caseId: 'b', status: 'timeout' },
+      { caseId: 'c', status: 'provider_error' },
+    ]);
+    const statuses = ['completed', 'refused', 'timeout', 'provider_error', 'malformed_output'] as const;
+    expect(result.operational.approvedCaseCount).toBe(3);
+    expect(statuses.reduce((sum, status) => sum + result.operational.outcomeCounts[status], 0)).toBe(3);
+    expect(result.byLocale.en.approvedCaseCount + result.byLocale.fa.approvedCaseCount)
+      .toBe(result.operational.approvedCaseCount);
+    for (const status of statuses) {
+      expect(result.byLocale.en.operational.outcomeCounts[status] +
+        result.byLocale.fa.operational.outcomeCounts[status])
+        .toBe(result.operational.outcomeCounts[status]);
+    }
+    expect(result.byLocale.en.operational.completionRate).toBeCloseTo(1 / 2);
+    expect(result.byLocale.fa.operational.completionRate).toBe(0);
+    expect(result.operational.completionRate).toBeCloseTo(1 / 3);
+    expect(result.operational.effectiveCoverage).toBeCloseTo(1 / 3);
+    expect(result.metrics!.total).toBe(1);
+    expect(result.byLocale.en.metrics!.total).toBe(1);
+    expect(result.byLocale.fa.metrics).toBeNull();
+  });
+
   it('reports operational outcomes even when no provider decision completed', () => {
     const result = evaluateJudgePredictions(reviewedDataset, [
       { caseId: 'a', status: 'provider_error' },
