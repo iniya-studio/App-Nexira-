@@ -1500,3 +1500,16 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **ارتباط با GAP-SEC003-02:** CI #1425 اعتبارسنجی سخت‌گیرانه gradingRubric و timestamp بازبین را در commit نهایی تأیید کرد؛ Android #1100 نیز build و Keystore را روی همان commit تأیید کرد. GAP-SEC003-02 همچنان باز است تا شواهد Provider واقعی، داده نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش از پیش تثبیت‌شده فراهم شوند.
 - **وضعیت بخش SEC-003:** GAP-SEC003-01 و GAP-SEC003-05 بسته‌شده با شواهد قبلی باقی می‌مانند؛ GAP-SEC003-02، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-06 باز هستند. وضعیت هیچ‌یک از این چهار شکاف با این دو CI تغییر نمی‌کند.
 - **گام بعدی:** ادامه کار از وضعیت فعلی GAP-SEC003-02، بدون تکرار ممیزی‌ها یا بازنویسی سوابق قبلی.
+
+
+## 2026-12-20 — Backend CI #1429: تأیید اصلاح اعتبارسنجی تاریخ Gold Label در GAP-SEC003-02
+
+- **نتیجه نهایی:** Backend CI #1429 با Run ID `50849561855` روی commit `8f9925428edf8f12163728e31ddf0768d6ec99c1` در شاخه `main` با وضعیت `completed / success` خاتمه یافت.
+- **Job:** `Backend Quality Checks` با موفقیت کامل شد. هر ۱۴ مرحله اصلی pipeline موفق بودند: Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema validation/client generation، اعمال migrationها روی PostgreSQL CI، NestJS production build، Unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose و ساخت Staging Backend image.
+- **یافته و اصلاح:** اعتبارسنجی قبلی reviewedAt قالب ISO-8601/RFC3339 و Date.parse را بررسی می‌کرد، اما کنترل صریح اجزای تقویمی تاریخ کامل نبود. validator اکنون روز معتبر ماه، سال کبیسه، ساعت/دقیقه/ثانیه و محدوده offset را نیز بررسی می‌کند؛ بنابراین تاریخ‌های ناممکن مانند 2026-02-31 پذیرفته نمی‌شوند.
+- **Regression tests:** تاریخ تقویمی ناممکن، روز کبیسه نامعتبر در سال غیرکبیسه و روز کبیسه معتبر پوشش داده شدند.
+- **Commits:** اصلاح validator اولیه `f242c24de6acff646177f6eab7e2c94f3dc01eba`؛ اصلاح escaping الگوی regex `94a115f4abac509fd0422327c2a98940f2b3ad6a`؛ تست‌های regression `8f9925428edf8f12163728e31ddf0768d6ec99c1`.
+- **CI:** [Backend CI #1429](https://github.com/iniya-studio/App-Nexira-/actions/runs/50849561855).
+- **مرز تأیید:** CI اجرای موفق validation و regression tests را در pipeline تأیید می‌کند؛ هویت یا صلاحیت واقعی reviewer، استقلال adjudication، کیفیت تصمیم‌های Provider واقعی، نمایندگی داده‌ها و کالیبراسیون در شرایط واقعی را اثبات نمی‌کند. هیچ Gold label، metric formula، Production threshold یا scoring behavior تغییر نکرده است.
+- **وضعیت GAP-SEC003-02:** همچنان باز است. شواهد Provider واقعی، داده نماینده localeهای هدف، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش از پیش تثبیت‌شده هنوز لازم‌اند.
+- **گام بعدی:** ادامه بازبینی مستقل evaluator و پروتکل ارزیابی، بدون تکرار مراحل بسته‌شده و بدون تغییر Production scoring.
