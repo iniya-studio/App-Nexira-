@@ -199,6 +199,46 @@ describe('OpenAiResponsesAnswerJudgeAdapter', () => {
     await expect(adapter.judge(input)).rejects.toBeInstanceOf(FreeTextJudgeError);
   });
 
+
+  it('normalizes an unreadable provider response body as a provider error', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => { throw new SyntaxError('invalid JSON body'); },
+    });
+
+    await expect(adapter.judge(input)).rejects.toMatchObject({
+      code: 'JUDGE_PROVIDER_INVALID_RESPONSE',
+    });
+  });
+
+  it('rejects provider output containing fields outside the strict result contract', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: 'completed',
+        output: [{
+          type: 'message',
+          content: [{
+            type: 'output_text',
+            text: JSON.stringify({
+              decision: 'CORRECT',
+              confidence: 0.98,
+              reason_code: 'MEANING_MATCH',
+              rationale: 'The answer is correct.',
+              provider: 'untrusted-provider-claim',
+            }),
+          }],
+        }],
+      }),
+    });
+
+    await expect(adapter.judge(input)).rejects.toMatchObject({
+      code: 'JUDGE_PROVIDER_INVALID_RESULT',
+    });
+  });
+
   it('does not send a request when provider credentials are missing', async () => {
     (config.get as jest.Mock).mockImplementation((key: string) =>
       key === 'OPENAI_MODEL' ? 'test-model' : undefined,
