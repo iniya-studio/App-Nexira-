@@ -1,9 +1,9 @@
 # NEX-BE-009 — AI Question Generation & Technical Recovery
 
 **Project:** NEXIRA
-**Version:** 1.0
-**Status:** Implemented; independent provider-adapter coverage expanded; CI verified (32 suites, 168 tests passed)
-**Target branch:** `feature/1vai-opponent-response-worker`
+**Version:** 1.1
+**Status:** Implemented on `main`; provider-adapter and PostgreSQL recovery coverage are included in the current-main Backend CI gate; live-provider and production/device acceptance remain pending
+**Target branch:** `main` only
 **Related contract:** [NEX-BE-008 AI Judge & Server-Side Scoring Contract](./NEX-BE-008-ai-judge-scoring-contract.md)
 
 ## 1. Scope
@@ -15,10 +15,10 @@ The generator is an internal `QuestionGenerator` port. The OpenAI Responses adap
 ## 2. Question package
 
 Every newly persisted question contains:
-- category, difficulty, canonical language (the user's selected locale), answer type, and time limit;
+- category and selected subcategory where required by the match-entry contract, difficulty, canonical generation language, answer type, time limit, and the exact set of required human-participant locales;
 - canonical prompt/options, answer key, grading rubric, and localized content;
 
-The selected locale is authoritative for the entire generated package. The generator must create the prompt, every option, free-text expected answer, rubric concepts/notes, and localized fields directly in that language. It must not generate English first and translate afterward, nor silently fall back to English. `canonicalLanguage` must exactly match the requested locale, and structured validation must reject a different language code or incomplete localized option set.
+The canonical generation locale is authoritative for the canonical question fields. In addition, the generator must create a localized rendering—including prompt, options, expected answer, and grading rubric—for every locale in `requiredLocales`, directly in that locale. It must not generate English first and translate afterward, silently fall back to English, or omit a participant locale. `canonicalLanguage` must exactly match the requested canonical locale, and structured validation must reject missing, duplicate, or unexpected locale renderings.
 - content version, generator version, provider model version, and generation-policy version;
 - normalized SHA-256 content fingerprint.
 
@@ -28,7 +28,7 @@ Multiple-choice questions require 2–8 unique option IDs and an answer key equa
 
 ## 3. Durable generation jobs
 
-Initial 1vAI and 1v1 match creation inserts the first-question job in the same database transaction as the Match and its participants. The request context snapshots the category (`general`), difficulty (`medium`), first participant's preferred language (or `en` for a guest), free-text answer type, and 30-second limit. Initial jobs have no source round and are eligible while the Match is `WAITING`. A successful initial generation creates round 1 without starting its clock, creates readiness rows (AI is ready automatically; humans are not), and moves the Match to `READY`. The same Ready endpoint starts the shared clock only when every required participant is ready. Exhausted initial generation cancels the still-waiting Match without scores or a result.
+Initial 1vAI and 1v1 match creation inserts the first-question job in the same database transaction as the Match and its participants. The persisted request context carries the match's selected category and subcategory (where supplied by the match-entry contract), difficulty, canonical generation locale, the exact `requiredLocales` set derived from immutable HUMAN participant locale snapshots, answer type, time limit, and duplicate-exclusion metadata. It is not restricted to a hard-coded `general` category or to a single participant locale. Initial jobs have no source round and are eligible while the Match is `WAITING`. A successful initial generation creates round 1 without starting its clock, creates readiness rows (AI is ready automatically; humans are not), and moves the Match to `READY`. The same Ready endpoint starts the shared clock only when every required participant is ready. Exhausted initial generation cancels the still-waiting Match without scores or a result.
 
 ## 4. Durable recovery job
 
@@ -75,7 +75,7 @@ Configure these values only in secure server deployment settings:
 
 The generator uses a 12-second default timeout, configurable from 1–30 seconds. Credentials are independent of `OPENAI_API_KEY` used by the AI Judge. Never provide a provider key in client configuration, source code, GitHub, or request payloads.
 
-The provider receives only category, difficulty, the user's selected language, answer type, time limit, and excluded content fingerprints. The selected language is applied to all human-readable generated fields, not only the display prompt. Excluded question IDs remain application-side. Network errors, timeouts, HTTP failures, refusal, incomplete responses, malformed structured output, and invalid/duplicate questions have explicit error codes.
+The provider receives only category, subcategory when selected, difficulty, canonical generation language, the required human-participant locales, answer type, time limit, and excluded content fingerprints/prompts. It receives no participant identity data. It must return one semantic question plus exactly one localized rendering per required locale; excluded question IDs remain application-side. Network errors, timeouts, HTTP failures, refusal, incomplete responses, malformed structured output, and invalid/duplicate questions have explicit error codes.
 
 ## 7. Verification and release gates
 
