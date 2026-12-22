@@ -51,8 +51,8 @@ export class AiOpponentAnswerWorker implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly metrics: AiOperationalMetricsService,
     @Inject(AI_OPPONENT_ANSWER) private readonly opponent: AiOpponentAnswer,
+    private readonly metrics: AiOperationalMetricsService = new AiOperationalMetricsService(),
   ) {}
 
   onModuleInit(): void {

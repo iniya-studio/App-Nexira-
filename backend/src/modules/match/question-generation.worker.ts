@@ -116,9 +116,9 @@ export class QuestionGenerationWorker implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly metrics: AiOperationalMetricsService,
     @Inject(QUESTION_GENERATOR)
     private readonly generator: QuestionGenerator,
+    private readonly metrics: AiOperationalMetricsService = new AiOperationalMetricsService(),
   ) {}
 
   onModuleInit(): void {

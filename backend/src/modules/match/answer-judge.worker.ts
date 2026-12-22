@@ -29,9 +29,9 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly metrics: AiOperationalMetricsService,
     @Inject(FREE_TEXT_ANSWER_JUDGE)
     private readonly judge: FreeTextAnswerJudge,
+    private readonly metrics: AiOperationalMetricsService = new AiOperationalMetricsService(),
   ) {}
 
   onModuleInit(): void {
