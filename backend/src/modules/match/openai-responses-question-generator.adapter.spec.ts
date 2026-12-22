@@ -208,6 +208,16 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
           { id: 'C', text: 'The law of conservation of energy' },
         ],
         answerKey: 'A',
+        localized: [{
+          ...structuredQuestion.localized[0],
+          prompt: 'Which law states that force equals mass multiplied by acceleration?',
+          expectedAnswer: "Newton's second law",
+          options: [
+            { id: 'A', text: "Newton's second law" },
+            { id: 'B', text: 'Ohm’s law' },
+            { id: 'C', text: 'The law of conservation of energy' },
+          ],
+        }],
       },
       'MATCH',
     );
@@ -234,7 +244,8 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
     expect(verificationBody.input[0].content[0].text).toContain('Do not treat echoed category or subcategory identifiers as evidence');
     expect(verificationBody.input[1].content[0].text).toContain('"subcategory_id":"physics"');
     expect(verificationBody.input[1].content[0].text).toContain('"canonical_question":"Which law states that force equals mass multiplied by acceleration?"');
-    expect(verificationBody.input[1].content[0].text).toContain('"correct_answer":"Mercury"');
+    expect(verificationBody.input[1].content[0].text).toContain('"correct_answer":"Newton\'s second law"');
+    expect(verificationBody.input[1].content[0].text).toContain('"localized_renderings"');
   });
 
   it('rejects a semantically off-topic question even when category and subcategory IDs echo correctly', async () => {
@@ -250,6 +261,16 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
           { id: 'C', text: 'France' },
         ],
         answerKey: 'A',
+        localized: [{
+          ...structuredQuestion.localized[0],
+          prompt: 'Which country won the football world cup?',
+          expectedAnswer: 'Brazil',
+          options: [
+            { id: 'A', text: 'Brazil' },
+            { id: 'B', text: 'Germany' },
+            { id: 'C', text: 'France' },
+          ],
+        }],
       },
       'MISMATCH',
     );
