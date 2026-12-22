@@ -57,7 +57,7 @@ Remaining live/operational acceptance:
 - Real-provider predictions, representative multilingual sampling, independent formal adjudication, pre-registered acceptance criteria, and locked-holdout evaluation (GAP-SEC003-02).
 - Physical two-client/device and live-network acceptance.
 
-**Current-main CI evidence:** Backend CI #1482 (Run ID `51000430904`) passed all 14 pipeline stages on code SHA `2db46aa2d1c66c51b50066f8967368b8d24d610c`. The only later commit on `main` at this documentation review was an append-only daily-log update; no intervening code change invalidates this CI evidence. CI does not replace live-provider or physical-device acceptance.
+**Current-main CI evidence:** Backend CI #1482 (Run ID `51000430904`) passed all 14 pipeline stages on code SHA `2db46aa2d1c66c51b50066f8967368b8d24d610c`. `main` now contains documentation-only commits after that code SHA (the NEX-BE-007/008/009 alignment and append-only daily-log updates); no application-code files changed after the CI-verified code SHA. The documentation edits themselves are reviewed separately, and CI does not test their factual accuracy. CI does not replace live-provider or physical-device acceptance.
 
 ## 3. Adjudication strategy
 
