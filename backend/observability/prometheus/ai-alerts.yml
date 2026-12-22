@@ -1,0 +1,38 @@
+groups:
+  - name: nexira-ai-operations
+    rules:
+      - alert: NexiraAiProviderFailures
+        expr: increase(nexira_ai_provider_requests_total{mode="1vai",outcome="error"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: NEXIRA 1vAI AI provider requests are failing
+          description: Provider errors were observed in the last five minutes. Inspect component-level metrics and sanitized backend logs.
+
+      - alert: NexiraAiProviderHighP95Latency
+        expr: histogram_quantile(0.95, sum by (le, component) (rate(nexira_ai_provider_request_duration_seconds_bucket{mode="1vai"}[5m]))) > 8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: NEXIRA 1vAI AI provider latency is elevated
+          description: The component p95 provider latency exceeded eight seconds for five minutes.
+
+      - alert: NexiraAiWorkerHeartbeatMissing
+        expr: time() - nexira_ai_worker_last_poll_timestamp_seconds{mode="1vai"} > 60
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: NEXIRA 1vAI worker heartbeat is stale
+          description: A worker has not entered its polling loop for more than one minute.
+
+      - alert: NexiraAiWorkerPollingErrors
+        expr: increase(nexira_ai_worker_poll_errors_total{mode="1vai"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: NEXIRA 1vAI worker polling errors detected
+          description: A worker polling loop failed. Inspect backend logs and database availability.
