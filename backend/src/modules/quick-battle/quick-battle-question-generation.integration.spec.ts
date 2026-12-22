@@ -132,6 +132,46 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     });
   }
 
+  it('denies cross-owner access to every Quick Battle read and answer path', async () => {
+    const { principal: owner, match } = await createRegisteredMatch();
+    const otherUser = await prisma.user.create({
+      data: {
+        username: `quick-battle-other-${randomUUID()}`,
+        displayName: 'Quick Battle Other User',
+      },
+      select: { id: true },
+    });
+    userIds.push(otherUser.id);
+    const otherPrincipal: AuthenticatedPrincipal = {
+      principalType: PrincipalType.USER,
+      principalId: otherUser.id,
+      sessionId: randomUUID(),
+    };
+
+    // Positive control: the owner can still read the match and its waiting state.
+    await expect(service.getMatch(match.id, owner)).resolves.toMatchObject({ id: match.id });
+    await expect(service.getCurrentRound(match.id, owner)).resolves.toMatchObject({
+      matchId: match.id,
+      state: 'WAITING_FOR_PUBLICATION',
+    });
+
+    // A different authenticated account must not learn whether the match exists,
+    // inspect its round/result, or submit an answer against its identifier.
+    await expect(service.getMatch(match.id, otherPrincipal))
+      .rejects.toThrow('Quick Battle not found');
+    await expect(service.getCurrentRound(match.id, otherPrincipal))
+      .rejects.toThrow('Quick Battle not found');
+    await expect(service.getResult(match.id, otherPrincipal))
+      .rejects.toThrow('Quick Battle not found');
+    await expect(service.submitAnswer(
+      match.id, 1, otherPrincipal, 'Unauthorized answer', 'quick-battle-cross-owner-001',
+    )).rejects.toThrow('Quick Battle not found');
+    await expect(service.getActive(otherPrincipal)).resolves.toBeNull();
+
+    await expect(prisma.quickBattleAnswer.count({ where: { matchId: match.id } }))
+      .resolves.toBe(0);
+  });
+
   it('completes the full ten-round lifecycle without creating competitive points', async () => {
     const { match } = await createRegisteredMatch();
     const generator: QuestionGenerator = {
