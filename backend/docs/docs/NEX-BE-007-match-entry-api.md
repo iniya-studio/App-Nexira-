@@ -11,7 +11,7 @@
 The backend currently contains:
 
 - Authenticated creation of a persisted 1vAI match with required Category + Subcategory selection and participant-only match reads.
-- Internal 1v1 aggregate creation for trusted matchmaking; no public matchmaking route yet.
+- Internal 1v1 aggregate creation for trusted matchmaking; public 1v1 matchmaking and pairing are implemented separately on `main` under `NEX-BE-009-public-1v1-matchmaking-contract.md`.
 - Trusted first/next-round activation from a generated question package.
 - PostgreSQL row locking for per-match round transitions and per-round answer submissions.
 - Database-derived shared `startedAt` and `deadlineAt` values.
@@ -85,6 +85,8 @@ The response is a receipt containing answer ID, round ID, server acceptance time
 
 ## 5. Verification
 
+**Historical baseline:** the CI run below validates the original match-entry implementation commit; it is not the current-main release gate. Current-main Backend CI #1482 (Run ID `51000430904`, code SHA `2db46aa2d1c66c51b50066f8967368b8d24d610c`) passed all 14 pipeline stages, including PostgreSQL migrations/integration tests, NestJS production build, ESLint, staging Compose validation, and staging image build. `main` has only an append-only daily-log commit after that code SHA. This CI does not prove live-provider quality or physical-device acceptance.
+
 CI run [#42414082109](https://github.com/iniya-studio/App-Nexira-/actions/runs/42414082109) validated implementation commit `56076519e99f69caf2096f8c3ea57b5356065c43`:
 
 - 15/15 Jest suites passed.
@@ -95,17 +97,22 @@ CI run [#42414082109](https://github.com/iniya-studio/App-Nexira-/actions/runs/4
 
 PostgreSQL integration coverage includes synchronized 1v1 question identity/deadline, localized views for both participants, independent answer acceptance, idempotent retry, duplicate submission race, and late-answer rejection.
 
-## 6. Not yet implemented
+## 6. Current implementation boundary and remaining acceptance gates
 
-- Public 1v1 matchmaking and pairing API.
-- Real provider-independent AI Question Generator adapter and live AI question generation.
-- Server-side AI opponent strategy and its answer generation.
-- Provider-independent AI Judge, including semantic/equivalent free-text evaluation.
-- Deadline worker/finalizer and explicit `NO_RESPONSE` persistence.
-- Round reveal/finalization and match completion.
-- Approved scoring policy, result/history APIs, XP/ranking settlement.
-- WebSocket events, reconnect recovery, and end-to-end client integration.
-- Full answer-vs-timeout and judge-failure concurrency/security matrix.
-- Manual two-client gameplay verification.
+The original "not yet implemented" list in this section is a historical baseline and is superseded by the current `main` implementation and the dedicated contracts below. It must not be used as a description of current code.
 
-Do not describe the current backend as a playable 1v1 or 1vAI game. Completion remains governed by the NEX-BE-006 delivery gates.
+Implemented on `main` with automated Backend/PostgreSQL coverage:
+- Public 1v1 matchmaking and pairing API: tracked in `NEX-BE-009-public-1v1-matchmaking-contract.md`.
+- Durable AI Question Generator jobs, provider adapter, retry/lease recovery, duplicate prevention, and readiness-gated replacement rounds: tracked in `NEX-BE-009-question-generation-recovery.md`.
+- Server-side AI Opponent response worker and asynchronous AI Judge: tracked in `NEX-BE-010-ai-opponent-response-worker.md` and this repository's AI Judge contract.
+- Deadline processing, explicit `NO_RESPONSE`, round finalization, technical-void handling, score ledger, match finalization, and settlement: tracked in `NEX-BE-008-ai-judge-scoring-contract.md`.
+- XP progression and eligible registered-user 1v1 ranking settlement: tracked in `NEX-BE-010-match-progression-and-ranking-settlement-contract.md`.
+- Cross-locale participant snapshots, localized question delivery, and locale-aware Judge routing: tracked in `NEX-BE-010-cross-locale-1v1-contract.md`.
+
+Remaining acceptance gates are distinct from implementation:
+- Live credentials/model verification and real-provider evaluation for Question Generator, AI Judge, and AI Opponent.
+- Production runtime observability, metrics, and alerting.
+- Physical two-client/device acceptance and live-network/reconnect verification.
+- Formal quality acceptance of generated content across all target locales.
+
+A green CI run verifies the automated pipeline and tests on its commit; it does not establish live-provider quality, production operation, or physical-device acceptance.
