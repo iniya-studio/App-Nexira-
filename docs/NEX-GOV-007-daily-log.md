@@ -1964,3 +1964,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **اقدام لازم:** پس از تثبیت lockfile در GAP-SEC011-02، جداسازی dependencies موردنیاز runtime از ابزارهای build/test؛ نگه‌داشتن Prisma migrate در مسیر امن و قابل اجرا؛ سپس build image و آزمون startup/migration روی PostgreSQL. صرف کوچک‌تر شدن image معیار پذیرش نیست.
 
 **توضیح تکمیلی GAP-SEC011-01:** `NEXIRA_KEYSTORE_PATH` فعلی فقط signing config با نام `nexiraDebug` را به buildType `debug` متصل می‌کند؛ برای `release` هیچ signingConfig تعریف نشده است. همچنین default `APP_LINK_HOST` برابر `invalid.nexira.invalid` و versionCode/versionName فعلی ثابت‌اند. این‌ها باید در طراحی بسته انتشار تعیین تکلیف شوند؛ Keystore instrumentation موفق، امضای Release را اثبات نمی‌کند.
+
+
+### 2026-12-22 — راستی‌آزمایی تکمیلی قیود مالکیت دیتابیس (SEC-006)
+
+- بررسی migration اولیه نشان داد CHECK مربوط به مالکیت دقیقاً یک‌گانه `UserSession_exactly_one_owner_check` وجود دارد؛ بنابراین session نمی‌تواند بدون owner یا با هر دو owner ذخیره شود.
+- همان migration، CHECK مربوط به `MatchParticipant_identity_by_type_check` را نیز دارد؛ HUMAN باید دقیقاً یک User/Guest داشته باشد و AI نباید owner داشته باشد.
+- Migration مربوط به Quick Battle نیز CHECK مالکیت `QuickBattleMatch_owner_xor_check`، محدودیت ۱۰ دور، و حدود currentRound را اعمال می‌کند.
+- CHECK تطبیق `RankingTransaction.scope` و `seasonId` در migration `20261114000100_add_guest_progression` وجود دارد.
+
+**نتیجه SEC-006 در این دامنه:** موارد بالا GAP دیتابیسی نیستند و با migrationهای واقعی main محافظت می‌شوند؛ Backend CI #1514 نیز کل زنجیره migration را روی PostgreSQL اجرا کرده است. با این حال، در `backend/prisma/schema.prisma` کامنت مدل `RankingTransaction` هنوز می‌گوید CHECK «باید» در migration اول اضافه شود، درحالی‌که migration موجود است. این یک ناسازگاری مستنداتی/کامنت است و به GAP-SEC012-01 اضافه می‌شود، نه GAP دیتابیسی جدید.
+
+**مرز:** این بررسی، قیود مالکیت و چند invariant مشخص را تأیید می‌کند؛ جایگزین ممیزی کامل تمام ستون‌ها، indexها، FKها، retention و آزمون backup/restore نیست.
