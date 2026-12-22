@@ -55,7 +55,7 @@
 | SEC-001 | حساب، هویت و نشست | تکمیل کارهای مستقل — منتظر سرویس‌های خارجی | **ممیزی و کارهای مستقل انجام شده‌اند.** هیچ GAP مستقلِ غیرمتکی به سرویس خارجی باز نیست. فقط پذیرش عملیاتی وابسته به Backend/HTTPS و پیکربندی/دسترسی سرویس‌های واقعی مرتبط با حساب و هویت باقی است. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-002 | مسابقه 1v1 | تکمیل کارهای مستقل — منتظر سرویس‌های خارجی | **ممیزی و کارهای مستقل انجام شده‌اند.** هیچ GAP مستقلِ غیرمتکی به سرویس خارجی باز نیست. فقط پذیرش عملیاتی نیازمند Backend/HTTPS زنده، آزمون دو دستگاه و QA نهایی cross-locale/۲۰ locale پس از فراهم‌شدن سرویس‌های لازم باقی است. Feature Flagهای عمومی تا عبور از دروازه‌های پذیرش زنده خاموش می‌مانند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
-| SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
+| SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
 | SEC-005 | Backend و API | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
 | SEC-006 | پایگاه داده و Migrationها | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
@@ -1989,3 +1989,35 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **نتیجه SEC-006 در این دامنه:** موارد بالا GAP دیتابیسی نیستند و با migrationهای واقعی main محافظت می‌شوند؛ Backend CI #1514 نیز کل زنجیره migration را روی PostgreSQL اجرا کرده است. با این حال، در `backend/prisma/schema.prisma` کامنت مدل `RankingTransaction` هنوز می‌گوید CHECK «باید» در migration اول اضافه شود، درحالی‌که migration موجود است. این یک ناسازگاری مستنداتی/کامنت است و به GAP-SEC012-01 اضافه می‌شود، نه GAP دیتابیسی جدید.
 
 **مرز:** این بررسی، قیود مالکیت و چند invariant مشخص را تأیید می‌کند؛ جایگزین ممیزی کامل تمام ستون‌ها، indexها، FKها، retention و آزمون backup/restore نیست.
+
+### 2026-12-23 — تکمیل ممیزی SEC-004: Quick Battle
+
+**دامنه بررسی:** Controller و DTOها، سرویس و مالکیت، idempotency و Rate Limit، پنج Worker اختصاصی، state transitionها، scoring/result، مرزبندی با XP/Ranking، قراردادهای API، آزمون‌های Backend/Client و شواهد عملیاتی.
+
+**نتیجه ممیزی:**
+- **GAP-SEC004-01:** بسته‌شده با مدرک در محدوده آزمون دسترسی متقاطع؛ Backend CI #1514 و آزمون مالکیت ثبت‌شده قبلی معتبر است.
+- **GAP-SEC004-02:** باز؛ شکاف آزمون یکپارچه Service/Controller برای اعمال Rate Limit در Quick Battle. آزمون عمومی PostgreSQL مربوط به `MatchRateLimitService` هر شش scope شامل `quick-battle:match-create` و `quick-battle:match-answer`، جداسازی bucketها و شمارنده اتمیک بین دو instance را پوشش می‌دهد؛ اما integration spec خود QuickBattleService limiter را تزریق نمی‌کند و مسیر answer در محیط test عمداً bypass می‌شود. بنابراین آزمون عمومی سرویس، به‌تنهایی اثبات نمی‌کند که مسیرهای واقعی Quick Battle در آستانه و پاسخ HTTP مورد انتظار درست عمل می‌کنند. این یافته نقص Production را اثبات نمی‌کند.
+- **GAP-SEC004-03:** باز؛ instrumentation اختصاصی Observability برای Workerها و lifecycleهای Quick Battle در محدوده بررسی‌شده وجود ندارد.
+- **GAP-SEC004-04:** باز؛ تست‌های concurrency/race وجود دارند، اما harness بار/استرس و ظرفیت هدف/SLO مستند شناسایی نشد.
+- **مالکیت و مسیرهای API:** Controller از `AccessTokenGuard` استفاده می‌کند و سرویس مسیرهای خواندن/پاسخ را به principal مالک محدود می‌کند. API کلاینت با مسیرهای Controller برای `current-round` هم‌خوان است و تست نگاشت endpointها نیز موجود است.
+- **ناسازگاری مستندات:** مسیر قدیمی `GET /quick-battles/:matchId/rounds/:roundNumber` هنوز در بخش API سند NEX-QB-002 آمده، درحالی‌که Controller و سند یکپارچه‌سازی Android از `GET /quick-battles/:matchId/current-round` استفاده می‌کنند. این مورد به‌عنوان drift مستندات در **GAP-SEC012-01** ثبت شده است و GAP تکراری در SEC-004 ایجاد نمی‌کند.
+- **Workerها و نتیجه:** جداسازی Workerهای Quick Battle از 1v1/1vAI، استفاده از ساعت PostgreSQL، قفل/lease و fencing، retry محدود، technical void، نتیجه ده‌مرحله‌ای و مسیر مستقل scoring/result در کد و آزمون‌های موجود بررسی شد. قرارداد scoring نیز عدم اتصال به XP و Ranking استاندارد را تصریح می‌کند. این شواهد، پذیرش Provider واقعی، استقرار عملیاتی یا ظرفیت Production را اثبات نمی‌کنند.
+- **تصمیم محصول:** cadence رقابت‌ها، event ranking، هزینه ورود و جوایز در قرارداد فعلی خارج از Stageهای پیاده‌سازی فعلی‌اند و تا تصویب قواعد محصول/حقوقی، GAP کدنویسی محسوب نمی‌شوند.
+
+**فایل‌ها و Blob SHAهای اصلی بررسی‌شده روی `main`:**
+- `quick-battle.controller.ts`: `71302e294c2500f60623a258994a03c8f6e23fe0`
+- `quick-battle.service.ts`: `6aaae9138c8a7051407dd36c649e4784f527480b`
+- `quick-battle.module.ts`: `126470811b203f08f942069858cf0765671aea81`
+- `quick-battle-question-generation.worker.ts`: `2b68a67643038ac417e79885636922e547f9331d`
+- `quick-battle-round-publication.worker.ts`: `6d99f3be1e7ecee0ceb1ce762ea886a267d1e9fb`
+- `quick-battle-answer-judge.worker.ts`: `9b52eb133becace9d4c3f2e6f7bf4ef45dd7e51b`
+- `quick-battle-result-finalization.worker.ts`: `4eceb29f0292ec78da2f489a33dea7911517ece6`
+- `NEX-QB-003-stage-4-gameplay-contract.md`: `d6ef3bbe9b36d5956b416aa70b3a3ed0db3783f6`
+- `NEX-QB-004-quick-battle-scoring-result-contract.md`: `c3673bac5f2798174e411ea710112d2a778b7d2b`
+- `quickBattleApi.js` و تست endpoint: `02ae11138bbf138f5ac7990b211e4533fdb3dbf8` و `bb7e4eaeef6e5551e257e01c21ab77b25685d08c`
+- `match-rate-limit.integration.spec.ts`: `ee331916e035403662f6081e2f5318bdb04fbdfa`
+
+**وضعیت:** ممیزی SEC-004 در سطح بررسی مستقل کد/قرارداد/آزمون تکمیل شد؛ هیچ کد یا منطق Production تغییر نکرد و هیچ GAP تازه‌ای خارج از موارد بالا ایجاد نشد. اولویت‌های درج‌شده همچنان اولیه‌اند و تا پایان ممیزی SEC-001 تا SEC-012، اولویت‌بندی سراسری نهایی انجام نمی‌شود.
+
+**گام بعدی:** ادامه ممیزی به‌ترتیب از SEC-005؛ بدون شروع اصلاح تا تکمیل ممیزی همه بخش‌ها و تعیین اولویت سراسری.
+
