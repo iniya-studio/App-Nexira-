@@ -91,6 +91,7 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
         await this.releaseClaim(claim, 'JUDGE_PARTICIPANT_LOCALE_RENDERING_MISSING');
         return true;
       }
+      const localizedPrompt = localized.prompt;
       const localizedRubric = localized.gradingRubric ??
         (participantLanguage === question.canonicalLanguage ? question.gradingRubric : null);
       if (!localizedRubric) {
@@ -98,7 +99,7 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
         return true;
       }
       const result = await this.metrics.trackProviderCall('ai_judge', () => this.judge.judge({
-        canonicalQuestion: localized.prompt,
+        canonicalQuestion: localizedPrompt,
         language: participantLanguage,
         expectedAnswer,
         gradingRubric: localizedRubric as Prisma.JsonValue,

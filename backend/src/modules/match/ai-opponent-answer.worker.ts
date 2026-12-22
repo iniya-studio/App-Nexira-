@@ -96,6 +96,7 @@ export class AiOpponentAnswerWorker implements OnModuleInit, OnModuleDestroy {
         await this.releaseClaim(claim, 'AI_ANSWER_TYPE_UNSUPPORTED');
         return true;
       }
+      const canonicalPrompt = round.question.canonicalPrompt;
       const options = this.readOptions(round.question.canonicalOptions);
       if (answerType === 'MULTIPLE_CHOICE' && options.length < 2) {
         await this.releaseClaim(claim, 'AI_ANSWER_OPTIONS_INVALID');
@@ -103,7 +104,7 @@ export class AiOpponentAnswerWorker implements OnModuleInit, OnModuleDestroy {
       }
 
       const responseText = await this.metrics.trackProviderCall('ai_opponent', () => this.opponent.generateAnswer({
-        answerType, question: round.question.canonicalPrompt, options,
+        answerType, question: canonicalPrompt, options,
       }));
       if (
         !responseText.trim() || responseText.length > 2000 ||
