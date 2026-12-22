@@ -1,6 +1,6 @@
 # NEX-QB-002 — Quick Battle Architecture & Implementation Baseline
 
-Status: Stages 1–5 implemented; Stage 9 API/adapter integration implemented; UI-level acceptance, event design, and beta hardening remain open (see Section 10)
+Status: Stages 1–5 implemented and CI-verified; Stage 9 API/adapter and component-level UI regression tests implemented and CI-verified; physical-device/deployed-backend acceptance, event design, and beta hardening remain open (see Section 10)
 Working branch: `main`
 Implementation base: `f94e22460e98296931e12c17a6acbc1bf702f6c6`
 
@@ -255,12 +255,13 @@ Work that can be completed without live services remains in the current engineer
 - Ensure structured operational events, stable error codes and safe logging are defined and tested.
 Only production monitoring, real-provider behavior, deployed-service capacity and live incident/recovery drills require the later operational environment.
 
-### Stage 9 — Android/client integration — API AND ADAPTER IMPLEMENTED; UI ACCEPTANCE OPEN
+### Stage 9 — Android/client integration — API/ADAPTER AND COMPONENT-LEVEL UI TESTS IMPLEMENTED AND CI-VERIFIED; PHYSICAL ACCEPTANCE OPEN
 - Android uses the dedicated Quick Battle API and adapter for create/recover, current-round restore, answer submission/retry and immutable result retrieval. Local fixture scoring is not used in this flow.
-- API and adapter tests exist and passed in the full frontend test/build workflow.
-- No dedicated interactive component test for `QuickBattleScreen.jsx` was found in the current `main` tree. Add component-level tests for preparation, question display, countdown/expiry, answer submission, same-answer retry, waiting-for-judge, completed result, technical void, unavailable-session and navigation states.
-- The guest registration gate is implemented in the Home entry flow; add a focused regression test proving guest users cannot enter Quick Battle and are directed to registration, while authenticated users can enter.
-- Full Android-to-deployed-backend acceptance, live provider verification and physical-device end-to-end testing remain dependent on the deployed environment. They must be recorded as deferred operational acceptance, not as completed CI tests.
+- `app/src/components/QuickBattleScreen.test.js` contains 10 interactive component tests covering the guest block, unavailable session/retry, authenticated match start and question/countdown rendering, answer submission, duplicate-submit prevention, exact idempotent retry, waiting-for-judge, immutable result rendering, technical void without a competitive loss, and exit navigation.
+- `app/src/components/QuickBattleEntryGate.test.js` contains 3 Home-entry regression tests covering guest registration gating, dismissal back to Home, and direct entry for an authenticated user.
+- CI evidence: Android workflow run [50595274758](https://github.com/iniya-studio/App-Nexira-/actions/runs/50595274758), triggered for commit `a41d6171f001a3672221e38b863d25a91a82a51f`, completed successfully. The APK job passed all 254 frontend/match-engine tests (including the 10 QuickBattleScreen tests and 3 EntryGate tests), built and verified the debug APK, and uploaded the artifact. The Android Keystore instrumentation job also completed successfully. APK job ID: `156117820629`; Keystore job ID: `156117820318`.
+- This supersedes the earlier audit note that no interactive `QuickBattleScreen.jsx` test or guest-gate regression test existed. Those tests are present on current `main` and their execution is visible in the successful workflow log.
+- Verification boundary: component tests and APK CI do not prove physical-device UX acceptance or successful operation against a deployed Backend/HTTPS endpoint. Full Android-to-deployed-backend acceptance, live provider verification and physical-device end-to-end testing remain deferred until the operational environment is available; they must not be reported as completed CI tests.
 
 ## 11. Current verification and delivery rules
 
