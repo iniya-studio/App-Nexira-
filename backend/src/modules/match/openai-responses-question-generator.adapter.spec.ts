@@ -197,7 +197,18 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
 
   it('passes the selected subcategory and independently verifies semantic topic relevance', async () => {
     respondWithTopicVerdict(
-      { ...structuredQuestion, category: 'science', subcategoryId: 'physics' },
+      {
+        ...structuredQuestion,
+        category: 'science',
+        subcategoryId: 'physics',
+        canonicalPrompt: 'Which law states that force equals mass multiplied by acceleration?',
+        canonicalOptions: [
+          { id: 'A', text: "Newton's second law" },
+          { id: 'B', text: 'Ohm’s law' },
+          { id: 'C', text: 'The law of conservation of energy' },
+        ],
+        answerKey: 'A',
+      },
       'MATCH',
     );
 
@@ -222,7 +233,7 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
     expect(verificationBody.text.format.schema.additionalProperties).toBe(false);
     expect(verificationBody.input[0].content[0].text).toContain('Do not treat echoed category or subcategory identifiers as evidence');
     expect(verificationBody.input[1].content[0].text).toContain('"subcategory_id":"physics"');
-    expect(verificationBody.input[1].content[0].text).toContain('"canonical_question":"Which planet has the shortest year?"');
+    expect(verificationBody.input[1].content[0].text).toContain('"canonical_question":"Which law states that force equals mass multiplied by acceleration?"');
     expect(verificationBody.input[1].content[0].text).toContain('"correct_answer":"Mercury"');
   });
 
