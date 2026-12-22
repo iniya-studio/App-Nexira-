@@ -1656,3 +1656,16 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** این CI اجرای موفق تست‌های مستقل و Backend pipeline را روی SHA مشخص‌شده تأیید می‌کند؛ اتصال و رفتار Provider زنده، کیفیت واقعی داوری، ارزیابی چندزبانه مستقل یا آمادگی انتشار را اثبات نمی‌کند. هیچ تغییری در Production scoring یا confidence threshold در این زنجیره ثبت نشده است.
 - **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده لازم‌اند.
 - **گام بعدی:** ثبت و راستی‌آزمایی این مدرک در دفتر روزانه انجام شد؛ ادامه ممیزی رگرسیون‌های AI Judge با تمرکز بر صحت مرزهای Worker و جلوگیری از ثبت امتیاز تکراری، بدون بستن زودهنگام GAP.
+
+
+## 2026-12-22 — Backend CI #1478: آزمون رقابت هم‌زمان دو Worker و مالکیت Lease
+
+- **Commit بررسی‌شده:** `0752d8ef175d481bd0c79070cba360dd5489deed` روی شاخه `main`؛ عنوان: `test(ai-judge): verify concurrent worker lease ownership`.
+- **Backend CI #1478:** Run ID `50914109108` — نتیجه نهایی `completed / success`.
+- **Job اصلی:** `Backend Quality Checks`، Job ID `157166162647` — نتیجه `completed / success`.
+- **مراحل pipeline:** هر ۱۴ مرحله اصلی موفق شدند؛ شامل راه‌اندازی containerها، checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client generation، اجرای migration روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و ساخت Staging Backend image.
+- **تست integration افزوده‌شده:** `prevents two independent workers from judging and scoring the same leased answer concurrently`. دو نمونه مستقل `AnswerJudgeWorker` برای یک پاسخ در رقابت قرار می‌گیرند؛ Worker اول پس از تصاحب Lease در فراخوانی Provider متوقف نگه داشته می‌شود و Worker دوم باید بدون پردازش همان پاسخ خارج شود. آزمون تأیید می‌کند Provider فقط یک بار فراخوانی شده، پاسخ یک‌بار به وضعیت نهایی می‌رسد، Lease پاک می‌شود، امتیاز شرکت‌کننده با امتیاز ذخیره‌شده تطبیق دارد و فقط یک `MatchScoreEntry` برای پاسخ ثبت می‌شود.
+- **Workflow:** [Backend CI #1478](https://github.com/iniya-studio/App-Nexira-/actions/runs/50914109108).
+- **مرز تأیید:** این تست، جلوگیری از پردازش و امتیازدهی تکراری در سناریوی رقابت دو Worker هنگام وجود Lease فعال را در محیط integration تأیید می‌کند. این نتیجه به‌تنهایی رفتار در سناریوهای Lease منقضی/بازیابی‌شده، Provider زنده، کیفیت واقعی AI Judge یا آمادگی انتشار را اثبات نمی‌کند.
+- **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده لازم‌اند.
+- **گام بعدی:** ادامه بررسی هدفمند مرزهای قابل‌اثبات Worker؛ پیش از افزودن آزمون دیگر، ضرورت و ریسک مشخص آن بررسی شود تا از ممیزی تکراری و بی‌هدف جلوگیری شود.
