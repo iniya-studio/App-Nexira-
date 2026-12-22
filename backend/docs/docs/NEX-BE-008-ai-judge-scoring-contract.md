@@ -224,7 +224,7 @@ NEXIRA V1 does not rely on a static question bank. Questions are generated on de
 - Generate and validate the first question through a durable initial-match job immediately after match creation. Persist it before readiness; start the shared round clock only after every required participant is ready.
 - The same canonical question package and canonical option IDs must be used for both 1v1 participants; localization may differ per participant.
 - Do not start a round with an incomplete, invalid, or unvalidated question package.
-- Do not wait indefinitely for generation. Use bounded retries and a configured fallback generation path; if no valid question can be prepared within the operational budget, cancel the pending match safely and report a recoverable technical failure rather than starting a broken round.
+- Do not wait indefinitely for generation. Use the bounded retry/lease policy defined in `NEX-BE-009-question-generation-recovery.md`; if no valid question can be prepared within the operational budget, cancel the pending match safely and report a recoverable technical failure. Do not silently substitute a static question or imply that a secondary provider fallback exists.
 - Later-round generation should be prepared ahead of the next round transition where possible, without exposing the next question or starting its timer early.
 - Rematches must exclude the previous match's question IDs and normalized content fingerprints. Generate genuinely new questions; do not silently reuse an old question because no static bank exists.
 
