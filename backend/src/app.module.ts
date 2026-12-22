@@ -16,6 +16,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { SessionModule } from './modules/session/session.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SharedRateLimitModule } from './common/rate-limit/shared-rate-limit.module';
+import { AiObservabilityModule } from './observability/ai-observability.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { SharedRateLimitModule } from './common/rate-limit/shared-rate-limit.mod
     }),
     PrismaModule,
     SharedRateLimitModule,
+    AiObservabilityModule,
     IdentityModule,
     SessionModule,
     GuestIdentityModule,

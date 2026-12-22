@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AiObservabilityModule } from '../../observability/ai-observability.module';
 import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { MatchRateLimitCleanupWorker } from '../../common/rate-limit/match-rate-limit-cleanup.worker';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -29,7 +30,7 @@ import {
 import { RoundService } from './round.service';
 
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, AiObservabilityModule],
   controllers: [
     MatchController,
     RoundController,
