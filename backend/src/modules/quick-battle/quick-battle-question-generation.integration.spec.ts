@@ -451,6 +451,53 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     expect(generator.generate).toHaveBeenCalledTimes(3);
   });
 
+  it('fails closed after repeated semantic topic mismatches and voids the match', async () => {
+    const { match } = await createRegisteredMatch();
+    const jobs = await firstThreeJobs(match.id);
+    const target = jobs[0];
+    await prisma.quickBattleQuestionJob.updateMany({
+      where: { id: { in: jobs.slice(1).map((job) => job.id) } },
+      data: { availableAt: new Date(Date.now() + 60_000) },
+    });
+    const generator: QuestionGenerator = {
+      generate: jest.fn().mockRejectedValue(
+        new QuestionGenerationError(
+          'GENERATOR_TOPIC_MISMATCH',
+          'Candidate question did not match its selected subcategory',
+        ),
+      ),
+    };
+    const worker = new QuickBattleQuestionGenerationWorker(prisma, generator);
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await expect(worker.runOnce()).resolves.toBe(true);
+      if (attempt < 3) {
+        await prisma.quickBattleQuestionJob.update({
+          where: { id: target.id },
+          data: { availableAt: new Date(Date.now() - 10_000) },
+        });
+      }
+    }
+
+    const [job, updatedMatch] = await Promise.all([
+      prisma.quickBattleQuestionJob.findUniqueOrThrow({ where: { id: target.id } }),
+      prisma.quickBattleMatch.findUniqueOrThrow({
+        where: { id: match.id },
+        select: { status: true, voidReason: true },
+      }),
+    ]);
+    expect(job).toMatchObject({
+      status: 'FAILED',
+      attempts: 3,
+      lastErrorCode: 'GENERATOR_TOPIC_MISMATCH',
+    });
+    expect(updatedMatch).toEqual({
+      status: QuickBattleStatus.VOIDED,
+      voidReason: 'QUESTION_GENERATION_EXHAUSTED',
+    });
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+  });
+
   it('rejects invalid localization and never persists the question', async () => {
     const { match } = await createRegisteredMatch();
     const jobs = await firstThreeJobs(match.id);
