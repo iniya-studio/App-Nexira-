@@ -1791,3 +1791,93 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **وضعیت:** ثبت اصلاح فرایند و شواهد اجرای اخیر انجام شد. آزمون cross-owner موفق است، اما این رکورد SEC-004 را کامل ممیزی‌شده یا بسته اعلام نمی‌کند. هیچ اصلاح کد جدیدی در این اقدام انجام نشد.
 
 **گام بعدی:** ممیزی سراسری SEC-001 تا SEC-012 روی `main`، تطبیق همه GAPهای تاریخی با وضعیت واقعی، ثبت شکاف‌های جدید با شناسه‌های `GAP-SECnnn-xx`، سپس اولویت‌بندی واحد پیش از شروع اصلاح بعدی.
+
+
+## 2026-12-22 — ممیزی سراسری NEXIRA: ثبت یافته‌های تأییدشده مرحله اول (بدون شروع اصلاح جدید)
+
+**Commit مرجع ممیزی:** `ccc9c8e46dc21f7809bc863ede3d335a234b30f0` روی `main`.  
+**دامنه بررسی این مرحله:** ساختار مخزن و ۱۲ SEC، اسناد حاکمیتی، CI/Android build، API و تنظیمات staging، ماژول Quick Battle، ماژول‌های Friends/Notifications، بخش‌های مرتبط Prisma schema/migrations، ذخیره‌سازی امن Android و اسناد localization/UI/operations.  
+**وضعیت ممیزی:** مرحله اول ثبت شد؛ ممیزی سراسری هنوز نهایی نیست. موارد پایین یافته‌های مستند این مرحله‌اند، نه ادعای ممیزی خط‌به‌خط همه ۴۸۴ فایل.
+
+### 1) وضعیت بخش‌ها بر اساس شواهد موجود و سابقه معتبر
+
+| بخش | وضعیت فعلی ممیزی | نتیجه مرحله اول |
+|---|---|---|
+| SEC-001 — حساب، هویت و نشست | نیازمند حفظ وضعیت تأییدشده قبلی | طبق یادداشت اصلاحی مالک محصول، تمام کارهای مستقل تکمیل؛ فقط پذیرش عملیاتی وابسته به سرویس/پیکربندی خارجی باقی است. هیچ GAP مستقل جدیدی باز نمی‌کنیم. |
+| SEC-002 — 1v1 | نیازمند حفظ وضعیت تأییدشده قبلی | تمام کارهای مستقل تکمیل؛ پذیرش Backend/HTTPS، دو دستگاه و cross-locale زنده باقی است. هیچ GAP مستقل جدیدی باز نمی‌کنیم. |
+| SEC-003 — 1vAI | ممیزی مستقل قبلی معتبر؛ وضعیت زنده باز | GAP-SEC003-01، -03، -04، -05 بسته با شواهد قبلی؛ -02 و -06 فقط دروازه‌های زنده/عملیاتی تعریف‌شده در سوابق قبلی هستند. تکرار ممیزی یا اصلاح مستقل آن‌ها مجاز نیست مگر مدرک تناقض/نقص تازه پیدا شود. |
+| SEC-004 — Quick Battle | ممیزی در جریان | آزمون cross-owner جدید با CI تأیید شد؛ پوشش مستقیم اعمال Rate Limit در سرویس نیازمند آزمون اختصاصی است. |
+| SEC-005 — Backend و API | ممیزی در جریان | ماژول‌های Friends و Notifications در کد فعال‌اند، اما درخت مخزن برای آن‌ها spec/test اختصاصی نشان نمی‌دهد؛ پوشش مالکیت/رقابت/داده‌نمایی باید اضافه و اثبات شود. |
+| SEC-006 — پایگاه داده و Migrationها | بررسی اولیه ساختار و migration انجام شد | CI #1514 همه migrationها را روی PostgreSQL اجرا کرد. CHECK مربوط به تطبیق RankingTransaction.scope و seasonId در migration `20261114000100_add_guest_progression` وجود دارد؛ بنابراین این مورد GAP نیست. بررسی کامل قیود/restore هنوز ادامه دارد. |
+| SEC-007 — امنیت و ذخیره‌سازی امن | بررسی اولیه Android انجام شد | Android Keystore/AES-GCM instrumentation سبز؛ فایل SharedPreferences رمزنگاری‌شده از cloud backup و device transfer مستثنا شده است. این مدرک جایگزین بررسی کامل threat model و پذیرش دستگاه واقعی نیست. |
+| SEC-008 — قراردادها و اتصال سرور | ممیزی در جریان؛ دروازه زنده خارجی | در APK #1105 متغیر `API_BASE_URL` خالی بود؛ Workflow صریحاً هشدار داد این APK فقط برای UI testing است و account/profile/matchmaking/Quick Battle server-backed در آن در دسترس نیستند. |
+| SEC-009 — AI Generator/Judge | شواهد فنی مستقل قبلی معتبر؛ پذیرش زنده باز | قراردادها، adapterها و تست‌های مستقل در سوابق SEC-003 ثبت شده‌اند؛ Provider واقعی، هزینه/latency و ارزیابی زنده همچنان وابسته به سرویس خارجی است. |
+| SEC-010 — Client/UI/UX | ممیزی در جریان | اپ فعلی شامل Account، Quick Battle، Friends، Notifications، Settings و ۲۰ locale است؛ پذیرش جامع بصری/تعامل همه صفحه‌ها، اندازه‌ها و localeها با CI به‌تنهایی اثبات نشده است. |
+| SEC-011 — Build/Signing/Install/CI | شواهد CI جاری ثبت شد؛ ممیزی Release باقی است | APK #1105 و Keystore instrumentation موفق‌اند، اما workflow فعلی فقط `assembleDebug` تولید می‌کند؛ Release variant، امضای انتشار و verification آن هنوز در این ممیزی اثبات نشده است. |
+| SEC-012 — مستندات/عملیات/نگهداری | ممیزی در جریان | چند سند تاریخی با وضعیت جاری ناسازگار و یک توضیح staging نیازمند تطبیق با معماری فعلی‌اند؛ جزئیات GAPها در ادامه آمده است. |
+
+### 2) GAPهای تأییدشده یا نیازمند اقدام مستقل
+
+#### GAP-SEC004-01 — آزمون دسترسی متقاطع مالکیت Quick Battle
+- **وضعیت:** بسته‌شده با مدرک برای محدوده آزمون مالکیت.
+- **تغییر:** commit `b814464c367d1c09645f0771f3d2a5f618201f45`.
+- **آزمون:** `denies cross-owner access to every Quick Battle read and answer path`؛ کنترل مالک اصلی و رد کاربر دیگر برای getMatch، getCurrentRound، getResult، submitAnswer و getActive؛ عدم ایجاد Answer غیرمجاز.
+- **مدرک:** Backend CI #1514، Run ID `51150744035`، Job ID `157970481570`، همه ۱۴ مرحله اصلی موفق.
+- **مرز:** فقط مسیرهای مشخص‌شده در آزمون را اثبات می‌کند؛ به‌معنای تکمیل ممیزی کل SEC-004 نیست.
+
+#### GAP-SEC004-02 — آزمون مستقیم اعمال Rate Limit در Quick Battle
+- **اولویت اولیه:** P1 — کنترل سوءاستفاده از endpointهای مسابقه.
+- **وضعیت:** باز؛ شکاف پوشش آزمون، نه نقص اثبات‌شده در wiring عملیاتی.
+- **شواهد:** `QuickBattleModule`، `MatchRateLimitService` را در providers ثبت می‌کند؛ پس تزریق Production در ماژول صریحاً وجود دارد. اما integration spec با `new QuickBattleService(prisma)` ساخته شده و limiter را تزریق نمی‌کند. مسیر answer در `NODE_ENV === 'test'` عمداً Rate Limit را bypass می‌کند؛ بنابراین آزمون‌های فعلی رفتار rate-limit واقعی Quick Battle را اثبات نمی‌کنند.
+- **اقدام لازم:** آزمون PostgreSQL/سرویس با limiter تزریق‌شده برای create و answer، عبور از آستانه، جداسازی bucketها و اطمینان از اینکه retry/idempotency رفتار مورد انتظار را حفظ می‌کند. ابتدا طراحی آزمون؛ بدون تغییر منطق Production مگر اینکه نقص واقعی آشکار شود.
+
+#### GAP-SEC005-01 — آزمون‌های سرویس/یکپارچه برای Friends و Notifications
+- **اولویت اولیه:** P1 — مالکیت داده و کنترل دسترسی API.
+- **وضعیت:** باز؛ پوشش آزمون ثبت‌شده در مخزن یافت نشد.
+- **شواهد:** `friends.controller.ts` و `friends.service.ts` شامل جست‌وجو، درخواست، پذیرش/رد/لغو، حذف دوطرفه دوستی و block/unblock هستند؛ `notifications.controller.ts` و `notifications.service.ts` شامل list/read/read-all/delete و فیلتر مالک هستند. در tree فعلی هیچ `friends.*.spec.ts` یا `notifications.*.spec.ts` وجود ندارد.
+- **اقدام لازم:** تست‌های PostgreSQL/HTTP برای guest denial، جداسازی مالک، دسترسی به request/notification کاربر دیگر، race هم‌زمانی accept/cancel/block، dedupe و pagination/cursor. تا پیش از آن، صحت رفتاری این ماژول‌ها از روی کد به‌تنهایی پذیرفته نمی‌شود.
+
+#### GAP-SEC011-01 — اثبات مسیر ساخت Release و امضای انتشار
+- **اولویت اولیه:** P2 — آمادگی بسته انتشار.
+- **وضعیت:** باز؛ دامنه پیکربندی/شواهد Build.
+- **شواهد:** `.github/workflows/android-apk.yml` فقط `assembleDebug` را اجرا می‌کند و Artifact با نام debug APK می‌سازد. `app/android/app/build.gradle` برای release، `minifyEnabled false` دارد و در این Workflow هیچ Release signing/assembleRelease verification اجرا نمی‌شود.
+- **اقدام لازم:** تعیین سیاست امضای Release، پیکربندی امن signing بدون commit کردن کلید، build و verification مستقل release artifact و ثبت نسخه/هش. این GAP نباید با موفقیت APK debug یا Keystore instrumentation بسته شود.
+
+#### GAP-SEC012-01 — هم‌ترازی اسناد تاریخی با حاکمیت و محصول فعلی
+- **اولویت اولیه:** P2 — جلوگیری از تصمیم‌گیری بر مبنای سند منسوخ.
+- **وضعیت:** باز.
+- **شواهد:** `NEXIRA/ROADMAP-AND-DAILY-PROGRESS.md` همچنان یک roadmap/daily-progress موازی با وضعیت‌های قدیمی است، درحالی‌که NEX-GOV-001 و NEX-GOV-007 مرجع جاری را مشخص کرده‌اند. `docs/uiux/uiux-audit-v1.md` صریحاً baseline شاخه تاریخی و فقدان auth/backend/store را توصیف می‌کند که با main فعلی منطبق نیست. `NEXIRA/LOCALIZATION-STAGE-2-INVENTORY.md` هنوز L3 را در حال انجام و locale enablement را ناقص نشان می‌دهد، درحالی‌که سوابق جاری و تست‌های main، ۲۰ locale enabled را تأیید می‌کنند.
+- **اقدام لازم:** اسناد تاریخی حذف نشوند؛ سربرگ و ارجاع واضح «Historical/Superseded» بگیرند یا محتوای لازمشان به مرجع جاری منتقل و سپس به‌عنوان archive علامت‌گذاری شود. هیچ roadmap موازی جدید ایجاد نشود.
+
+#### GAP-SEC012-02 — تطبیق راهنمای Staging با Rate Limit و Worker coordination فعلی
+- **اولویت اولیه:** P2 — صحت استقرار و ظرفیت.
+- **وضعیت:** باز؛ نیازمند راستی‌آزمایی نهایی و اصلاح مستندات.
+- **شواهد:** `backend/docs/STAGING-DEPLOYMENT.md` می‌گوید in-memory rate limits و worker coordination برای horizontal scaling طراحی نشده‌اند. در main فعلی، `SharedRateLimitService` و `MatchRateLimitService` از PostgreSQL استفاده می‌کنند و workerهای match/Quick Battle دارای state/lease دیتابیسی‌اند. متن موجود دست‌کم برای rate limiting با معماری فعلی ناسازگار است؛ ادعای worker coordination باید با همه workerها و deployment semantics تطبیق داده شود.
+- **اقدام لازم:** ممیزی تمام workerها و storeها، سپس اصلاح دقیق راهنمای single-instance/horizontal scaling؛ هیچ ادعای scalability بدون تست چندنمونه‌ای ثبت نشود.
+
+#### GAP-SEC012-03 — کامل‌کردن نمونه تنظیمات و مسیر استقرار Observability
+- **اولویت اولیه:** P2 — قابلیت عملیات و هشداردهی.
+- **وضعیت:** باز؛ پذیرش live خارجی جداست.
+- **شواهد:** endpoint `GET /metrics` به `METRICS_BEARER_TOKEN` نیاز دارد و README پایش همین secret و Prometheus/Alertmanager را توضیح می‌دهد؛ اما `.env.staging.example` این متغیر را ندارد و `compose.staging.yml` نیز Prometheus/Alertmanager را provision نمی‌کند.
+- **اقدام لازم:** نمونه env و راهنمای deployment/secret mounting هم‌تراز شوند؛ سپس در محیط واقعی scrape و notification delivery جداگانه آزموده شود. CI #1512 فقط کد و آزمون endpoint را تأیید می‌کند، نه تحویل هشدار زنده.
+
+### 3) مواردی که در این مرحله GAP اعلام نشدند
+- **SEC-006 / RankingTransaction CHECK:** ابتدا به‌نظر می‌رسید CHECK مستندشده در schema وجود ندارد؛ بررسی migrationها نشان داد `RankingTransaction_scope_seasonId_check` در migration `20261114000100_add_guest_progression` اضافه شده است. این مورد GAP نیست.
+- **SEC-004 / Rate Limit DI:** provider در `QuickBattleModule` وجود دارد؛ بنابراین ادعای «Rate Limit در Production تزریق نشده» نادرست است. فقط پوشش آزمون مستقیم ناکافی است.
+- **SEC-007 / Android backup:** هر دو `backup_rules.xml` و `data_extraction_rules.xml`، فایل SharedPreferences مربوط به secure storage را از cloud backup و device transfer خارج می‌کنند؛ پس از روی `allowBackup=true` به‌تنهایی آسیب‌پذیری اعلام نمی‌شود.
+- **SEC-008 / API origin:** خالی بودن `API_BASE_URL` در APK #1105 یک محدودیت واقعی همان artifact است، اما در این مرحله به‌عنوان وابستگی استقرار/HTTPS ثبت می‌شود، نه نقص کد؛ تا اتصال API واقعی، آن APK فقط برای UI testing قابل استناد است.
+
+### 4) شواهد Build و CI مورد استفاده در این ممیزی
+- Backend CI #1514: `51150744035` — success؛ [Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/51150744035).
+- Android APK/Keystore #1105: `51151552125` — success؛ [Workflow](https://github.com/iniya-studio/App-Nexira-/actions/runs/51151552125).
+- APK job log تأیید کرد `API_BASE_URL` خالی بوده و APK 41 MB فقط برای UI testing ساخته شده است.
+- APK job log: ۲۵۵ تست frontend/match-engine موفق؛ APK build و artifact verification موفق.
+- Keystore job: Instrumentation موفق؛ خطای گذرای اولیه `adb device offline` پس از آن با boot موفق emulator و اجرای موفق تست‌ها خاتمه یافت.
+- Codespace Sync #99 ناموفق بود و به‌عنوان نتیجه مستقل از Backend CI/APK/Keystore ثبت می‌شود.
+
+### 5) وضعیت و قاعده ادامه
+- این ثبت، **مرحله اول ممیزی** است؛ ادعای پایان ممیزی کامل ۱۲ بخش نیست.
+- هیچ اصلاح کد جدیدی در این مرحله انجام نشد.
+- GAPهای فوق هنوز در اولویت‌بندی نهایی بین همه ۱۲ SEC قرار نگرفته‌اند؛ اولویت‌های P1/P2 فعلاً اولیه‌اند.
+- ممیزی SEC-004 تا SEC-012 باید با بررسی کامل قراردادها، تست‌ها، مهاجرت‌ها، جریان‌های کلاینت و دروازه‌های پذیرش تکمیل شود. پس از آن جدول مدیریتی بخش 4 و فهرست نهایی GAPها یک‌جا به‌روزرسانی و اولویت‌بندی واحد مصوب می‌شود.
+- **گام بعدی:** تکمیل ممیزی بخش‌های باقی‌مانده و بررسی همه GAPهای تاریخی؛ سپس انتخاب یک GAP با بالاترین اولویت سراسری. تا آن زمان، هیچ اصلاح موردی جدیدی آغاز نمی‌شود.
