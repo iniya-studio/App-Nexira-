@@ -3,7 +3,7 @@
 **Project:** NEXIRA  
 **Version:** 0.8  
 **Status:** Implementation in progress — deterministic MCQ judging/scoring, asynchronous free-text AI Judge worker, exactly-once score ledger, deadline-driven explicit no-response processing, consecutive penalties, atomic forfeit transfer, negative-score persistence alignment, early round finalization, terminal AI-judge technical-void compensation, durable AI Question Generator recovery, and readiness-gated replacement rounds implemented; regular match settlement and XP/ranking settlement implementation are now wired on main but remain CI/acceptance pending
-**Target branch:** `feature/backend-foundation`  
+**Target branch:** `main`  
 **Related contracts:** NEX-BE-006 Match Core & Synchronized Round Contracts; NEX-BE-007 Match Entry, Synchronized Questions & Answer Acceptance; NEX-BE-009 AI Question Generation & Technical Recovery
 
 ## 1. Purpose and authority
@@ -49,8 +49,8 @@ Still pending:
 - **implemented:** terminal AI Judge technical-void worker, immutable original score entries with idempotent compensating ledger entries, transactional participant-score reversal, and exclusion of voided rounds from answer/deadline/finalization processing;
 - **implemented:** durable replacement-question generation jobs, independent OpenAI Responses adapter, strict structured output validation, bounded retries/leases, safe cancellation, duplicate prevention across a match and an exact-participant rematch, and readiness-gated shared-clock start;
 - regular end-of-match settlement after the configured final round, plus XP/ranking settlement;
-- operational metrics/alerts and manual two-client verification remain pending;
-- provider fallback, operational metrics, and manual two-client verification.
+- production runtime observability/metrics/alerts and manual two-client verification remain pending;
+- provider fallback remains pending.
 
 ## 3. Adjudication strategy
 
