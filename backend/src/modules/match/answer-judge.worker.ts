@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { AnswerStatus, JudgeDecision, JudgeStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { calculateCorrectAnswerScore } from './scoring.policy';
 import {
   FREE_TEXT_ANSWER_JUDGE,
@@ -28,6 +29,7 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly metrics: AiOperationalMetricsService,
     @Inject(FREE_TEXT_ANSWER_JUDGE)
     private readonly judge: FreeTextAnswerJudge,
   ) {}
@@ -95,13 +97,13 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
         await this.releaseClaim(claim, 'JUDGE_PARTICIPANT_LOCALE_RUBRIC_MISSING');
         return true;
       }
-      const result = await this.judge.judge({
+      const result = await this.metrics.trackProviderCall('ai_judge', () => this.judge.judge({
         canonicalQuestion: localized.prompt,
         language: participantLanguage,
         expectedAnswer,
         gradingRubric: localizedRubric as Prisma.JsonValue,
         participantResponse: answer.responseText ?? '',
-      });
+      }));
 
       await this.persistDecision(claim, answer, result);
     } catch (error) {
@@ -124,11 +126,13 @@ export class AnswerJudgeWorker implements OnModuleInit, OnModuleDestroy {
   private async poll(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
+    this.metrics.markWorkerPoll('ai_judge');
     try {
       for (let index = 0; index < MAX_JOBS_PER_POLL; index += 1) {
         if (!(await this.runOnce())) break;
       }
     } catch (error) {
+      this.metrics.recordWorkerPollError('ai_judge');
       this.logger.error(
         'AI Judge worker polling failed',
         error instanceof Error ? error.message : 'Unknown error',

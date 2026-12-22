@@ -13,6 +13,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import {
   parseQuestionGenerationInput,
   questionGenerationInputForMatch,
@@ -115,6 +116,7 @@ export class QuestionGenerationWorker implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly metrics: AiOperationalMetricsService,
     @Inject(QUESTION_GENERATOR)
     private readonly generator: QuestionGenerator,
   ) {}
@@ -135,7 +137,7 @@ export class QuestionGenerationWorker implements OnModuleInit, OnModuleDestroy {
     try {
       const input = parseQuestionGenerationInput(claim.requestContext);
       const generated = validateGeneratedQuestion(
-        await this.generator.generate(input),
+        await this.metrics.trackProviderCall('question_generator', () => this.generator.generate(input)),
       );
       this.validateAgainstRequest(generated, input);
       await this.persistGeneratedQuestion(claim, generated, input);
@@ -150,11 +152,13 @@ export class QuestionGenerationWorker implements OnModuleInit, OnModuleDestroy {
   private async poll(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
+    this.metrics.markWorkerPoll('question_generator');
     try {
       for (let index = 0; index < MAX_JOBS_PER_POLL; index += 1) {
         if (!(await this.runOnce())) break;
       }
     } catch (error) {
+      this.metrics.recordWorkerPollError('question_generator');
       this.logger.error(
         'Question generation worker polling failed',
         error instanceof Error ? error.message : 'Unknown error',

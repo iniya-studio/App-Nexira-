@@ -5,6 +5,7 @@ import {
   AnswerStatus, JudgeStatus, MatchMode, MatchStatus, ParticipantStatus, ParticipantType,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { judgeMultipleChoiceAnswer } from './scoring.policy';
 import { AI_OPPONENT_ANSWER, AiOpponentAnswer, AiOpponentOption } from './ai-opponent-answer.port';
 
@@ -50,6 +51,7 @@ export class AiOpponentAnswerWorker implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly metrics: AiOperationalMetricsService,
     @Inject(AI_OPPONENT_ANSWER) private readonly opponent: AiOpponentAnswer,
   ) {}
 
@@ -100,9 +102,9 @@ export class AiOpponentAnswerWorker implements OnModuleInit, OnModuleDestroy {
         return true;
       }
 
-      const responseText = await this.opponent.generateAnswer({
+      const responseText = await this.metrics.trackProviderCall('ai_opponent', () => this.opponent.generateAnswer({
         answerType, question: round.question.canonicalPrompt, options,
-      });
+      }));
       if (
         !responseText.trim() || responseText.length > 2000 ||
         (answerType === 'MULTIPLE_CHOICE' &&
@@ -353,11 +355,13 @@ export class AiOpponentAnswerWorker implements OnModuleInit, OnModuleDestroy {
   private async poll(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
+    this.metrics.markWorkerPoll('ai_opponent');
     try {
       for (let index = 0; index < MAX_JOBS_PER_POLL; index += 1) {
         if (!(await this.runOnce())) break;
       }
     } catch (error) {
+      this.metrics.recordWorkerPollError('ai_opponent');
       this.logger.error(
         'AI opponent answer polling failed',
         error instanceof Error ? error.message : 'Unknown error',
