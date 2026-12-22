@@ -1669,3 +1669,19 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** این تست، جلوگیری از پردازش و امتیازدهی تکراری در سناریوی رقابت دو Worker هنگام وجود Lease فعال را در محیط integration تأیید می‌کند. این نتیجه به‌تنهایی رفتار در سناریوهای Lease منقضی/بازیابی‌شده، Provider زنده، کیفیت واقعی AI Judge یا آمادگی انتشار را اثبات نمی‌کند.
 - **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده لازم‌اند.
 - **گام بعدی:** ادامه بررسی هدفمند مرزهای قابل‌اثبات Worker؛ پیش از افزودن آزمون دیگر، ضرورت و ریسک مشخص آن بررسی شود تا از ممیزی تکراری و بی‌هدف جلوگیری شود.
+
+
+## 2026-12-22 — Android APK/Keystore #1102 و Backend CI #1480: تأیید بازیابی Lease و جلوگیری از ثبت نتیجه Worker قدیمی
+
+- **Commit مشترک بررسی‌شده:** `3dd04b337a93c897534338884833efb888efc8c4` روی شاخه `main`؛ عنوان: `test(ai-judge): verify stale lease recovery fencing`.
+- **NEXIRA Android APK #1102:** Run ID `50998383568` — نتیجه نهایی `completed / success`.
+- **Job ساخت و بررسی APK:** `Build and verify Android debug APK`، Job ID `157445274683` — موفق. مراحل اجرای تست‌های frontend و match-engine، آماده‌سازی signing key، ساخت بسته Android، بررسی APK و بارگذاری Artifact همگی موفق شدند.
+- **Job آزمون Android Keystore:** `Verify Android Keystore encrypted session storage`، Job ID `157445275346` — موفق. مرحله `Run Android Keystore instrumentation tests` نیز موفق شد.
+- **Backend CI #1480:** Run ID `50997493544` — نتیجه نهایی `completed / success`.
+- **Job اصلی Backend:** `Backend Quality Checks`، Job ID `157442525317` — موفق؛ هر ۱۴ مرحله اصلی pipeline از راه‌اندازی containerها و checkout تا Node.js 24، Prisma، migration، NestJS production build، تست‌های واحد و PostgreSQL integration، ESLint، Staging Compose validation و ساخت Staging backend image موفق شدند.
+- **تست integration افزوده‌شده:** `reclaims an expired lease and fences the stale worker from persisting its late result`. در آزمون، Worker اول پس از تصاحب Lease در پاسخ Provider متوقف می‌شود؛ پس از شبیه‌سازی انقضای Lease، Worker دوم همان کار را بازیابی و با نتیجه CORRECT تکمیل می‌کند. سپس پاسخ دیرهنگام Worker اول با نتیجه متناقض INCORRECT می‌رسد. آزمون تأیید می‌کند نتیجه نهایی همچنان COMPLETED/CORRECT باقی می‌ماند، تعداد تلاش‌ها ۲ است، Lease پاک شده، امتیاز شرکت‌کننده با امتیاز ذخیره‌شده تطبیق دارد و فقط یک score entry ثبت شده است.
+- **Workflowها:** [Android APK #1102](https://github.com/iniya-studio/App-Nexira-/actions/runs/50998383568)؛ [Backend CI #1480](https://github.com/iniya-studio/App-Nexira-/actions/runs/50997493544).
+- **Workflow مستقل Codespace Push Synchronization #66:** Run ID `50997493602` روی همین SHA با نتیجه `failure` خاتمه یافت. این نتیجه جدا از APK/Keystore و Backend CI است؛ بنابراین موفقیت این سه Job به معنای تأیید همگام‌سازی Codespace نیست و وضعیت همگام‌سازی در این رکورد بسته اعلام نمی‌شود.
+- **مرز تأیید:** شواهد حاضر ساخت و بررسی APK، آزمون‌های Android Keystore و Backend pipeline را روی SHA مشترک بالا تأیید می‌کنند. تست Worker بازیابی Lease منقضی و جلوگیری از persist شدن نتیجه دیرهنگام Worker قدیمی را در محیط integration پوشش می‌دهد؛ اما اجرای واقعی Provider، کیفیت مدل AI Judge، adjudication مستقل چندزبانه، Locked Holdout یا آمادگی کامل انتشار را اثبات نمی‌کند.
+- **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده باقی‌اند. این تست، شواهد فنی مرز Worker را تکمیل می‌کند اما جایگزین شواهد کیفیت AI Judge نیست.
+- **گام بعدی:** توقف افزودن آزمون‌های تکراری Worker مگر با مشاهده نقص مشخص؛ ادامه از شکاف مستقل بعدی در GAP-SEC003-02 با حفظ مرز شواهد Provider زنده و ارزیابی چندزبانه.
