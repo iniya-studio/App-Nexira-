@@ -1953,3 +1953,14 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **اقدام لازم:** تعیین scope و آستانه برای search، send request و mutationهای حساس، سپس استفاده از SharedRateLimitService و آزمون PostgreSQL چندنمونه‌ای. آستانه‌ها نباید بدون بررسی UX و رفتار abuse حدس زده شوند.
 
 **مرز:** این موارد به‌عنوان شکاف‌های پیاده‌سازی/آزمون مستقل ثبت می‌شوند؛ هیچ منطق Production در این مرحله تغییر نکرده است. GAP-SEC005-01 (تست‌های مالکیت/رقابت Friends و Notifications) همچنان جداگانه باز است.
+
+
+### 2026-12-22 — تکمیل شواهد GAP-SEC011-03: محتوای image عملیاتی Backend
+
+#### GAP-SEC011-03 — انتقال devDependencies به image نهایی Backend
+- **اولویت اولیه:** P2 — کاهش سطح حمله و اندازه image عملیاتی.
+- **وضعیت:** باز.
+- **شواهد:** `backend/Dockerfile` در build stage دستور `npm install` را بدون `--omit=dev` اجرا می‌کند و سپس کل `/app/node_modules` را به runtime stage کپی می‌کند. در `backend/package.json` ابزارهای توسعه/تست مانند Jest، ESLint، Prettier، Nest CLI، TypeScript و ts-node در `devDependencies` تعریف شده‌اند؛ بنابراین image نهایی آن‌ها را نیز حمل می‌کند. Prisma CLI برای `prisma migrate deploy` در command زمان شروع لازم است و باید در طراحی اصلاحی، محل/مرحله اجرای migration صریحاً حفظ شود.
+- **اقدام لازم:** پس از تثبیت lockfile در GAP-SEC011-02، جداسازی dependencies موردنیاز runtime از ابزارهای build/test؛ نگه‌داشتن Prisma migrate در مسیر امن و قابل اجرا؛ سپس build image و آزمون startup/migration روی PostgreSQL. صرف کوچک‌تر شدن image معیار پذیرش نیست.
+
+**توضیح تکمیلی GAP-SEC011-01:** `NEXIRA_KEYSTORE_PATH` فعلی فقط signing config با نام `nexiraDebug` را به buildType `debug` متصل می‌کند؛ برای `release` هیچ signingConfig تعریف نشده است. همچنین default `APP_LINK_HOST` برابر `invalid.nexira.invalid` و versionCode/versionName فعلی ثابت‌اند. این‌ها باید در طراحی بسته انتشار تعیین تکلیف شوند؛ Keystore instrumentation موفق، امضای Release را اثبات نمی‌کند.
