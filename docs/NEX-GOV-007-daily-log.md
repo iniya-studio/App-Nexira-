@@ -54,7 +54,7 @@
 |---|---|---|---|
 | SEC-001 | حساب، هویت و نشست | در حال انجام | از ۷ شکاف ممیزی‌شده: GAP-SEC001-01، GAP-SEC001-02 و GAP-SEC001-04 با شواهد CI بسته شده‌اند؛ GAP-SEC001-05 با شواهد Backend CI #1304 بسته شده است؛ GAP-SEC001-03/06/07 باز هستند. بسته‌شدن هر GAP فقط به محدوده و معیارهای پذیرش همان شکاف مربوط است و به‌معنای بسته‌شدن کل SEC-001 نیست. |
 | SEC-002 | مسابقه 1v1 | تکمیل کارهای مستقل — منتظر پذیرش زنده | GAP-XMODE-01 تا GAP-XMODE-07 در محدوده آزمون/اصلاح مستقل بسته شده‌اند؛ ممیزی نهایی مستندات نیز هم‌ترازی شد. پذیرش واقعی دو دستگاه، Backend/HTTPS عملیاتی، آزمون زنده cross-locale و تأیید کیفیت محتوای همه ۲۰ locale همچنان باز است؛ Feature Flagهای عمومی خاموش می‌مانند. |
-| SEC-003 | مسابقه 1vAI | در حال انجام | GAP-SEC003-01 و GAP-SEC003-05 با شواهد آزمون/CI بسته شده‌اند؛ GAP-SEC003-02 همچنان باز است (زیرساخت evaluator، dataset، run manifest و validation توسعه یافته، اما ارزیابی واقعی Provider، adjudication رسمی چندزبانه و Locked Holdout باقی‌اند)؛ GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-06 باز هستند. |
+| SEC-003 | مسابقه 1vAI | در حال انجام | GAP-SEC003-01، GAP-SEC003-03 و GAP-SEC003-05 با شواهد آزمون/CI بسته شده‌اند؛ GAP-SEC003-02 همچنان باز است (زیرساخت evaluator، dataset، run manifest و validation توسعه یافته، اما ارزیابی واقعی Provider، adjudication رسمی چندزبانه و Locked Holdout باقی‌اند)؛ GAP-SEC003-04 و GAP-SEC003-06 باز هستند. |
 | SEC-004 | Quick Battle | ارزیابی‌نشده | حساب، ورود، مسابقه و نتیجه باید بررسی شوند |
 | SEC-005 | Backend و API | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
 | SEC-006 | پایگاه داده و Migrationها | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
@@ -1699,3 +1699,27 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** CI #1482 موفقیت Backend pipeline را روی SHA مشخص‌شده تأیید می‌کند و تغییرات مستنداتی قرارداد را از نظر pipeline/build/tests بدون خطا می‌گذراند. این نتیجه اجرای واقعی Provider، کیفیت مدل، ارزیابی مستقل چندزبانه، calibration یا Locked Holdout را اثبات نمی‌کند.
 - **وضعیت GAP-SEC003-02:** همچنان **باز**؛ اجرای واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده باقی‌اند. هیچ Production scoring یا confidence threshold در این تغییر مستنداتی تغییر نکرده است.
 - **گام بعدی:** ادامه GAP-SEC003-02 از محدوده باقی‌مانده، بدون تکرار ممیزی‌های بسته‌شده و بدون بستن زودهنگام GAP.
+
+
+## 2026-12-22 — GAP-SEC003-03: تأیید موضوعی fail-closed برای سؤال و همه renderهای چندزبانه
+
+- **Commit نهایی اجراشده:** `ed3ae02666f7e67b194656e83578bba9ea64446d` روی `main`.
+- **دامنه پیاده‌سازی:** پس از تولید سؤال، یک فراخوانی inference جداگانه برای بررسی معنایی موضوع اجرا می‌شود. بررسی شامل محتوای canonical، پاسخ/گزینه‌ها، مفاهیم الزامی و تمام renderهای `question.localized` است. فقط verdict برابر `MATCH` پذیرفته می‌شود؛ `MISMATCH`، `UNCERTAIN`، خروجی نامعتبر، refusal، timeout و خطاهای Provider به‌صورت fail-closed رد می‌شوند.
+- **مرز مدل:** فراخوانی verifier از همان `baseUrl`، کلید و مدل پیکربندی‌شده Generator استفاده می‌کند. این یک مرحله inference مستقل از فراخوانی تولید است، اما مدل/Provider مستقل دوم نیست و تضمین قطعی یا اثبات حقیقت معنایی محسوب نمی‌شود.
+- **رفتار بازیابی:** خطاهای verifier در مسیر retry محدودشده حفظ می‌شوند. پس از سه شکست متوالی، Worker مسیر 1vAI مسابقه را Cancel می‌کند و سؤال نامعتبر را منتشر نمی‌کند؛ مسیر Quick Battle نیز مسابقه را با علت `QUESTION_GENERATION_EXHAUSTED` به وضعیت VOIDED می‌برد.
+- **نسخه‌های سیاست:** `GENERATOR_VERSION=question-generator-v4` و `GENERATION_POLICY_VERSION=shared-semantic-multilocale-topic-verified-v3`.
+- **آزمون‌های افزوده/تکمیل‌شده:** تست‌های Adapter برای MATCH، MISMATCH، UNCERTAIN و خطای Provider verifier؛ تست PostgreSQL integration برای سه شکست متوالی و لغو 1vAI بدون ایجاد Round اضافی؛ تست PostgreSQL integration برای سه شکست متوالی و VOID شدن Quick Battle. Fixtureها و assertionهای renderهای محلی نیز هم‌تراز شدند.
+- **Commits زنجیره تغییر:**
+  - `2fc1b50fbddeb99812660da205108bf415239abc` — verifier دوم در Adapter.
+  - `2971101d0b74a58513ef2c37b7d94af39c7bddaf` — طبقه‌بندی خطا در Worker مسابقه.
+  - `a815e968a8679a568edbfecc9b25c1b1fcc5dcb8` و `4ab67dde067a9ee206ba99e1db7504af5af7bc4a` — تست‌های Adapter و اصلاح fixture.
+  - `f7d2ce03d641d11f5ce27494c368d1cf8bec2c8f` — طبقه‌بندی خطا در Quick Battle.
+  - `8e03654d487de51bda4811cba93bb61282c9b6f4` — integration test مسیر 1vAI.
+  - `fb4fecf2246120f8f2c556a6ecc3fc2d7e663d56` — integration test مسیر Quick Battle.
+  - `fddbf87e8c7ef47797c34106233bcc0ad9520bda` و `ed3ae02666f7e67b194656e83578bba9ea64446d` — پوشش همه localized renderingها و هم‌ترازی fixture/assertionها.
+- **Backend CI #1499:** Run ID `51017321601`، رویداد `workflow_dispatch`، شاخه `main`، Head SHA دقیقاً `ed3ae02666f7e67b194656e83578bba9ea64446d`؛ نتیجه `completed / success`.
+- **Job:** `Backend Quality Checks`، Job ID `157508280006` — `completed / success`. هر ۱۴ مرحله اصلی موفق شدند: setup/containers/checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client generation، migrations روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و ساخت Staging Backend image. مراحل cleanup نیز موفق شدند.
+- **Workflow:** [Backend CI #1499](https://github.com/iniya-studio/App-Nexira-/actions/runs/51017321601).
+- **مرز تأیید:** CI و آزمون‌های Adapter/Integration رفتار fail-closed و recovery را در شرایط آزمون‌شده تأیید می‌کنند؛ کیفیت واقعی verifier روی خروجی‌های Provider زنده، کیفیت معنایی همه ۲۰ زبان، هزینه/latency عملیاتی، یا استقلال مدل/Provider را اثبات نمی‌کنند. فراخوانی دوم هزینه و latency اضافی دارد و باید در ارزیابی واقعی Provider اندازه‌گیری شود.
+- **وضعیت GAP-SEC003-03:** **بسته‌شده با مدرک برای محدوده پیاده‌سازی و آزمون خودکار**؛ پذیرش زنده کیفیت چندزبانه و ارزیابی مدل در GAP-SEC003-02 و دروازه‌های پذیرش انتشار باقی می‌مانند. این بسته‌شدن به‌معنای بسته‌شدن SEC-003 نیست.
+- **گام بعدی:** بررسی وضعیت ثبت‌شده GAP-SEC003-04 و ادامه فقط در صورت بازبودن معیار مستقل و حل‌نشده؛ از تکرار اصلاح مستنداتی که قبلاً با شواهد بسته شده‌اند خودداری شود.
