@@ -1903,3 +1903,30 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - این یافته، مرز پذیرش زنده GAP-SEC003-06 را تأیید می‌کند؛ آن را به یک GAP کدنویسی مستقل جدید در SEC-003 تبدیل نمی‌کند.
 
 **مرز ممیزی:** GAPهای SEC-010 و SEC-011 فوق بر اساس فایل‌های جاری و workflowهای واقعی تأیید شده‌اند. این رکورد هیچ اصلاح کد/پیکربندی انجام نمی‌دهد و هیچ‌یک از GAPهای باز را نمی‌بندد.
+
+
+### 2026-12-22 — یافته‌های تکمیلی ممیزی SEC-007، SEC-010 و SEC-012
+
+#### GAP-SEC007-01 — محدودسازی شبکه‌ای endpoint متریک‌ها
+- **اولویت اولیه:** P2 — دفاع در عمق برای سطح عملیاتی حساس.
+- **وضعیت:** باز.
+- **شواهد:** `GET /metrics` در `AiMetricsController` با Bearer token و مقایسه timing-safe محافظت شده است؛ این کنترل مثبت است. اما `Caddyfile` تمام مسیرها را به `backend:3000` reverse proxy می‌کند و برای `/metrics` deny/allow یا محدودیت شبکه‌ای مجزا ندارد. `compose.staging.yml` نیز Prometheus/Alertmanager را provision نمی‌کند. بنابراین کنترل دوم توصیه‌شده در `backend/observability/README.md` (دسترسی فقط از monitoring network) در پیکربندی فعلی staging اثبات نشده است.
+- **اقدام لازم:** طراحی مسیر private monitoring یا ACL صریح برای `/metrics`، بدون شکستن scrape معتبر؛ سپس آزمون دسترسی از مسیر عمومی و مسیر مانیتورینگ. Bearer authentication فعلی حفظ شود.
+
+#### GAP-SEC010-02 — متن‌های hard-coded انگلیسی در UI و accessibility
+- **اولویت اولیه:** P2 — کیفیت چندزبانه و دسترس‌پذیری.
+- **وضعیت:** باز.
+- **شواهد:** `FriendsScreen.jsx` دو بار متن قابل‌مشاهده `NEXIRA / COMMUNITY` را hard-code کرده؛ `NotificationsScreen.jsx` متن `NEXIRA / INBOX` را hard-code کرده؛ `HomePromotionCarousel.jsx` از aria-labelهای ثابت `NEXIRA advertisements` و `Previous advertisement` استفاده می‌کند؛ `App.jsx` نیز `aria-label="Level progress"` دارد. این موارد از dictionary locale جاری دریافت نمی‌شوند، بنابراین برای همه localeها انگلیسی می‌مانند.
+- **اقدام لازم:** انتقال labelهای player-facing و accessibility به کلیدهای ترجمه‌شده، سپس تست parity و تست DOM برای localeهای LTR/RTL. Brand name و شناسه‌های فنی از این GAP مستثنا هستند.
+
+#### تکمیل شواهد GAP-SEC012-02 — تعارض‌های مستندات Rate Limit
+- علاوه بر `backend/docs/STAGING-DEPLOYMENT.md`، سند `docs/NEX-BE-004-phase2-registered-authentication.md` هنوز Rate Limiter را «single-instance» توصیف می‌کند. این متن با پیاده‌سازی فعلی `SharedRateLimitService` مبتنی بر PostgreSQL و migration جدول `SharedRateLimitBucket` هم‌راستا نیست.
+- **اقدام لازم:** پس از تکمیل ممیزی تمام call siteها و workerها، اسناد staging/auth به‌صورت هماهنگ اصلاح شوند؛ ادعای horizontal scaling فقط با آزمون چندنمونه‌ای معتبر مجاز است.
+
+#### GAP-SEC012-04 — تطبیق زمان عمر Session در راهنمای Staging
+- **اولویت اولیه:** P2 — دقت پیکربندی و ارزیابی امنیت نشست.
+- **وضعیت:** باز.
+- **شواهد:** `.env.staging.example` مقدار `SESSION_ABSOLUTE_TTL_SECONDS=7776000` (۹۰ روز) و `REFRESH_TOKEN_TTL_SECONDS=2592000` (۳۰ روز) دارد؛ اما `backend/docs/STAGING-DEPLOYMENT.md` هر دو را به‌صورت «sample session and refresh lifetime is 30 days» توصیف می‌کند. این توضیح درباره absolute session lifetime نادرست/مبهم است.
+- **اقدام لازم:** راهنما باید absolute session TTL و refresh-token TTL را جداگانه توضیح دهد و یادآوری کند مقادیر نمونه باید پیش از استقرار به‌صورت رسمی تصویب شوند.
+
+**مرز:** موارد فوق بر اساس فایل‌های جاری تأیید شده‌اند؛ هیچ پیکربندی Caddy، ترجمه، env یا سند عملیاتی در این مرحله تغییر نکرده است.
