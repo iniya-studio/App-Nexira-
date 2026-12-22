@@ -1,8 +1,8 @@
 # NEX-BE-008 — AI Judge & Server-Side Scoring Contract
 
 **Project:** NEXIRA  
-**Version:** 0.8  
-**Status:** Implementation in progress — deterministic MCQ judging/scoring, asynchronous free-text AI Judge worker, exactly-once score ledger, deadline-driven explicit no-response processing, consecutive penalties, atomic forfeit transfer, negative-score persistence alignment, early round finalization, terminal AI-judge technical-void compensation, durable AI Question Generator recovery, and readiness-gated replacement rounds implemented; regular match settlement and XP/ranking settlement implementation are now wired on main but remain CI/acceptance pending
+**Version:** 0.9  
+**Status:** Core 1vAI/1v1 judging, scoring, round and match finalization, technical-void recovery, XP progression, and eligible 1v1 ranking settlement are implemented on `main` and Backend CI #1482 passed; live-provider evaluation, production observability, provider-fallback decision, and physical two-client acceptance remain open
 **Target branch:** `main`  
 **Related contracts:** NEX-BE-006 Match Core & Synchronized Round Contracts; NEX-BE-007 Match Entry, Synchronized Questions & Answer Acceptance; NEX-BE-009 AI Question Generation & Technical Recovery
 
@@ -44,13 +44,20 @@ Implemented in the current branch:
 - no answer correctness or score in the submission receipt;
 - durable `MatchScoreEntry` records for positive MCQ and AI-judged answer scores, written atomically with the participant score aggregate and protected by per-answer uniqueness/idempotency.
 
-Still pending:
-- **implemented:** early round completion when both active participants have accepted answers and every answer has a final judge state;
-- **implemented:** terminal AI Judge technical-void worker, immutable original score entries with idempotent compensating ledger entries, transactional participant-score reversal, and exclusion of voided rounds from answer/deadline/finalization processing;
-- **implemented:** durable replacement-question generation jobs, independent OpenAI Responses adapter, strict structured output validation, bounded retries/leases, safe cancellation, duplicate prevention across a match and an exact-participant rematch, and readiness-gated shared-clock start;
-- regular end-of-match settlement after the configured final round, plus XP/ranking settlement;
-- production runtime observability/metrics/alerts and manual two-client verification remain pending;
-- provider fallback remains pending.
+Implemented lifecycle capabilities:
+- Early round completion when both active participants have accepted answers and every answer has a final judge state.
+- Terminal AI Judge technical-void worker, immutable original score entries, idempotent compensating ledger entries, transactional score reversal, and exclusion of voided rounds from answer/deadline/finalization processing.
+- Durable replacement-question generation jobs, independent OpenAI Responses adapter, strict structured-output validation, bounded retries/leases, safe cancellation, duplicate prevention, and readiness-gated shared-clock start.
+- Regular match finalization after the configured final round, including immutable result creation and exactly-once XP progression; eligible registered-user 1v1 results also update global and active-season ranking.
+- PostgreSQL integration coverage for the full multi-round 1vAI lifecycle and settlement behavior is included in the Backend quality gate.
+
+Remaining live/operational acceptance:
+- Production runtime observability, metrics, and alerts.
+- Provider fallback remains a pending V1 policy decision; the current bounded-retry and technical-void path must not be described as multi-provider fallback.
+- Real-provider predictions, representative multilingual sampling, independent formal adjudication, pre-registered acceptance criteria, and locked-holdout evaluation (GAP-SEC003-02).
+- Physical two-client/device and live-network acceptance.
+
+**Current-main CI evidence:** Backend CI #1482 (Run ID `51000430904`) passed all 14 pipeline stages on code SHA `2db46aa2d1c66c51b50066f8967368b8d24d610c`. The only later commit on `main` at this documentation review was an append-only daily-log update; no intervening code change invalidates this CI evidence. CI does not replace live-provider or physical-device acceptance.
 
 ## 3. Adjudication strategy
 
@@ -289,7 +296,7 @@ The generation provider uses separate server-only `QUESTION_GENERATOR_OPENAI_API
 4. Complete transactional scoring and idempotent score ledger writes for all score-changing events (answer-score ledger writes are implemented).
 5. Implement explicit no-response processing and consecutive-penalty/forfeit ledger entries. **Implemented:** deadline worker, atomic ledger/aggregate writes, single +20 transfer, and forfeit result.
 6. **Implemented:** early round resolution and terminal AI Judge technical-void compensation, including exactly-once ledger reversals and PostgreSQL integration coverage.
-7. **Implemented:** wire the AI Question Generator to the void-recovery transition, validate and persist a fresh replacement question, then wait for all required participants before starting the shared clock. Regular match finalization and XP/ranking settlement remain pending.
+7. **Implemented:** wire the AI Question Generator to the void-recovery transition, validate and persist a fresh replacement question, then wait for all required participants before starting the shared clock. Regular match finalization and XP progression are implemented on `main`; eligible registered-user 1v1 ranking settlement is implemented separately under `NEX-BE-010-match-progression-and-ranking-settlement-contract.md`. Current-main Backend CI #1482 passed; live-provider, production-observability, and physical-device gates remain separate.
 8. Add provider fallback, observability, operational metrics, and end-to-end two-client verification.
 
 No production code should be considered complete until the tests and release gates above pass.
