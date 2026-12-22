@@ -85,7 +85,7 @@ The response is a receipt containing answer ID, round ID, server acceptance time
 
 ## 5. Verification
 
-**Historical baseline:** the CI run below validates the original match-entry implementation commit; it is not the current-main release gate. Current-main Backend CI #1482 (Run ID `51000430904`, code SHA `2db46aa2d1c66c51b50066f8967368b8d24d610c`) passed all 14 pipeline stages, including PostgreSQL migrations/integration tests, NestJS production build, ESLint, staging Compose validation, and staging image build. `main` has only an append-only daily-log commit after that code SHA. This CI does not prove live-provider quality or physical-device acceptance.
+**Historical baseline:** the CI run below validates the original match-entry implementation commit; it is not the current-main release gate. Current-main Backend CI #1482 (Run ID `51000430904`, code SHA `2db46aa2d1c66c51b50066f8967368b8d24d610c`) passed all 14 pipeline stages, including PostgreSQL migrations/integration tests, NestJS production build, ESLint, staging Compose validation, and staging image build. `main` now contains documentation-only commits after that code SHA (the NEX-BE-007/008/009 alignment and append-only daily-log updates); no application-code files changed after the CI-verified code SHA. The documentation edits themselves are reviewed separately, and CI does not test their factual accuracy. This CI does not prove live-provider quality or physical-device acceptance.
 
 CI run [#42414082109](https://github.com/iniya-studio/App-Nexira-/actions/runs/42414082109) validated implementation commit `56076519e99f69caf2096f8c3ea57b5356065c43`:
 
