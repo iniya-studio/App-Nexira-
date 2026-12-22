@@ -1685,3 +1685,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز تأیید:** شواهد حاضر ساخت و بررسی APK، آزمون‌های Android Keystore و Backend pipeline را روی SHA مشترک بالا تأیید می‌کنند. تست Worker بازیابی Lease منقضی و جلوگیری از persist شدن نتیجه دیرهنگام Worker قدیمی را در محیط integration پوشش می‌دهد؛ اما اجرای واقعی Provider، کیفیت مدل AI Judge، adjudication مستقل چندزبانه، Locked Holdout یا آمادگی کامل انتشار را اثبات نمی‌کند.
 - **وضعیت GAP-SEC003-02:** همچنان **باز**؛ ارزیابی واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده باقی‌اند. این تست، شواهد فنی مرز Worker را تکمیل می‌کند اما جایگزین شواهد کیفیت AI Judge نیست.
 - **گام بعدی:** توقف افزودن آزمون‌های تکراری Worker مگر با مشاهده نقص مشخص؛ ادامه از شکاف مستقل بعدی در GAP-SEC003-02 با حفظ مرز شواهد Provider زنده و ارزیابی چندزبانه.
+
+
+## 2026-12-22 — Backend CI #1482: تأیید هم‌ترازی قرارداد AI Judge با شاخه main و تفکیک پایش عملیاتی
+
+- **Commit بررسی‌شده:** `2db46aa2d1c66c51b50066f8967368b8d24d610c` روی شاخه `main`؛ عنوان: `docs(contract): align AI Judge status with main and runtime gates`.
+- **تغییر مستنداتی:** Target branch در قرارداد `backend/docs/docs/NEX-BE-008-ai-judge-scoring-contract.md` با سیاست مرجع مخزن یعنی `main` هم‌تراز شد. همچنین production runtime observability/metrics/alerts از operational metrics مربوط به offline evaluation تفکیک شد تا دو حوزه با یکدیگر اشتباه نشوند.
+- **Backend CI #1482:** Run ID `51000430904` — نتیجه نهایی `completed / success`، رویداد push روی `main`، با Head SHA دقیق بالا.
+- **Job اصلی:** `Backend Quality Checks`، Job ID `157452115805` — نتیجه `completed / success`.
+- **مراحل pipeline:** هر ۱۴ مرحله اصلی موفق شدند؛ شامل Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting/schema/client generation، اجرای migration روی CI PostgreSQL، NestJS production build، Unit و PostgreSQL integration tests، ESLint، Staging Compose validation و ساخت Staging backend image.
+- **Workflow:** [Backend CI #1482](https://github.com/iniya-studio/App-Nexira-/actions/runs/51000430904).
+- **Workflow مستقل Codespace Push Synchronization #68:** Run ID `51000430957` روی همین SHA با نتیجه `completed / failure` خاتمه یافت. این Workflow مستقل از Backend CI است؛ بنابراین سبز بودن Backend CI به‌معنای موفقیت همگام‌سازی Codespace نیست.
+- **مرز تأیید:** CI #1482 موفقیت Backend pipeline را روی SHA مشخص‌شده تأیید می‌کند و تغییرات مستنداتی قرارداد را از نظر pipeline/build/tests بدون خطا می‌گذراند. این نتیجه اجرای واقعی Provider، کیفیت مدل، ارزیابی مستقل چندزبانه، calibration یا Locked Holdout را اثبات نمی‌کند.
+- **وضعیت GAP-SEC003-02:** همچنان **باز**؛ اجرای واقعی Provider، داده‌های نماینده، adjudication رسمی مستقل چندزبانه، Locked Holdout و معیارهای پذیرش ازپیش‌تثبیت‌شده باقی‌اند. هیچ Production scoring یا confidence threshold در این تغییر مستنداتی تغییر نکرده است.
+- **گام بعدی:** ادامه GAP-SEC003-02 از محدوده باقی‌مانده، بدون تکرار ممیزی‌های بسته‌شده و بدون بستن زودهنگام GAP.
