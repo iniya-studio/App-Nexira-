@@ -1,4 +1,4 @@
-import { Controller, Get, Headers, UnauthorizedException } from '@nestjs/common';
+import { Controller, Get, Headers, Header, UnauthorizedException } from '@nestjs/common';
 import { timingSafeEqual } from 'node:crypto';
 import { AiOperationalMetricsService } from './ai-operational-metrics.service';
 
@@ -7,6 +7,7 @@ export class AiMetricsController {
   constructor(private readonly metrics: AiOperationalMetricsService) {}
 
   @Get('metrics')
+  @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
   metricsEndpoint(@Headers('authorization') authorization?: string): string {
     const expected = process.env.METRICS_BEARER_TOKEN;
     const supplied = authorization?.startsWith('Bearer ')
