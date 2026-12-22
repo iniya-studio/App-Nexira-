@@ -223,6 +223,67 @@ describe('Free-text AI Judge worker integration', () => {
     expect(judge.judge).toHaveBeenCalledTimes(1);
   });
 
+  it('reclaims an expired lease and fences the stale worker from persisting its late result', async () => {
+    const { matchId, guestId, answerId } = await createPendingAnswer(
+      'The fourth planet from the Sun is Mars.',
+    );
+    let releaseStaleJudge!: (result: FreeTextJudgeResult) => void;
+    let signalStaleProviderCalled!: () => void;
+    const staleProviderCalled = new Promise<void>((resolve) => {
+      signalStaleProviderCalled = resolve;
+    });
+    const stalePendingJudge = new Promise<FreeTextJudgeResult>((resolve) => {
+      releaseStaleJudge = resolve;
+    });
+    const staleJudge: FreeTextAnswerJudge = {
+      judge: jest.fn(() => {
+        signalStaleProviderCalled();
+        return stalePendingJudge;
+      }),
+    };
+    const recoveredJudge: FreeTextAnswerJudge = {
+      judge: jest.fn().mockResolvedValue(judgeResult(JudgeDecision.CORRECT, 0.97)),
+    };
+    const staleWorker = new AnswerJudgeWorker(prisma, staleJudge);
+    const recoveryWorker = new AnswerJudgeWorker(prisma, recoveredJudge);
+
+    const staleRun = staleWorker.runOnce(matchId);
+    await staleProviderCalled;
+
+    // Simulate process loss after the lease was acquired and the Provider call began.
+    await prisma.answer.update({
+      where: { id: answerId },
+      data: { judgeStartedAt: new Date(Date.now() - 31_000) },
+    });
+
+    await expect(recoveryWorker.runOnce(matchId)).resolves.toBe(true);
+    expect(recoveredJudge.judge).toHaveBeenCalledTimes(1);
+
+    // The original Provider call returns after another worker has reclaimed and completed the job.
+    releaseStaleJudge(judgeResult(JudgeDecision.INCORRECT, 0.51));
+    await expect(staleRun).resolves.toBe(true);
+
+    const persisted = await prisma.answer.findUniqueOrThrow({
+      where: { id: answerId },
+    });
+    expect(persisted).toMatchObject({
+      judgeStatus: 'COMPLETED',
+      decision: 'CORRECT',
+      judgeAttempts: 2,
+      judgeLeaseId: null,
+    });
+
+    const participant = await prisma.matchParticipant.findFirstOrThrow({
+      where: { matchId, guestIdentityId: guestId },
+    });
+    expect(participant.score).toBe(persisted.points);
+    await expect(
+      prisma.matchScoreEntry.count({ where: { answerId } }),
+    ).resolves.toBe(1);
+    expect(staleJudge.judge).toHaveBeenCalledTimes(1);
+    expect(recoveredJudge.judge).toHaveBeenCalledTimes(1);
+  });
+
   it('judges a free-text answer using the immutable Persian participant rendering', async () => {
     const { answerId } = await createPendingAnswer('مریخ', 'fa');
     const judge: FreeTextAnswerJudge = {
