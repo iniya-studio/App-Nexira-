@@ -535,6 +535,49 @@ describe('Question generation recovery integration', () => {
     ).toBe(1);
   });
 
+  it('fails closed after repeated semantic topic mismatches without attaching a replacement question', async () => {
+    const recovery = await createRecovery();
+    const generator: QuestionGenerator = {
+      generate: jest.fn().mockRejectedValue(
+        new QuestionGenerationError(
+          'GENERATOR_TOPIC_MISMATCH',
+          'Candidate question did not match its selected subcategory',
+        ),
+      ),
+    };
+    const worker = new QuestionGenerationWorker(prisma, generator);
+    let job = await prisma.questionGenerationJob.findUniqueOrThrow({
+      where: { sourceRoundId: recovery.sourceRoundId },
+    });
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      if (attempt > 1) {
+        await prisma.questionGenerationJob.update({
+          where: { id: job.id },
+          data: { availableAt: new Date(Date.now() - 10_000) },
+        });
+      }
+      await expect(worker.runOnce()).resolves.toBe(true);
+      job = await prisma.questionGenerationJob.findUniqueOrThrow({
+        where: { id: job.id },
+      });
+      expect(job.attempts).toBe(attempt);
+      expect(job.lastErrorCode).toBe('GENERATOR_TOPIC_MISMATCH');
+    }
+
+    expect(job.status).toBe('FAILED');
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+    expect(
+      await prisma.match.findUniqueOrThrow({
+        where: { id: recovery.matchId },
+        select: { status: true },
+      }),
+    ).toEqual({ status: MatchStatus.CANCELLED });
+    expect(
+      await prisma.round.count({ where: { matchId: recovery.matchId } }),
+    ).toBe(1);
+  });
+
   it('marks the AI participant ready automatically and waits only for the human', async () => {
     const guest = await prisma.guestIdentity.create({ data: {} });
     guestIds.push(guest.id);
