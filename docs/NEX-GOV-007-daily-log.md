@@ -1930,3 +1930,26 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **اقدام لازم:** راهنما باید absolute session TTL و refresh-token TTL را جداگانه توضیح دهد و یادآوری کند مقادیر نمونه باید پیش از استقرار به‌صورت رسمی تصویب شوند.
 
 **مرز:** موارد فوق بر اساس فایل‌های جاری تأیید شده‌اند؛ هیچ پیکربندی Caddy، ترجمه، env یا سند عملیاتی در این مرحله تغییر نکرده است.
+
+
+### 2026-12-22 — یافته‌های تکمیلی ممیزی SEC-004 و SEC-005
+
+#### GAP-SEC004-03 — نبود Observability اختصاصی Quick Battle
+- **اولویت اولیه:** P2 — تشخیص خطا و عملیات پایدار.
+- **وضعیت:** باز.
+- **شواهد:** `backend/observability/README.md` دامنه metrics موجود را صریحاً فقط 1vAI معرفی می‌کند و Quick Battle را به SEC-004 واگذار می‌کند. Workerهای Quick Battle (generation، answer judge، round/result finalization) در فایل‌های فعلی metrics instrumentation متناظر با `AiOperationalMetricsService` ندارند؛ در مقابل Workerهای 1vAI instrument شده‌اند.
+- **اقدام لازم:** تعیین metric/eventهای کم‌برچسب و امن برای provider outcome/latency، worker heartbeat/poll error و lifecycle void/finalization؛ افزودن تست واحد و scrape-format؛ عدم استفاده از شناسه کاربر/مسابقه/سؤال/پاسخ به‌عنوان label. پذیرش Prometheus/Alertmanager زنده همچنان gate جداگانه است.
+
+#### GAP-SEC004-04 — نبود معیار و آزمون ظرفیت/بار Quick Battle
+- **اولویت اولیه:** P2 — پایداری و آمادگی ارزیابی فنی.
+- **وضعیت:** باز؛ نیازمند تعیین ظرفیت هدف.
+- **شواهد:** NEX-QB-002 Stage 8 افزودن local/CI load و concurrency tests همراه capacity targets را مقرر کرده است. تست‌های PostgreSQL فعلی race و concurrencyهای مشخص را پوشش می‌دهند، اما در فهرست مخزن harness اختصاصی load/stress یا ظرفیت هدف مستند برای Quick Battle شناسایی نشد.
+- **اقدام لازم:** تعیین بار هدف و SLO اولیه (تعداد مسابقه فعال، submit rate، worker throughput و latency)، سپس آزمون کنترل‌شده و ثبت baseline. تست concurrency موجود جایگزین load/capacity test نیست.
+
+#### GAP-SEC005-02 — نبود Rate Limit اختصاصی برای Friends APIهای پرمصرف
+- **اولویت اولیه:** P2 — کنترل abuse و فشار روی پایگاه داده.
+- **وضعیت:** باز؛ نیازمند تعیین آستانه و policy.
+- **شواهد:** `FriendsService` در مسیرهای `search` و `sendRequest` و سایر mutationها از `SharedRateLimitService` استفاده نمی‌کند؛ در مقابل Auth/Profile/Session مسیرهای مشخص rate-limit دارند. Search حداقل/حداکثر طول query و سقف نتیجه دارد و pending requests نیز سقف دارند، اما این محدودیت‌ها معادل throttle زمانی برای درخواست‌های تکراری نیستند.
+- **اقدام لازم:** تعیین scope و آستانه برای search، send request و mutationهای حساس، سپس استفاده از SharedRateLimitService و آزمون PostgreSQL چندنمونه‌ای. آستانه‌ها نباید بدون بررسی UX و رفتار abuse حدس زده شوند.
+
+**مرز:** این موارد به‌عنوان شکاف‌های پیاده‌سازی/آزمون مستقل ثبت می‌شوند؛ هیچ منطق Production در این مرحله تغییر نکرده است. GAP-SEC005-01 (تست‌های مالکیت/رقابت Friends و Notifications) همچنان جداگانه باز است.
