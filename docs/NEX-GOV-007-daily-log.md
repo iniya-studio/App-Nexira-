@@ -1881,3 +1881,25 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - GAPهای فوق هنوز در اولویت‌بندی نهایی بین همه ۱۲ SEC قرار نگرفته‌اند؛ اولویت‌های P1/P2 فعلاً اولیه‌اند.
 - ممیزی SEC-004 تا SEC-012 باید با بررسی کامل قراردادها، تست‌ها، مهاجرت‌ها، جریان‌های کلاینت و دروازه‌های پذیرش تکمیل شود. پس از آن جدول مدیریتی بخش 4 و فهرست نهایی GAPها یک‌جا به‌روزرسانی و اولویت‌بندی واحد مصوب می‌شود.
 - **گام بعدی:** تکمیل ممیزی بخش‌های باقی‌مانده و بررسی همه GAPهای تاریخی؛ سپس انتخاب یک GAP با بالاترین اولویت سراسری. تا آن زمان، هیچ اصلاح موردی جدیدی آغاز نمی‌شود.
+
+
+### 2026-12-22 — تکمیل شواهد مرحله اول ممیزی: قفل وابستگی Backend و پذیرش UI
+
+#### GAP-SEC011-02 — نبود قفل نسخه وابستگی‌های Backend
+- **اولویت اولیه:** P1 — بازتولیدپذیری build و قابلیت راستی‌آزمایی فنی.
+- **وضعیت:** باز.
+- **شواهد:** در tree کامل commit مرجع، تنها `app/package-lock.json` وجود دارد و `backend/package-lock.json` یا lockfile معادل Backend وجود ندارد. `backend/package.json` از dependency rangeهای semver مانند `^` استفاده می‌کند؛ Backend CI دستور `npm install` را اجرا می‌کند و `backend/Dockerfile` نیز فقط `package.json` را کپی کرده و `npm install` اجرا می‌کند. در نتیجه در حال حاضر dependency graph بک‌اند به lockfile commit‌شده و `npm ci` متکی نیست و buildهای آینده ممکن است با نسخه‌های متفاوتی از وابستگی‌های مجاز ساخته شوند.
+- **اقدام لازم:** ایجاد lockfile معتبر Backend با npm در محیط سازگار، ثبت آن در مخزن، تغییر CI و Docker build به نصب lockfile-based (`npm ci`) و اجرای کامل Backend CI و image build. هیچ lockfile دستی یا ساختگی تولید نشود.
+
+#### GAP-SEC010-01 — پذیرش جامع UI/UX و RTL/LTR روی خروجی Android
+- **اولویت اولیه:** P2 — کیفیت تجربه و آمادگی ارزیابی محصول.
+- **وضعیت:** باز؛ بخشی از آن آزمون دستی/دستگاهی و بخشی قابل خودکارسازی است.
+- **شواهد:** main دارای ۲۰ locale enabled، تست‌های i18n و تست‌های تعاملی برای بعضی جریان‌ها از جمله Account و Quick Battle است؛ اما CI #1105 صرفاً ۲۵۵ تست frontend/match-engine و build APK را اثبات می‌کند. این اجرا screenshot/visual acceptance تمام صفحه‌ها و وضعیت‌ها، overflow، safe-area، tap-target، فونت/شکل‌دهی scriptها و تمام ترکیب‌های ۲۰ locale را اثبات نمی‌کند. اسناد localization نیز این مرز را از technical enablement جدا کرده‌اند.
+- **اقدام لازم:** inventory صفحه/حالت/locale و ماتریس پذیرش؛ ابتدا automated viewport/DOM/accessibility checks، سپس Android visual smoke برای localeهای نماینده شامل RTL و scriptهای پیچیده، و ثبت موارد باقی‌مانده native-speaker/content QA به‌صورت gate مستقل. این GAP نباید با صرف سبز بودن APK CI بسته شود.
+
+#### تأیید تکمیلی GAP-SEC012-03 — تنظیمات Observability
+- `.env.staging.example` شامل `METRICS_BEARER_TOKEN` نیست، درحالی‌که `backend/observability/README.md` و `ai-metrics.controller.ts` وجود آن را برای دسترسی به `GET /metrics` الزامی می‌کنند.
+- فایل‌های Prometheus scrape و alert rules در مخزن هستند، اما سرویس Prometheus/Alertmanager در `compose.staging.yml` تعریف نشده است. بنابراین استقرار و تحویل هشدار زنده باید در راهنمای عملیاتی و محیط مقصد صریحاً پیکربندی شود.
+- این یافته، مرز پذیرش زنده GAP-SEC003-06 را تأیید می‌کند؛ آن را به یک GAP کدنویسی مستقل جدید در SEC-003 تبدیل نمی‌کند.
+
+**مرز ممیزی:** GAPهای SEC-010 و SEC-011 فوق بر اساس فایل‌های جاری و workflowهای واقعی تأیید شده‌اند. این رکورد هیچ اصلاح کد/پیکربندی انجام نمی‌دهد و هیچ‌یک از GAPهای باز را نمی‌بندد.
