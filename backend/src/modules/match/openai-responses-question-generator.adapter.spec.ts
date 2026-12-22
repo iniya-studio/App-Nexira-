@@ -84,20 +84,34 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
     global.fetch = originalFetch;
   });
 
-  function respond(output: unknown) {
-    fetchMock.mockResolvedValue({
+  function providerResponse(output: unknown) {
+    return {
       ok: true,
       status: 200,
       json: async () => ({
         status: 'completed',
-        output: [
-          {
-            type: 'message',
-            content: [{ type: 'output_text', text: JSON.stringify(output) }],
-          },
-        ],
+        output: [{
+          type: 'message',
+          content: [{ type: 'output_text', text: JSON.stringify(output) }],
+        }],
       }),
-    });
+    };
+  }
+
+  function respond(output: unknown) {
+    fetchMock.mockResolvedValue(providerResponse(output));
+  }
+
+  function respondWithTopicVerdict(
+    generated: unknown,
+    verdict: 'MATCH' | 'MISMATCH' | 'UNCERTAIN',
+  ) {
+    fetchMock
+      .mockResolvedValueOnce(providerResponse(generated))
+      .mockResolvedValueOnce(providerResponse({
+        verdict,
+        rationale: 'The central knowledge tested by the question was reviewed.',
+      }));
   }
 
   it('uses strict Responses API output and returns a versioned validated question', async () => {
@@ -113,9 +127,9 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
       answerKey: 'A',
       timeLimitSeconds: 30,
       contentVersion: 'question-content-v2',
-      generatorVersion: 'question-generator-v3',
+      generatorVersion: 'question-generator-v4',
       modelVersion: 'test-generator-model',
-      generationPolicyVersion: 'shared-semantic-multilocale-v2',
+      generationPolicyVersion: 'shared-semantic-multilocale-topic-verified-v3',
     });
     expect(result.contentFingerprint).toMatch(/^[a-f0-9]{64}$/);
 
@@ -181,14 +195,90 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
     expect(body.input[1].content[0].text).toContain('"language_name":"Brazilian Portuguese"');
   });
 
-  it('passes the selected subcategory and requires an exact output echo', async () => {
-    respond({ ...structuredQuestion, category: 'science', subcategoryId: 'physics' });
-    const result = await adapter.generate({ ...input, category: 'science', subcategoryId: 'physics' });
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.input[0].content[0].text).toContain('selected subcategory');
-    expect(body.input[0].content[0].text).toContain('Return subcategoryId exactly as supplied');
-    expect(body.input[1].content[0].text).toContain('"subcategoryId":"physics"');
+  it('passes the selected subcategory and independently verifies semantic topic relevance', async () => {
+    respondWithTopicVerdict(
+      { ...structuredQuestion, category: 'science', subcategoryId: 'physics' },
+      'MATCH',
+    );
+
+    const result = await adapter.generate({
+      ...input,
+      category: 'science',
+      subcategoryId: 'physics',
+    });
+
+    const generationBody = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(generationBody.input[0].content[0].text).toContain('selected subcategory');
+    expect(generationBody.input[0].content[0].text).toContain('Return subcategoryId exactly as supplied');
+    expect(generationBody.input[1].content[0].text).toContain('"subcategoryId":"physics"');
     expect(result.category).toBe('science');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const [verificationUrl, verificationRequest] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(verificationUrl).toBe('https://api.openai.com/v1/responses');
+    const verificationBody = JSON.parse(verificationRequest.body as string);
+    expect(verificationBody.text.format.name).toBe('nexira_topic_verification');
+    expect(verificationBody.text.format.strict).toBe(true);
+    expect(verificationBody.text.format.schema.additionalProperties).toBe(false);
+    expect(verificationBody.input[0].content[0].text).toContain('Do not treat echoed category or subcategory identifiers as evidence');
+    expect(verificationBody.input[1].content[0].text).toContain('"subcategory_id":"physics"');
+    expect(verificationBody.input[1].content[0].text).toContain('"canonical_question":"Which planet has the shortest year?"');
+    expect(verificationBody.input[1].content[0].text).toContain('"correct_answer":"Mercury"');
+  });
+
+  it('rejects a semantically off-topic question even when category and subcategory IDs echo correctly', async () => {
+    respondWithTopicVerdict(
+      {
+        ...structuredQuestion,
+        category: 'science',
+        subcategoryId: 'physics',
+        canonicalPrompt: 'Which country won the football world cup?',
+        canonicalOptions: [
+          { id: 'A', text: 'Brazil' },
+          { id: 'B', text: 'Germany' },
+          { id: 'C', text: 'France' },
+        ],
+        answerKey: 'A',
+      },
+      'MISMATCH',
+    );
+
+    await expect(adapter.generate({
+      ...input,
+      category: 'science',
+      subcategoryId: 'physics',
+    })).rejects.toMatchObject({ code: 'GENERATOR_TOPIC_MISMATCH' });
+  });
+
+  it('fails closed when semantic topic verification is uncertain', async () => {
+    respondWithTopicVerdict(
+      { ...structuredQuestion, category: 'science', subcategoryId: 'physics' },
+      'UNCERTAIN',
+    );
+
+    await expect(adapter.generate({
+      ...input,
+      category: 'science',
+      subcategoryId: 'physics',
+    })).rejects.toMatchObject({ code: 'GENERATOR_TOPIC_UNCERTAIN' });
+  });
+
+  it('fails closed when the topic verifier provider is unavailable', async () => {
+    fetchMock
+      .mockResolvedValueOnce(providerResponse({
+        ...structuredQuestion,
+        category: 'science',
+        subcategoryId: 'physics',
+      }))
+      .mockResolvedValueOnce({ ok: false, status: 503 });
+
+    await expect(adapter.generate({
+      ...input,
+      category: 'science',
+      subcategoryId: 'physics',
+    })).rejects.toMatchObject({
+      code: 'GENERATOR_TOPIC_VERIFIER_PROVIDER_HTTP_ERROR',
+    });
   });
 
   it('rejects a question when the provider omits or changes the selected subcategory', async () => {
