@@ -36,3 +36,39 @@ groups:
         annotations:
           summary: NEXIRA 1vAI worker polling errors detected
           description: A worker polling loop failed. Inspect backend logs and database availability.
+
+      - alert: NexiraQuickBattleProviderFailures
+        expr: increase(nexira_ai_provider_requests_total{mode="quick_battle",outcome="error"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: NEXIRA Quick Battle AI provider requests are failing
+          description: Quick Battle generation or judging provider errors were observed. Inspect sanitized backend logs.
+
+      - alert: NexiraQuickBattleWorkerHeartbeatMissing
+        expr: time() - nexira_ai_worker_last_poll_timestamp_seconds{mode="quick_battle"} > 60
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: NEXIRA Quick Battle worker heartbeat is stale
+          description: A Quick Battle worker has not entered its polling loop for more than one minute.
+
+      - alert: NexiraQuickBattleWorkerPollingErrors
+        expr: increase(nexira_ai_worker_poll_errors_total{mode="quick_battle"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: NEXIRA Quick Battle worker polling errors detected
+          description: A Quick Battle worker polling loop failed. Inspect sanitized backend logs.
+
+      - alert: NexiraQuickBattleLifecycleVoidEvents
+        expr: increase(nexira_quick_battle_lifecycle_events_total{event="match_voided"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: NEXIRA Quick Battle technical void detected
+          description: One or more Quick Battle matches were voided. Inspect the bounded void reason code in sanitized backend logs.
