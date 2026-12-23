@@ -7,10 +7,13 @@ type MetricsComponent =
   | 'qb_round_finalizer' | 'qb_result_finalizer';
 type Outcome = 'success' | 'error';
 type LifecycleEvent = 'match_voided' | 'result_finalized' | 'round_completed';
-const COMPONENTS: Record<MetricsMode, MetricsComponent[]> = {
+const PROVIDER_COMPONENTS: Record<MetricsMode, Array<'question_generator' | 'ai_opponent' | 'ai_judge'>> = {
+  '1vai': ['question_generator', 'ai_opponent', 'ai_judge'],
+  quick_battle: ['question_generator', 'ai_judge'],
+};
+const WORKER_COMPONENTS: Record<MetricsMode, MetricsComponent[]> = {
   '1vai': ['question_generator', 'ai_opponent', 'ai_judge'],
   quick_battle: [
-    'question_generator', 'ai_judge',
     'qb_question_generator', 'qb_round_publisher', 'qb_answer_judge',
     'qb_round_finalizer', 'qb_result_finalizer',
   ],
@@ -76,8 +79,8 @@ export class AiOperationalMetricsService {
       '# HELP nexira_ai_provider_requests_total AI provider calls by mode, component and outcome.',
       '# TYPE nexira_ai_provider_requests_total counter',
     ];
-    for (const mode of Object.keys(COMPONENTS) as MetricsMode[]) {
-      for (const component of COMPONENTS[mode]) {
+    for (const mode of Object.keys(PROVIDER_COMPONENTS) as MetricsMode[]) {
+      for (const component of PROVIDER_COMPONENTS[mode]) {
         for (const outcome of ['success', 'error'] as const) {
           lines.push(`nexira_ai_provider_requests_total{mode="${mode}",component="${component}",outcome="${outcome}"} ${this.providerCalls.get(`${mode}|${component}|${outcome}`) ?? 0}`);
         }
