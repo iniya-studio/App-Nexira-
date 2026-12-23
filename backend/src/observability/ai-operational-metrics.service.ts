@@ -90,8 +90,8 @@ export class AiOperationalMetricsService {
       '# HELP nexira_ai_provider_request_duration_seconds AI provider request duration.',
       '# TYPE nexira_ai_provider_request_duration_seconds histogram',
     );
-    for (const mode of Object.keys(COMPONENTS) as MetricsMode[]) {
-      for (const component of COMPONENTS[mode]) {
+    for (const mode of Object.keys(PROVIDER_COMPONENTS) as MetricsMode[]) {
+      for (const component of PROVIDER_COMPONENTS[mode]) {
         const key = `${mode}|${component}`;
         for (const bucket of BUCKETS_SECONDS) {
           lines.push(`nexira_ai_provider_request_duration_seconds_bucket{mode="${mode}",component="${component}",le="${bucket}"} ${this.durationBuckets.get(`${key}|${bucket}`) ?? 0}`);
@@ -105,8 +105,8 @@ export class AiOperationalMetricsService {
       '# HELP nexira_ai_worker_last_poll_timestamp_seconds Unix timestamp of the most recent worker poll.',
       '# TYPE nexira_ai_worker_last_poll_timestamp_seconds gauge',
     );
-    for (const mode of Object.keys(COMPONENTS) as MetricsMode[]) {
-      for (const component of COMPONENTS[mode]) {
+    for (const mode of Object.keys(WORKER_COMPONENTS) as MetricsMode[]) {
+      for (const component of WORKER_COMPONENTS[mode]) {
         lines.push(`nexira_ai_worker_last_poll_timestamp_seconds{mode="${mode}",component="${component}"} ${this.lastPollSeconds.get(`${mode}|${component}`) ?? 0}`);
       }
     }
@@ -114,8 +114,8 @@ export class AiOperationalMetricsService {
       '# HELP nexira_ai_worker_poll_errors_total Worker polling-loop errors.',
       '# TYPE nexira_ai_worker_poll_errors_total counter',
     );
-    for (const mode of Object.keys(COMPONENTS) as MetricsMode[]) {
-      for (const component of COMPONENTS[mode]) {
+    for (const mode of Object.keys(WORKER_COMPONENTS) as MetricsMode[]) {
+      for (const component of WORKER_COMPONENTS[mode]) {
         lines.push(`nexira_ai_worker_poll_errors_total{mode="${mode}",component="${component}"} ${this.workerPollErrors.get(`${mode}|${component}`) ?? 0}`);
       }
     }
