@@ -82,7 +82,20 @@ jobs:
         run: gh api --method POST "user/codespaces/${{ steps.resolve.outputs.name }}/start"
 
       - name: Wait for Codespace availability
-        
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 30); do
+            STATE="$(gh codespace view --codespace "${{ steps.resolve.outputs.name }}" --json state --jq '.state')"
+            echo "Codespace state: $STATE (attempt $attempt/30)"
+            if [[ "$STATE" == "Available" ]]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error title=Codespace startup timeout::Codespace did not become Available within five minutes."
+          exit 1
+
       - name: Diagnose Codespaces connection details
         shell: bash
         env:
@@ -115,7 +128,7 @@ jobs:
           MISSING="$(jq -r '
             . as $doc
             | ["connect_access_token","manage_ports_access_token","service_uri","tunnel_id","cluster_id","domain"]
-            | map(select(($doc[.] // "") == ""))
+            | map(select((($doc[.] // null) | type) != "string" or (($doc[.] // "") | length == 0)))
             | join(", ")
           ' "$BODY")"
 
