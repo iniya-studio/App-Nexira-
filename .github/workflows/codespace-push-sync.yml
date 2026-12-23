@@ -126,9 +126,19 @@ jobs:
           fi
 
           MISSING="$(jq -r '
-            . as $doc
-            | ["connect_access_token","manage_ports_access_token","service_uri","tunnel_id","cluster_id","domain"]
-            | map(select((($doc[.] // null) | type) != "string" or (($doc[.] // "") | length == 0)))
+            (.connection.tunnelProperties // {}) as $tp
+            | [
+                "connectAccessToken",
+                "managePortsAccessToken",
+                "serviceUri",
+                "tunnelId",
+                "clusterId",
+                "domain"
+              ]
+            | map(select(
+                (($tp[.] // null) | type) != "string"
+                or (($tp[.] // "") | length == 0)
+              ))
             | join(", ")
           ' "$BODY")"
 
