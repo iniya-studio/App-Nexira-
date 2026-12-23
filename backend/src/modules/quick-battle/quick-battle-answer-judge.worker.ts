@@ -131,10 +131,11 @@ export class QuickBattleAnswerJudgeWorker implements OnModuleInit, OnModuleDestr
           where: { id: item.roundId, completedAt: null, voidedAt: null },
           data: { voidedAt: now, voidReason: 'JUDGE_RETRY_EXHAUSTED' },
         });
-        await tx.quickBattleMatch.updateMany({
+        const voided = await tx.quickBattleMatch.updateMany({
           where: { id: item.matchId, status: { in: [QuickBattleStatus.READY, QuickBattleStatus.ACTIVE] } },
           data: { status: QuickBattleStatus.VOIDED, voidedAt: now, voidReason: 'JUDGE_RETRY_EXHAUSTED' },
         });
+        if (voided.count > 0) this.metrics?.recordLifecycleEvent('match_voided');
         await tx.quickBattleQuestionJob.updateMany({
           where: { matchId: item.matchId, status: { in: ['PENDING', 'PROCESSING'] } },
           data: {
@@ -273,10 +274,11 @@ export class QuickBattleAnswerJudgeWorker implements OnModuleInit, OnModuleDestr
           where: { id: claim.roundId, completedAt: null, voidedAt: null },
           data: { voidedAt: now, voidReason: 'JUDGE_RETRY_EXHAUSTED' },
         });
-        await tx.quickBattleMatch.updateMany({
+        const voided = await tx.quickBattleMatch.updateMany({
           where: { id: claim.matchId, status: { in: [QuickBattleStatus.READY, QuickBattleStatus.ACTIVE] } },
           data: { status: QuickBattleStatus.VOIDED, voidedAt: now, voidReason: 'JUDGE_RETRY_EXHAUSTED' },
         });
+        if (voided.count > 0) this.metrics?.recordLifecycleEvent('match_voided');
         await tx.quickBattleQuestionJob.updateMany({
           where: { matchId: claim.matchId, status: { in: ['PENDING', 'PROCESSING'] } },
           data: {
