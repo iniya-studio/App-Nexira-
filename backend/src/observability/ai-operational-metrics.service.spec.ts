@@ -26,4 +26,24 @@ describe('AiOperationalMetricsService', () => {
     expect(output).toContain('nexira_ai_worker_last_poll_timestamp_seconds{mode="1vai",component="question_generator"}');
     expect(output).toContain('nexira_ai_worker_poll_errors_total{mode="1vai",component="question_generator"} 1');
   });
+  it('records Quick Battle provider calls, all five worker heartbeats, and bounded lifecycle events', async () => {
+    await service.trackProviderCall('question_generator', async () => 'ok', 'quick_battle');
+    await expect(service.trackProviderCall('ai_judge', async () => {
+      throw new Error('participant response must never become a label');
+    }, 'quick_battle')).rejects.toThrow('participant response must never become a label');
+    for (const component of ['qb_question_generator', 'qb_round_publisher', 'qb_answer_judge', 'qb_round_finalizer', 'qb_result_finalizer'] as const) {
+      service.markWorkerPoll(component, 'quick_battle');
+    }
+    service.recordWorkerPollError('qb_answer_judge', 'quick_battle');
+    service.recordLifecycleEvent('match_voided');
+    service.recordLifecycleEvent('result_finalized');
+    const output = service.renderPrometheus();
+    expect(output).toContain('nexira_ai_provider_requests_total{mode="quick_battle",component="question_generator",outcome="success"} 1');
+    expect(output).toContain('nexira_ai_provider_requests_total{mode="quick_battle",component="ai_judge",outcome="error"} 1');
+    expect(output).toContain('nexira_ai_worker_last_poll_timestamp_seconds{mode="quick_battle",component="qb_result_finalizer"}');
+    expect(output).toContain('nexira_ai_worker_poll_errors_total{mode="quick_battle",component="qb_answer_judge"} 1');
+    expect(output).toContain('nexira_quick_battle_lifecycle_events_total{event="match_voided"} 1');
+    expect(output).toContain('nexira_quick_battle_lifecycle_events_total{event="result_finalized"} 1');
+    expect(output).not.toContain('participant response');
+  });
 });
