@@ -82,19 +82,50 @@ jobs:
         run: gh api --method POST "user/codespaces/${{ steps.resolve.outputs.name }}/start"
 
       - name: Wait for Codespace availability
+        
+      - name: Diagnose Codespaces connection details
         shell: bash
+        env:
+          CODESPACE_NAME: ${{ steps.resolve.outputs.name }}
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 30); do
-            STATE="$(gh codespace view --codespace "${{ steps.resolve.outputs.name }}" --json state --jq '.state')"
-            echo "Codespace state: $STATE (attempt $attempt/30)"
-            if [[ "$STATE" == "Available" ]]; then
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error title=Codespace startup timeout::Codespace did not become Available within five minutes."
-          exit 1
+          BODY="$(mktemp)"
+          trap 'rm -f "$BODY"' EXIT
+
+          request() {
+            local url="$1"
+            local output_file="$2"
+            printf 'header = "Accept: application/vnd.github+json"\nheader = "Authorization: Bearer %s"\n' "$GH_TOKEN" |
+              curl --silent --show-error --output "$output_file" --write-out '%{http_code}' --config - "$url"
+          }
+
+          BASE_URL="https://api.github.com/user/codespaces/$CODESPACE_NAME"
+
+          A_STATUS="$(request "$BASE_URL" "$BODY")"
+          echo "Public details endpoint HTTP: $A_STATUS"
+
+          B_STATUS="$(request "$BASE_URL?internal=true&refresh=true" "$BODY")"
+          echo "Internal connection-details endpoint HTTP: $B_STATUS"
+
+          if [[ "$B_STATUS" != "200" ]]; then
+            echo "::error title=Connection details unavailable::The internal Codespaces endpoint did not return HTTP 200."
+            exit 1
+          fi
+
+          MISSING="$(jq -r '
+            . as $doc
+            | ["connect_access_token","manage_ports_access_token","service_uri","tunnel_id","cluster_id","domain"]
+            | map(select(($doc[.] // "") == ""))
+            | join(", ")
+          ' "$BODY")"
+
+          if [[ -n "$MISSING" ]]; then
+            echo "::error title=Incomplete connection details::Missing fields: $MISSING"
+            exit 1
+          fi
+
+          echo "All six required connection fields are present."
+
 
       - name: Execute guarded fast-forward synchronization
         shell: bash
