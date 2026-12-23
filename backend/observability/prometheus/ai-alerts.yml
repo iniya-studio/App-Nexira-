@@ -72,3 +72,12 @@ groups:
         annotations:
           summary: NEXIRA Quick Battle technical void detected
           description: One or more Quick Battle matches were voided. Inspect the bounded void reason code in sanitized backend logs.
+
+      - alert: NexiraQuickBattleProviderHighP95Latency
+        expr: histogram_quantile(0.95, sum by (le, component) (rate(nexira_ai_provider_request_duration_seconds_bucket{mode="quick_battle"}[5m]))) > 8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: NEXIRA Quick Battle AI provider latency is elevated
+          description: The Quick Battle generation or judging component p95 provider latency exceeded eight seconds for five minutes.
