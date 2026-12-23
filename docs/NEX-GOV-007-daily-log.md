@@ -2028,3 +2028,16 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **تغییر Production:** شرط NODE_ENV !== 'test' از مسیر QuickBattleService.submitAnswer حذف شد. Rate Limit همچنان فقط وقتی اعمال می‌شود که MatchRateLimitService تزریق شده باشد؛ در Production این سرویس در QuickBattleModule ثبت است. تست‌های قدیمی که سرویس limiter را تزریق نمی‌کنند، رفتار قبلی خود را حفظ می‌کنند.
 - **آزمون‌های افزوده‌شده:** آزمون PostgreSQL برای محدودیت ساخت مسابقه و پاسخ، پاسخ HTTP 429 پس از عبور از آستانه، شمارنده پایدار در جدول MatchRateLimit و حفظ idempotent replay بدون مصرف سهمیه جدید. پاک‌سازی bucketهای مختص کاربران تست نیز به lifecycle تست افزوده شد.
 - **مرز پذیرش:** این تغییر و آزمون‌ها هنوز اجرا و تأیید CI نشده‌اند؛ بنابراین GAP-SEC004-02 **باز** می‌ماند و هیچ ادعای بسته‌شدن وجود ندارد. پس از اجرای Backend CI باید نتیجه job، لاگ تست‌های PostgreSQL و SHA دقیق commit بررسی شود.
+
+
+
+### 2026-12-23 — تکمیل و بستن GAP-SEC004-02: Rate Limit مسیرهای Quick Battle
+
+- **وضعیت:** بسته‌شده با شواهد کد، آزمون PostgreSQL و Backend CI.
+- **تغییر Production:** در commit `c9110bb1692ffce5e936b01aaf40eb1ae0c99fa2` شرط bypass مبتنی بر `NODE_ENV=test` از مسیر `QuickBattleService.submitAnswer` حذف شد؛ در صورت تزریق `MatchRateLimitService` محدودسازی پاسخ اجرا می‌شود. `QuickBattleModule` این سرویس را در مسیر واقعی ثبت می‌کند.
+- **آزمون مستقیم Quick Battle:** فایل `quick-battle-question-generation.integration.spec.ts` در PostgreSQL مسیر ساخت را تا HTTP 429 و ثبت شمارنده آزموده است؛ مسیر پاسخ نیز HTTP 429 پس از عبور از آستانه، ثبت شمارنده و حفظ idempotent replay بدون attempt اضافه را آزموده است. نتیجه CI: 20 تست از 20 تست موفق.
+- **جداسازی scopeها برای principal یکسان:** فایل `backend/src/common/rate-limit/match-rate-limit.integration.spec.ts` جداسازی create و answer را با principal یکسان اثبات می‌کند و سپس استقلال هر شش scope سه حالت بازی (1v1، 1vAI و Quick Battle) را بررسی می‌کند. در CI هر 3 تست این suite موفق بوده‌اند؛ از جمله تست صریح `isolates create and answer counters across all three game modes`.
+- **شواهد CI:** Backend CI #1524، Run ID `51261846775`، Job ID `158345571154`، وضعیت `completed / success`. لاگ همان job اجرای موفق هر دو suite را نشان می‌دهد: `match-rate-limit.integration.spec.ts` با 3/3 و `quick-battle-question-generation.integration.spec.ts` با 20/20. سایر مراحل Backend Quality Checks نیز موفق‌اند.
+- **مرز:** این پذیرش، اعمال و جداسازی سهمیه‌ها در کد و PostgreSQL CI را اثبات می‌کند؛ آزمون فشار/ظرفیت Production یا پذیرش سرویس‌های زنده موضوع این GAP نیست و در شکاف‌های مستقل ثبت‌شده باقی می‌ماند.
+- **تصمیم:** GAP-SEC004-02 بسته شد. GAP-SEC004-03 و GAP-SEC004-04 همچنان باز هستند و طبق ترتیب توافق‌شده، فقط GAP-SEC004-03 گام بعدی خواهد بود؛ SEC-005 هنوز شروع نمی‌شود.
+- **پیوند شواهد:** [Backend CI #1524](https://github.com/iniya-studio/App-Nexira-/actions/runs/51261846775) · [Commit](https://github.com/iniya-studio/App-Nexira-/commit/c9110bb1692ffce5e936b01aaf40eb1ae0c99fa2)
