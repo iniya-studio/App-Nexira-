@@ -155,8 +155,13 @@ jobs:
         run: |
           set -euo pipefail
           DEBUG_LOG="$RUNNER_TEMP/nexira-codespace-ssh-debug.log"
-          if ! gh codespace ssh --debug --debug-file "$DEBUG_LOG" --codespace "${{ steps.resolve.outputs.name }}" -- \
-            bash -lc 'cd /workspaces/App-Nexira- && exec bash -s "$1"' _ "$EVENT_SHA" \
+          REMOTE_COMMAND="cd /workspaces/App-Nexira- && exec bash -s '$EVENT_SHA'"
+
+          if ! gh codespace ssh \
+            --debug \
+            --debug-file "$DEBUG_LOG" \
+            --codespace "${{ steps.resolve.outputs.name }}" \
+            -- "$REMOTE_COMMAND" \
             < .github/scripts/codespace-fast-forward-sync.sh; then
             echo "::error title=Codespace SSH synchronization failed::The guarded sync script did not complete. SSH diagnostics are attached below."
             if [[ -f "$DEBUG_LOG" ]]; then
