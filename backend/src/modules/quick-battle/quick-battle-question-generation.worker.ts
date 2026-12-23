@@ -269,7 +269,7 @@ export class QuickBattleQuestionGenerationWorker
             AND "leaseAt" <= clock_timestamp() - (${STALE_LEASE_SECONDS} * INTERVAL '1 second')
         `;
         if (failed > 0) {
-          await tx.$executeRaw`
+          const voided = await tx.$executeRaw`
             UPDATE "QuickBattleMatch"
             SET "status" = 'VOIDED',
                 "voidedAt" = clock_timestamp(),
@@ -277,6 +277,7 @@ export class QuickBattleQuestionGenerationWorker
             WHERE "id" = ${job.matchId}::uuid
               AND "status" IN ('PREPARING', 'READY', 'ACTIVE')
           `;
+          if (voided > 0) this.metrics?.recordLifecycleEvent('match_voided');
         }
       }
 
@@ -382,7 +383,8 @@ export class QuickBattleQuestionGenerationWorker
           where: { id: claim.id },
           data: { status: 'CANCELLED', leaseId: null, leaseAt: null, completedAt: now, lastErrorCode: 'GENERATOR_SETTINGS_MISMATCH' },
         });
-        await tx.$executeRaw`UPDATE "QuickBattleMatch" SET "status" = 'VOIDED', "voidedAt" = clock_timestamp(), "voidReason" = 'GENERATION_CONTEXT_MISMATCH' WHERE "id" = ${claim.matchId}::uuid AND "status" IN ('PREPARING', 'READY', 'ACTIVE')`;
+        const voided = await tx.$executeRaw`UPDATE "QuickBattleMatch" SET "status" = 'VOIDED', "voidedAt" = clock_timestamp(), "voidReason" = 'GENERATION_CONTEXT_MISMATCH' WHERE "id" = ${claim.matchId}::uuid AND "status" IN ('PREPARING', 'READY', 'ACTIVE')`;
+        if (voided > 0) this.metrics?.recordLifecycleEvent('match_voided');
         return;
       }
 
@@ -519,7 +521,7 @@ export class QuickBattleQuestionGenerationWorker
             lastErrorCode: errorCode,
           },
         });
-        await tx.quickBattleMatch.updateMany({
+        const voided = await tx.quickBattleMatch.updateMany({
           where: {
             id: current.matchId,
             status: { in: [QuickBattleStatus.PREPARING, QuickBattleStatus.READY, QuickBattleStatus.ACTIVE] },
@@ -530,6 +532,7 @@ export class QuickBattleQuestionGenerationWorker
             voidReason: 'QUESTION_GENERATION_EXHAUSTED',
           },
         });
+        if (voided.count > 0) this.metrics?.recordLifecycleEvent('match_voided');
         return;
       }
 
