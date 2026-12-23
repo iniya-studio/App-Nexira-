@@ -96,18 +96,19 @@ jobs:
           echo "::error title=Codespace startup timeout::Codespace did not become Available within five minutes."
           exit 1
 
-      - name: Transfer the guarded sync script
-        run: |
-          gh codespace cp --codespace "${{ steps.resolve.outputs.name }}" \
-            .github/scripts/codespace-fast-forward-sync.sh \
-            remote:/tmp/nexira-codespace-fast-forward-sync.sh
-
       - name: Execute guarded fast-forward synchronization
         shell: bash
         run: |
           set -euo pipefail
-          gh codespace ssh --codespace "${{ steps.resolve.outputs.name }}" -- \
-            bash /tmp/nexira-codespace-fast-forward-sync.sh "$EVENT_SHA"
+          DEBUG_LOG="$RUNNER_TEMP/nexira-codespace-ssh-debug.log"
+          if ! gh codespace ssh --debug --debug-file "$DEBUG_LOG" --codespace "${{ steps.resolve.outputs.name }}" -- \
+            bash -s "$EVENT_SHA" < .github/scripts/codespace-fast-forward-sync.sh; then
+            echo "::error title=Codespace SSH synchronization failed::The guarded sync script did not complete. SSH diagnostics are attached below."
+            if [[ -f "$DEBUG_LOG" ]]; then
+              sed -E 's/(token|authorization|password|private[_ -]?key)([=: ]+)[^ ]+/\\1\\2[REDACTED]/Ig' "$DEBUG_LOG" | tail -n 100
+            fi
+            exit 1
+          fi
 
       - name: Restore stopped state when this workflow started the Codespace
         if: always() && steps.resolve.outputs.was_stopped == 'true'
