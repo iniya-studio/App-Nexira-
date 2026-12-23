@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { AnswerStatus, JudgeDecision, JudgeStatus, Prisma, QuickBattleStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import {
   FREE_TEXT_ANSWER_JUDGE,
   FreeTextAnswerJudge,
@@ -22,6 +23,7 @@ export class QuickBattleAnswerJudgeWorker implements OnModuleInit, OnModuleDestr
   constructor(
     private readonly prisma: PrismaService,
     @Inject(FREE_TEXT_ANSWER_JUDGE) private readonly judge: FreeTextAnswerJudge,
+    @Optional() private readonly metrics?: AiOperationalMetricsService,
   ) {}
 
   onModuleInit(): void {
@@ -63,13 +65,21 @@ export class QuickBattleAnswerJudgeWorker implements OnModuleInit, OnModuleDestr
         await this.releaseClaim(claim, 'JUDGE_LOCALE_RENDERING_MISSING');
         return true;
       }
-      const result = await this.judge.judge({
+      const result = await (this.metrics
+        ? this.metrics.trackProviderCall('ai_judge', () => this.judge.judge({
         canonicalQuestion: prompt,
         language: answer.match.language,
         expectedAnswer,
         gradingRubric: rubric as Prisma.JsonValue,
         participantResponse: answer.responseText ?? '',
-      });
+      }), 'quick_battle')
+        : this.judge.judge({
+          canonicalQuestion: prompt,
+          language: answer.match.language,
+          expectedAnswer,
+          gradingRubric: rubric as Prisma.JsonValue,
+          participantResponse: answer.responseText ?? '',
+        }));
       if (result.decision === JudgeDecision.UNCERTAIN) {
         await this.releaseClaim(claim, 'JUDGE_UNCERTAIN');
       } else {
@@ -297,10 +307,12 @@ export class QuickBattleAnswerJudgeWorker implements OnModuleInit, OnModuleDestr
     if (this.polling) return;
     this.polling = true;
     try {
+      this.metrics?.markWorkerPoll('qb_answer_judge', 'quick_battle');
       for (let index = 0; index < MAX_JOBS_PER_POLL; index += 1) {
         if (!(await this.runOnce())) break;
       }
     } catch (error) {
+      this.metrics?.recordWorkerPollError('qb_answer_judge', 'quick_battle');
       this.logger.error('Quick Battle AI Judge polling failed',
         error instanceof Error ? error.message : 'Unknown error');
     } finally {
