@@ -2041,3 +2041,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز:** این پذیرش، اعمال و جداسازی سهمیه‌ها در کد و PostgreSQL CI را اثبات می‌کند؛ آزمون فشار/ظرفیت Production یا پذیرش سرویس‌های زنده موضوع این GAP نیست و در شکاف‌های مستقل ثبت‌شده باقی می‌ماند.
 - **تصمیم:** GAP-SEC004-02 بسته شد. GAP-SEC004-03 و GAP-SEC004-04 همچنان باز هستند و طبق ترتیب توافق‌شده، فقط GAP-SEC004-03 گام بعدی خواهد بود؛ SEC-005 هنوز شروع نمی‌شود.
 - **پیوند شواهد:** [Backend CI #1524](https://github.com/iniya-studio/App-Nexira-/actions/runs/51261846775) · [Commit](https://github.com/iniya-studio/App-Nexira-/commit/c9110bb1692ffce5e936b01aaf40eb1ae0c99fa2)
+
+
+### 2026-12-23 — تکمیل و بستن GAP-SEC004-03: Observability اختصاصی Quick Battle
+
+- **وضعیت:** بسته‌شده با شواهد کد، آزمون و Backend CI.
+- **Instrumentation Workerها:** هر پنج Worker مسیر Quick Battle دارای heartbeat در polling loop و ثبت خطای polling هستند: question generator، round publisher، answer judge، round finalizer و result finalizer.
+- **Provider metrics:** فراخوانی‌های Question Generator و AI Judge در حالت Quick Battle با شمارش outcome و histogram تأخیر ثبت می‌شوند.
+- **Lifecycle metrics:** رویدادهای محدود و ثابت `match_voided`، `round_completed` و `result_finalized` ثبت می‌شوند.
+- **محدودیت cardinality و محرمانگی:** labelها فقط از mode/component/outcome/eventهای ثابت استفاده می‌کنند؛ شناسه یا محتوای کاربر، مسابقه، سؤال، پاسخ، locale، خطای Provider یا credential به label تبدیل نمی‌شود.
+- **Scrape format و آزمون:** `AiOperationalMetricsService.renderPrometheus()` خروجی Prometheus text format تولید می‌کند. آزمون `src/observability/ai-operational-metrics.service.spec.ts` هر پنج heartbeat، خطای polling، Provider outcome/latency، lifecycle eventها و عدم افشای متن خطا در label را پوشش می‌دهد؛ در Backend CI #1545 نتیجه این suite برابر 3/3 موفق ثبت شده است.
+- **شواهد CI:** Backend CI #1545، Run ID `51265957411`، Job ID `158359019798`، وضعیت `completed / success`؛ اجرای کامل Backend Quality Checks، build، test، lint، staging Compose validation و staging image build موفق بوده است. این اجرا روی commit `7800668e9a8b771eb5b2c6842a0b84cf35beaca6` انجام شده است.
+- **مرز پذیرش:** وجود کد، آزمون و alert rules در مخزن اثبات شده است؛ scrape واقعی Prometheus، اجرای Alertmanager و تحویل notification در محیط مقصد همچنان وابسته به استقرار و تنظیمات زنده است و با این GAP بسته نمی‌شود.
+- **تصمیم:** GAP-SEC004-03 بسته شد. GAP-SEC004-04 همچنان باز است و گام بعدی مستقل SEC-004 خواهد بود.
+- **پیوند شواهد:** [Backend CI #1545](https://github.com/iniya-studio/App-Nexira-/actions/runs/51265957411) · [Commit](https://github.com/iniya-studio/App-Nexira-/commit/7800668e9a8b771eb5b2c6842a0b84cf35beaca6)
