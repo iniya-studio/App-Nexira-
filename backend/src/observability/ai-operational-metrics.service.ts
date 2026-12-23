@@ -5,6 +5,7 @@ type MetricsComponent =
   | 'question_generator' | 'ai_opponent' | 'ai_judge'
   | 'qb_question_generator' | 'qb_round_publisher' | 'qb_answer_judge'
   | 'qb_round_finalizer' | 'qb_result_finalizer';
+type ProviderComponent = 'question_generator' | 'ai_opponent' | 'ai_judge';
 type Outcome = 'success' | 'error';
 type LifecycleEvent = 'match_voided' | 'result_finalized' | 'round_completed';
 const PROVIDER_COMPONENTS: Record<MetricsMode, Array<'question_generator' | 'ai_opponent' | 'ai_judge'>> = {
@@ -32,10 +33,13 @@ export class AiOperationalMetricsService {
   private readonly lifecycleEvents = new Map<LifecycleEvent, number>();
 
   async trackProviderCall<T>(
-    component: 'question_generator' | 'ai_judge',
+    component: ProviderComponent,
     operation: () => Promise<T>,
     mode: MetricsMode = '1vai',
   ): Promise<T> {
+    if (!PROVIDER_COMPONENTS[mode].includes(component)) {
+      throw new Error('AI_PROVIDER_COMPONENT_NOT_ALLOWED_FOR_MODE');
+    }
     const started = Date.now();
     let outcome: Outcome = 'success';
     try {
