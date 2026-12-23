@@ -252,6 +252,8 @@ Work that can be completed without live services remains in the current engineer
 - Review authorization and ownership checks, input bounds, idempotency, rate limits and abuse controls.
 - Add deterministic tests for adversarial requests, repeated submissions, state-transition races, worker failure/recovery and cross-mode isolation.
 - Add local/CI load and concurrency tests with documented capacity targets where feasible.
+- **Initial Quick Battle capacity objective (owner-approved, 2026-12-23):** validate 100 simultaneously active matches as the baseline target. Use staged load levels of 25, 50 and 100 active matches; run 200 as a stress-test level, not as a guaranteed capacity commitment. Beyond 200, increase load progressively to discover the saturation point where latency, error rate, queue lag or database pressure breaches the acceptance limits.
+- This is a test objective, not a claim about current or production capacity. The load profile must model the ten-round lifecycle, answer submissions, worker polling/finalization, and AI generation/judging pressure. Record the test environment (CPU, memory, PostgreSQL and worker configuration), request throughput, p50/p95/p99 latency, error rate, queue lag, database connection/lock pressure and resource utilization. Define numeric latency/error SLO thresholds against the measured and approved deployment profile before declaring the 100-match target passed; do not infer capacity from concurrency/race integration tests alone.
 - Ensure structured operational events, stable error codes and safe logging are defined and tested.
 Only production monitoring, real-provider behavior, deployed-service capacity and live incident/recovery drills require the later operational environment.
 
