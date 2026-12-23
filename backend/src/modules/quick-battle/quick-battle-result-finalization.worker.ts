@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@ne
 import { NotificationsService } from '../notifications/notifications.service';
 import { QuickBattleStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import {
   calculateQuickBattleRoundScore,
   QuickBattleScoringIntegrityError,
@@ -22,7 +23,7 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
   private timer?: ReturnType<typeof setInterval>;
   private polling = false;
 
-  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly notifications?: NotificationsService, @Optional() private readonly metrics?: AiOperationalMetricsService) {}
 
   onModuleInit(): void {
     void this.poll();
@@ -211,10 +212,12 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
     if (this.polling) return;
     this.polling = true;
     try {
+      this.metrics?.markWorkerPoll('qb_result_finalizer', 'quick_battle');
       for (let index = 0; index < 20; index += 1) {
         if (!(await this.runOnce())) break;
       }
     } catch (error) {
+      this.metrics?.recordWorkerPollError('qb_result_finalizer', 'quick_battle');
       this.logger.error('Quick Battle result finalization failed',
         error instanceof Error ? error.message : 'Unknown error');
     } finally {
