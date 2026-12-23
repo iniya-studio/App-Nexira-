@@ -2,7 +2,7 @@
 
 ## Scope
 
-This package covers the 1vAI runtime components only: `question_generator`, `ai_opponent`, and `ai_judge`. Quick Battle is intentionally outside this SEC-003 scope and belongs to SEC-004.
+This package exposes operational metrics for both 1vAI and Quick Battle. The 1vAI metrics are owned by SEC-003; Quick Battle worker and lifecycle metrics are owned by SEC-004.
 
 The backend exposes Prometheus text format at `GET /metrics`. The endpoint requires the exact `Authorization: Bearer <token>` header and fails closed when `METRICS_BEARER_TOKEN` is missing or incorrect. Configure a high-entropy token in deployment secret storage; never commit it or put it in a client build. Restrict network access to the metrics endpoint to the monitoring network as a second control.
 
@@ -11,7 +11,7 @@ The backend exposes Prometheus text format at `GET /metrics`. The endpoint requi
 - `nexira_ai_provider_requests_total`: provider calls by fixed component and success/error outcome.
 - `nexira_ai_provider_request_duration_seconds`: provider-call latency histogram with fixed buckets.
 - `nexira_ai_worker_last_poll_timestamp_seconds`: last worker polling-loop heartbeat.
-- `nexira_ai_worker_poll_errors_total`: uncaught worker polling-loop errors.
+- `nexira_ai_worker_poll_errors_total`: uncaught worker polling-loop errors.\n- `nexira_quick_battle_lifecycle_events_total`: bounded Quick Battle lifecycle counters (`match_voided`, `result_finalized`, `round_completed`).\n\nQuick Battle uses fixed `mode=quick_battle` labels and five fixed worker components: `qb_question_generator`, `qb_round_publisher`, `qb_answer_judge`, `qb_round_finalizer`, and `qb_result_finalizer`. Generator and Judge provider calls are tracked for outcome and latency. No match, user, answer, question, locale, response text, provider error message, credential, or request content is used as a label.
 
 Labels are deliberately bounded to the three fixed components, the 1vAI mode, and success/error outcomes. No user, match, answer, question, locale, provider error message, credential, or request content is used as a metric label.
 
@@ -19,7 +19,7 @@ Labels are deliberately bounded to the three fixed components, the 1vAI mode, an
 
 Mount `backend/observability/prometheus/prometheus.yml` as the Prometheus configuration and `backend/observability/prometheus/ai-alerts.yml` at the configured rules path. Mount the same high-entropy token into Prometheus at `/etc/prometheus/secrets/nexira-metrics-token` and set `METRICS_BEARER_TOKEN` on the backend using secret storage. The scrape target `backend:3000` assumes Prometheus and the backend share a private container network; change only the target address if the deployment topology differs. Do not expose Prometheus or the backend metrics route to the public internet.
 
-Alert rules cover provider errors, sustained p95 latency above eight seconds, stale worker heartbeats, and worker polling errors. Route alerts to the operator's configured notification receiver in Alertmanager. The repository provides rules and scrape configuration; actual Prometheus/Alertmanager deployment, receiver credentials, and end-to-end notification delivery must be verified in the target environment before live operational acceptance.
+Alert rules cover 1vAI provider errors, sustained p95 latency above eight seconds, stale worker heartbeats, and worker polling errors. Quick Battle rules additionally cover provider failures, stale worker heartbeats, polling errors, and technical void events. Route alerts to the operator's configured notification receiver in Alertmanager. The repository provides rules and scrape configuration; actual Prometheus/Alertmanager deployment, receiver credentials, and end-to-end notification delivery must be verified in the target environment before live operational acceptance.
 
 ## Operational response
 
