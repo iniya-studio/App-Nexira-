@@ -1,5 +1,5 @@
 import { JudgeDecision, PrincipalType, QuickBattleStatus } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { QuestionGenerationError, QuestionGenerator } from '../match/question-generator.port';
@@ -10,19 +10,34 @@ import { QuickBattleAnswerJudgeWorker } from './quick-battle-answer-judge.worker
 import { QuickBattleRoundFinalizationWorker } from './quick-battle-round-finalization.worker';
 import { FreeTextAnswerJudge, FreeTextJudgeResult, FreeTextJudgeError } from '../match/answer-judge.port';
 import { QuickBattleService } from './quick-battle.service';
+import { MatchRateLimitService } from '../../common/rate-limit/match-rate-limit.service';
 import { QuickBattleResultFinalizationWorker } from './quick-battle-result-finalization.worker';
 
 describe('Quick Battle question generation PostgreSQL integration', () => {
   const prisma = new PrismaService();
   const service = new QuickBattleService(prisma);
+  const rateLimitedService = new QuickBattleService(prisma, new MatchRateLimitService());
   const matchIds: string[] = [];
   const userIds: string[] = [];
+  const rateLimitScopes = ['quick-battle:match-create', 'quick-battle:match-answer'] as const;
+
+  function rateLimitBucketKey(scope: typeof rateLimitScopes[number], principal: AuthenticatedPrincipal) {
+    return createHash('sha256')
+      .update(`nexira:match-rate-limit:v2:${scope}:${principal.principalType}:${principal.principalId}`)
+      .digest('hex');
+  }
 
   beforeAll(async () => {
     await prisma.$connect();
   });
 
   afterEach(async () => {
+    if (userIds.length > 0) {
+      const bucketKeys = userIds.flatMap((principalId) => rateLimitScopes.map((scope) =>
+        rateLimitBucketKey(scope, { principalType: PrincipalType.USER, principalId, sessionId: 'cleanup' }),
+      ));
+      await prisma.matchRateLimit.deleteMany({ where: { bucketKey: { in: bucketKeys } } });
+    }
     if (matchIds.length > 0) {
       const [jobs, rounds] = await Promise.all([
         prisma.quickBattleQuestionJob.findMany({
@@ -988,6 +1003,70 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     });
     expect(voidedMatch.voidedAt).toBeInstanceOf(Date);
     expect(resultCount).toBe(0);
+  });
+
+
+  it('enforces the Quick Battle create limit through the service and returns HTTP 429', async () => {
+    const originalMaximum = process.env.NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE;
+    process.env.NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE = '1';
+    try {
+      const user = await prisma.user.create({
+        data: { username: `quick-battle-rate-create-${randomUUID()}`, displayName: 'Quick Battle Rate Limit User' },
+        select: { id: true },
+      });
+      userIds.push(user.id);
+      const principal: AuthenticatedPrincipal = {
+        principalType: PrincipalType.USER, principalId: user.id, sessionId: randomUUID(),
+      };
+
+      const first = await rateLimitedService.createOrRecover(principal, 'en');
+      matchIds.push(first.id);
+      await prisma.quickBattleMatch.update({
+        where: { id: first.id }, data: { status: QuickBattleStatus.CANCELLED },
+      });
+
+      await expect(rateLimitedService.createOrRecover(principal, 'en'))
+        .rejects.toMatchObject({ status: 429 });
+      await expect(prisma.matchRateLimit.findUniqueOrThrow({
+        where: { bucketKey: rateLimitBucketKey('quick-battle:match-create', principal) },
+      })).resolves.toMatchObject({ attemptCount: 2 });
+    } finally {
+      if (originalMaximum === undefined) delete process.env.NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE;
+      else process.env.NEXIRA_MATCH_CREATE_MAX_ATTEMPTS_PER_MINUTE = originalMaximum;
+    }
+  });
+
+  it('enforces the Quick Battle answer limit while allowing an idempotent replay without another attempt', async () => {
+    const originalMaximum = process.env.NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE;
+    process.env.NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE = '1';
+    try {
+      const { match, principal } = await createRegisteredMatch();
+      const generator: QuestionGenerator = {
+        generate: jest.fn(async (input) => generatedQuestion(input)),
+      };
+      const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
+      for (let index = 0; index < 10; index += 1) await generationWorker.runOnce();
+      await new QuickBattleRoundPublicationWorker(prisma).runOnce(match.id);
+
+      const first = await rateLimitedService.submitAnswer(
+        match.id, 1, principal, 'Mercury', 'quick-battle-rate-answer-001',
+      );
+      await expect(rateLimitedService.submitAnswer(
+        match.id, 1, principal, 'Mercury', 'quick-battle-rate-answer-001',
+      )).resolves.toMatchObject({ answerId: first.answerId, replayed: true });
+
+      await expect(rateLimitedService.submitAnswer(
+        match.id, 1, principal, 'Different answer', 'quick-battle-rate-answer-002',
+      )).rejects.toMatchObject({ status: 429 });
+
+      await expect(prisma.matchRateLimit.findUniqueOrThrow({
+        where: { bucketKey: rateLimitBucketKey('quick-battle:match-answer', principal) },
+      })).resolves.toMatchObject({ attemptCount: 2 });
+      await expect(prisma.quickBattleAnswer.count({ where: { matchId: match.id } })).resolves.toBe(1);
+    } finally {
+      if (originalMaximum === undefined) delete process.env.NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE;
+      else process.env.NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE = originalMaximum;
+    }
   });
 
 });
