@@ -4,12 +4,14 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import {
   Prisma,
   QuickBattleStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import {
   parseQuestionGenerationInput,
 } from '../match/question-generation.context';
@@ -157,6 +159,7 @@ export class QuickBattleQuestionGenerationWorker
     private readonly prisma: PrismaService,
     @Inject(QUESTION_GENERATOR)
     private readonly generator: QuestionGenerator,
+    @Optional() private readonly metrics?: AiOperationalMetricsService,
   ) {}
 
   onModuleInit(): void {
@@ -187,7 +190,9 @@ export class QuickBattleQuestionGenerationWorker
         priorQuestions,
         recentServedQuestions,
       );
-      const generated = validateGeneratedQuestion(await this.generator.generate(input));
+      const generated = validateGeneratedQuestion(await (this.metrics
+        ? this.metrics.trackProviderCall('question_generator', () => this.generator.generate(input), 'quick_battle')
+        : this.generator.generate(input)));
       if (generated.category !== input.category || generated.difficulty !== input.difficulty || generated.canonicalLanguage !== input.language || generated.answerType !== input.answerType || generated.timeLimitSeconds !== input.timeLimitSeconds) {
         throw new QuestionGenerationError('GENERATOR_SETTINGS_MISMATCH', 'Generated question does not match its persisted request');
       }
@@ -549,10 +554,12 @@ export class QuickBattleQuestionGenerationWorker
     if (this.polling) return;
     this.polling = true;
     try {
+      this.metrics?.markWorkerPoll('qb_question_generator', 'quick_battle');
       for (let index = 0; index < MAX_JOBS_PER_POLL; index += 1) {
         if (!(await this.runOnce())) break;
       }
     } catch (error) {
+      this.metrics?.recordWorkerPollError('qb_question_generator', 'quick_battle');
       this.logger.error(
         'Quick Battle question generation polling failed',
         error instanceof Error ? error.message : 'Unknown error',
