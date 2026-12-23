@@ -11,9 +11,12 @@ The backend exposes Prometheus text format at `GET /metrics`. The endpoint requi
 - `nexira_ai_provider_requests_total`: provider calls by fixed component and success/error outcome.
 - `nexira_ai_provider_request_duration_seconds`: provider-call latency histogram with fixed buckets.
 - `nexira_ai_worker_last_poll_timestamp_seconds`: last worker polling-loop heartbeat.
-- `nexira_ai_worker_poll_errors_total`: uncaught worker polling-loop errors.\n- `nexira_quick_battle_lifecycle_events_total`: bounded Quick Battle lifecycle counters (`match_voided`, `result_finalized`, `round_completed`).\n\nQuick Battle uses fixed `mode=quick_battle` labels and five fixed worker components: `qb_question_generator`, `qb_round_publisher`, `qb_answer_judge`, `qb_round_finalizer`, and `qb_result_finalizer`. Generator and Judge provider calls are tracked for outcome and latency. No match, user, answer, question, locale, response text, provider error message, credential, or request content is used as a label.
+- `nexira_ai_worker_poll_errors_total`: uncaught worker polling-loop errors.
+- `nexira_quick_battle_lifecycle_events_total`: bounded Quick Battle lifecycle counters (`match_voided`, `result_finalized`, `round_completed`).
 
-Labels are deliberately bounded to the three fixed components, the 1vAI mode, and success/error outcomes. No user, match, answer, question, locale, provider error message, credential, or request content is used as a metric label.
+Quick Battle uses fixed `mode=quick_battle` labels and five fixed worker components: `qb_question_generator`, `qb_round_publisher`, `qb_answer_judge`, `qb_round_finalizer`, and `qb_result_finalizer`. Generator and Judge provider calls are tracked for outcome and latency. No match, user, answer, question, locale, response text, provider error message, credential, or request content is used as a label.
+
+Labels are deliberately bounded to the fixed mode values (`1vai`, `quick_battle`), fixed component names, success/error outcomes, and the three fixed lifecycle event names. No user, match, answer, question, locale, provider error message, credential, or request content is used as a metric label.
 
 ## Prometheus deployment
 
