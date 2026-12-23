@@ -1,6 +1,7 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { AnswerStatus, JudgeStatus, QuickBattleStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 
 const POLL_INTERVAL_MS = 500;
 const MAX_ROUNDS_PER_POLL = 10;
@@ -12,7 +13,7 @@ export class QuickBattleRoundFinalizationWorker implements OnModuleInit, OnModul
   private timer?: ReturnType<typeof setInterval>;
   private polling = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly metrics?: AiOperationalMetricsService) {}
 
   onModuleInit(): void {
     void this.poll();
@@ -129,10 +130,12 @@ export class QuickBattleRoundFinalizationWorker implements OnModuleInit, OnModul
     if (this.polling) return;
     this.polling = true;
     try {
+      this.metrics?.markWorkerPoll('qb_round_finalizer', 'quick_battle');
       for (let index = 0; index < MAX_ROUNDS_PER_POLL; index += 1) {
         if (!(await this.runOnce())) break;
       }
     } catch (error) {
+      this.metrics?.recordWorkerPollError('qb_round_finalizer', 'quick_battle');
       this.logger.error('Quick Battle round finalization failed',
         error instanceof Error ? error.message : 'Unknown error');
     } finally {
