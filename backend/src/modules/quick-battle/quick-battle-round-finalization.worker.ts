@@ -112,6 +112,7 @@ export class QuickBattleRoundFinalizationWorker implements OnModuleInit, OnModul
         data: { completedAt: now },
       });
       if (completed.count !== 1) return false;
+      this.metrics?.recordLifecycleEvent('round_completed');
 
       if (round.roundNumber === match.roundsTarget) {
         const completedMatch = await tx.quickBattleMatch.updateMany({
