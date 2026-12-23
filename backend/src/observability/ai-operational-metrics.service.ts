@@ -10,6 +10,7 @@ type LifecycleEvent = 'match_voided' | 'result_finalized' | 'round_completed';
 const COMPONENTS: Record<MetricsMode, MetricsComponent[]> = {
   '1vai': ['question_generator', 'ai_opponent', 'ai_judge'],
   quick_battle: [
+    'question_generator', 'ai_judge',
     'qb_question_generator', 'qb_round_publisher', 'qb_answer_judge',
     'qb_round_finalizer', 'qb_result_finalizer',
   ],
