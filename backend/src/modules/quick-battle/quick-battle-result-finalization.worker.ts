@@ -135,6 +135,7 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
             },
           });
           if (voided.count !== 1) throw error;
+          this.metrics?.recordLifecycleEvent('match_voided');
           this.logger.error(`Quick Battle match ${match.id} was voided: ${error.reasonCode}`);
           return false;
         }
@@ -192,6 +193,7 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
           finalizedAt,
         },
       });
+      this.metrics?.recordLifecycleEvent('result_finalized');
       const principalId = match.userId ?? match.guestIdentityId;
       if (principalId) {
         const principalType = match.userId ? 'USER' : 'GUEST';
