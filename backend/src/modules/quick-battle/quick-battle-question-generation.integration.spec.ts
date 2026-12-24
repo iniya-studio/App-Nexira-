@@ -1241,26 +1241,18 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         await sampleDatabase();
       }
 
-      let finalizedResults = await prisma.quickBattleResult.count({
+      latencies.resultFinalization.push(...await runPool(
+        matchCount,
+        workerConcurrency,
+        async (index) => {
+          if (!(await resultFinalizer.runOnce(matches[index].match.id))) {
+            throw new Error('Result finalizer did not finalize every completed match');
+          }
+        },
+      ));
+      const finalizedResults = await prisma.quickBattleResult.count({
         where: { matchId: { in: levelMatchIds } },
       });
-      let resultAttempts = 0;
-      while (finalizedResults < matchCount && resultAttempts < matchCount * 4) {
-        const batch = await Promise.all(Array.from({ length: workerConcurrency }, async () => {
-          const startedAt = performance.now();
-          const processed = await resultFinalizer.runOnce();
-          latencies.resultFinalization.push(performance.now() - startedAt);
-          return processed;
-        }));
-        resultAttempts += batch.length;
-        const updatedCount = await prisma.quickBattleResult.count({
-          where: { matchId: { in: levelMatchIds } },
-        });
-        if (updatedCount === finalizedResults && batch.every((processed) => !processed)) {
-          throw new Error('Result finalization made no progress while completed matches remained');
-        }
-        finalizedResults = updatedCount;
-      }
       expect(finalizedResults).toBe(matchCount);
       await sampleDatabase();
 
