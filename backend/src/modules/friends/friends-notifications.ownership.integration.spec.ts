@@ -183,9 +183,10 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
 
     const list = await http('/notifications', firstToken);
     expect(list.status).toBe(200);
-    expect((await list.json()).notifications.map((item: { id: string }) => item.id))
+    const listBody = await list.json();
+    expect(listBody.notifications.map((item: { id: string }) => item.id))
       .toContain(firstNotification.id);
-    expect((await list.clone().json()).notifications.map((item: { id: string }) => item.id))
+    expect(listBody.notifications.map((item: { id: string }) => item.id))
       .not.toContain(secondNotification.id);
 
     const unread = await http('/notifications/unread-count', firstToken);
