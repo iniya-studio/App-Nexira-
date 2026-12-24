@@ -1100,6 +1100,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     });
 
     const runPool = async (
+      stage: string,
       count: number,
       concurrency: number,
       action: (index: number) => Promise<unknown>,
@@ -1115,7 +1116,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
             await action(index);
           } catch (error) {
             capacityErrors.push({
-              stage: `worker-${workerIndex}`,
+              stage,
               index,
               message: error instanceof Error ? error.message : String(error),
             });
@@ -1206,6 +1207,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       const resultFinalizer = new QuickBattleResultFinalizationWorker(prisma);
 
       latencies.questionGeneration.push(...await runPool(
+        'question-generation',
         matchCount * 10,
         workerConcurrency,
         async () => {
@@ -1221,6 +1223,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
 
       for (let roundNumber = 1; roundNumber <= 10; roundNumber += 1) {
         latencies.roundPublication.push(...await runPool(
+          'round-publication',
           matchCount,
           workerConcurrency,
           async () => {
@@ -1232,6 +1235,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         await sampleDatabase();
 
         latencies.answerSubmission.push(...await runPool(
+          'answer-submission',
           matchCount,
           workerConcurrency,
           async (index) => {
@@ -1247,6 +1251,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         ));
 
         latencies.answerJudging.push(...await runPool(
+          'answer-judging',
           matchCount,
           workerConcurrency,
           async () => {
@@ -1258,6 +1263,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         await sampleDatabase();
 
         latencies.roundFinalization.push(...await runPool(
+          'round-finalization',
           matchCount,
           workerConcurrency,
           async () => {
@@ -1270,6 +1276,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       }
 
       latencies.resultFinalization.push(...await runPool(
+        'result-finalization',
         matchCount,
         workerConcurrency,
         async (index) => {
