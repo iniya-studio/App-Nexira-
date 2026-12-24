@@ -123,7 +123,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
         Authorization: `Bearer ${token}`,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) ?? 'null' }),
     });
   }
 
@@ -188,6 +188,9 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
       .toContain(firstNotification.id);
     expect(listBody.notifications.map((item: { id: string }) => item.id))
       .not.toContain(secondNotification.id);
+    const secondList = await http('/notifications', secondToken);
+    expect((await secondList.json()).notifications.map((item: { id: string }) => item.id))
+      .toContain(secondNotification.id);
 
     const unread = await http('/notifications/unread-count', firstToken);
     expect(await unread.json()).toEqual({ unreadCount: 1 });
