@@ -149,6 +149,18 @@ jobs:
 
           echo "All six required connection fields are present."
 
+      - name: Allow Codespaces SSH tunnel to initialize
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Codespace reports Available; allowing its SSH tunnel to finish initialization."
+          sleep 30
+          STATE="$(gh codespace view --codespace "${{ steps.resolve.outputs.name }}" --json state --jq '.state')"
+          echo "Codespace state after tunnel warm-up: $STATE"
+          if [[ "$STATE" != "Available" ]]; then
+            echo "::error title=Codespace unavailable::Codespace left Available state during SSH tunnel initialization."
+            exit 1
+          fi
 
       - name: Execute guarded fast-forward synchronization
         shell: bash
