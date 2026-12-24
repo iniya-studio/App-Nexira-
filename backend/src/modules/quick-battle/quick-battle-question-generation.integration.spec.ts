@@ -1330,7 +1330,9 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
           systemTotalMemoryMiB: Number((totalmem() / 1024 / 1024).toFixed(2)),
           loadAverage: loadavg(),
         },
-        postgresPeakSamples: dbPeak,
+        postgresCheckpointMaxima: dbPeak,
+        postgresSampleCount: dbSamples.length,
+        postgresSamplingScope: 'Snapshots are taken between processing phases, not continuously during active transactions.',
         measurementScope: 'PostgreSQL-backed service and worker pipeline with deterministic AI provider mocks; not a production or live-provider capacity claim.',
         acceptanceNote: 'Functional integrity is asserted. Performance SLO thresholds must be approved against this baseline before declaring a capacity guarantee.',
       };
