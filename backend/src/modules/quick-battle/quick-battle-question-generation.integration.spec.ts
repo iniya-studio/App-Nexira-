@@ -1128,6 +1128,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     };
 
     for (const matchCount of levels) {
+      const levelErrorStart = capacityErrors.length;
       const levelStartedAt = performance.now();
       const cpuStartedAt = process.cpuUsage();
       const workerConcurrency = matchCount;
@@ -1290,6 +1291,11 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       });
       expect(finalizedResults).toBe(matchCount);
       await sampleDatabase();
+      if (capacityDbSampler) {
+        clearInterval(capacityDbSampler);
+        capacityDbSampler = undefined;
+      }
+      await sampleDatabase();
 
       const finalMatches = await prisma.quickBattleMatch.findMany({
         where: { id: { in: levelMatchIds } },
@@ -1350,8 +1356,8 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         judgedAnswers: finalMatches.reduce((total, match) =>
           total + match.rounds.filter((round) => round.answer?.judgeStatus === 'COMPLETED').length, 0),
         finalizedResults: finalizedResults,
-        errorCount: capacityErrors.length,
-        errors: capacityErrors.slice(0, 100),
+        errorCount: capacityErrors.length - levelErrorStart,
+        errors: capacityErrors.slice(levelErrorStart, levelErrorStart + 100),
         totalElapsedMs: Number(elapsedMs.toFixed(2)),
         matchesPerSecond: Number((matchCount / (elapsedMs / 1000)).toFixed(2)),
         roundsPerSecond: Number((matchCount * 10 / (elapsedMs / 1000)).toFixed(2)),
@@ -1368,7 +1374,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         },
         postgresCheckpointMaxima: dbPeak,
         postgresSampleCount: dbSamples.length,
-        postgresSamplingScope: 'Snapshots are taken between processing phases, not continuously during active transactions.',
+        postgresSamplingScope: '100ms interval sampling during the full match lifecycle; overlapping samples are skipped while a query is in flight.',
         measurementScope: 'PostgreSQL-backed service and worker pipeline with deterministic AI provider mocks; not a production or live-provider capacity claim.',
         acceptanceNote: 'Functional integrity is asserted. Performance SLO thresholds must be approved against this baseline before declaring a capacity guarantee.',
       };
