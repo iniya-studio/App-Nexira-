@@ -89,7 +89,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     await prisma.$disconnect();
   });
 
-  async function createRegisteredMatch() {
+  async function createRegisteredMatch(quickBattleService: QuickBattleService = service) {
     const user = await prisma.user.create({
       data: {
         username: `quick-battle-test-${randomUUID()}`,
@@ -103,7 +103,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       principalId: user.id,
       sessionId: randomUUID(),
     };
-    const match = await service.createOrRecover(principal, 'en');
+    const match = await quickBattleService.createOrRecover(principal, 'en');
     matchIds.push(match.id);
     return { user, principal, match };
   }
@@ -1076,6 +1076,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   capacityTest('profiles 25, 50, and 100 concurrent Quick Battle matches through all workers', async () => {
     const levels = [25, 50, 100];
     const reports: Array<Record<string, unknown>> = [];
+    const capacityService = new QuickBattleService(prisma, new MatchRateLimitService());
 
     const percentile = (values: number[], fraction: number): number => {
       if (values.length === 0) return 0;
@@ -1149,7 +1150,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
 
       const matches = await Promise.all(Array.from({ length: matchCount }, async () => {
         const startedAt = performance.now();
-        const created = await createRegisteredMatch();
+        const created = await createRegisteredMatch(capacityService);
         latencies.matchCreation.push(performance.now() - startedAt);
         return created;
       }));
@@ -1207,7 +1208,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
           workerConcurrency,
           async (index) => {
             const item = matches[index];
-            return service.submitAnswer(
+            return capacityService.submitAnswer(
               item.match.id,
               roundNumber,
               item.principal,
