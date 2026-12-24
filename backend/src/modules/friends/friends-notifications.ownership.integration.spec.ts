@@ -302,6 +302,53 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     })).toBe(1);
   });
 
+  it('enforces the sender-wide pending request cap under concurrent requests to different recipients', async () => {
+    const sender = await createUser('out_quota');
+    const recipients = await Promise.all(
+      Array.from({ length: 21 }, () => createUser('out_target')),
+    );
+    await prisma.friendRequest.createMany({
+      data: recipients.slice(0, 19).map((recipient) => ({
+        senderId: sender.id,
+        recipientId: recipient.id,
+      })),
+    });
+    const token = userToken(sender.id);
+
+    const responses = await Promise.all([
+      http('/friends/requests', token, 'POST', { username: recipients[19].username }),
+      http('/friends/requests', token, 'POST', { username: recipients[20].username }),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(await prisma.friendRequest.count({
+      where: { senderId: sender.id, status: FriendRequestStatus.PENDING },
+    })).toBe(20);
+  });
+
+  it('enforces the recipient-wide pending request cap under concurrent requests from different senders', async () => {
+    const recipient = await createUser('in_quota');
+    const senders = await Promise.all(
+      Array.from({ length: 101 }, () => createUser('in_sender')),
+    );
+    await prisma.friendRequest.createMany({
+      data: senders.slice(0, 99).map((sender) => ({
+        senderId: sender.id,
+        recipientId: recipient.id,
+      })),
+    });
+
+    const responses = await Promise.all([
+      http('/friends/requests', userToken(senders[99].id), 'POST', { username: recipient.username }),
+      http('/friends/requests', userToken(senders[100].id), 'POST', { username: recipient.username }),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(await prisma.friendRequest.count({
+      where: { recipientId: recipient.id, status: FriendRequestStatus.PENDING },
+    })).toBe(100);
+  });
+
   it('allows only one concurrent acceptance and creates exactly one friendship pair', async () => {
     const sender = await createUser('accept_a');
     const recipient = await createUser('accept_b');
