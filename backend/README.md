@@ -88,3 +88,17 @@ All REST endpoints are covered by the global `ApiExceptionFilter` registered in 
 - Unexpected non-`HttpException` failures are logged server-side; their details are not returned to clients.
 - The global HTTP filter does not apply to WebSocket gateways. Gateway authentication, matchmaking events, and WebSocket exception payloads remain governed by their gateway/transport-specific handlers. Do not register the REST filter as a gateway filter.
 
+
+
+## Quick Battle capacity profile
+
+The PostgreSQL-backed capacity profile is an opt-in integration test. From the `backend` directory, configure `.env` with a reachable PostgreSQL 16 database whose committed migrations have been applied, then run:
+
+```bash
+npm run prisma:migrate:deploy
+npm run test:capacity
+```
+
+The test profiles 25, 50, and 100 concurrent Quick Battle matches through all ten rounds and emits one `NEXIRA_QB_CAPACITY_REPORT` JSON record per level. Reports include operation latency percentiles, throughput, question-generation queue lag, process CPU/RSS and PostgreSQL connection/lock samples. The test uses deterministic Question Generator and AI Judge mocks; it measures the PostgreSQL-backed service/worker pipeline, not live AI-provider latency or production infrastructure capacity. The 200-match level remains a separate stress-test target and is not included in this baseline runner.
+
+Use a disposable test database where possible. The integration suite creates and removes test users/matches; its cleanup refuses to truncate Quick Battle results if it detects results belonging to other matches. A successful ordinary Backend CI run does not mean this opt-in capacity profile was executed.
