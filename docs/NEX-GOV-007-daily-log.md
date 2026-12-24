@@ -2066,3 +2066,14 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مستند مرجع:** بخش Stage 8 در `backend/docs/docs/NEX-QB-002-quick-battle-implementation-baseline.md` به‌روزرسانی شد.
 - **شواهد تغییر مستند:** commit `93eb1e259432a30e28ba283aa4c5de962adb889a`.
 - **وضعیت GAP:** GAP-SEC004-04 همچنان باز است. ابزار/اسکریپت load test، اجرای واقعی مراحل 25/50/100/200 و ثبت نتایج هنوز انجام نشده‌اند؛ این تصمیم به‌تنهایی شکاف را نمی‌بندد.
+
+
+### 2026-12-24 — آماده‌سازی اجرای مستقیم GAP-SEC004-04
+
+- **وضعیت پیاده‌سازی:** harness آزمون ظرفیت اکنون در `main` موجود است؛ فایل `backend/src/modules/quick-battle/quick-battle-question-generation.integration.spec.ts` (Blob SHA: `17505baec3dd606ff0a09048662bcacb7bdca0bc`) سناریوهای 25، 50 و 100 مسابقه هم‌زمان را از ایجاد مسابقه تا تولید 10 سؤال، انتشار دورها، ثبت پاسخ، داوری، نهایی‌سازی دور و ثبت نتیجه اجرا می‌کند.
+- **Runner مستقیم:** `backend/tools/run-quick-battle-capacity-test.js` و اسکریپت `npm run test:capacity`؛ اجرای آن از مسیر ترمینال محیط Backend است و به اجرای GitHub Actions وابسته نیست.
+- **گزارش:** برای هر سطح، رکورد `NEXIRA_QB_CAPACITY_REPORT` شامل p50/p95/p99 و حداکثر تأخیر عملیات، throughput، queue lag، CPU/RSS و نمونه‌های connection/lock دیتابیس تولید می‌شود. خطاهای مرحله‌ای نیز در گزارش ثبت و باعث fail شدن تست می‌شوند.
+- **مرز سنجش:** Question Generator و AI Judge در این harness deterministic mock هستند؛ بنابراین نتیجه فقط ظرفیت مسیر سرویس/Worker با PostgreSQL را می‌سنجد و ظرفیت Provider زنده یا زیرساخت Production را اثبات نمی‌کند. 200 مسابقه همچنان مرحله stress جداگانه است و در runner پایه فعلی اجرا نمی‌شود.
+- **شرایط اجرای مستقیم:** Node.js 24+، PostgreSQL 16+، نصب وابستگی‌های Backend و اعمال migrationهای مخزن روی دیتابیس هدف. دستورها در `backend/README.md` ثبت شدند: `npm run prisma:migrate:deploy` و سپس `npm run test:capacity`. دیتابیس آزمایشی جداگانه ترجیح دارد؛ cleanup در صورت مشاهده نتیجه متعلق به matchهای دیگر از TRUNCATE جدول نتایج خودداری می‌کند.
+- **شواهد موجود:** Backend CI #1561 روی commit `0283f956765744aee5f21fa7a4e0f5119d30220d` سبز است؛ این فقط اعتبارسنجی معمول CI است و اجرای capacity profile محسوب نمی‌شود.
+- **تصمیم:** GAP-SEC004-04 همچنان **باز** است. harness و مسیر اجرای مستقیم آماده‌اند، اما تا دریافت سه گزارش واقعی 25/50/100 و بررسی نتایج/خطاها، ظرفیت 100 مسابقه تأیید یا شکاف بسته نخواهد شد.
