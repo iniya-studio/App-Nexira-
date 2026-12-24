@@ -323,6 +323,71 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
       .toBe(FriendRequestStatus.ACCEPTED);
   });
 
+  it.each([
+    ['decline', FriendRequestStatus.DECLINED],
+    ['cancel', FriendRequestStatus.CANCELED],
+  ] as const)(
+    'serializes a concurrent accept versus %s for the same request',
+    async (competingAction, expectedStatus) => {
+      const sender = await createUser('race_sender');
+      const recipient = await createUser('race_recipient');
+      const request = await prisma.friendRequest.create({
+        data: { senderId: sender.id, recipientId: recipient.id },
+      });
+      const recipientToken = userToken(recipient.id);
+      const competingToken = competingAction === 'decline'
+        ? recipientToken
+        : userToken(sender.id);
+
+      const responses = await Promise.all([
+        http(`/friends/requests/${request.id}/accept`, recipientToken, 'POST'),
+        http(`/friends/requests/${request.id}/${competingAction}`, competingToken, 'POST'),
+      ]);
+      expect(responses.filter((response) => response.status === 201)).toHaveLength(1);
+      expect(responses.filter((response) => response.status === 404)).toHaveLength(1);
+
+      const finalRequest = await prisma.friendRequest.findUniqueOrThrow({ where: { id: request.id } });
+      expect([FriendRequestStatus.ACCEPTED, expectedStatus]).toContain(finalRequest.status);
+      const friendshipCount = await prisma.friendship.count({
+        where: { OR: [
+          { userId: sender.id, friendUserId: recipient.id },
+          { userId: recipient.id, friendUserId: sender.id },
+        ] },
+      });
+      expect(friendshipCount).toBe(finalRequest.status === FriendRequestStatus.ACCEPTED ? 2 : 0);
+    },
+  );
+
+  it('serializes a block racing with acceptance and leaves no blocked friendship', async () => {
+    const blocker = await createUser('block_racer');
+    const target = await createUser('block_target');
+    const request = await prisma.friendRequest.create({
+      data: { senderId: target.id, recipientId: blocker.id },
+    });
+    const blockerToken = userToken(blocker.id);
+
+    const [acceptResponse, blockResponse] = await Promise.all([
+      http(`/friends/requests/${request.id}/accept`, blockerToken, 'POST'),
+      http(`/friends/blocks/${target.id}`, blockerToken, 'POST'),
+    ]);
+    expect([201, 404]).toContain(acceptResponse.status);
+    expect(blockResponse.status).toBe(201);
+    expect(await prisma.friendBlock.count({
+      where: { blockerId: blocker.id, blockedId: target.id },
+    })).toBe(1);
+    expect(await prisma.friendship.count({
+      where: { OR: [
+        { userId: blocker.id, friendUserId: target.id },
+        { userId: target.id, friendUserId: blocker.id },
+      ] },
+    })).toBe(0);
+    const finalRequest = await prisma.friendRequest.findUniqueOrThrow({ where: { id: request.id } });
+    expect([
+      FriendRequestStatus.ACCEPTED,
+      FriendRequestStatus.DECLINED,
+    ]).toContain(finalRequest.status);
+  });
+
   it('paginates notifications without cross-owner leakage or duplicate cursor rows', async () => {
     const owner = await createUser('page_owner');
     const outsider = await createUser('page_other');
