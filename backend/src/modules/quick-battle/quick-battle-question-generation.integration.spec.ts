@@ -35,6 +35,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
     if (capacityDbSampler) {
       clearInterval(capacityDbSampler);
       capacityDbSampler = undefined;
@@ -1082,6 +1083,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     const levels = [25, 50, 100];
     const reports: Array<Record<string, unknown>> = [];
     const capacityErrors: Array<{ stage: string; index: number; message: string }> = [];
+    const capacityRetries: Array<{ stage: string; index: number; attempts: number; elapsedMs: number }> = [];
     const capacityService = new QuickBattleService(prisma, new MatchRateLimitService());
 
     const percentile = (values: number[], fraction: number): number => {
@@ -1098,6 +1100,61 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       p99Ms: percentile(values, 0.99),
       maxMs: values.length ? Number(Math.max(...values).toFixed(2)) : 0,
     });
+
+    const runWorkerUntilClaimed = async (
+      stage: string,
+      index: number,
+      action: () => Promise<boolean>,
+      hasPendingWork: () => Promise<boolean>,
+      isComplete: () => Promise<boolean>,
+    ): Promise<void> => {
+      const startedAt = performance.now();
+      let attempts = 0;
+      let retries = 0;
+      const maxAttempts = 512;
+      const maxElapsedMs = 15_000;
+
+      while (attempts < maxAttempts && performance.now() - startedAt < maxElapsedMs) {
+        attempts += 1;
+        if (await action()) {
+          if (retries > 0) capacityRetries.push({
+            stage, index, attempts: retries, elapsedMs: Number((performance.now() - startedAt).toFixed(2)),
+          });
+          return;
+        }
+
+        if (await isComplete()) {
+          if (retries > 0) capacityRetries.push({
+            stage, index, attempts: retries, elapsedMs: Number((performance.now() - startedAt).toFixed(2)),
+          });
+          return;
+        }
+
+        if (!(await hasPendingWork())) {
+          throw new Error(`${stage} returned false while expected work was neither pending nor complete`);
+        }
+
+        retries += 1;
+        const backoffMs = Math.min(32, 4 * (2 ** Math.min(retries - 1, 3)));
+        await new Promise((resolve) => setTimeout(resolve, backoffMs));
+      }
+
+      if (retries > 0) capacityRetries.push({
+        stage, index, attempts: retries, elapsedMs: Number((performance.now() - startedAt).toFixed(2)),
+      });
+      throw new Error(
+        `${stage} did not claim work within its bounded retry budget (attempts=${attempts}, retries=${retries}, elapsedMs=${Number((performance.now() - startedAt).toFixed(2))})`,
+      );
+    };
+
+    const collectWorkerLogErrors = (
+      stage: string,
+      calls: ReadonlyArray<ReadonlyArray<unknown>>,
+    ) => {
+      for (const [index, args] of calls.entries()) {
+        capacityErrors.push({ stage, index, message: args.map((value) => String(value)).join(' ') });
+      }
+    };
 
     const runPool = async (
       stage: string,
@@ -1206,17 +1263,36 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       const judgeWorker = new QuickBattleAnswerJudgeWorker(prisma, judge);
       const roundFinalizer = new QuickBattleRoundFinalizationWorker(prisma);
       const resultFinalizer = new QuickBattleResultFinalizationWorker(prisma);
+      const generationLogger = Reflect.get(generationWorker, 'logger') as {
+        warn: (...args: unknown[]) => void;
+      };
+      const judgeLogger = Reflect.get(judgeWorker, 'logger') as {
+        warn: (...args: unknown[]) => void;
+      };
+      const resultLogger = Reflect.get(resultFinalizer, 'logger') as {
+        error: (...args: unknown[]) => void;
+      };
+      const generationWarnSpy = jest.spyOn(generationLogger, 'warn');
+      const judgeWarnSpy = jest.spyOn(judgeLogger, 'warn');
+      const resultErrorSpy = jest.spyOn(resultLogger, 'error');
 
       latencies.questionGeneration.push(...await runPool(
         'question-generation',
         matchCount * 10,
         workerConcurrency,
-        async () => {
-          if (!(await generationWorker.runOnce())) {
-            throw new Error('Question generation worker exhausted the queue before all expected jobs were processed');
-          }
-        },
+        async (index) => runWorkerUntilClaimed(
+          'question-generation',
+          index,
+          () => generationWorker.runOnce(),
+          async () => (await prisma.quickBattleQuestionJob.count({
+            where: { matchId: { in: levelMatchIds }, status: { in: ['PENDING', 'PROCESSING'] } },
+          })) > 0,
+          async () => (await prisma.quickBattleQuestionJob.count({
+            where: { matchId: { in: levelMatchIds }, status: 'COMPLETED' },
+          })) === matchCount * 10,
+        ),
       ));
+      collectWorkerLogErrors('question-generation-worker', generationWarnSpy.mock.calls);
       expect(await prisma.quickBattleQuestionJob.count({
         where: { matchId: { in: levelMatchIds }, status: 'COMPLETED' },
       })).toBe(matchCount * 10);
@@ -1227,11 +1303,17 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
           'round-publication',
           matchCount,
           workerConcurrency,
-          async () => {
-            if (!(await publisher.runOnce())) {
-              throw new Error('Round publisher did not publish every expected active match');
-            }
-          },
+          async (index) => runWorkerUntilClaimed(
+            'round-publication',
+            index,
+            () => publisher.runOnce(),
+            async () => (await prisma.quickBattleRound.count({
+              where: { matchId: { in: levelMatchIds }, roundNumber, startedAt: null, completedAt: null, voidedAt: null },
+            })) > 0,
+            async () => (await prisma.quickBattleRound.count({
+              where: { matchId: { in: levelMatchIds }, roundNumber, startedAt: { not: null } },
+            })) === matchCount,
+          ),
         ));
         await sampleDatabase();
 
@@ -1255,23 +1337,43 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
           'answer-judging',
           matchCount,
           workerConcurrency,
-          async () => {
-            if (!(await judgeWorker.runOnce())) {
-              throw new Error('Answer judge worker did not process every submitted answer');
-            }
-          },
+          async (index) => runWorkerUntilClaimed(
+            'answer-judging',
+            index,
+            () => judgeWorker.runOnce(),
+            async () => (await prisma.quickBattleAnswer.count({
+              where: {
+                matchId: { in: levelMatchIds }, round: { roundNumber }, status: 'ANSWERED',
+                judgeStatus: { in: ['PENDING', 'PROCESSING'] },
+              },
+            })) > 0,
+            async () => (await prisma.quickBattleAnswer.count({
+              where: {
+                matchId: { in: levelMatchIds }, round: { roundNumber }, status: 'ANSWERED',
+                judgeStatus: 'COMPLETED',
+              },
+            })) === matchCount,
+          ),
         ));
+        collectWorkerLogErrors('answer-judge-worker', judgeWarnSpy.mock.calls);
+        judgeWarnSpy.mockClear();
         await sampleDatabase();
 
         latencies.roundFinalization.push(...await runPool(
           'round-finalization',
           matchCount,
           workerConcurrency,
-          async () => {
-            if (!(await roundFinalizer.runOnce())) {
-              throw new Error('Round finalizer did not finalize every judged round');
-            }
-          },
+          async (index) => runWorkerUntilClaimed(
+            'round-finalization',
+            index,
+            () => roundFinalizer.runOnce(),
+            async () => (await prisma.quickBattleRound.count({
+              where: { matchId: { in: levelMatchIds }, roundNumber, completedAt: null, voidedAt: null },
+            })) > 0,
+            async () => (await prisma.quickBattleRound.count({
+              where: { matchId: { in: levelMatchIds }, roundNumber, completedAt: { not: null } },
+            })) === matchCount,
+          ),
         ));
         await sampleDatabase();
       }
@@ -1280,12 +1382,19 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         'result-finalization',
         matchCount,
         workerConcurrency,
-        async (index) => {
-          if (!(await resultFinalizer.runOnce(matches[index].match.id))) {
-            throw new Error('Result finalizer did not finalize every completed match');
-          }
-        },
+        async (index) => runWorkerUntilClaimed(
+          'result-finalization',
+          index,
+          () => resultFinalizer.runOnce(matches[index].match.id),
+          async () => (await prisma.quickBattleMatch.count({
+            where: { id: matches[index].match.id, status: QuickBattleStatus.COMPLETED, result: { is: null } },
+          })) > 0,
+          async () => (await prisma.quickBattleResult.count({
+            where: { matchId: matches[index].match.id },
+          })) === 1,
+        ),
       ));
+      collectWorkerLogErrors('result-finalization-worker', resultErrorSpy.mock.calls);
       const finalizedResults = await prisma.quickBattleResult.count({
         where: { matchId: { in: levelMatchIds } },
       });
@@ -1358,6 +1467,8 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         finalizedResults: finalizedResults,
         errorCount: capacityErrors.length - levelErrorStart,
         errors: capacityErrors.slice(levelErrorStart, levelErrorStart + 100),
+        retryCount: capacityRetries.reduce((total, retry) => total + retry.attempts, 0),
+        retries: capacityRetries.slice(-100),
         totalElapsedMs: Number(elapsedMs.toFixed(2)),
         matchesPerSecond: Number((matchCount / (elapsedMs / 1000)).toFixed(2)),
         roundsPerSecond: Number((matchCount * 10 / (elapsedMs / 1000)).toFixed(2)),
