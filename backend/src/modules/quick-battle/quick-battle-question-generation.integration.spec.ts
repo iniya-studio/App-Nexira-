@@ -1107,7 +1107,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     ): Promise<number[]> => {
       let nextIndex = 0;
       const durations = new Array<number>(count);
-      await Promise.all(Array.from({ length: Math.min(count, concurrency) }, async (_, workerIndex) => {
+      await Promise.all(Array.from({ length: Math.min(count, concurrency) }, async () => {
         while (true) {
           const index = nextIndex++;
           if (index >= count) return;
@@ -1153,19 +1153,19 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         if (dbSampleInFlight) return;
         dbSampleInFlight = true;
         try {
-        const rows = await prisma.$queryRawUnsafe<Array<{
-          connections: number;
-          activeConnections: number;
-          lockWaiters: number;
-          totalLocks: number;
-        }>>(
-          'SELECT ' +
-          '(SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database()) AS "connections", ' +
-          '(SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND state = \'active\') AS "activeConnections", ' +
-          '(SELECT count(*)::int FROM pg_locks WHERE NOT granted) AS "lockWaiters", ' +
-          '(SELECT count(*)::int FROM pg_locks) AS "totalLocks"',
-        );
-        if (rows[0]) dbSamples.push(rows[0]);
+          const rows = await prisma.$queryRawUnsafe<Array<{
+            connections: number;
+            activeConnections: number;
+            lockWaiters: number;
+            totalLocks: number;
+          }>>(
+            'SELECT ' +
+            '(SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database()) AS "connections", ' +
+            '(SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND state = \'active\') AS "activeConnections", ' +
+            '(SELECT count(*)::int FROM pg_locks WHERE NOT granted) AS "lockWaiters", ' +
+            '(SELECT count(*)::int FROM pg_locks) AS "totalLocks"',
+          );
+          if (rows[0]) dbSamples.push(rows[0]);
         } finally {
           dbSampleInFlight = false;
         }
