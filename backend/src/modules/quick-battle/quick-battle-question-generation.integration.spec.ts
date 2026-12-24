@@ -22,6 +22,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   const matchIds: string[] = [];
   const userIds: string[] = [];
   const rateLimitScopes = ['quick-battle:match-create', 'quick-battle:match-answer'] as const;
+  let capacityDbSampler: ReturnType<typeof setInterval> | undefined;
 
   function rateLimitBucketKey(scope: typeof rateLimitScopes[number], principal: AuthenticatedPrincipal) {
     return createHash('sha256')
@@ -34,6 +35,10 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   });
 
   afterEach(async () => {
+    if (capacityDbSampler) {
+      clearInterval(capacityDbSampler);
+      capacityDbSampler = undefined;
+    }
     if (userIds.length > 0) {
       const bucketKeys = userIds.flatMap((principalId) => rateLimitScopes.map((scope) =>
         rateLimitBucketKey(scope, { principalType: PrincipalType.USER, principalId, sessionId: 'cleanup' }),
@@ -1076,6 +1081,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
   capacityTest('profiles 25, 50, and 100 concurrent Quick Battle matches through all workers', async () => {
     const levels = [25, 50, 100];
     const reports: Array<Record<string, unknown>> = [];
+    const capacityErrors: Array<{ stage: string; index: number; message: string }> = [];
     const capacityService = new QuickBattleService(prisma, new MatchRateLimitService());
 
     const percentile = (values: number[], fraction: number): number => {
@@ -1100,12 +1106,20 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     ): Promise<number[]> => {
       let nextIndex = 0;
       const durations = new Array<number>(count);
-      await Promise.all(Array.from({ length: Math.min(count, concurrency) }, async () => {
+      await Promise.all(Array.from({ length: Math.min(count, concurrency) }, async (_, workerIndex) => {
         while (true) {
           const index = nextIndex++;
           if (index >= count) return;
           const startedAt = performance.now();
-          await action(index);
+          try {
+            await action(index);
+          } catch (error) {
+            capacityErrors.push({
+              stage: `worker-${workerIndex}`,
+              index,
+              message: error instanceof Error ? error.message : String(error),
+            });
+          }
           durations[index] = performance.now() - startedAt;
         }
       }));
@@ -1115,7 +1129,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     for (const matchCount of levels) {
       const levelStartedAt = performance.now();
       const cpuStartedAt = process.cpuUsage();
-      const workerConcurrency = Math.min(matchCount, 20);
+      const workerConcurrency = matchCount;
       const latencies: Record<string, number[]> = {
         matchCreation: [],
         questionGeneration: [],
@@ -1132,7 +1146,11 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         totalLocks: number;
       }> = [];
 
+      let dbSampleInFlight = false;
       const sampleDatabase = async () => {
+        if (dbSampleInFlight) return;
+        dbSampleInFlight = true;
+        try {
         const rows = await prisma.$queryRawUnsafe<Array<{
           connections: number;
           activeConnections: number;
@@ -1146,7 +1164,17 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
           '(SELECT count(*)::int FROM pg_locks) AS "totalLocks"',
         );
         if (rows[0]) dbSamples.push(rows[0]);
+        } finally {
+          dbSampleInFlight = false;
+        }
       };
+      capacityDbSampler = setInterval(() => {
+        void sampleDatabase().catch((error) => capacityErrors.push({
+          stage: 'postgres-sampling', index: dbSamples.length,
+          message: error instanceof Error ? error.message : String(error),
+        }));
+      }, 100);
+      capacityDbSampler.unref();
 
       const matches = await Promise.all(Array.from({ length: matchCount }, async () => {
         const startedAt = performance.now();
@@ -1315,7 +1343,8 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         judgedAnswers: finalMatches.reduce((total, match) =>
           total + match.rounds.filter((round) => round.answer?.judgeStatus === 'COMPLETED').length, 0),
         finalizedResults: finalizedResults,
-        errorCount: 0,
+        errorCount: capacityErrors.length,
+        errors: capacityErrors.slice(0, 100),
         totalElapsedMs: Number(elapsedMs.toFixed(2)),
         matchesPerSecond: Number((matchCount / (elapsedMs / 1000)).toFixed(2)),
         roundsPerSecond: Number((matchCount * 10 / (elapsedMs / 1000)).toFixed(2)),
@@ -1338,6 +1367,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       };
       reports.push(report);
       console.log('NEXIRA_QB_CAPACITY_REPORT ' + JSON.stringify(report));
+      expect(capacityErrors).toHaveLength(0);
     }
 
     expect(reports).toHaveLength(3);
