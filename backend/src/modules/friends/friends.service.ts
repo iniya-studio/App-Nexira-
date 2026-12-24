@@ -96,6 +96,15 @@ export class FriendsService {
     if (recipient.id === senderId) throw new BadRequestException('You cannot add yourself');
 
     return this.prisma.$transaction(async (tx) => {
+      // Serialize every send involving either owner before checking global
+      // outgoing/incoming quotas. Stable ordering prevents owner-lock deadlocks.
+      const quotaOwnerIds = [senderId, recipient.id].sort();
+      for (const ownerId of quotaOwnerIds) {
+        const quotaLockKey = `nexira:friend-quota:${ownerId}`;
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${quotaLockKey})) IS NULL AS locked`;
+      }
+
+      // Keep pair-level serialization for request/block/friendship transitions.
       const pair = [senderId, recipient.id].sort();
       const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
