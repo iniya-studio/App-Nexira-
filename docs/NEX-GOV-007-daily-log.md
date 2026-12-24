@@ -2077,3 +2077,57 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **شرایط اجرای مستقیم:** Node.js 24+، PostgreSQL 16+، نصب وابستگی‌های Backend و اعمال migrationهای مخزن روی دیتابیس هدف. دستورها در `backend/README.md` ثبت شدند: `npm run prisma:migrate:deploy` و سپس `npm run test:capacity`. دیتابیس آزمایشی جداگانه ترجیح دارد؛ cleanup در صورت مشاهده نتیجه متعلق به matchهای دیگر از TRUNCATE جدول نتایج خودداری می‌کند.
 - **شواهد موجود:** Backend CI #1561 روی commit `0283f956765744aee5f21fa7a4e0f5119d30220d` سبز است؛ این فقط اعتبارسنجی معمول CI است و اجرای capacity profile محسوب نمی‌شود.
 - **تصمیم:** GAP-SEC004-04 همچنان **باز** است. harness و مسیر اجرای مستقیم آماده‌اند، اما تا دریافت سه گزارش واقعی 25/50/100 و بررسی نتایج/خطاها، ظرفیت 100 مسابقه تأیید یا شکاف بسته نخواهد شد.
+
+
+### 2026-12-24 — ممیزی کامل دامنه GAP-SEC005: Friends و Notifications
+
+**مبنای ممیزی:** شاخه `main` در commit `34cdabe1a0d49d3ff89aa5028d9df892c600c341`. دامنه شامل Controller/DTO/Service/Module، احراز هویت و principal، Prisma schema و migration، rate limiter مشترک، فراخوانی‌های تولید Notification و دو صفحه Android/Web client مرتبط است. این مرحله فقط ممیزی است؛ هیچ منطق Production یا آزمونی تغییر نکرده است.
+
+**کنترل‌های موجود که در کد تأیید شدند:**
+- هر دو Controller با `AccessTokenGuard` محافظت شده‌اند؛ FriendsService عملیات را به USER محدود می‌کند و Guest را با Forbidden رد می‌کند.
+- NotificationsService در تمام read/update/deleteها شرط مالک را از principal احرازشده استخراج می‌کند؛ Notification در migration دقیقاً یک مالک USER یا GUEST دارد.
+- شناسه‌های مسیر برای request/notification/friend/user با `ParseUUIDPipe` بررسی می‌شوند؛ DTO درخواست دوستی طول و قالب username را اعتبارسنجی می‌کند.
+- قفل advisory تراکنشی برای send/accept/decline/cancel/remove/block و قیود یکتایی/عدم‌خودارجاع در دیتابیس وجود دارند.
+- Notifications API سقف 50 رکورد در هر صفحه و cursor دارد؛ dedupeKey برای رویدادهای فعلی با شناسه match/request و principal نام‌گذاری شده است.
+- در درخت `main` هیچ فایل آزمون اختصاصی `friends.*.spec.ts` یا `notifications.*.spec.ts` وجود ندارد. تست‌های عمومی Guard و Rate Limiter جایگزین آزمون مسیرهای این دو ماژول نیستند.
+
+**نتیجه ممیزی: 5 زیرشکاف مستقل برای اصلاح/پذیرش شناسایی شد.** شناسه‌های GAP-SEC005-01 و GAP-SEC005-02 حفظ شده‌اند؛ سه مورد جدید از ممیزی عمیق‌تر استخراج شده‌اند.
+
+#### GAP-SEC005-01 — فقدان آزمون اختصاصی مالکیت، مجوز و رفتار Friends/Notifications
+- **اولویت:** P1.
+- **وضعیت:** باز؛ فقدان پوشش آزمون اختصاصی در tree تأیید شد، نه اثبات وجود آسیب‌پذیری مستقیم.
+- **شواهد:** ماژول‌های Friends و Notifications فاقد suite اختصاصی‌اند؛ درحالی‌که مسیرهای API شامل guest denial، جست‌وجو، چرخه درخواست دوستی، block/unblock، مالکیت اعلان، read/read-all/delete و cursor هستند.
+- **اقدام لازم:** آزمون PostgreSQL و HTTP برای Guest denial در تمام endpointهای Friends؛ جداسازی داده دو کاربر؛ جلوگیری از خواندن/حذف notification و request متعلق به دیگری؛ رفتار 404/403 مطابق قرارداد؛ rollback تراکنش؛ رقابت accept/decline/cancel/block؛ dedupe؛ unread count و cursor pagination. نتیجه‌ها باید از دیتابیس و پاسخ HTTP واقعی مشاهده شوند.
+
+#### GAP-SEC005-02 — نبود Rate Limit صریح برای Friends و Notifications API
+- **اولویت:** P1.
+- **وضعیت:** باز؛ policy و آستانه هنوز تعیین نشده‌اند.
+- **شواهد:** FriendsModule و NotificationsModule، SharedRateLimitService را تزریق یا مصرف نمی‌کنند. در Friends مسیرهای search، send request، accept/decline/cancel، remove، block و unblock بدون throttle اختصاصی هستند. در Notifications نیز list/unread-count/read/read-all/delete فاقد throttle اختصاصی‌اند. وجود SharedRateLimitService در AppModule به‌تنهایی endpointها را محدود نمی‌کند.
+- **اقدام لازم:** تعیین scope و سقف‌های متناسب با هزینه و UX برای عملیات خواندنی/جست‌وجو و mutationها؛ استفاده از PostgreSQL-backed limiter با subject/scope مناسب و آزمون چندنمونه‌ای. آستانه‌ها پیش از بررسی policy و الگوی مصرف حدس زده نشوند؛ failure رفتار limiter نیز باید fail-closed یا policy مصوب صریح داشته باشد.
+
+#### GAP-SEC005-03 — اتمیک نبودن سقف سراسری درخواست‌های در انتظار دوستی
+- **اولویت:** P1.
+- **وضعیت:** باز؛ نقص هم‌زمانی از ساختار فعلی کد قابل استنتاج است و باید با آزمون PostgreSQL بازتولید/اثبات شود.
+- **شواهد:** sendRequest سقف 20 درخواست خروجی برای sender و 100 درخواست ورودی برای recipient را با count داخل تراکنش کنترل می‌کند؛ اما advisory lock بر اساس زوج کاربران است. درخواست‌های هم‌زمان از یک sender به recipientهای متفاوت یا از senderهای متفاوت به یک recipient، قفل‌های متفاوت می‌گیرند و می‌توانند count را هم‌زمان زیر سقف ببینند؛ قید دیتابیس نیز فقط یکتایی هر زوج را تضمین می‌کند، نه سقف کلی.
+- **اقدام لازم:** طراحی serialization/atomic quota enforcement برای هر owner و آزمون PostgreSQL چنداتصالی که هم‌زمانی را روی مرز 20 و 100 اجرا کند؛ سپس اثبات شود مقدار نهایی هرگز از سقف عبور نمی‌کند و رفتار retry/duplicate خراب نمی‌شود.
+
+#### GAP-SEC005-04 — عدم استفاده از قفل زوج کاربران در مسیر Unblock
+- **اولویت:** P2.
+- **وضعیت:** باز؛ race محتمل از تفاوت مسیرهای قفل‌گذاری شناسایی شد و نیازمند آزمون رقابتی است.
+- **شواهد:** block در transaction قفل advisory زوج کاربران را می‌گیرد؛ unblock مستقیماً deleteMany اجرا می‌کند و همان قفل/transaction را ندارد. بنابراین block و unblock هم‌زمان برای یک زوج تحت ترتیب‌گذاری مشترک قرار نمی‌گیرند و نتیجه نهایی می‌تواند تابع زمان‌بندی عملیات باشد.
+- **اقدام لازم:** تعریف semantics مورد انتظار برای عملیات هم‌زمان block/unblock، همسان‌سازی قفل و transaction در صورت تأیید نیاز، و آزمون PostgreSQL چنداتصالی برای ترتیب‌های رقابتی؛ همچنین اثبات عدم باقی‌ماندن Friendship یا FriendRequest ناسازگار با وضعیت نهایی Block.
+
+#### GAP-SEC005-05 — نبود کران/صفحه‌بندی در خواندن مجموعه‌های Friends و تکمیل‌نشدن صفحه‌بندی Notifications در Client
+- **اولویت:** P2.
+- **وضعیت:** باز؛ محدودیت‌های فعلی API و Client بررسی شدند.
+- **شواهد:** FriendsService.list و listBlocks همه ردیف‌ها را بدون limit/cursor می‌خوانند؛ requests نیز تمام pendingها را می‌خواند. در search، تمام blockها و friendshipهای principal برای ساخت exclusion set بارگیری می‌شوند، پیش از آنکه نتیجه کاربران به 20 محدود شود. در مقابل Notifications API صفحه 1 تا 50 و nextCursor برمی‌گرداند، اما NotificationsScreen فقط `limit=50` می‌فرستد و nextCursor را مصرف نمی‌کند؛ بنابراین کاربر در UI به اعلان‌های قدیمی‌تر از صفحه اول دسترسی ندارد.
+- **اقدام لازم:** طراحی limit/cursor یا راهبرد bounded-query برای Friends، Blocks و Requests؛ حذف بارگیری کامل روابط برای search در صورت امکان با فیلترهای DB-side؛ سپس اتصال nextCursor به NotificationsScreen و آزمون عدم تکرار/جاافتادگی در صفحات متوالی و تغییرات هم‌زمان داده.
+
+**شمارش و ترتیب پیشنهادی اصلاح:**
+1. GAP-SEC005-01 — پوشش آزمون و مالکیت (P1).
+2. GAP-SEC005-03 — اتمیک‌سازی سقف درخواست‌های pending (P1).
+3. GAP-SEC005-02 — Rate Limit و policy ضدسوءاستفاده (P1).
+4. GAP-SEC005-04 — هم‌زمانی block/unblock (P2).
+5. GAP-SEC005-05 — bounded queries و تکمیل pagination در Client (P2).
+
+**جمع‌بندی:** 5 زیرشکاف باز برای GAP-SEC005 ثبت شد: 3 مورد P1 و 2 مورد P2. این ممیزی هیچ‌یک را بسته تلقی نمی‌کند. هیچ کد Production، تست، Workflow، branch یا commit اجرایی دیگری در این مرحله تغییر نکرده است. شروع اصلاح باید پس از ثبت این فهرست و به‌ترتیب فوق انجام شود؛ هر زیرشکاف فقط با آزمون/شواهد مختص خود بسته خواهد شد.
