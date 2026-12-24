@@ -1152,7 +1152,9 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       calls: ReadonlyArray<ReadonlyArray<unknown>>,
     ) => {
       for (const [index, args] of calls.entries()) {
-        capacityErrors.push({ stage, index, message: args.map((value) => String(value)).join(' ') });
+        const failure = { stage, index, message: args.map((value) => String(value)).join(' ') };
+        capacityErrors.push(failure);
+        console.error('NEXIRA_QB_CAPACITY_ERROR ' + JSON.stringify(failure));
       }
     };
 
@@ -1172,11 +1174,13 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
           try {
             await action(index);
           } catch (error) {
-            capacityErrors.push({
+            const failure = {
               stage,
               index,
               message: error instanceof Error ? error.message : String(error),
-            });
+            };
+            capacityErrors.push(failure);
+            console.error('NEXIRA_QB_CAPACITY_ERROR ' + JSON.stringify(failure));
           }
           durations[index] = performance.now() - startedAt;
         }
@@ -1186,6 +1190,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
 
     for (const matchCount of levels) {
       const levelErrorStart = capacityErrors.length;
+      const levelRetryStart = capacityRetries.length;
       const levelStartedAt = performance.now();
       const cpuStartedAt = process.cpuUsage();
       const workerConcurrency = matchCount;
@@ -1228,10 +1233,14 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         }
       };
       capacityDbSampler = setInterval(() => {
-        void sampleDatabase().catch((error) => capacityErrors.push({
-          stage: 'postgres-sampling', index: dbSamples.length,
-          message: error instanceof Error ? error.message : String(error),
-        }));
+        void sampleDatabase().catch((error) => {
+          const failure = {
+            stage: 'postgres-sampling', index: dbSamples.length,
+            message: error instanceof Error ? error.message : String(error),
+          };
+          capacityErrors.push(failure);
+          console.error('NEXIRA_QB_CAPACITY_ERROR ' + JSON.stringify(failure));
+        });
       }, 100);
       capacityDbSampler.unref();
 
@@ -1467,8 +1476,9 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         finalizedResults: finalizedResults,
         errorCount: capacityErrors.length - levelErrorStart,
         errors: capacityErrors.slice(levelErrorStart, levelErrorStart + 100),
-        retryCount: capacityRetries.reduce((total, retry) => total + retry.attempts, 0),
-        retries: capacityRetries.slice(-100),
+        retryCount: capacityRetries.slice(levelRetryStart)
+          .reduce((total, retry) => total + retry.attempts, 0),
+        retries: capacityRetries.slice(levelRetryStart, levelRetryStart + 100),
         totalElapsedMs: Number(elapsedMs.toFixed(2)),
         matchesPerSecond: Number((matchCount / (elapsedMs / 1000)).toFixed(2)),
         roundsPerSecond: Number((matchCount * 10 / (elapsedMs / 1000)).toFixed(2)),
