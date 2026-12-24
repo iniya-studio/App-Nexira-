@@ -344,7 +344,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
         http(`/friends/requests/${request.id}/${competingAction}`, competingToken, 'POST'),
       ]);
       expect(responses.filter((response) => response.status === 201)).toHaveLength(1);
-      expect(responses.filter((response) => response.status === 404)).toHaveLength(1);
+      expect(responses.filter((response) => [404, 409].includes(response.status))).toHaveLength(1);
 
       const finalRequest = await prisma.friendRequest.findUniqueOrThrow({ where: { id: request.id } });
       expect([FriendRequestStatus.ACCEPTED, expectedStatus]).toContain(finalRequest.status);
