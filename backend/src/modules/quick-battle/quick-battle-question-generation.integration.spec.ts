@@ -1,5 +1,7 @@
 import { JudgeDecision, PrincipalType, QuickBattleStatus } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
+import { freemem, loadavg, totalmem } from 'node:os';
+import { performance } from 'node:perf_hooks';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { QuestionGenerationError, QuestionGenerator } from '../match/question-generator.port';
@@ -1068,5 +1070,282 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       else process.env.NEXIRA_MATCH_ANSWER_MAX_ATTEMPTS_PER_MINUTE = originalMaximum;
     }
   });
+
+  const capacityTest = process.env.NEXIRA_QB_CAPACITY_TEST === '1' ? it : it.skip;
+
+  capacityTest('profiles 25, 50, and 100 concurrent Quick Battle matches through all workers', async () => {
+    const levels = [25, 50, 100];
+    const reports: Array<Record<string, unknown>> = [];
+
+    const percentile = (values: number[], fraction: number): number => {
+      if (values.length === 0) return 0;
+      const sorted = [...values].sort((left, right) => left - right);
+      const index = Math.max(0, Math.ceil(fraction * sorted.length) - 1);
+      return Number(sorted[index].toFixed(2));
+    };
+
+    const summarize = (values: number[]) => ({
+      samples: values.length,
+      p50Ms: percentile(values, 0.50),
+      p95Ms: percentile(values, 0.95),
+      p99Ms: percentile(values, 0.99),
+      maxMs: values.length ? Number(Math.max(...values).toFixed(2)) : 0,
+    });
+
+    const runPool = async (
+      count: number,
+      concurrency: number,
+      action: (index: number) => Promise<unknown>,
+    ): Promise<number[]> => {
+      let nextIndex = 0;
+      const durations = new Array<number>(count);
+      await Promise.all(Array.from({ length: Math.min(count, concurrency) }, async () => {
+        while (true) {
+          const index = nextIndex++;
+          if (index >= count) return;
+          const startedAt = performance.now();
+          await action(index);
+          durations[index] = performance.now() - startedAt;
+        }
+      }));
+      return durations;
+    };
+
+    for (const matchCount of levels) {
+      const levelStartedAt = performance.now();
+      const cpuStartedAt = process.cpuUsage();
+      const workerConcurrency = Math.min(matchCount, 20);
+      const latencies: Record<string, number[]> = {
+        matchCreation: [],
+        questionGeneration: [],
+        roundPublication: [],
+        answerSubmission: [],
+        answerJudging: [],
+        roundFinalization: [],
+        resultFinalization: [],
+      };
+      const dbSamples: Array<{
+        connections: number;
+        activeConnections: number;
+        lockWaiters: number;
+        totalLocks: number;
+      }> = [];
+
+      const sampleDatabase = async () => {
+        const rows = await prisma.$queryRawUnsafe<Array<{
+          connections: number;
+          activeConnections: number;
+          lockWaiters: number;
+          totalLocks: number;
+        }>>(
+          'SELECT ' +
+          '(SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database()) AS "connections", ' +
+          '(SELECT count(*)::int FROM pg_stat_activity WHERE datname = current_database() AND state = \'active\') AS "activeConnections", ' +
+          '(SELECT count(*)::int FROM pg_locks WHERE NOT granted) AS "lockWaiters", ' +
+          '(SELECT count(*)::int FROM pg_locks) AS "totalLocks"',
+        );
+        if (rows[0]) dbSamples.push(rows[0]);
+      };
+
+      const matches = await Promise.all(Array.from({ length: matchCount }, async () => {
+        const startedAt = performance.now();
+        const created = await createRegisteredMatch();
+        latencies.matchCreation.push(performance.now() - startedAt);
+        return created;
+      }));
+      const levelMatchIds = matches.map((item) => item.match.id);
+      await sampleDatabase();
+
+      const generator: QuestionGenerator = {
+        generate: jest.fn(async (input) => generatedQuestion(input)),
+      };
+      const judge: FreeTextAnswerJudge = {
+        judge: jest.fn(async () => ({
+          decision: JudgeDecision.CORRECT,
+          confidence: 1,
+          reasonCode: 'CAPACITY_TEST_CORRECT',
+          rationale: 'Deterministic capacity-test judge result.',
+          provider: 'test',
+          model: 'capacity-test',
+          policyVersion: 'capacity-test-v1',
+        })),
+      };
+      const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
+      const publisher = new QuickBattleRoundPublicationWorker(prisma);
+      const judgeWorker = new QuickBattleAnswerJudgeWorker(prisma, judge);
+      const roundFinalizer = new QuickBattleRoundFinalizationWorker(prisma);
+      const resultFinalizer = new QuickBattleResultFinalizationWorker(prisma);
+
+      latencies.questionGeneration.push(...await runPool(
+        matchCount * 10,
+        workerConcurrency,
+        async () => {
+          if (!(await generationWorker.runOnce())) {
+            throw new Error('Question generation worker exhausted the queue before all expected jobs were processed');
+          }
+        },
+      ));
+      expect(await prisma.quickBattleQuestionJob.count({
+        where: { matchId: { in: levelMatchIds }, status: 'COMPLETED' },
+      })).toBe(matchCount * 10);
+      await sampleDatabase();
+
+      for (let roundNumber = 1; roundNumber <= 10; roundNumber += 1) {
+        latencies.roundPublication.push(...await runPool(
+          matchCount,
+          workerConcurrency,
+          async () => {
+            if (!(await publisher.runOnce())) {
+              throw new Error('Round publisher did not publish every expected active match');
+            }
+          },
+        ));
+        await sampleDatabase();
+
+        latencies.answerSubmission.push(...await runPool(
+          matchCount,
+          workerConcurrency,
+          async (index) => {
+            const item = matches[index];
+            return service.submitAnswer(
+              item.match.id,
+              roundNumber,
+              item.principal,
+              'Mercury',
+              'quick-battle-capacity:' + item.match.id + ':round:' + roundNumber,
+            );
+          },
+        ));
+
+        latencies.answerJudging.push(...await runPool(
+          matchCount,
+          workerConcurrency,
+          async () => {
+            if (!(await judgeWorker.runOnce())) {
+              throw new Error('Answer judge worker did not process every submitted answer');
+            }
+          },
+        ));
+        await sampleDatabase();
+
+        latencies.roundFinalization.push(...await runPool(
+          matchCount,
+          workerConcurrency,
+          async () => {
+            if (!(await roundFinalizer.runOnce())) {
+              throw new Error('Round finalizer did not finalize every judged round');
+            }
+          },
+        ));
+        await sampleDatabase();
+      }
+
+      let finalizedResults = await prisma.quickBattleResult.count({
+        where: { matchId: { in: levelMatchIds } },
+      });
+      let resultAttempts = 0;
+      while (finalizedResults < matchCount && resultAttempts < matchCount * 4) {
+        const batch = await Promise.all(Array.from({ length: workerConcurrency }, async () => {
+          const startedAt = performance.now();
+          const processed = await resultFinalizer.runOnce();
+          latencies.resultFinalization.push(performance.now() - startedAt);
+          return processed;
+        }));
+        resultAttempts += batch.length;
+        const updatedCount = await prisma.quickBattleResult.count({
+          where: { matchId: { in: levelMatchIds } },
+        });
+        if (updatedCount === finalizedResults && batch.every((processed) => !processed)) {
+          throw new Error('Result finalization made no progress while completed matches remained');
+        }
+        finalizedResults = updatedCount;
+      }
+      expect(finalizedResults).toBe(matchCount);
+      await sampleDatabase();
+
+      const finalMatches = await prisma.quickBattleMatch.findMany({
+        where: { id: { in: levelMatchIds } },
+        select: {
+          id: true,
+          status: true,
+          currentRound: true,
+          rounds: {
+            select: {
+              completedAt: true,
+              answer: { select: { judgeStatus: true, decision: true, points: true } },
+            },
+          },
+          generationJobs: { select: { status: true } },
+          result: { select: { matchId: true } },
+        },
+      });
+      expect(finalMatches).toHaveLength(matchCount);
+      expect(finalMatches.every((match) =>
+        match.status === QuickBattleStatus.COMPLETED &&
+        match.currentRound === 10 &&
+        match.rounds.length === 10 &&
+        match.rounds.every((round) =>
+          round.completedAt instanceof Date &&
+          round.answer?.judgeStatus === 'COMPLETED' &&
+          round.answer.decision === JudgeDecision.CORRECT &&
+          typeof round.answer.points === 'number',
+        ) &&
+        match.generationJobs.length === 10 &&
+        match.generationJobs.every((job) => job.status === 'COMPLETED') &&
+        match.result?.matchId === match.id,
+      )).toBe(true);
+
+      const generationJobs = await prisma.quickBattleQuestionJob.findMany({
+        where: { matchId: { in: levelMatchIds } },
+        select: { createdAt: true, completedAt: true },
+      });
+      const queueLagMs = generationJobs
+        .filter((job): job is { createdAt: Date; completedAt: Date } => job.completedAt instanceof Date)
+        .map((job) => job.completedAt.getTime() - job.createdAt.getTime());
+      expect(queueLagMs).toHaveLength(matchCount * 10);
+
+      const elapsedMs = performance.now() - levelStartedAt;
+      const cpuUsed = process.cpuUsage(cpuStartedAt);
+      const cpuPercentOfOneCore = ((cpuUsed.user + cpuUsed.system) / 1000 / elapsedMs) * 100;
+      const dbPeak = dbSamples.reduce((peak, sample) => ({
+        connections: Math.max(peak.connections, sample.connections),
+        activeConnections: Math.max(peak.activeConnections, sample.activeConnections),
+        lockWaiters: Math.max(peak.lockWaiters, sample.lockWaiters),
+        totalLocks: Math.max(peak.totalLocks, sample.totalLocks),
+      }), { connections: 0, activeConnections: 0, lockWaiters: 0, totalLocks: 0 });
+
+      const report = {
+        targetConcurrentMatches: matchCount,
+        completedMatches: finalMatches.length,
+        completedRounds: finalMatches.reduce((total, match) => total + match.rounds.length, 0),
+        generatedQuestions: generationJobs.length,
+        judgedAnswers: finalMatches.reduce((total, match) =>
+          total + match.rounds.filter((round) => round.answer?.judgeStatus === 'COMPLETED').length, 0),
+        finalizedResults: finalizedResults,
+        errorCount: 0,
+        totalElapsedMs: Number(elapsedMs.toFixed(2)),
+        matchesPerSecond: Number((matchCount / (elapsedMs / 1000)).toFixed(2)),
+        roundsPerSecond: Number((matchCount * 10 / (elapsedMs / 1000)).toFixed(2)),
+        operationLatencyMs: Object.fromEntries(
+          Object.entries(latencies).map(([stage, samples]) => [stage, summarize(samples)]),
+        ),
+        questionGenerationQueueLagMs: summarize(queueLagMs),
+        process: {
+          cpuPercentOfOneCore: Number(cpuPercentOfOneCore.toFixed(2)),
+          rssMiB: Number((process.memoryUsage().rss / 1024 / 1024).toFixed(2)),
+          systemFreeMemoryMiB: Number((freemem() / 1024 / 1024).toFixed(2)),
+          systemTotalMemoryMiB: Number((totalmem() / 1024 / 1024).toFixed(2)),
+          loadAverage: loadavg(),
+        },
+        postgresPeakSamples: dbPeak,
+        measurementScope: 'PostgreSQL-backed service and worker pipeline with deterministic AI provider mocks; not a production or live-provider capacity claim.',
+        acceptanceNote: 'Functional integrity is asserted. Performance SLO thresholds must be approved against this baseline before declaring a capacity guarantee.',
+      };
+      reports.push(report);
+      console.log('NEXIRA_QB_CAPACITY_REPORT ' + JSON.stringify(report));
+    }
+
+    expect(reports).toHaveLength(3);
+  }, 900000);
 
 });
