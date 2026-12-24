@@ -1,13 +1,6 @@
 name: Backend CI
 
 on:
-  workflow_dispatch:
-    inputs:
-      run_quick_battle_capacity:
-        description: "Run the opt-in PostgreSQL-backed 25/50/100 Quick Battle capacity baseline"
-        required: false
-        default: false
-        type: boolean
   push:
     branches:
       - main
@@ -98,13 +91,6 @@ jobs:
           find src -type f -name '*.spec.ts' -print0 \
             | sort -z \
             | xargs -0 -r -n 1 sh -c 'npm test -- --runInBand "$1"' _
-
-      - name: Run Quick Battle 25/50/100 capacity baseline
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_quick_battle_capacity }}
-        timeout-minutes: 20
-        env:
-          NEXIRA_QB_CAPACITY_TEST: "1"
-        run: npm test -- --runInBand src/modules/quick-battle/quick-battle-question-generation.integration.spec.ts -t "profiles 25, 50, and 100 concurrent Quick Battle matches through all workers"
 
       - name: Run ESLint
         run: npm run lint
