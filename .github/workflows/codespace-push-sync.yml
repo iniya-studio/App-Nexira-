@@ -104,7 +104,6 @@ jobs:
               Shutdown)
                 if [[ "$INITIAL_STATE" == "Shutdown" && "$STARTED_BY_WORKFLOW" == "true" ]]; then
                   echo "The workflow-started Codespace is not Available yet; continuing to wait."
-                  ;;
                 else
                   echo "should_sync=false" >> "$GITHUB_OUTPUT"
                   echo "::notice title=Codespace remains stopped::The Codespace reached Shutdown without being started by this workflow. It will remain stopped."
