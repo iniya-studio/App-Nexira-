@@ -2222,6 +2222,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
   - Friends controller tests: `582bc62e130e9880541e6f9b67237b49f4a3bd7f`
   - Notifications controller tests: `aee4dd701f876b7c61163164dae4da7ef563ddfb`
   - Operations policy: `0d4b6d6c5d33abea6d6a2eeb8b06c0575badf74c`
-- **Workflow/CI:** هنوز نتیجه CI روی آخرین commit بررسی نشده است؛ هیچ ادعای موفقیت یا بستن GAP ثبت نمی‌شود.
-- **وضعیت پس از اقدام:** GAP-SEC005-02 در مرحله پذیرش CI است؛ GAP-SEC005-04 و GAP-SEC005-05 بدون تغییر باز می‌مانند.
-- **گام بعدی:** بررسی Workflow اجراشده روی آخرین commit، اصلاح فوری هر خطای تست/Build و سپس ثبت شواهد دقیق.
+- **اصلاحات پس از CI ناموفق #1590:**
+  - `096f5f8` (Service) و `fca570237cda31273c7258a1326c289ad66db9c1` (Service tests) خطای exception ناموجود NestJS را اصلاح کردند؛ CI #1590 روی این مرحله به علت تست‌ها شکست خورد.
+  - `dbbc26708046078a9c1c38d113e051d9484a683c` پاسخ 429 را با `statusCode: 429` کامل کرد.
+  - `b99b182aebf3c06134e4eefda0e9312fda4b5eb4` provider سرویس Rate Limit را در تست HTTP/PostgreSQL مالکیت تزریق کرد؛ این mock فقط در ماژول تست است و رفتار Production را تغییر نمی‌دهد.
+- **شواهد CI نهایی:** Backend CI #1592، Run ID `51758720887`، Job ID `160008609683`، روی دقیقاً commit `b99b182aebf3c06134e4eefda0e9312fda4b5eb4` در `main`، با وضعیت `completed / success` پایان یافت.
+  - تمام ۱۴ مرحله اصلی موفق‌اند: نصب وابستگی‌ها، Prisma format/validate/generate، migration روی PostgreSQL، build تولیدی NestJS، تست‌ها، ESLint، اعتبارسنجی staging Compose و build تصویر staging.
+  - `social-rate-limit.service.spec.ts`: پنج تست از پنج تست موفق؛ از جمله principal/IP bucket، پاسخ HTTP 429 با retryAfterSeconds و fail-closed در نبود IP.
+  - `shared-rate-limit.integration.spec.ts`: سه تست PostgreSQL موفق؛ از جمله counter اتمیک بین دو instance مستقل و fail-closed در نبود HMAC secret معتبر.
+  - `friends.controller.spec.ts`: تست policy هر ۱۱ endpoint موفق.
+  - `notifications.controller.spec.ts`: تست policy هر ۵ endpoint موفق.
+  - `friends-notifications.ownership.integration.spec.ts`: هر ۱۳ تست HTTP/PostgreSQL موفق؛ از جمله Guest restrictions، مالکیت، رقابت درخواست‌ها و pagination.
+  - در یک suite مستقل Quick Battle یک تست از پیش skip شده و ۲۰ تست موفق بوده‌اند؛ این skip به SEC-005-02 مربوط نیست.
+- **تصمیم پذیرش:** با اجرای موفق CI روی commit نهایی، پوشش تمام ۱۶ endpoint، آزمون‌های principal/IP و 429، fail-closed، اتمیک بودن PostgreSQL چندنمونه‌ای و regression مالکیت، `GAP-SEC005-02` بسته شد.
+- **وضعیت پس از اقدام:** SEC-005 اکنون سه زیرشکاف بسته (`01`، `02`، `03`) و دو زیرشکاف باز (`04`، `05`) دارد. `GAP-SEC005-04` گام بعدی طبق ترتیب مصوب است.
+- **شواهد:** [Backend CI #1592](https://github.com/iniya-studio/App-Nexira-/actions/runs/51758720887) · [Commit نهایی و آزمون تزریق limiter](https://github.com/iniya-studio/App-Nexira-/commit/b99b182aebf3c06134e4eefda0e9312fda4b5eb4) · [Commit پاسخ 429](https://github.com/iniya-studio/App-Nexira-/commit/dbbc26708046078a9c1c38d113e051d9484a683c)
