@@ -142,6 +142,30 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     });
   }
 
+  async function waitForAdvisoryLockWaiters(lockKey: string, expectedCount: number) {
+    const deadline = Date.now() + 5_000;
+    let observedCount = 0;
+
+    while (Date.now() < deadline) {
+      const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM pg_locks
+        WHERE locktype = 'advisory'
+          AND NOT granted
+          AND classid = 0::oid
+          AND objsubid = 1
+          AND objid::bigint = (hashtext(${lockKey})::bigint & 4294967295)
+      `;
+      observedCount = rows[0]?.count ?? 0;
+      if (observedCount >= expectedCount) return;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+
+    throw new Error(
+      `Expected ${expectedCount} PostgreSQL advisory lock waiters for ${lockKey}, observed ${observedCount}`,
+    );
+  }
+
   it('denies guest principals on every Friends HTTP endpoint without mutating data', async () => {
     const owner = await createUser();
     const guest = await createGuest();
@@ -440,44 +464,82 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     ]).toContain(finalRequest.status);
   });
 
-  it('serializes concurrent block and unblock operations and preserves pair invariants', async () => {
-    const blocker = await createUser('block_unblock_owner');
-    const target = await createUser('block_unblock_target');
-    const token = userToken(blocker.id);
+  it.each([
+    ['block then unblock', 'block-first', 0],
+    ['unblock then block', 'unblock-first', 1],
+  ] as const)(
+    'serializes concurrent block/unblock operations in the order queued: %s',
+    async (_scenario, firstOperation, expectedFinalBlocks) => {
+      const blocker = await createUser('block_unblock_owner');
+      const target = await createUser('block_unblock_target');
+      const token = userToken(blocker.id);
+      const pair = [blocker.id, target.id].sort();
+      const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
 
-    // Start from a blocked pair, then seed stale relationship rows to prove
-    // whichever operation acquires the pair lock last, block cleanup is atomic.
-    await prisma.friendBlock.create({ data: { blockerId: blocker.id, blockedId: target.id } });
-    await prisma.friendship.createMany({
-      data: [
-        { userId: blocker.id, friendUserId: target.id },
-        { userId: target.id, friendUserId: blocker.id },
-      ],
-    });
-    const staleRequest = await prisma.friendRequest.create({
-      data: { senderId: target.id, recipientId: blocker.id },
-    });
+      // Seed stale rows so the block operation must clean both relationship
+      // directions and decline the pending request in either execution order.
+      await prisma.friendBlock.create({ data: { blockerId: blocker.id, blockedId: target.id } });
+      await prisma.friendship.createMany({
+        data: [
+          { userId: blocker.id, friendUserId: target.id },
+          { userId: target.id, friendUserId: blocker.id },
+        ],
+      });
+      const staleRequest = await prisma.friendRequest.create({
+        data: { senderId: target.id, recipientId: blocker.id },
+      });
 
-    const [blockResponse, unblockResponse] = await Promise.all([
-      http(`/friends/blocks/${target.id}`, token, 'POST'),
-      http(`/friends/blocks/${target.id}`, token, 'DELETE'),
-    ]);
-    expect(blockResponse.status).toBe(201);
-    expect(unblockResponse.status).toBe(200);
+      let releaseLock!: () => void;
+      let signalLockAcquired!: () => void;
+      const lockReleased = new Promise<void>((resolve) => { releaseLock = resolve; });
+      const lockAcquired = new Promise<void>((resolve) => { signalLockAcquired = resolve; });
+      const lockHolder = prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+        signalLockAcquired();
+        await lockReleased;
+      });
+      const pendingRequests: Promise<Response>[] = [];
 
-    const finalBlocks = await prisma.friendBlock.count({
-      where: { blockerId: blocker.id, blockedId: target.id },
-    });
-    expect([0, 1]).toContain(finalBlocks);
-    expect(await prisma.friendship.count({
-      where: { OR: [
-        { userId: blocker.id, friendUserId: target.id },
-        { userId: target.id, friendUserId: blocker.id },
-      ] },
-    })).toBe(0);
-    expect((await prisma.friendRequest.findUniqueOrThrow({ where: { id: staleRequest.id } })).status)
-      .toBe(FriendRequestStatus.DECLINED);
-  });
+      try {
+        await lockAcquired;
+
+        // Queue the first HTTP operation behind a real PostgreSQL transaction lock.
+        pendingRequests.push(firstOperation === 'block-first'
+          ? http(`/friends/blocks/${target.id}`, token, 'POST')
+          : http(`/friends/blocks/${target.id}`, token, 'DELETE'));
+        await waitForAdvisoryLockWaiters(lockKey, 1);
+
+        // Only queue the second operation after PostgreSQL confirms the first is waiting.
+        pendingRequests.push(firstOperation === 'block-first'
+          ? http(`/friends/blocks/${target.id}`, token, 'DELETE')
+          : http(`/friends/blocks/${target.id}`, token, 'POST'));
+        await waitForAdvisoryLockWaiters(lockKey, 2);
+
+        releaseLock();
+        const [firstResponse, secondResponse] = await Promise.all(pendingRequests);
+        const blockResponse = firstOperation === 'block-first' ? firstResponse : secondResponse;
+        const unblockResponse = firstOperation === 'block-first' ? secondResponse : firstResponse;
+        expect(blockResponse.status).toBe(201);
+        expect(unblockResponse.status).toBe(200);
+
+        expect(await prisma.friendBlock.count({
+          where: { blockerId: blocker.id, blockedId: target.id },
+        })).toBe(expectedFinalBlocks);
+        expect(await prisma.friendship.count({
+          where: { OR: [
+            { userId: blocker.id, friendUserId: target.id },
+            { userId: target.id, friendUserId: blocker.id },
+          ] },
+        })).toBe(0);
+        expect((await prisma.friendRequest.findUniqueOrThrow({ where: { id: staleRequest.id } })).status)
+          .toBe(FriendRequestStatus.DECLINED);
+      } finally {
+        releaseLock();
+        await Promise.allSettled(pendingRequests);
+        await lockHolder;
+      }
+    },
+  );
 
   it('paginates notifications without cross-owner leakage or duplicate cursor rows', async () => {
     const owner = await createUser('page_owner');
