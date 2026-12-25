@@ -32,49 +32,52 @@ log "Branch: $BRANCH"
 log "HEAD before: $HEAD_BEFORE"
 log "Push event SHA: $EXPECTED_EVENT_SHA"
 
-# Read-only diagnostics: report every local change class before refusing.
-# Never stage, discard, stash, reset, clean, or overwrite local Codespace data.
+# Read-only diagnostics: report local change classes without exposing file contents.
+# Preserve the existing NEXIRA_OLD_BACKUP untracked-path exception.
 WORKTREE_STATUS="$(git status --short --untracked-files=all)"
+LOCAL_CHANGES_FOUND=false
+
 if [[ -n "$WORKTREE_STATUS" ]]; then
   log "Local change diagnostics (porcelain status; no file contents):"
   while IFS= read -r status_line; do
     [[ -n "$status_line" ]] && log "  $status_line"
   done <<< "$WORKTREE_STATUS"
+fi
 
-  TRACKED_UNSTAGED="$(git diff --name-status)"
-  if [[ -n "$TRACKED_UNSTAGED" ]]; then
-    log "Tracked unstaged paths:"
-    while IFS= read -r status_line; do
-      [[ -n "$status_line" ]] && log "  $status_line"
-    done <<< "$TRACKED_UNSTAGED"
-  fi
+TRACKED_UNSTAGED="$(git diff --name-status)"
+if [[ -n "$TRACKED_UNSTAGED" ]]; then
+  LOCAL_CHANGES_FOUND=true
+  log "Tracked unstaged paths:"
+  while IFS= read -r status_line; do
+    [[ -n "$status_line" ]] && log "  $status_line"
+  done <<< "$TRACKED_UNSTAGED"
+fi
 
-  TRACKED_STAGED="$(git diff --cached --name-status)"
-  if [[ -n "$TRACKED_STAGED" ]]; then
-    log "Staged paths:"
-    while IFS= read -r status_line; do
-      [[ -n "$status_line" ]] && log "  $status_line"
-    done <<< "$TRACKED_STAGED"
-  fi
-
-  UNTRACKED_STATUS="$(git ls-files --others --exclude-standard)"
-  if [[ -n "$UNTRACKED_STATUS" ]]; then
-    log "Untracked paths:"
-    while IFS= read -r status_line; do
-      [[ -n "$status_line" ]] && log "  $status_line"
-    done <<< "$UNTRACKED_STATUS"
-  fi
-
-  fail "Local changes detected; refusing synchronization without modifying the Codespace."
+TRACKED_STAGED="$(git diff --cached --name-status)"
+if [[ -n "$TRACKED_STAGED" ]]; then
+  LOCAL_CHANGES_FOUND=true
+  log "Staged paths:"
+  while IFS= read -r status_line; do
+    [[ -n "$status_line" ]] && log "  $status_line"
+  done <<< "$TRACKED_STAGED"
 fi
 
 mapfile -d '' UNTRACKED_PATHS < <(git ls-files --others --exclude-standard -z)
 for path in "${UNTRACKED_PATHS[@]}"; do
   case "$path" in
-    "$BACKUP_ALLOWLIST"/*) ;;
-    *) fail "Untracked path outside the preserved backup allowlist: $path" ;;
+    "$BACKUP_ALLOWLIST"|"$BACKUP_ALLOWLIST"/*)
+      log "Preserved allowlisted backup path (not a sync blocker): $path"
+      ;;
+    *)
+      LOCAL_CHANGES_FOUND=true
+      log "Untracked path outside the preserved backup allowlist: $path"
+      ;;
   esac
 done
+
+if [[ "$LOCAL_CHANGES_FOUND" == "true" ]]; then
+  fail "Local changes detected; refusing synchronization without modifying the Codespace."
+fi
 
 log "Fetching origin/main (read-only preflight)."
 git fetch --no-tags origin main
