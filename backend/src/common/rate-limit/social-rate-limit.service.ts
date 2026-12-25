@@ -22,6 +22,7 @@ export class SocialRateLimitService {
     );
     if (!principalDecision.allowed) {
       throw new HttpException({
+        statusCode: HttpStatus.TOO_MANY_REQUESTS,
         message: 'Too many requests',
         retryAfterSeconds: principalDecision.retryAfterSeconds,
       }, HttpStatus.TOO_MANY_REQUESTS);
@@ -36,6 +37,7 @@ export class SocialRateLimitService {
     );
     if (!ipDecision.allowed) {
       throw new HttpException({
+        statusCode: HttpStatus.TOO_MANY_REQUESTS,
         message: 'Too many requests',
         retryAfterSeconds: ipDecision.retryAfterSeconds,
       }, HttpStatus.TOO_MANY_REQUESTS);
