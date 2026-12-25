@@ -11,6 +11,7 @@ import { FriendsController } from './friends.controller';
 import { FriendsService } from './friends.service';
 import { NotificationsController } from '../notifications/notifications.controller';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SocialRateLimitService } from '../../common/rate-limit/social-rate-limit.service';
 
 describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () => {
   const prisma = new PrismaService();
@@ -46,6 +47,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
         { provide: PrismaService, useValue: prisma },
         { provide: FriendsService, useValue: friends },
         { provide: NotificationsService, useValue: notifications },
+        { provide: SocialRateLimitService, useValue: { enforce: jest.fn().mockResolvedValue(undefined) } },
       ],
     }).overrideGuard(AccessTokenGuard).useValue(guard).compile();
 
