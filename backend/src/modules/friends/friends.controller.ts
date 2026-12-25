@@ -3,84 +3,99 @@ import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { CreateFriendRequestDto } from './dto/create-friend-request.dto';
 import { FriendsService } from './friends.service';
+import { SocialRateLimitService } from '../../common/rate-limit/social-rate-limit.service';
 
-type PrincipalRequest = { principal: AuthenticatedPrincipal };
+type PrincipalRequest = { principal: AuthenticatedPrincipal; ip?: string };
 
 @Controller('friends')
 @UseGuards(AccessTokenGuard)
 export class FriendsController {
-  constructor(private readonly friends: FriendsService) {}
+  constructor(
+    private readonly friends: FriendsService,
+    private readonly rateLimit: SocialRateLimitService,
+  ) {}
 
   @Get()
-  list(@Req() request: PrincipalRequest) {
+  async list(@Req() request: PrincipalRequest) {
+    await this.rateLimit.enforce('friends.list', request.principal, 60, 60);
     return this.friends.list(request.principal);
   }
 
   @Get('search')
-  search(@Req() request: PrincipalRequest, @Query('q') query?: string) {
+  async search(@Req() request: PrincipalRequest, @Query('q') query?: string) {
+    await this.rateLimit.enforce('friends.search', request.principal, 20, 60, request.ip, { maxAttempts: 60, windowSeconds: 60 });
     return this.friends.search(request.principal, query ?? '');
   }
 
   @Get('blocks')
-  blocks(@Req() request: PrincipalRequest) {
+  async blocks(@Req() request: PrincipalRequest) {
+    await this.rateLimit.enforce('friends.blocks', request.principal, 60, 60);
     return this.friends.listBlocks(request.principal);
   }
 
   @Get('requests')
-  requests(@Req() request: PrincipalRequest) {
+  async requests(@Req() request: PrincipalRequest) {
+    await this.rateLimit.enforce('friends.requests', request.principal, 60, 60);
     return this.friends.requests(request.principal);
   }
 
   @Post('requests')
-  sendRequest(@Req() request: PrincipalRequest, @Body() body: CreateFriendRequestDto) {
+  async sendRequest(@Req() request: PrincipalRequest, @Body() body: CreateFriendRequestDto) {
+    await this.rateLimit.enforce('friends.send-request', request.principal, 5, 900, request.ip, { maxAttempts: 30, windowSeconds: 900 });
     return this.friends.sendRequest(request.principal, body.username);
   }
 
   @Post('requests/:requestId/accept')
-  accept(
+  async accept(
     @Req() request: PrincipalRequest,
     @Param('requestId', new ParseUUIDPipe()) requestId: string,
   ) {
+    await this.rateLimit.enforce('friends.accept-request', request.principal, 20, 60);
     return this.friends.acceptRequest(request.principal, requestId);
   }
 
   @Post('requests/:requestId/decline')
-  decline(
+  async decline(
     @Req() request: PrincipalRequest,
     @Param('requestId', new ParseUUIDPipe()) requestId: string,
   ) {
+    await this.rateLimit.enforce('friends.decline-request', request.principal, 20, 60);
     return this.friends.declineRequest(request.principal, requestId);
   }
 
   @Post('requests/:requestId/cancel')
-  cancel(
+  async cancel(
     @Req() request: PrincipalRequest,
     @Param('requestId', new ParseUUIDPipe()) requestId: string,
   ) {
+    await this.rateLimit.enforce('friends.cancel-request', request.principal, 20, 60);
     return this.friends.cancelRequest(request.principal, requestId);
   }
 
   @Delete(':friendId')
-  remove(
+  async remove(
     @Req() request: PrincipalRequest,
     @Param('friendId', new ParseUUIDPipe()) friendId: string,
   ) {
+    await this.rateLimit.enforce('friends.remove', request.principal, 10, 60);
     return this.friends.removeFriend(request.principal, friendId);
   }
 
   @Post('blocks/:userId')
-  block(
+  async block(
     @Req() request: PrincipalRequest,
     @Param('userId', new ParseUUIDPipe()) userId: string,
   ) {
+    await this.rateLimit.enforce('friends.block', request.principal, 10, 60);
     return this.friends.block(request.principal, userId);
   }
 
   @Delete('blocks/:userId')
-  unblock(
+  async unblock(
     @Req() request: PrincipalRequest,
     @Param('userId', new ParseUUIDPipe()) userId: string,
   ) {
+    await this.rateLimit.enforce('friends.unblock', request.principal, 10, 60);
     return this.friends.unblock(request.principal, userId);
   }
 }
