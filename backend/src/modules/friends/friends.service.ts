@@ -296,8 +296,15 @@ export class FriendsService {
 
   async unblock(principal: AuthenticatedPrincipal, blockedId: string) {
     const blockerId = this.requireUser(principal);
-    const result = await this.prisma.friendBlock.deleteMany({ where: { blockerId, blockedId } });
-    if (result.count !== 1) throw new NotFoundException('Blocked player not found');
+    await this.prisma.$transaction(async (tx) => {
+      // Use the same ordered pair lock as block/request/friendship transitions.
+      // This makes concurrent block/unblock operations linearizable per user pair.
+      const pair = [blockerId, blockedId].sort();
+      const lockKey = `nexira:friend-pair:${pair[0]}:${pair[1]}`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
+      const result = await tx.friendBlock.deleteMany({ where: { blockerId, blockedId } });
+      if (result.count !== 1) throw new NotFoundException('Blocked player not found');
+    });
     return { unblocked: true };
   }
 
