@@ -69,34 +69,65 @@ jobs:
 
           STATE="$(jq -r --arg name "$CODESPACE_NAME" '.[] | select(.name == $name) | .state' <<< "$MATCHES")"
           echo "name=$CODESPACE_NAME" >> "$GITHUB_OUTPUT"
-          echo "state=$STATE" >> "$GITHUB_OUTPUT"
-          if [[ "$STATE" == "Shutdown" ]]; then
-            echo "was_stopped=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "was_stopped=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "Target Codespace: $CODESPACE_NAME ($STATE)"
+          echo "initial_state=$STATE" >> "$GITHUB_OUTPUT"
+          echo "Initial Codespace state: $CODESPACE_NAME ($STATE)"
 
       - name: Start Codespace only when it was stopped
-        if: steps.resolve.outputs.was_stopped == 'true'
-        run: gh api --method POST "user/codespaces/${{ steps.resolve.outputs.name }}/start"
-
-      - name: Wait for Codespace availability
+        id: start
+        if: steps.resolve.outputs.initial_state == 'Shutdown'
         shell: bash
         run: |
           set -euo pipefail
+          gh api --method POST "user/codespaces/${{ steps.resolve.outputs.name }}/start"
+          echo "started_by_workflow=true" >> "$GITHUB_OUTPUT"
+          echo "This workflow successfully requested the Codespace start."
+
+      - name: Wait for Codespace lifecycle to settle
+        id: lifecycle
+        shell: bash
+        env:
+          INITIAL_STATE: ${{ steps.resolve.outputs.initial_state }}
+          STARTED_BY_WORKFLOW: ${{ steps.start.outputs.started_by_workflow }}
+        run: |
+          set -euo pipefail
+
           for attempt in $(seq 1 30); do
             STATE="$(gh codespace view --codespace "${{ steps.resolve.outputs.name }}" --json state --jq '.state')"
             echo "Codespace state: $STATE (attempt $attempt/30)"
-            if [[ "$STATE" == "Available" ]]; then
-              exit 0
-            fi
+
+            case "$STATE" in
+              Available)
+                echo "should_sync=true" >> "$GITHUB_OUTPUT"
+                echo "Codespace is Available; synchronization may proceed."
+                exit 0
+                ;;
+              Shutdown)
+                if [[ "$INITIAL_STATE" == "Shutdown" && "$STARTED_BY_WORKFLOW" == "true" ]]; then
+                  echo "The workflow-started Codespace is not Available yet; continuing to wait."
+                  ;;
+                else
+                  echo "should_sync=false" >> "$GITHUB_OUTPUT"
+                  echo "::notice title=Codespace remains stopped::The Codespace reached Shutdown without being started by this workflow. It will remain stopped."
+                  exit 0
+                fi
+                ;;
+              Starting|ShuttingDown)
+                echo "Codespace is transitioning; waiting without issuing another lifecycle command."
+                ;;
+              *)
+                echo "::error title=Unexpected Codespace state::Refusing to start, stop, or synchronize a Codespace in state '$STATE'."
+                exit 1
+                ;;
+            esac
+
             sleep 10
           done
-          echo "::error title=Codespace startup timeout::Codespace did not become Available within five minutes."
+
+          echo "::error title=Codespace lifecycle timeout::Codespace did not reach a safe Available or Shutdown state within five minutes."
           exit 1
 
       - name: Diagnose Codespaces connection details
+        if: steps.lifecycle.outputs.should_sync == 'true'
         shell: bash
         env:
           CODESPACE_NAME: ${{ steps.resolve.outputs.name }}
@@ -150,6 +181,7 @@ jobs:
           echo "All six required connection fields are present."
 
       - name: Allow Codespaces SSH tunnel to initialize
+        if: steps.lifecycle.outputs.should_sync == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -163,6 +195,7 @@ jobs:
           fi
 
       - name: Execute guarded fast-forward synchronization
+        if: steps.lifecycle.outputs.should_sync == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -183,6 +216,22 @@ jobs:
           fi
 
       - name: Restore stopped state when this workflow started the Codespace
-        if: always() && steps.resolve.outputs.was_stopped == 'true'
+        if: always() && steps.start.outputs.started_by_workflow == 'true'
         continue-on-error: true
-        run: gh codespace stop --codespace "${{ steps.resolve.outputs.name }}"
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATE="$(gh codespace view --codespace "${{ steps.resolve.outputs.name }}" --json state --jq '.state')"
+          echo "Codespace state before cleanup: $STATE"
+          case "$STATE" in
+            Available|Starting)
+              gh codespace stop --codespace "${{ steps.resolve.outputs.name }}"
+              echo "Stopped the Codespace because this workflow started it."
+              ;;
+            Shutdown|ShuttingDown)
+              echo "Codespace is already stopped or stopping; no stop command is needed."
+              ;;
+            *)
+              echo "::warning title=Codespace cleanup skipped::Unrecognized state '$STATE'; refusing an unsafe stop command."
+              ;;
+          esac
