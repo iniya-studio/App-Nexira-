@@ -32,11 +32,40 @@ log "Branch: $BRANCH"
 log "HEAD before: $HEAD_BEFORE"
 log "Push event SHA: $EXPECTED_EVENT_SHA"
 
-if ! git diff --quiet; then
-  fail "Tracked worktree changes detected; refusing synchronization."
-fi
-if ! git diff --cached --quiet; then
-  fail "Staged changes detected; refusing synchronization."
+# Read-only diagnostics: report every local change class before refusing.
+# Never stage, discard, stash, reset, clean, or overwrite local Codespace data.
+WORKTREE_STATUS="$(git status --short --untracked-files=all)"
+if [[ -n "$WORKTREE_STATUS" ]]; then
+  log "Local change diagnostics (porcelain status; no file contents):"
+  while IFS= read -r status_line; do
+    [[ -n "$status_line" ]] && log "  $status_line"
+  done <<< "$WORKTREE_STATUS"
+
+  TRACKED_UNSTAGED="$(git diff --name-status)"
+  if [[ -n "$TRACKED_UNSTAGED" ]]; then
+    log "Tracked unstaged paths:"
+    while IFS= read -r status_line; do
+      [[ -n "$status_line" ]] && log "  $status_line"
+    done <<< "$TRACKED_UNSTAGED"
+  fi
+
+  TRACKED_STAGED="$(git diff --cached --name-status)"
+  if [[ -n "$TRACKED_STAGED" ]]; then
+    log "Staged paths:"
+    while IFS= read -r status_line; do
+      [[ -n "$status_line" ]] && log "  $status_line"
+    done <<< "$TRACKED_STAGED"
+  fi
+
+  UNTRACKED_STATUS="$(git ls-files --others --exclude-standard)"
+  if [[ -n "$UNTRACKED_STATUS" ]]; then
+    log "Untracked paths:"
+    while IFS= read -r status_line; do
+      [[ -n "$status_line" ]] && log "  $status_line"
+    done <<< "$UNTRACKED_STATUS"
+  fi
+
+  fail "Local changes detected; refusing synchronization without modifying the Codespace."
 fi
 
 mapfile -d '' UNTRACKED_PATHS < <(git ls-files --others --exclude-standard -z)
