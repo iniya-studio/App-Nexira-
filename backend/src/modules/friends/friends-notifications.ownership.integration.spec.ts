@@ -440,6 +440,45 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     ]).toContain(finalRequest.status);
   });
 
+  it('serializes concurrent block and unblock operations and preserves pair invariants', async () => {
+    const blocker = await createUser('block_unblock_owner');
+    const target = await createUser('block_unblock_target');
+    const token = userToken(blocker.id);
+
+    // Start from a blocked pair, then seed stale relationship rows to prove
+    // whichever operation acquires the pair lock last, block cleanup is atomic.
+    await prisma.friendBlock.create({ data: { blockerId: blocker.id, blockedId: target.id } });
+    await prisma.friendship.createMany({
+      data: [
+        { userId: blocker.id, friendUserId: target.id },
+        { userId: target.id, friendUserId: blocker.id },
+      ],
+    });
+    const staleRequest = await prisma.friendRequest.create({
+      data: { senderId: target.id, recipientId: blocker.id },
+    });
+
+    const [blockResponse, unblockResponse] = await Promise.all([
+      http(`/friends/blocks/${target.id}`, token, 'POST'),
+      http(`/friends/blocks/${target.id}`, token, 'DELETE'),
+    ]);
+    expect(blockResponse.status).toBe(201);
+    expect(unblockResponse.status).toBe(200);
+
+    const finalBlocks = await prisma.friendBlock.count({
+      where: { blockerId: blocker.id, blockedId: target.id },
+    });
+    expect([0, 1]).toContain(finalBlocks);
+    expect(await prisma.friendship.count({
+      where: { OR: [
+        { userId: blocker.id, friendUserId: target.id },
+        { userId: target.id, friendUserId: blocker.id },
+      ] },
+    })).toBe(0);
+    expect((await prisma.friendRequest.findUniqueOrThrow({ where: { id: staleRequest.id } })).status)
+      .toBe(FriendRequestStatus.DECLINED);
+  });
+
   it('paginates notifications without cross-owner leakage or duplicate cursor rows', async () => {
     const owner = await createUser('page_owner');
     const outsider = await createUser('page_other');
