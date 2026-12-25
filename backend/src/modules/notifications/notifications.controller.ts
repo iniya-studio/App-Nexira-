@@ -38,7 +38,7 @@ export class NotificationsController {
 
   @Get('unread-count')
   async getUnreadCount(@Req() request: PrincipalRequest) {
-    await this.rateLimit.enforce('notifications.unread-count', request.principal, 30, 60);
+    await this.rateLimit.enforce('notifications.unread_count', request.principal, 30, 60);
     return this.notifications.getUnreadCount(request.principal);
   }
 
@@ -47,13 +47,13 @@ export class NotificationsController {
     @Req() request: PrincipalRequest,
     @Param('notificationId', new ParseUUIDPipe()) notificationId: string,
   ) {
-    await this.rateLimit.enforce('notifications.mark-read', request.principal, 60, 60);
+    await this.rateLimit.enforce('notifications.mark_read', request.principal, 60, 60);
     return this.notifications.markRead(request.principal, notificationId);
   }
 
   @Post('read-all')
   async markAllRead(@Req() request: PrincipalRequest) {
-    await this.rateLimit.enforce('notifications.read-all', request.principal, 10, 60);
+    await this.rateLimit.enforce('notifications.read_all', request.principal, 10, 60);
     return this.notifications.markAllRead(request.principal);
   }
 
