@@ -2101,9 +2101,12 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 #### GAP-SEC005-02 — نبود Rate Limit صریح برای Friends و Notifications API
 - **اولویت:** P1.
-- **وضعیت:** باز؛ policy و آستانه هنوز تعیین نشده‌اند.
-- **شواهد:** FriendsModule و NotificationsModule، SharedRateLimitService را تزریق یا مصرف نمی‌کنند. در Friends مسیرهای search، send request، accept/decline/cancel، remove، block و unblock بدون throttle اختصاصی هستند. در Notifications نیز list/unread-count/read/read-all/delete فاقد throttle اختصاصی‌اند. وجود SharedRateLimitService در AppModule به‌تنهایی endpointها را محدود نمی‌کند.
-- **اقدام لازم:** تعیین scope و سقف‌های متناسب با هزینه و UX برای عملیات خواندنی/جست‌وجو و mutationها؛ استفاده از PostgreSQL-backed limiter با subject/scope مناسب و آزمون چندنمونه‌ای. آستانه‌ها پیش از بررسی policy و الگوی مصرف حدس زده نشوند؛ failure رفتار limiter نیز باید fail-closed یا policy مصوب صریح داشته باشد.
+- **وضعیت:** پیاده‌سازی اولیه انجام شد؛ باز تا عبور تست‌ها و CI.
+- **شواهد ممیزی:** ۱۱ endpoint در Friends و ۵ endpoint در Notifications فاقد throttle اختصاصی بودند. Client اعلان‌ها را هر ۳۰ ثانیه poll می‌کند؛ صفحه Friends سه read درخواست را هم‌زمان بارگذاری می‌کند و Search کاربرمحور است.
+- **تصمیم Policy تأییدشده:** محدودیت اصلی بر اساس Principal؛ محدودیت ثانویه IP معتبر برای Friends Search (۶۰/min) و Send Request (۳۰/۱۵min). سقف‌ها و پنجره‌های دقیق در NEX-BE-003 بخش ۸ ثبت شده‌اند.
+- **پیاده‌سازی:** SocialRateLimitService به SharedRateLimitModule افزوده شد؛ تمام ۱۶ endpoint به scope مستقل PostgreSQL-backed متصل شدند؛ پاسخ 429 دارای retryAfterSeconds است؛ IP فقط از request.ip استفاده می‌شود و TRUST_PROXY_HOPS مرجع اعتماد به proxy باقی می‌ماند. خطای Store/Secret و نبود IP معتبر در مسیر IP-limited باعث رد درخواست می‌شود؛ fallback محلی وجود ندارد.
+- **آزمون‌های افزوده‌شده:** تست سرویس برای تفکیک principal/IP، پاسخ 429 و fail-closed؛ تست Controller برای policy هر ۱۱ Friends و ۵ Notifications endpoint. آزمون چندنمونه‌ای PostgreSQL موجود SharedRateLimitService نیز در acceptance مجموعه باقی است.
+- **مرز پذیرش:** این GAP هنوز بسته نیست؛ نتیجه نهایی منوط به CI سبز روی commitهای دقیق، بررسی لاگ suiteها و اجرای موفق regression مالکیت Friends/Notifications است.
 
 #### GAP-SEC005-03 — اتمیک نبودن سقف سراسری درخواست‌های در انتظار دوستی
 - **اولویت:** P1.
@@ -2194,3 +2197,31 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Android CI #1111 موفق است؛ محدودیت خالی بودن `API_BASE_URL` و نبود پذیرش عملیاتی Backend زنده صریحاً حفظ می‌شود.
 - این اصلاح فقط همین فایل دفتر را تغییر می‌دهد؛ هیچ کد Production، تست، Workflow، شاخه یا مخزن پشتیبان تغییر نکرده است.
 
+
+
+### 2026-12-25 — پیاده‌سازی GAP-SEC005-02: Rate Limit برای Friends و Notifications
+
+- **مخزن/شاخه:** `iniya-studio/App-Nexira-` / `main`؛ مخزن پشتیبان تغییر نکرد.
+- **تصمیم:** Policy عددی Principal/IP پس از بررسی cadence واقعی Client تأیید شد؛ جدول کامل در `docs/operations/NEX-BE-003-Distributed-Rate-Limiting-Hardening.md` بخش ۸ قرار دارد.
+- **تغییرات Production:**
+  - `backend/src/common/rate-limit/social-rate-limit.service.ts`: adapter سیاست اجتماعی روی SharedRateLimitService؛ principal bucket و IP bucket مستقل؛ پاسخ 429 همراه retryAfterSeconds؛ fail-closed.
+  - `backend/src/common/rate-limit/shared-rate-limit.module.ts`: ثبت provider سراسری.
+  - `backend/src/modules/friends/friends.controller.ts`: اتصال ۱۱ endpoint به limiter؛ IP secondary برای Search و Send Request.
+  - `backend/src/modules/notifications/notifications.controller.ts`: اتصال هر ۵ endpoint به limiter.
+- **تست‌ها:**
+  - `social-rate-limit.service.spec.ts`: پنج سناریو برای principal scope، IP scope، 429، ترتیب مصرف bucketها و نبود IP.
+  - `friends.controller.spec.ts`: policy هر ۱۱ مسیر.
+  - `notifications.controller.spec.ts`: policy هر ۵ مسیر.
+  - آزمون PostgreSQL چندنمونه‌ای موجود در `shared-rate-limit.integration.spec.ts` برای اثبات اتمیک بودن counter در دو instance حفظ شده و در CI باید اجرا شود.
+- **Commitهای ثبت‌شده:**
+  - Service: `d39f75a330fb032cf58fcc1190c296cf1c656734`
+  - Service tests: `a7b45be9f238bd84ac0c88fc462483fb5decfff7`
+  - Module registration: `11500e24a62ba022d4062c6a65e9beb8c326fd25`
+  - Friends controller: `6fd6abaa94fd7d4feac98fc44702920ea6684fb2`
+  - Notifications controller: `d9f2f2ec1ccce472f85318d94d7118e9aa944144`
+  - Friends controller tests: `582bc62e130e9880541e6f9b67237b49f4a3bd7f`
+  - Notifications controller tests: `aee4dd701f876b7c61163164dae4da7ef563ddfb`
+  - Operations policy: `0d4b6d6c5d33abea6d6a2eeb8b06c0575badf74c`
+- **Workflow/CI:** هنوز نتیجه CI روی آخرین commit بررسی نشده است؛ هیچ ادعای موفقیت یا بستن GAP ثبت نمی‌شود.
+- **وضعیت پس از اقدام:** GAP-SEC005-02 در مرحله پذیرش CI است؛ GAP-SEC005-04 و GAP-SEC005-05 بدون تغییر باز می‌مانند.
+- **گام بعدی:** بررسی Workflow اجراشده روی آخرین commit، اصلاح فوری هر خطای تست/Build و سپس ثبت شواهد دقیق.
