@@ -41,7 +41,7 @@ export class FriendsController {
 
   @Post('requests')
   async sendRequest(@Req() request: PrincipalRequest, @Body() body: CreateFriendRequestDto) {
-    await this.rateLimit.enforce('friends.send-request', request.principal, 5, 900, request.ip, { maxAttempts: 30, windowSeconds: 900 });
+    await this.rateLimit.enforce('friends.send_request', request.principal, 5, 900, request.ip, { maxAttempts: 30, windowSeconds: 900 });
     return this.friends.sendRequest(request.principal, body.username);
   }
 
@@ -50,7 +50,7 @@ export class FriendsController {
     @Req() request: PrincipalRequest,
     @Param('requestId', new ParseUUIDPipe()) requestId: string,
   ) {
-    await this.rateLimit.enforce('friends.accept-request', request.principal, 20, 60);
+    await this.rateLimit.enforce('friends.accept_request', request.principal, 20, 60);
     return this.friends.acceptRequest(request.principal, requestId);
   }
 
@@ -59,7 +59,7 @@ export class FriendsController {
     @Req() request: PrincipalRequest,
     @Param('requestId', new ParseUUIDPipe()) requestId: string,
   ) {
-    await this.rateLimit.enforce('friends.decline-request', request.principal, 20, 60);
+    await this.rateLimit.enforce('friends.decline_request', request.principal, 20, 60);
     return this.friends.declineRequest(request.principal, requestId);
   }
 
@@ -68,7 +68,7 @@ export class FriendsController {
     @Req() request: PrincipalRequest,
     @Param('requestId', new ParseUUIDPipe()) requestId: string,
   ) {
-    await this.rateLimit.enforce('friends.cancel-request', request.principal, 20, 60);
+    await this.rateLimit.enforce('friends.cancel_request', request.principal, 20, 60);
     return this.friends.cancelRequest(request.principal, requestId);
   }
 
