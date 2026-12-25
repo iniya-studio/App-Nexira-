@@ -1,4 +1,4 @@
-import { Injectable, TooManyRequestsException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { AuthenticatedPrincipal } from '../../modules/identity/authenticated-principal';
 import { SharedRateLimitService } from './shared-rate-limit.service';
 
@@ -21,10 +21,10 @@ export class SocialRateLimitService {
       `social.${scope}.principal`, subject, maxAttempts, windowSeconds,
     );
     if (!principalDecision.allowed) {
-      throw new TooManyRequestsException({
+      throw new HttpException({
         message: 'Too many requests',
         retryAfterSeconds: principalDecision.retryAfterSeconds,
-      });
+      }, HttpStatus.TOO_MANY_REQUESTS);
     }
 
     if (!ipLimit) return;
@@ -35,10 +35,10 @@ export class SocialRateLimitService {
       `social.${scope}.ip`, ip, ipLimit.maxAttempts, ipLimit.windowSeconds,
     );
     if (!ipDecision.allowed) {
-      throw new TooManyRequestsException({
+      throw new HttpException({
         message: 'Too many requests',
         retryAfterSeconds: ipDecision.retryAfterSeconds,
-      });
+      }, HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 }
