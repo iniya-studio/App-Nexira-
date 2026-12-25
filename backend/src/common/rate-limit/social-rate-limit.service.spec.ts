@@ -1,4 +1,4 @@
-import { TooManyRequestsException } from '@nestjs/common';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import { PrincipalType } from '@prisma/client';
 import { AuthenticatedPrincipal } from '../../modules/identity/authenticated-principal';
 import { SharedRateLimitService } from './shared-rate-limit.service';
@@ -45,8 +45,9 @@ describe('SocialRateLimitService', () => {
       await service.enforce('friends.search', principal, 20, 60);
       throw new Error('Expected rate limit rejection');
     } catch (error) {
-      expect(error).toBeInstanceOf(TooManyRequestsException);
-      expect((error as TooManyRequestsException).getResponse()).toMatchObject({
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
+      expect((error as HttpException).getResponse()).toMatchObject({
         statusCode: 429, retryAfterSeconds: 37,
       });
     }
@@ -57,7 +58,7 @@ describe('SocialRateLimitService', () => {
     sharedRateLimit.consume.mockResolvedValueOnce({ allowed: false, retryAfterSeconds: 12 });
     await expect(service.enforce('friends.send-request', principal, 5, 900, '203.0.113.10', {
       maxAttempts: 30, windowSeconds: 900,
-    })).rejects.toBeInstanceOf(TooManyRequestsException);
+    })).rejects.toBeInstanceOf(HttpException);
     expect(sharedRateLimit.consume).toHaveBeenCalledTimes(1);
   });
 
