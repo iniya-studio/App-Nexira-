@@ -2,21 +2,26 @@ import { BadRequestException, Controller, Delete, Get, Param, ParseUUIDPipe, Pat
 import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { NotificationsService } from './notifications.service';
+import { SocialRateLimitService } from '../../common/rate-limit/social-rate-limit.service';
 
 type PrincipalRequest = { principal: AuthenticatedPrincipal };
 
 @Controller('notifications')
 @UseGuards(AccessTokenGuard)
 export class NotificationsController {
-  constructor(private readonly notifications: NotificationsService) {}
+  constructor(
+    private readonly notifications: NotificationsService,
+    private readonly rateLimit: SocialRateLimitService,
+  ) {}
 
   @Get()
-  list(
+  async list(
     @Req() request: PrincipalRequest,
     @Query('unreadOnly') unreadOnly?: string,
     @Query('limit') limit?: string,
     @Query('cursor') cursor?: string,
   ) {
+    await this.rateLimit.enforce('notifications.list', request.principal, 30, 60);
     if (unreadOnly !== undefined && !['true', 'false'].includes(unreadOnly)) {
       throw new BadRequestException('unreadOnly must be true or false');
     }
@@ -32,28 +37,32 @@ export class NotificationsController {
   }
 
   @Get('unread-count')
-  getUnreadCount(@Req() request: PrincipalRequest) {
+  async getUnreadCount(@Req() request: PrincipalRequest) {
+    await this.rateLimit.enforce('notifications.unread-count', request.principal, 30, 60);
     return this.notifications.getUnreadCount(request.principal);
   }
 
   @Patch(':notificationId/read')
-  markRead(
+  async markRead(
     @Req() request: PrincipalRequest,
     @Param('notificationId', new ParseUUIDPipe()) notificationId: string,
   ) {
+    await this.rateLimit.enforce('notifications.mark-read', request.principal, 60, 60);
     return this.notifications.markRead(request.principal, notificationId);
   }
 
   @Post('read-all')
-  markAllRead(@Req() request: PrincipalRequest) {
+  async markAllRead(@Req() request: PrincipalRequest) {
+    await this.rateLimit.enforce('notifications.read-all', request.principal, 10, 60);
     return this.notifications.markAllRead(request.principal);
   }
 
   @Delete(':notificationId')
-  remove(
+  async remove(
     @Req() request: PrincipalRequest,
     @Param('notificationId', new ParseUUIDPipe()) notificationId: string,
   ) {
+    await this.rateLimit.enforce('notifications.delete', request.principal, 20, 60);
     return this.notifications.remove(request.principal, notificationId);
   }
 }
