@@ -46,8 +46,7 @@ fi
 
 TRACKED_UNSTAGED="$(git diff --name-status)"
 if [[ -n "$TRACKED_UNSTAGED" ]]; then
-  LOCAL_CHANGES_FOUND=true
-  log "Tracked unstaged paths:"
+  log "Tracked unstaged paths (will be retained if fast-forward is non-conflicting):"
   while IFS= read -r status_line; do
     [[ -n "$status_line" ]] && log "  $status_line"
   done <<< "$TRACKED_UNSTAGED"
@@ -159,7 +158,14 @@ fi
 
 HEAD_AFTER="$(git rev-parse HEAD)"
 [[ "$HEAD_AFTER" == "$TARGET_SHA" ]] || fail "Post-sync SHA mismatch: HEAD=$HEAD_AFTER origin/main=$TARGET_SHA"
-git diff --quiet || fail "Tracked worktree is not clean after synchronization."
-git diff --cached --quiet || fail "Index is not clean after synchronization."
+POST_SYNC_STATUS="$(git status --short --untracked-files=all)"
+if [[ -n "$POST_SYNC_STATUS" ]]; then
+  log "Post-sync local changes (reported; no file contents):"
+  while IFS= read -r status_line; do
+    [[ -n "$status_line" ]] && log "  $status_line"
+  done <<< "$POST_SYNC_STATUS"
+else
+  log "Post-sync worktree is clean."
+fi
 
 log "SUCCESS: Codespace main now matches origin/main at $HEAD_AFTER"
