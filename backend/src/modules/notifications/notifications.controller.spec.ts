@@ -29,9 +29,9 @@ describe('NotificationsController rate-limit policy', () => {
 
     expect(rateLimit.enforce.mock.calls).toEqual([
       ['notifications.list', principal, 30, 60],
-      ['notifications.unread-count', principal, 30, 60],
-      ['notifications.mark-read', principal, 60, 60],
-      ['notifications.read-all', principal, 10, 60],
+      ['notifications.unread_count', principal, 30, 60],
+      ['notifications.mark_read', principal, 60, 60],
+      ['notifications.read_all', principal, 10, 60],
       ['notifications.delete', principal, 20, 60],
     ]);
   });
