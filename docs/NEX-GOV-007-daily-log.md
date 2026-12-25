@@ -2212,7 +2212,7 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
   - `social-rate-limit.service.spec.ts`: پنج سناریو برای principal scope، IP scope، 429، ترتیب مصرف bucketها و نبود IP.
   - `friends.controller.spec.ts`: policy هر ۱۱ مسیر.
   - `notifications.controller.spec.ts`: policy هر ۵ مسیر.
-  - آزمون PostgreSQL چندنمونه‌ای موجود در `shared-rate-limit.integration.spec.ts` برای اثبات اتمیک بودن counter در دو instance حفظ شده و در CI باید اجرا شود.
+  - آزمون PostgreSQL چندنمونه‌ای موجود در `shared-rate-limit.integration.spec.ts` در Backend CI #1592 اجرا شد و هر ۳ تست آن موفق بود؛ counter اتمیک بین دو instance مستقل و fail-closed در نبود HMAC secret معتبر تأیید شدند.
 - **Commitهای ثبت‌شده:**
   - Service: `d39f75a330fb032cf58fcc1190c296cf1c656734`
   - Service tests: `a7b45be9f238bd84ac0c88fc462483fb5decfff7`
