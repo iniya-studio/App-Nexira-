@@ -79,6 +79,35 @@ Each path must be audited, have its gaps recorded, be implemented independently,
 
 `.env.staging.example` must declare all scope-specific limits used by the implemented flows. It must contain only placeholder secret material, never a reusable production HMAC key.
 
+## 8. Friends and Notifications API policy (GAP-SEC005-02)
+
+The Friends and Notifications controllers use the same PostgreSQL-backed shared limiter through `SocialRateLimitService`. Limits are fixed in the version-controlled policy and use independent operation scopes. The primary subject is the authenticated principal (`<principalType>:<principalId>`); the two abuse-sensitive Friends operations also consume a separate trusted-IP bucket using Express `request.ip`, governed by `TRUST_PROXY_HOPS`.
+
+| Endpoint operation | Principal limit | Window | Additional IP limit | IP window |
+|---|---:|---:|---:|---:|
+| Friends list | 60 | 60s | — | — |
+| Friends search | 20 | 60s | 60 | 60s |
+| Friends blocks list | 60 | 60s | — | — |
+| Friends requests list | 60 | 60s | — | — |
+| Send friend request | 5 | 900s | 30 | 900s |
+| Accept request | 20 | 60s | — | — |
+| Decline request | 20 | 60s | — | — |
+| Cancel request | 20 | 60s | — | — |
+| Remove friend | 10 | 60s | — | — |
+| Block user | 10 | 60s | — | — |
+| Unblock user | 10 | 60s | — | — |
+| Notifications list | 30 | 60s | — | — |
+| Notifications unread count | 30 | 60s | — | — |
+| Mark notification read | 60 | 60s | — | — |
+| Mark all notifications read | 10 | 60s | — | — |
+| Delete notification | 20 | 60s | — | — |
+
+A rejected request returns HTTP 429 with `retryAfterSeconds`. The IP bucket is evaluated only after the principal bucket allows the request. Missing trusted IP on an IP-limited operation and any PostgreSQL/HMAC failure reject the request; there is no local-memory fallback. Guest access and existing ownership checks remain unchanged.
+
+Client behavior was checked before approving the policy: unread-count polling occurs every 30 seconds (about two calls/minute); Friends loads three read endpoints together and search is user-triggered; Notifications list loads on screen/filter changes. The 30/minute Notifications read and unread-count ceilings therefore leave substantial headroom over the observed polling cadence.
+
+Acceptance requires controller policy tests for all 16 routes, service tests for principal/IP bucket separation and 429 behavior, existing PostgreSQL multi-instance limiter integration tests, plus the Friends/Notifications ownership regression suite. CI evidence must be recorded before closing GAP-SEC005-02.
+
 ## 7. Completion criteria
 
 GAP-SEC001-01 and this document may be marked complete only when:
