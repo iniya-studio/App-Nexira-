@@ -1407,6 +1407,29 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       const finalizedResults = await prisma.quickBattleResult.count({
         where: { matchId: { in: levelMatchIds } },
       });
+      if (finalizedResults !== matchCount) {
+        try {
+          const matchStatusCounts = await prisma.quickBattleMatch.groupBy({
+            by: ['status'],
+            where: { id: { in: levelMatchIds } },
+            _count: { _all: true },
+          });
+
+          console.error('NEXIRA_QB_CAPACITY_FAILURE ' + JSON.stringify({
+            stage: 'result-finalization',
+            targetMatches: matchCount,
+            finalizedResults,
+            matchStatusCounts,
+          }));
+        } catch (diagnosticError) {
+          console.error('NEXIRA_QB_CAPACITY_DIAGNOSTIC_ERROR ' + JSON.stringify({
+            stage: 'result-finalization',
+            message: diagnosticError instanceof Error
+              ? diagnosticError.message
+              : String(diagnosticError),
+          }));
+        }
+      }
       expect(finalizedResults).toBe(matchCount);
       await sampleDatabase();
       if (capacityDbSampler) {
@@ -1432,7 +1455,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         },
       });
       expect(finalMatches).toHaveLength(matchCount);
-      expect(finalMatches.every((match) =>
+      const unhealthyMatches = finalMatches.filter((match) => !(
         match.status === QuickBattleStatus.COMPLETED &&
         match.currentRound === 10 &&
         match.rounds.length === 10 &&
@@ -1444,8 +1467,44 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         ) &&
         match.generationJobs.length === 10 &&
         match.generationJobs.every((job) => job.status === 'COMPLETED') &&
-        match.result?.matchId === match.id,
-      )).toBe(true);
+        match.result?.matchId === match.id
+      ));
+
+      if (unhealthyMatches.length > 0) {
+        try {
+          console.error('NEXIRA_QB_CAPACITY_FAILURE ' + JSON.stringify({
+            stage: 'final-match-integrity',
+            targetMatches: matchCount,
+            unhealthyMatchCount: unhealthyMatches.length,
+            matches: unhealthyMatches.map((match) => ({
+              id: match.id,
+              status: match.status,
+              currentRound: match.currentRound,
+              rounds: match.rounds.length,
+              completedRounds: match.rounds.filter(
+                (round) => round.completedAt instanceof Date,
+              ).length,
+              judgedAnswers: match.rounds.filter(
+                (round) => round.answer?.judgeStatus === 'COMPLETED',
+              ).length,
+              generationJobs: match.generationJobs.length,
+              incompleteGenerationJobs: match.generationJobs.filter(
+                (job) => job.status !== 'COMPLETED',
+              ).length,
+              hasResult: match.result?.matchId === match.id,
+            })),
+          }));
+        } catch (diagnosticError) {
+          console.error('NEXIRA_QB_CAPACITY_DIAGNOSTIC_ERROR ' + JSON.stringify({
+            stage: 'final-match-integrity',
+            message: diagnosticError instanceof Error
+              ? diagnosticError.message
+              : String(diagnosticError),
+          }));
+        }
+      }
+
+      expect(unhealthyMatches).toHaveLength(0);
 
       const generationJobs = await prisma.quickBattleQuestionJob.findMany({
         where: { matchId: { in: levelMatchIds } },
