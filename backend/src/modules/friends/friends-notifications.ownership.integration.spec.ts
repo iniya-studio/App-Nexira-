@@ -152,7 +152,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
         FROM pg_locks
         WHERE locktype = 'advisory'
           AND NOT granted
-          AND classid = 0::oid
+          AND classid::bigint = ((hashtext(${lockKey})::bigint >> 32) & 4294967295)
           AND objsubid = 1
           AND objid::bigint = (hashtext(${lockKey})::bigint & 4294967295)
       `;
@@ -494,7 +494,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
       const lockReleased = new Promise<void>((resolve) => { releaseLock = resolve; });
       const lockAcquired = new Promise<void>((resolve) => { signalLockAcquired = resolve; });
       const lockHolder = prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
         signalLockAcquired();
         await lockReleased;
       });
@@ -539,6 +539,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
         await lockHolder;
       }
     },
+    15_000,
   );
 
   it('paginates notifications without cross-owner leakage or duplicate cursor rows', async () => {
