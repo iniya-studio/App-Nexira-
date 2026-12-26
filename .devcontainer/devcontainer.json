@@ -1,0 +1,3 @@
+{
+  "postStartCommand": "bash \"${containerWorkspaceFolder}/.github/scripts/codespace-https-sync.sh\""
+}

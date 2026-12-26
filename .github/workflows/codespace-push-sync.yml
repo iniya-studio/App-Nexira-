@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   synchronize:
-    if: vars.NEXIRA_CODESPACE_SYNC_ENABLED == 'true'
+    # Retired: Codespaces now sync locally over HTTPS; retain prior SSH diagnostics for review.
+    if: ${{ github.event_name == 'codespace-ssh-sync-disabled' }}
     name: Safely synchronize the persistent Codespace
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -193,26 +194,311 @@ jobs:
             exit 1
           fi
 
-      - name: Execute guarded fast-forward synchronization
+      - name: Verify existing Codespaces SSH identity
+        id: ssh_identity
         if: steps.lifecycle.outputs.should_sync == 'true'
+        timeout-minutes: 2
         shell: bash
         run: |
           set -euo pipefail
-          DEBUG_LOG="$RUNNER_TEMP/nexira-codespace-ssh-debug.log"
-          REMOTE_COMMAND="cd /workspaces/App-Nexira- && exec bash -s '$EVENT_SHA'"
+          umask 077
+          DIAGNOSTIC_DIR="$(mktemp -d "$RUNNER_TEMP/nexira-codespace-ssh.XXXXXX")"
+          echo "diagnostic_dir=$DIAGNOSTIC_DIR" >> "$GITHUB_OUTPUT"
 
-          if ! gh codespace ssh \
+          SSH_IDENTITY="$HOME/.ssh/codespaces.auto"
+          if [[ ! -f "$SSH_IDENTITY" || -L "$SSH_IDENTITY" || ! -O "$SSH_IDENTITY" ]]; then
+            echo "identity_status=missing" >> "$GITHUB_OUTPUT"
+            echo "::error title=SSH identity unavailable::A pre-existing Codespaces SSH identity is required; automatic key generation is disabled."
+            exit 1
+          fi
+
+          KEY_MODE="$(stat -c '%a' -- "$SSH_IDENTITY")"
+          if [[ ! "$KEY_MODE" =~ ^[0-7]{3,4}$ ]] || (( (8#$KEY_MODE & 077) != 0 )); then
+            echo "identity_status=invalid" >> "$GITHUB_OUTPUT"
+            echo "::error title=SSH identity permissions::The existing SSH identity does not have safe file permissions; no changes were made."
+            exit 1
+          fi
+
+          if ! ssh-keygen -y -P '' -f "$SSH_IDENTITY" >/dev/null 2>&1; then
+            echo "identity_status=invalid" >> "$GITHUB_OUTPUT"
+            echo "::error title=SSH identity invalid::The existing SSH identity could not be validated; no replacement key was created."
+            exit 1
+          fi
+
+          echo "identity_status=valid" >> "$GITHUB_OUTPUT"
+          echo "A pre-existing SSH identity is valid; automatic key generation is disabled."
+
+      - name: Probe Codespaces SSH and remote command
+        id: ssh_probe
+        if: steps.lifecycle.outputs.should_sync == 'true' && steps.ssh_identity.outcome == 'success'
+        timeout-minutes: 3
+        shell: bash
+        env:
+          CODESPACE_NAME: ${{ steps.resolve.outputs.name }}
+          DIAGNOSTIC_DIR: ${{ steps.ssh_identity.outputs.diagnostic_dir }}
+        run: |
+          set -uo pipefail
+          umask 077
+
+          SSH_IDENTITY="$HOME/.ssh/codespaces.auto"
+          PROBE_COMMAND="printf '%s\n' 'NEXIRA_SSH_PROBE_STARTED'; printf '%s\n' 'NEXIRA_SSH_PROBE_OK'"
+          DEBUG_LOG="$DIAGNOSTIC_DIR/probe.debug"
+          STDOUT_LOG="$DIAGNOSTIC_DIR/probe.stdout"
+          STDERR_LOG="$DIAGNOSTIC_DIR/probe.stderr"
+          EXIT_CODE_FILE="$DIAGNOSTIC_DIR/probe.exit"
+          DURATION_FILE="$DIAGNOSTIC_DIR/probe.duration"
+          STARTED_AT="$(date +%s)"
+
+          if timeout --signal=TERM --kill-after=10s 90s gh codespace ssh \
+            --debug \
+            --debug-file "$DEBUG_LOG" \
+            --codespace "$CODESPACE_NAME" \
+            -- -i "$SSH_IDENTITY" "$PROBE_COMMAND" \
+            >"$STDOUT_LOG" 2>"$STDERR_LOG"; then
+            PROBE_EXIT=0
+          else
+            PROBE_EXIT=$?
+          fi
+
+          ELAPSED="$(( $(date +%s) - STARTED_AT ))"
+          printf '%s\n' "$PROBE_EXIT" > "$EXIT_CODE_FILE"
+          printf '%s\n' "$ELAPSED" > "$DURATION_FILE"
+
+          if [[ "$PROBE_EXIT" -eq 0 ]] \
+            && grep -Fxq 'NEXIRA_SSH_PROBE_STARTED' "$STDOUT_LOG" \
+            && grep -Fxq 'NEXIRA_SSH_PROBE_OK' "$STDOUT_LOG"; then
+            echo "remote_command_ok=true" >> "$GITHUB_OUTPUT"
+            echo "SSH probe exit code: 0; both fixed probe markers received."
+            exit 0
+          fi
+
+          echo "remote_command_ok=false" >> "$GITHUB_OUTPUT"
+          echo "SSH probe exit code: $PROBE_EXIT; probe did not complete successfully."
+          exit 1
+
+      - name: Execute guarded fast-forward synchronization
+        id: sync
+        if: steps.lifecycle.outputs.should_sync == 'true' && steps.ssh_identity.outcome == 'success' && steps.ssh_probe.outcome == 'success' && steps.ssh_probe.outputs.remote_command_ok == 'true'
+        timeout-minutes: 17
+        shell: bash
+        env:
+          DIAGNOSTIC_DIR: ${{ steps.ssh_identity.outputs.diagnostic_dir }}
+        run: |
+          set -uo pipefail
+          umask 077
+
+          SSH_IDENTITY="$HOME/.ssh/codespaces.auto"
+          DEBUG_LOG="$DIAGNOSTIC_DIR/sync.debug"
+          STDOUT_LOG="$DIAGNOSTIC_DIR/sync.stdout"
+          STDERR_LOG="$DIAGNOSTIC_DIR/sync.stderr"
+          EXIT_CODE_FILE="$DIAGNOSTIC_DIR/sync.exit"
+          DURATION_FILE="$DIAGNOSTIC_DIR/sync.duration"
+          REMOTE_COMMAND="cd /workspaces/App-Nexira- && exec bash -s '$EVENT_SHA'"
+          STARTED_AT="$(date +%s)"
+
+          if timeout --signal=TERM --kill-after=10s 15m gh codespace ssh \
             --debug \
             --debug-file "$DEBUG_LOG" \
             --codespace "${{ steps.resolve.outputs.name }}" \
-            -- "$REMOTE_COMMAND" \
-            < .github/scripts/codespace-fast-forward-sync.sh; then
-            echo "::error title=Codespace SSH synchronization failed::The guarded sync script did not complete. SSH diagnostics are attached below."
-            if [[ -f "$DEBUG_LOG" ]]; then
-              sed -E 's/(token|authorization|password|private[_ -]?key)([=: ]+)[^ ]+/\\1\\2[REDACTED]/Ig' "$DEBUG_LOG" | tail -n 100
-            fi
-            exit 1
+            -- -i "$SSH_IDENTITY" "$REMOTE_COMMAND" \
+            < .github/scripts/codespace-fast-forward-sync.sh \
+            >"$STDOUT_LOG" 2>"$STDERR_LOG"; then
+            SYNC_EXIT=0
+          else
+            SYNC_EXIT=$?
           fi
+
+          ELAPSED="$(( $(date +%s) - STARTED_AT ))"
+          printf '%s\n' "$SYNC_EXIT" > "$EXIT_CODE_FILE"
+          printf '%s\n' "$ELAPSED" > "$DURATION_FILE"
+          echo "Sync SSH exit code: $SYNC_EXIT."
+          exit "$SYNC_EXIT"
+
+      - name: Publish sanitized SSH diagnostics
+        if: always() && steps.lifecycle.outputs.should_sync == 'true'
+        timeout-minutes: 2
+        shell: bash
+        env:
+          IDENTITY_OUTCOME: ${{ steps.ssh_identity.outcome }}
+          IDENTITY_STATUS: ${{ steps.ssh_identity.outputs.identity_status }}
+          PROBE_OUTCOME: ${{ steps.ssh_probe.outcome }}
+          PROBE_RESULT: ${{ steps.ssh_probe.outputs.remote_command_ok }}
+          SYNC_OUTCOME: ${{ steps.sync.outcome }}
+          DIAGNOSTIC_DIR: ${{ steps.ssh_identity.outputs.diagnostic_dir }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${DIAGNOSTIC_DIR:-}" || ! -d "$DIAGNOSTIC_DIR" ]]; then
+            echo "SSH diagnostic classification: Unknown (private diagnostic directory unavailable)."
+            exit 0
+          fi
+
+          cleanup() {
+            rm -f -- \
+              "$DIAGNOSTIC_DIR/probe.debug" \
+              "$DIAGNOSTIC_DIR/probe.stdout" \
+              "$DIAGNOSTIC_DIR/probe.stderr" \
+              "$DIAGNOSTIC_DIR/probe.exit" \
+              "$DIAGNOSTIC_DIR/probe.duration" \
+              "$DIAGNOSTIC_DIR/sync.debug" \
+              "$DIAGNOSTIC_DIR/sync.stdout" \
+              "$DIAGNOSTIC_DIR/sync.stderr" \
+              "$DIAGNOSTIC_DIR/sync.exit" \
+              "$DIAGNOSTIC_DIR/sync.duration"
+            rmdir -- "$DIAGNOSTIC_DIR"
+          }
+          trap cleanup EXIT
+
+          python3 - "$DIAGNOSTIC_DIR" <<'PY'
+          import re
+          import os
+          import sys
+          from pathlib import Path
+
+          directory = Path(sys.argv[1])
+
+          def read(name):
+              try:
+                  return (directory / name).read_text(errors="replace").lower()
+              except FileNotFoundError:
+                  return ""
+
+          def read_exit(name):
+              value = read(name).strip()
+              return int(value) if value.isdigit() else None
+
+          def read_duration(name):
+              value = read(name).strip()
+              return int(value) if value.isdigit() else None
+
+          def matches(text, patterns):
+              return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+
+          authentication = (
+              r"permission denied",
+              r"authentication failed",
+              r"no supported authentication methods",
+              r"unable to authenticate",
+          )
+          connection = (
+              r"connection timed out",
+              r"operation timed out",
+              r"connection refused",
+              r"no route to host",
+              r"could not resolve hostname",
+              r"network is unreachable",
+              r"proxycommand.{0,80}failed",
+              r"tunnel.{0,80}(?:failed|error)",
+          )
+          ssh_server = (
+              r"banner exchange",
+              r"kex_exchange_identification",
+              r"no hostkeys available",
+              r"no matching host key type",
+              r"sshd.{0,80}(?:fatal|error)",
+              r"protocol mismatch",
+          )
+          authenticated = (
+              r"authenticated to .{0,160} using",
+              r"authentication succeeded",
+          )
+          command_started = (
+              r"sending command:",
+              r"exec request accepted",
+              r"session opened",
+          )
+
+          def classify(stage, exit_code, duration, stdout, diagnostics):
+              labels = []
+              if matches(diagnostics, authentication):
+                  labels.append("Authentication")
+              if matches(diagnostics, connection):
+                  labels.append("Connection/Tunnel")
+              if matches(diagnostics, ssh_server):
+                  labels.append("SSH Server")
+
+              timed_out = exit_code == 124 or (
+                  exit_code == 137
+                  and duration is not None
+                  and duration >= (90 if stage == "Probe" else 900)
+              )
+              if timed_out:
+                  labels.append("Timeout")
+
+              remote_markers = (
+                  "nexira_ssh_probe_started" in stdout
+                  or "nexira_ssh_probe_ok" in stdout
+              )
+              authenticated_session = matches(diagnostics, authenticated)
+              command_was_sent = matches(diagnostics, command_started)
+              if (
+                  (stage == "Probe" and remote_markers and exit_code != 0)
+                  or (
+                      authenticated_session
+                      and command_was_sent
+                      and (exit_code != 0 or "nexira_ssh_probe_ok" not in stdout)
+                  )
+              ):
+                  labels.append("Remote Command")
+
+              if not labels and exit_code == 0:
+                  if stage == "Sync" or "nexira_ssh_probe_ok" in stdout:
+                      return "Remote Command"
+                  return "Unknown"
+              return ", ".join(labels) if labels else "Unknown"
+
+          identity_status = os.environ.get("IDENTITY_STATUS", "")
+          identity_outcome = os.environ.get("IDENTITY_OUTCOME", "unknown")
+          print(
+              "Existing SSH identity: "
+              + (identity_status if identity_status in {"valid", "missing", "invalid"} else identity_outcome)
+          )
+
+          probe_outcome = os.environ.get("PROBE_OUTCOME", "unknown")
+          probe_result = os.environ.get("PROBE_RESULT", "")
+          probe_exit = read_exit("probe.exit")
+          probe_duration = read_duration("probe.duration")
+          probe_stdout = read("probe.stdout")
+          probe_diagnostics = read("probe.debug") + "\n" + read("probe.stderr")
+          if probe_outcome == "skipped":
+              print("SSH Probe: skipped; classification=Unknown")
+          else:
+              print(
+                  "SSH Probe: "
+                  f"outcome={probe_outcome}, "
+                  f"exit_code={probe_exit if probe_exit is not None else 'unavailable'}, "
+                  f"remote_command_ok={probe_result or 'false'}, "
+                  f"classification={classify('Probe', probe_exit, probe_duration, probe_stdout, probe_diagnostics)}"
+              )
+
+          sync_outcome = os.environ.get("SYNC_OUTCOME", "unknown")
+          sync_exit = read_exit("sync.exit")
+          sync_duration = read_duration("sync.duration")
+          sync_stdout = read("sync.stdout")
+          sync_diagnostics = read("sync.debug") + "\n" + read("sync.stderr")
+          if sync_outcome == "skipped":
+              print("Sync: skipped; classification=Unknown")
+          else:
+              success_marker = bool(
+                  re.search(
+                      r"success: codespace main now matches origin/main at [0-9a-f]{40}",
+                      sync_stdout,
+                      re.IGNORECASE,
+                  )
+              )
+              classification = classify(
+                  "Sync", sync_exit, sync_duration, sync_stdout, sync_diagnostics
+              )
+              if sync_exit == 0 and not success_marker:
+                  classification = "Unknown"
+              print(
+                  "Sync: "
+                  f"outcome={sync_outcome}, "
+                  f"exit_code={sync_exit if sync_exit is not None else 'unavailable'}, "
+                  f"success_marker={str(success_marker).lower()}, "
+                  f"classification={classification}"
+              )
+          PY
 
       - name: Restore stopped state when this workflow started the Codespace
         if: always() && steps.start.outputs.started_by_workflow == 'true'
