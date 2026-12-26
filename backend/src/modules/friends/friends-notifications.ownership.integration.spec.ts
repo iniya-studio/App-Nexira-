@@ -494,7 +494,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
       const lockReleased = new Promise<void>((resolve) => { releaseLock = resolve; });
       const lockAcquired = new Promise<void>((resolve) => { signalLockAcquired = resolve; });
       const lockHolder = prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey})) IS NULL AS locked`;
         signalLockAcquired();
         await lockReleased;
       });
