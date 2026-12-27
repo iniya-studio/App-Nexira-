@@ -57,7 +57,7 @@
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
 | SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
-| SEC-006 | پایگاه داده و Migrationها | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
+| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — 6 GAP باز | GAP-SEC006-01 تا GAP-SEC006-05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 ثبت شدند؛ هیچ‌کدام هنوز اصلاح یا بسته نشده‌اند. |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
 | SEC-008 | قراردادها و اتصال سرور | ارزیابی‌نشده | پیاده‌سازی مستقل از اتصال زنده جداگانه ارزیابی شود |
 | SEC-009 | تولید سؤال و داوری AI | ارزیابی‌نشده | قرارداد، Adapter و آزمون مستقل از آزمون زنده جدا شوند |
@@ -2278,3 +2278,62 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت SEC-005 پس از اقدام:** هر پنج زیرشکاف `01` تا `05` بسته‌شده با شواهد هستند. این وضعیت صرفاً تکمیل محدوده SEC-005 را نشان می‌دهد و به‌تنهایی آمادگی انتشار یا ارزیابی نهایی بانک را اثبات نمی‌کند.
 - **شواهد:** [Commit نهایی GAP-SEC005-05](https://github.com/iniya-studio/App-Nexira-/commit/e7753aec23cb8b6532dbad858523cad8c446a583) · [Backend CI #1617](https://github.com/iniya-studio/App-Nexira-/actions/runs/52067186273) · [Android workflow #1119 — UI pagination tests](https://github.com/iniya-studio/App-Nexira-/actions/runs/52067056015)
 
+
+
+### 2026-12-27 — ممیزی کامل SEC-006 و ثبت شکاف‌های دیتابیس و Migration
+
+- **مخزن/شاخه:** `iniya-studio/App-Nexira-` / `main`.
+- **Commit مبنای ممیزی:** `4751c52162c0f4a83758f0550dcc5f6ff8414954`.
+- **وضعیت محلی پیش از ثبت:** `git status --short --branch` فقط `?? NEXIRA_OLD_BACKUP/` را نشان داد و HEAD با commit مبنا برابر بود. پوشه پشتیبان دست‌نخورده، untracked و خارج از این تغییر باقی می‌ماند.
+- **دامنه ممیزی:** Prisma Schema، SQL migrationها، `DATABASE_DESIGN.md)، Workerهای 1vAI و Quick Battle، state transitionهای Job، قیود PostgreSQL و Backend CI.
+- **مرز شواهد CI:** Backend CI #1617 migration chain را روی PostgreSQL تازه اجرا کرده است؛ این مدرک، ارتقای دیتابیس دارای داده قبلی یا صحت Backfill روی رکوردهای موجود نیست.
+- **رفع ابهام سابقه:** بررسی محدود SEC-006 در 2026-12-22 عمدتاً قید `RankingTransaction.scope/seasonId` را بررسی کرده بود و همان مورد به‌درستی GAP تشخیص داده نشد. آن بررسی محدود، ممیزی کامل Jobها، Quick Battle و Migrationهای داده‌دار نبود. یافته‌های فعلی تکمیل همان بررسی‌اند و قید RankingTransaction را دوباره به‌عنوان GAP مطرح نمی‌کنند.
+- **نتیجه:** شش GAP مستقل ثبت شد. در این commit هیچ‌یک اصلاح یا بسته‌شده محسوب نمی‌شود.
+
+#### GAP-SEC006-01 — قیود دیتابیسی وضعیت و Lease در AiAnswerJob
+- **اولویت:** P1 — بالا.
+- **شاهد:** مدل `AiAnswerJob` دارای `status`، `attempts`، `maxAttempts`، `leaseId` و `leaseAt` است. Worker در claim وضعیت را PROCESSING و Lease را ایجاد می‌کند و در مسیرهای تکمیل/لغو/بازگشت به صف Lease را پاک می‌کند؛ در Migration قیود CHECK متناظر برای بازه تلاش‌ها و سازگاری status/lease مشاهده نشد.
+- **ریسک:** رکورد ناسازگار می‌تواند خارج از Worker یا بر اثر خطای کد وارد DB شود؛ کنترل برنامه‌ای به‌تنهایی invariant دیتابیس نیست.
+- **معیار پذیرش:** قیود PostgreSQL با state machine واقعی هم‌راستا شوند: attempts و maxAttempts معتبر باشند و attempts از سقف فراتر نرود؛ در PROCESSING هر دو فیلد Lease لازم و در وضعیت‌های غیرپردازشی هر دو پاک باشند. تست PostgreSQL باید حالت معتبر و نامعتبر را مستقیماً بررسی کند.
+
+#### GAP-SEC006-02 — قیود کامل Job تولید سؤال Quick Battle
+- **اولویت:** P1 — بالا.
+- **شاهد:** Migration `20261126000100_add_quick_battle_foundation` فقط `attempts >= 0` و `maxAttempts > 0` را کنترل می‌کند. شرط `attempts <= maxAttempts` و CHECK سازگاری status با `leaseId/leaseAt` وجود ندارد؛ Worker در claim و مسیرهای retry/terminal این فیلدها را هماهنگ تغییر می‌دهد.
+- **ریسک:** امکان ثبت تعداد تلاش فراتر از سقف یا وضعیت پردازش بدون Lease معتبر در سطح DB باقی می‌ماند.
+- **معیار پذیرش:** قیود DB برای دامنه تلاش‌ها و تطابق وضعیت پردازش با هر دو فیلد Lease؛ تست PostgreSQL برای مرزهای عددی، PROCESSING بدون Lease، Lease ناقص و Lease باقی‌مانده در وضعیت غیرپردازشی.
+
+#### GAP-SEC006-03 — قیود Lease چرخه داوری QuickBattleAnswer
+- **اولویت:** P1 — بالا.
+- **شاهد:** Migration `20261127000100_quick_battle_judge_leases` فقط `judgeAttempts >= 0` را کنترل می‌کند. Worker در claim، `judgeStatus=PROCESSING`، `judgeStartedAt` و `judgeLeaseId` را تنظیم می‌کند و در مسیرهای COMPLETED، FAILED و PENDING هر دو فیلد Lease را پاک می‌کند؛ CHECK متناظر وجود ندارد.
+- **ریسک:** وضعیت داوری می‌تواند از نظر داده‌ای با Lease آن ناسازگار شود و بازیابی/داوری مجدد را نامطمئن کند.
+- **معیار پذیرش:** CHECK دیتابیس برای الزام هم‌زمان judgeStartedAt و judgeLeaseId در PROCESSING و پاک‌بودن هر دو در وضعیت‌های دیگر؛ تست مستقیم PostgreSQL و regression تست Worker.
+
+#### GAP-SEC006-04 — یکپارچگی وضعیت Void در Quick Battle
+- **اولویت:** P1 — بالا.
+- **شاهد:** جدول `Round` در مسیر 1v1/1vAI دارای CHECK برای هم‌زمانی `voidedAt` و `voidReason` است؛ اما در Migration ایجاد `QuickBattleMatch` و `QuickBattleRound` با وجود داشتن این دو فیلد، CHECK متناظر دیده نشد.
+- **ریسک:** رکورد می‌تواند فقط timestamp یا فقط علت Void داشته باشد و تاریخچه فنی/نتیجه مسابقه را مبهم کند.
+- **معیار پذیرش:** قیود DB برای هم‌زمانی دو فیلد در هر دو جدول و انطباق با وضعیت نهایی VOIDED؛ تست PostgreSQL برای هر دو جهت ناسازگاری و مسیرهای معتبر Void.
+
+#### GAP-SEC006-05 — آزمون ارتقا و Backfill روی دیتابیس دارای داده
+- **اولویت:** P1 — بالا.
+- **شاهد:** Migration `20261119000100_add_match_participant_locale` شامل تغییر داده‌های موجود و Backfill مربوط به locale/language است. Backend CI migrationها را روی دیتابیس تازه اجرا می‌کند؛ در فایل‌ها و مسیر CI بررسی‌شده، harness/fixture مستقلی که دیتابیس نسخه قبلی را با داده نماینده بسازد، Migration ارتقا را اجرا کند و مقادیر Backfill را assert کند، شناسایی نشد.
+- **ریسک:** موفقیت Migration از صفر، صحت تبدیل داده‌های نسخه قبلی، حفظ مقادیر و رفتار رکوردهای موجود را اثبات نمی‌کند.
+- **معیار پذیرش:** تست ارتقا از schema نسخه قبلی با رکوردهای نماینده؛ اجرای Migration واقعی؛ assertion روی مقادیر قبل/بعد، nullability/defaultها، تعداد و ارتباط رکوردها و عدم از دست رفتن داده. این تست از fresh-install جدا و در CI اجرا شود.
+
+#### GAP-SEC006-06 — پوشش ناقص مستند طراحی دیتابیس برای Quick Battle
+- **اولویت:** P2 — متوسط.
+- **شاهد:** `backend/prisma/DATABASE_DESIGN.md` قواعد Match/Answer، رتبه‌بندی، Room، سیاست Migration و Public Matchmaking را شرح می‌دهد؛ اما aggregate مستقل Quick Battle و invariants اختصاصی آن شامل چرخه عمر Match/Round، Jobهای تولید و داوری، نتیجه immutable و وضعیت Void در این مرجع مستند نشده‌اند. Migration بنیاد Quick Battle آن را persistence مستقل معرفی می‌کند.
+- **ریسک:** مرجع اصلی طراحی دیتابیس تصویر کاملی از قواعد داده و قیود یکی از دامنه‌های رقابتی محصول ارائه نمی‌کند.
+- **معیار پذیرش:** افزودن بخش Quick Battle با توضیح aggregateها و روابط، ownership، unique/FK/CHECKها، state transitionهای Job و Lease، سیاست Void، immutable بودن Result و الزامات Migration/آزمون؛ تطبیق مستند با Schema و SQL نهایی.
+
+#### ترتیب اصلاح SEC-006
+1. `GAP-SEC006-01` — P1
+2. `GAP-SEC006-02` — P1
+3. `GAP-SEC006-03` — P1
+4. `GAP-SEC006-04` — P1
+5. `GAP-SEC006-05` — P1
+6. `GAP-SEC006-06` — P2
+
+- **وضعیت SEC-006:** ممیزی کامل در سطح Schema، Migrationها، Workerها، قواعد طراحی و CI انجام شد؛ شش GAP بالا باز هستند و باید به‌ترتیب اصلاح و با شواهد مستقل بسته شوند.
+- **وضعیت این commit:** فقط دفتر روزانه و نمای وضعیت مدیریتی به‌روزرسانی می‌شود؛ هیچ Production code، Migration، تست یا Workflow برای بستن GAPها تغییر نکرده است.
+- **گام بعدی:** آغاز GAP-SEC006-01 پس از کنترل مجدد HEAD و حفظ پوشه untracked محلی `NEXIRA_OLD_BACKUP/`.
