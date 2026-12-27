@@ -86,7 +86,7 @@ export class FriendsService {
 
   async requests(
     principal: AuthenticatedPrincipal,
-    options: { limit?: number; incomingCursor?: string; outgoingCursor?: string } = {},
+    options: { limit?: number; incomingCursor?: string; outgoingCursor?: string; direction?: 'incoming' | 'outgoing' } = {},
   ) {
     const userId = this.requireUser(principal);
     const limit = Math.min(50, Math.max(1, options.limit ?? 30));
@@ -95,7 +95,7 @@ export class FriendsService {
     const incomingFilter = keysetCursorFilter(incomingCursor);
     const outgoingFilter = keysetCursorFilter(outgoingCursor);
     const [incomingRows, outgoingRows] = await Promise.all([
-      this.prisma.friendRequest.findMany({
+      options.direction === 'outgoing' ? Promise.resolve([]) : this.prisma.friendRequest.findMany({
         where: {
           recipientId: userId,
           status: FriendRequestStatus.PENDING,
@@ -105,7 +105,7 @@ export class FriendsService {
         take: limit + 1,
         include: { sender: { select: USER_CARD } },
       }),
-      this.prisma.friendRequest.findMany({
+      options.direction === 'incoming' ? Promise.resolve([]) : this.prisma.friendRequest.findMany({
         where: {
           senderId: userId,
           status: FriendRequestStatus.PENDING,
