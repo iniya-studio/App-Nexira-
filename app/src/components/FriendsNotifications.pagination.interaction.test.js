@@ -32,7 +32,7 @@ let NotificationsScreen;
 before(async () => {
   vite = await createServer({
     configFile: fileURLToPath(new URL('../../vite.config.js', import.meta.url)),
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false },
     appType: 'custom',
   });
   ({ FriendsScreen } = await vite.ssrLoadModule('/src/components/FriendsScreen.jsx'));
