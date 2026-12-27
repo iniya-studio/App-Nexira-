@@ -1095,8 +1095,8 @@ model FriendRequest {
   recipient User @relation("FriendRequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
 
   @@unique([senderId, recipientId])
-  @@index([recipientId, status, createdAt])
-  @@index([senderId, status, createdAt])
+  @@index([recipientId, status, createdAt, id])
+  @@index([senderId, status, createdAt, id])
 }
 
 model Friendship {
@@ -1110,6 +1110,7 @@ model Friendship {
 
   @@unique([userId, friendUserId])
   @@index([friendUserId])
+  @@index([userId, createdAt, id])
 }
 
 model FriendBlock {
@@ -1123,6 +1124,7 @@ model FriendBlock {
 
   @@unique([blockerId, blockedId])
   @@index([blockedId])
+  @@index([blockerId, createdAt, id])
 }
 
 model Notification {
@@ -1141,8 +1143,10 @@ model Notification {
   user          User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
   guestIdentity GuestIdentity? @relation(fields: [guestIdentityId], references: [id], onDelete: Cascade)
 
-  @@index([userId, readAt, createdAt])
-  @@index([guestIdentityId, readAt, createdAt])
+  @@index([userId, readAt, createdAt, id])
+  @@index([guestIdentityId, readAt, createdAt, id])
+  @@index([userId, createdAt, id])
+  @@index([guestIdentityId, createdAt, id])
 }
 
 // Shared PostgreSQL-backed abuse counters for account, identity, profile and session operations.
