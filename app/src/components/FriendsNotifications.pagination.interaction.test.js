@@ -137,13 +137,13 @@ test('FriendsScreen keeps incoming, outgoing and blocked cursors independent', a
   await screen.findByText('Incoming Two');
   assert.ok(calls.includes('/friends/requests?limit=30&direction=incoming&incomingCursor=incoming-cursor'));
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Sent' }));
+  fireEvent.click(screen.getByRole('tab', { name: /^Sent/ }));
   await screen.findByText('Outgoing One');
   fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
   await screen.findByText('Outgoing Two');
   assert.ok(calls.includes('/friends/requests?limit=30&direction=outgoing&outgoingCursor=outgoing-cursor'));
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Blocked' }));
+  fireEvent.click(screen.getByRole('tab', { name: /^Blocked/ }));
   await screen.findByText('Blocked One');
   fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
   await screen.findByText('Blocked Two');
