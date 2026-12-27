@@ -147,10 +147,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Sync web assets for instrumentation tests
-        run: npm run android:sync
+      - name: Prepare minimal web assets for native instrumentation
+        run: |
+          mkdir -p dist
+          printf '%s\n' '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' > dist/index.html
+          npx cap sync android
 
-      - name: Run Android Keystore instrumentation tests
+      - name: Run Android Keystore instrumentation and process-restart tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -166,7 +169,33 @@ jobs:
           disable-animations: true
           working-directory: app/android
           script: |
-            bash -c 'set +e; mkdir -p build/android-instrumentation-diagnostics; ./gradlew connectedDebugAndroidTest --stacktrace; TEST_EXIT=$?; adb devices -l > build/android-instrumentation-diagnostics/adb-devices.txt 2>&1 || true; adb logcat -d -b all -v threadtime > build/android-instrumentation-diagnostics/logcat-all.txt 2>&1 || true; adb shell dumpsys activity processes > build/android-instrumentation-diagnostics/activity-processes.txt 2>&1 || true; adb shell dumpsys activity lastanr > build/android-instrumentation-diagnostics/last-anr.txt 2>&1 || true; adb shell dumpsys dropbox --print data_app_anr > build/android-instrumentation-diagnostics/dropbox-data-app-anr.txt 2>&1 || true; adb shell dumpsys package com.nexira.prototype > build/android-instrumentation-diagnostics/package-info.txt 2>&1 || true; exit "$TEST_EXIT"'
+            bash -c 'set +e
+            mkdir -p build/android-instrumentation-diagnostics
+            RESTART_TEST=com.nexira.prototype.security.SecureStorageProcessRestartTest
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=$RESTART_TEST --stacktrace
+            TEST_EXIT=$?
+            if [ "$TEST_EXIT" -eq 0 ]; then
+              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$RESTART_TEST#persistSessionForProcessRestart" --stacktrace
+              TEST_EXIT=$?
+            fi
+            if [ "$TEST_EXIT" -eq 0 ]; then
+              adb shell am force-stop com.nexira.prototype
+              if [ -n "$(adb shell pidof com.nexira.prototype 2>/dev/null)" ]; then
+                echo "::error title=Android process restart test failed::The NEXIRA app process remained alive after force-stop."
+                TEST_EXIT=1
+              fi
+            fi
+            if [ "$TEST_EXIT" -eq 0 ]; then
+              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$RESTART_TEST#restoreSessionAfterProcessRestart" --stacktrace
+              TEST_EXIT=$?
+            fi
+            adb devices -l > build/android-instrumentation-diagnostics/adb-devices.txt 2>&1 || true
+            adb logcat -d -b all -v threadtime > build/android-instrumentation-diagnostics/logcat-all.txt 2>&1 || true
+            adb shell dumpsys activity processes > build/android-instrumentation-diagnostics/activity-processes.txt 2>&1 || true
+            adb shell dumpsys activity lastanr > build/android-instrumentation-diagnostics/last-anr.txt 2>&1 || true
+            adb shell dumpsys dropbox --print data_app_anr > build/android-instrumentation-diagnostics/dropbox-data-app-anr.txt 2>&1 || true
+            adb shell dumpsys package com.nexira.prototype > build/android-instrumentation-diagnostics/package-info.txt 2>&1 || true
+            exit "$TEST_EXIT"'
 
       - name: Upload Android instrumentation diagnostics
         if: always()
