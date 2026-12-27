@@ -338,6 +338,79 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     expect(timeoutRound.completedAt).toBeInstanceOf(Date);
   });
 
+  it('enforces Quick Battle answer judge lease/status consistency in PostgreSQL', async () => {
+    const { match, principal } = await createRegisteredMatch();
+    const generator: QuestionGenerator = {
+      generate: jest.fn(async (input) => generatedQuestion(input)),
+    };
+    const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
+    await generationWorker.runOnce();
+    await generationWorker.runOnce();
+    await generationWorker.runOnce();
+    await new QuickBattleRoundPublicationWorker(prisma).runOnce(match.id);
+    const receipt = await service.submitAnswer(
+      match.id, 1, principal, 'Mercury', 'quick-battle-judge-lease-constraints',
+    );
+    const where = { id: receipt.answerId };
+    const startedAt = new Date();
+    const leaseId = randomUUID();
+
+    await expect(
+      prisma.quickBattleAnswer.update({
+        where,
+        data: { judgeStatus: 'PROCESSING' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleAnswer.update({
+        where,
+        data: { judgeStatus: 'PROCESSING', judgeStartedAt: startedAt },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleAnswer.update({
+        where,
+        data: { judgeStatus: 'PROCESSING', judgeLeaseId: leaseId },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleAnswer.update({
+        where,
+        data: { judgeStatus: 'PENDING', judgeStartedAt: startedAt, judgeLeaseId: leaseId },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleAnswer.update({
+        where,
+        data: { judgeStatus: 'FAILED', judgeStartedAt: startedAt },
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.quickBattleAnswer.update({
+        where,
+        data: { judgeStatus: 'PROCESSING', judgeStartedAt: startedAt, judgeLeaseId: leaseId },
+      }),
+    ).resolves.toMatchObject({
+      judgeStatus: 'PROCESSING',
+      judgeStartedAt: startedAt,
+      judgeLeaseId: leaseId,
+    });
+
+    for (const judgeStatus of ['NOT_REQUIRED', 'PENDING', 'COMPLETED', 'FAILED'] as const) {
+      await expect(
+        prisma.quickBattleAnswer.update({
+          where,
+          data: { judgeStatus, judgeStartedAt: null, judgeLeaseId: null },
+        }),
+      ).resolves.toMatchObject({
+        judgeStatus,
+        judgeStartedAt: null,
+        judgeLeaseId: null,
+      });
+    }
+  });
+
   it('judges a submitted answer through the dedicated Quick Battle worker without scoring', async () => {
     const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
@@ -350,9 +423,30 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       rationale: 'The response matches the expected answer.',
       provider: 'test', model: 'deterministic-test', policyVersion: 'test-v1',
     };
-    const judge: FreeTextAnswerJudge = { judge: jest.fn(async () => judgeResult) };
+    let resolveJudgeResult!: (result: FreeTextJudgeResult) => void;
+    let signalJudgeStarted!: () => void;
+    const judgeStarted = new Promise<void>((resolve) => {
+      signalJudgeStarted = resolve;
+    });
+    const judge: FreeTextAnswerJudge = {
+      judge: jest.fn(async () => {
+        signalJudgeStarted();
+        return new Promise<FreeTextJudgeResult>((resolve) => {
+          resolveJudgeResult = resolve;
+        });
+      }),
+    };
     const worker = new QuickBattleAnswerJudgeWorker(prisma, judge);
-    await expect(worker.runOnce(match.id)).resolves.toBe(true);
+    const workerRun = worker.runOnce(match.id);
+    await judgeStarted;
+    const processingAnswer = await prisma.quickBattleAnswer.findUniqueOrThrow({
+      where: { id: receipt.answerId },
+    });
+    expect(processingAnswer.judgeStatus).toBe('PROCESSING');
+    expect(processingAnswer.judgeStartedAt).toBeInstanceOf(Date);
+    expect(processingAnswer.judgeLeaseId).toEqual(expect.any(String));
+    resolveJudgeResult(judgeResult);
+    await expect(workerRun).resolves.toBe(true);
     const answer = await prisma.quickBattleAnswer.findUniqueOrThrow({ where: { id: receipt.answerId } });
     expect(judge.judge).toHaveBeenCalledWith(expect.objectContaining({
       language: 'en', expectedAnswer: 'Mercury', participantResponse: 'Mercury',
@@ -360,6 +454,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     expect(answer).toMatchObject({
       judgeStatus: 'COMPLETED', decision: 'CORRECT', points: null,
       judgeVersion: 'test:deterministic-test:test-v1',
+      judgeStartedAt: null, judgeLeaseId: null,
     });
   });
 
@@ -379,6 +474,13 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
         where: { matchId: match.id }, data: { judgeAvailableAt: new Date(Date.now() - 10_000) },
       });
       await expect(worker.runOnce(match.id)).resolves.toBe(true);
+      const attemptState = await prisma.quickBattleAnswer.findFirstOrThrow({
+        where: { matchId: match.id },
+        select: { judgeStatus: true, judgeStartedAt: true, judgeLeaseId: true },
+      });
+      expect(attemptState.judgeStatus).toBe(attempt === 3 ? 'FAILED' : 'PENDING');
+      expect(attemptState.judgeStartedAt).toBeNull();
+      expect(attemptState.judgeLeaseId).toBeNull();
     }
     const [answer, updatedMatch] = await Promise.all([
       prisma.quickBattleAnswer.findFirstOrThrow({ where: { matchId: match.id } }),
@@ -388,6 +490,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     ]);
     expect(answer).toMatchObject({
       judgeStatus: 'FAILED', judgeAttempts: 3, lastErrorCode: 'JUDGE_PROVIDER_TIMEOUT',
+      judgeStartedAt: null, judgeLeaseId: null,
     });
     expect(updatedMatch).toEqual({ status: QuickBattleStatus.VOIDED, voidReason: 'JUDGE_RETRY_EXHAUSTED' });
   });
