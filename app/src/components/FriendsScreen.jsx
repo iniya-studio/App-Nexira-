@@ -11,6 +11,8 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
   const [incoming, setIncoming] = useState([]);
   const [outgoing, setOutgoing] = useState([]);
   const [blocked, setBlocked] = useState([]);
+  const [nextCursors, setNextCursors] = useState({ friends: null, incoming: null, outgoing: null, blocked: null });
+  const [loadingMore, setLoadingMore] = useState('');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searched, setSearched] = useState(false);
@@ -23,14 +25,72 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
     setLoading(true);
     setError('');
     try {
-      const [friendData, requestData, blockData] = await Promise.all([http.get('/friends'), http.get('/friends/requests'), http.get('/friends/blocks')]);
+      const [friendData, requestData, blockData] = await Promise.all([http.get('/friends?limit=30'), http.get('/friends/requests?limit=30'), http.get('/friends/blocks?limit=30')]);
       setFriends(Array.isArray(friendData?.friends) ? friendData.friends : []);
       setIncoming(Array.isArray(requestData?.incoming) ? requestData.incoming : []);
       setOutgoing(Array.isArray(requestData?.outgoing) ? requestData.outgoing : []);
       setBlocked(Array.isArray(blockData?.blocked) ? blockData.blocked : []);
+      setNextCursors({
+        friends: friendData?.nextCursor ?? null,
+        incoming: requestData?.incomingNextCursor ?? null,
+        outgoing: requestData?.outgoingNextCursor ?? null,
+        blocked: blockData?.nextCursor ?? null,
+      });
     } catch { setError(copy.error); }
     finally { setLoading(false); }
   }, [http, isGuest, copy.error]);
+
+  const loadMore = async (kind) => {
+    const cursor = nextCursors[kind];
+    if (!http || !cursor || loadingMore) return;
+    setLoadingMore(kind);
+    setError('');
+    try {
+      let response;
+      if (kind === 'friends') {
+        response = await http.get(`/friends?limit=30&cursor=${encodeURIComponent(cursor)}`);
+        const page = Array.isArray(response?.friends) ? response.friends : [];
+        setFriends((current) => {
+          const known = new Set(current.map((item) => item.id));
+          return [...current, ...page.filter((item) => !known.has(item.id))];
+        });
+      } else if (kind === 'blocked') {
+        response = await http.get(`/friends/blocks?limit=30&cursor=${encodeURIComponent(cursor)}`);
+        const page = Array.isArray(response?.blocked) ? response.blocked : [];
+        setBlocked((current) => {
+          const known = new Set(current.map((item) => item.id));
+          return [...current, ...page.filter((item) => !known.has(item.id))];
+        });
+      } else {
+        const query = new URLSearchParams({ limit: '30', direction: kind });
+        query.set(kind === 'incoming' ? 'incomingCursor' : 'outgoingCursor', cursor);
+        response = await http.get(`/friends/requests?${query.toString()}`);
+        const page = Array.isArray(response?.[kind]) ? response[kind] : [];
+        const setter = kind === 'incoming' ? setIncoming : setOutgoing;
+        setter((current) => {
+          const known = new Set(current.map((item) => item.id));
+          return [...current, ...page.filter((item) => !known.has(item.id))];
+        });
+      }
+      setNextCursors((current) => ({ ...current, [kind]: response?.[
+        kind === 'incoming' ? 'incomingNextCursor' : kind === 'outgoing' ? 'outgoingNextCursor' : 'nextCursor'
+      ] ?? null }));
+    } catch {
+      setError(copy.error);
+    } finally {
+      setLoadingMore('');
+    }
+  };
+
+  const paginationControl = (kind) => nextCursors[kind] && (
+    <button
+      type="button"
+      className="social-primary-action social-load-more"
+      onClick={() => void loadMore(kind)}
+      disabled={loadingMore !== ''}>
+      {loadingMore === kind ? copy.loadingMore : copy.loadMore}
+    </button>
+  );
 
   useEffect(() => { void load(); }, [load]);
 
@@ -131,6 +191,7 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
           <button type="button" className="social-icon-action" disabled={busyId === friend.id} onClick={() => void act(friend.id, '', 'delete')} aria-label={copy.remove}><UserMinus size={17} /></button>
           <button type="button" className="social-icon-action social-icon-action--danger" disabled={busyId === friend.id} onClick={() => void block(friend.id)} aria-label={copy.block}><ShieldBan size={16} /></button>
         </article>)}
+        {paginationControl('friends')}
       </section>}
 
       {tab === 'incoming' && <section className="social-people-list">
@@ -139,6 +200,7 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
           <button type="button" className="social-icon-action social-icon-action--success" disabled={busyId === request.id} onClick={() => void act(request.id, 'accept')} aria-label={copy.accept}><Check size={17} /></button>
           <button type="button" className="social-icon-action social-icon-action--danger" disabled={busyId === request.id} onClick={() => void act(request.id, 'decline')} aria-label={copy.decline}><X size={17} /></button>
         </article>)}
+        {paginationControl('incoming')}
       </section>}
 
       {tab === 'blocked' && <section className="social-people-list">
@@ -146,6 +208,7 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
           <span className="social-person-avatar"><ShieldBan size={18} /></span><span className="social-person-copy"><strong>{user.displayName}</strong><small>@{user.username}</small></span>
           <button type="button" className="social-icon-action social-icon-action--success" disabled={busyId === user.id} onClick={() => void unblock(user.id)} aria-label={copy.unblock}><Check size={17} /></button>
         </article>)}
+        {paginationControl('blocked')}
       </section>}
 
       {tab === 'outgoing' && <section className="social-people-list">
@@ -153,6 +216,7 @@ export function FriendsScreen({ http, language = 'en', sessionState, initialTab 
           <span className="social-person-avatar"><UserPlus size={18} /></span><span className="social-person-copy"><strong>{request.user.displayName}</strong><small>@{request.user.username}</small></span>
           <button type="button" className="social-icon-action social-icon-action--danger" disabled={busyId === request.id} onClick={() => void act(request.id, 'cancel')} aria-label={copy.cancel}><X size={17} /></button>
         </article>)}
+        {paginationControl('outgoing')}
       </section>}
     </>}
     <button className="social-refresh-button" type="button" onClick={() => void load()}><RefreshCw size={14} />{copy.retry}</button>
