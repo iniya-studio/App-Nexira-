@@ -91,6 +91,65 @@ test('FriendsScreen requests and appends the next Friends cursor page', async ()
   assert.equal(screen.getAllByRole('article').length, 2);
 });
 
+test('FriendsScreen keeps incoming, outgoing and blocked cursors independent', async () => {
+  const calls = [];
+  const http = {
+    get: async (path) => {
+      calls.push(path);
+      if (path === '/friends?limit=30') return { friends: [], nextCursor: null };
+      if (path === '/friends/requests?limit=30') {
+        return {
+          incoming: [{ id: 'incoming-1', user: { displayName: 'Incoming One', username: 'incoming_one' } }],
+          outgoing: [{ id: 'outgoing-1', user: { displayName: 'Outgoing One', username: 'outgoing_one' } }],
+          incomingNextCursor: 'incoming-cursor',
+          outgoingNextCursor: 'outgoing-cursor',
+        };
+      }
+      if (path === '/friends/blocks?limit=30') {
+        return { blocked: [{ id: 'blocked-1', displayName: 'Blocked One', username: 'blocked_one' }], nextCursor: 'blocked-cursor' };
+      }
+      if (path === '/friends/requests?limit=30&direction=incoming&incomingCursor=incoming-cursor') {
+        return { incoming: [{ id: 'incoming-2', user: { displayName: 'Incoming Two', username: 'incoming_two' } }], incomingNextCursor: null };
+      }
+      if (path === '/friends/requests?limit=30&direction=outgoing&outgoingCursor=outgoing-cursor') {
+        return { outgoing: [{ id: 'outgoing-2', user: { displayName: 'Outgoing Two', username: 'outgoing_two' } }], outgoingNextCursor: null };
+      }
+      if (path === '/friends/blocks?limit=30&cursor=blocked-cursor') {
+        return { blocked: [{ id: 'blocked-2', displayName: 'Blocked Two', username: 'blocked_two' }], nextCursor: null };
+      }
+      throw new Error(`Unexpected GET ${path}`);
+    },
+    post: async () => ({}),
+    delete: async () => ({}),
+  };
+
+  render(React.createElement(FriendsScreen, {
+    http,
+    language: 'en',
+    initialTab: 'incoming',
+    sessionState: { principal: { principalType: 'USER', principalId: 'owner' } },
+    onBack: () => {},
+    onNavigateProfile: () => {},
+  }));
+
+  await screen.findByText('Incoming One');
+  fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+  await screen.findByText('Incoming Two');
+  assert.ok(calls.includes('/friends/requests?limit=30&direction=incoming&incomingCursor=incoming-cursor'));
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Sent' }));
+  await screen.findByText('Outgoing One');
+  fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+  await screen.findByText('Outgoing Two');
+  assert.ok(calls.includes('/friends/requests?limit=30&direction=outgoing&outgoingCursor=outgoing-cursor'));
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Blocked' }));
+  await screen.findByText('Blocked One');
+  fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+  await screen.findByText('Blocked Two');
+  assert.ok(calls.includes('/friends/blocks?limit=30&cursor=blocked-cursor'));
+});
+
 test('NotificationsScreen consumes nextCursor and appends without replacing the first page', async () => {
   const calls = [];
   const first = {
