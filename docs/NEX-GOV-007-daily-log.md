@@ -57,7 +57,7 @@
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
 | SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
-| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — 6 GAP باز | GAP-SEC006-01 تا GAP-SEC006-05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 ثبت شدند؛ هیچ‌کدام هنوز اصلاح یا بسته نشده‌اند. |
+| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 بسته؛ 5 GAP باز | GAP-SEC006-01 با Migration و تست PostgreSQL بسته شد؛ GAP-SEC006-02 تا -05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
 | SEC-008 | قراردادها و اتصال سرور | ارزیابی‌نشده | پیاده‌سازی مستقل از اتصال زنده جداگانه ارزیابی شود |
 | SEC-009 | تولید سؤال و داوری AI | ارزیابی‌نشده | قرارداد، Adapter و آزمون مستقل از آزمون زنده جدا شوند |
@@ -2337,3 +2337,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت SEC-006:** ممیزی کامل در سطح Schema، Migrationها، Workerها، قواعد طراحی و CI انجام شد؛ شش GAP بالا باز هستند و باید به‌ترتیب اصلاح و با شواهد مستقل بسته شوند.
 - **وضعیت این commit:** فقط دفتر روزانه و نمای وضعیت مدیریتی به‌روزرسانی می‌شود؛ هیچ Production code، Migration، تست یا Workflow برای بستن GAPها تغییر نکرده است.
 - **گام بعدی:** آغاز GAP-SEC006-01 پس از کنترل مجدد HEAD و حفظ پوشه untracked محلی `NEXIRA_OLD_BACKUP/`.
+
+
+### 2026-12-27 — بستن GAP-SEC006-01 با قیود PostgreSQL برای AiAnswerJob
+
+- **مخزن/شاخه:** `iniya-studio/App-Nexira-` / `main`.
+- **Commit پیاده‌سازی:** `61f6d2230e3a89f0e28198b4d489e172fa4aa438`.
+- **فایل‌های تغییرکرده:** Migration جدید `backend/prisma/migrations/20261227000300_ai_answer_job_integrity_constraints/migration.sql` و تست یکپارچه `backend/src/modules/match/ai-opponent-answer-worker.integration.spec.ts`. Migrationهای اعمال‌شده قبلی بازنویسی نشدند.
+- **قیود افزوده‌شده:** `attempts >= 0`، `maxAttempts > 0` و `attempts <= maxAttempts)؛ همچنین PROCESSING الزاماً به هر دو `leaseId` و `leaseAt` نیاز دارد و در تمام وضعیت‌های غیرPROCESSING هر دو باید NULL باشند.
+- **تست مستقیم PostgreSQL:** تست `enforces AI answer attempt bounds and lease/status consistency in PostgreSQL` موفق شد؛ حالت مرزی معتبر، attempts منفی/بالاتر از سقف، maxAttempts صفر، PROCESSING بدون Lease یا با Lease ناقص، Lease در وضعیت غیرپردازشی و چرخه وضعیت‌های غیرپردازشی را بررسی کرد. تست کامل فایل: **6/6 passed**.
+- **Backend CI:** [#1620](https://github.com/iniya-studio/App-Nexira-/actions/runs/52073114802) — Run ID `52073114802`، Job ID `161012254355`، وضعیت نهایی **success**. Prisma format، schema validation، Prisma Client generation، اعمال موفق تمام 30 migration روی PostgreSQL CI تازه، NestJS production build، تست‌های unit و PostgreSQL integration، ESLint، Staging Compose validation و staging backend image build همگی موفق شدند.
+- **مرز شواهد:** CI، Migration و تست PostgreSQL این invariantها را در دیتابیس CI تأیید می‌کنند؛ این نتیجه به‌معنای اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی نیست.
+- **نتیجه:** معیارهای پذیرش مستقل GAP-SEC006-01 تکمیل شد و این GAP بسته است. GAP-SEC006-02 تا GAP-SEC006-06 همچنان باز و خارج از این تغییر باقی می‌مانند.
