@@ -194,11 +194,31 @@ jobs:
             set +e
             mkdir -p build/android-instrumentation-diagnostics
             RESTART_TEST=com.nexira.prototype.security.SecureStorageProcessRestartTest
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=$RESTART_TEST --stacktrace
-            TEST_EXIT=$?
+
+            run_selected_test() {
+              selector="$1"
+              expected_test="$2"
+              log_file="$3"
+              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$selector" --stacktrace > "$log_file" 2>&1
+              gradle_status=$?
+              cat "$log_file"
+              if [ "$gradle_status" -ne 0 ]; then
+                return "$gradle_status"
+              fi
+              if ! grep -Fq "$expected_test" "$log_file"; then
+                echo "::error title=Android instrumentation selection failed::Expected test '$expected_test' was not executed for selector '$selector'."
+                return 1
+              fi
+              return 0
+            }
+
+            TEST_EXIT=0
+            run_selected_test "com.getcapacitor.myapp.ExampleInstrumentedTest" "useAppContext" "build/android-instrumentation-diagnostics/example-instrumented-test.log" || TEST_EXIT=$?
             if [ "$TEST_EXIT" -eq 0 ]; then
-              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$RESTART_TEST#persistSessionForProcessRestart" --stacktrace
-              TEST_EXIT=$?
+              run_selected_test "com.nexira.prototype.security.SecureStoragePluginInstrumentedTest" "rejectsCiphertextAfterKeystoreKeyReplacement" "build/android-instrumentation-diagnostics/secure-storage-instrumented-tests.log" || TEST_EXIT=$?
+            fi
+            if [ "$TEST_EXIT" -eq 0 ]; then
+              run_selected_test "$RESTART_TEST#persistSessionForProcessRestart" "persistSessionForProcessRestart" "build/android-instrumentation-diagnostics/process-restart-persist.log" || TEST_EXIT=$?
             fi
             if [ "$TEST_EXIT" -eq 0 ]; then
               adb shell am force-stop com.nexira.prototype
@@ -208,8 +228,7 @@ jobs:
               fi
             fi
             if [ "$TEST_EXIT" -eq 0 ]; then
-              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$RESTART_TEST#restoreSessionAfterProcessRestart" --stacktrace
-              TEST_EXIT=$?
+              run_selected_test "$RESTART_TEST#restoreSessionAfterProcessRestart" "restoreSessionAfterProcessRestart" "build/android-instrumentation-diagnostics/process-restart-restore.log" || TEST_EXIT=$?
             fi
             adb devices -l > build/android-instrumentation-diagnostics/adb-devices.txt 2>&1 || true
             adb logcat -d -b all -v threadtime > build/android-instrumentation-diagnostics/logcat-all.txt 2>&1 || true
