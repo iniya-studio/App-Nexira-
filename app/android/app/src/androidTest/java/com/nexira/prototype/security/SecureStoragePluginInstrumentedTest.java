@@ -94,7 +94,10 @@ public class SecureStoragePluginInstrumentedTest {
     }
 
     private void assertReadRejected(String key) {
-        assertNotNull("Invalid or unauthenticated records must be rejected", readResult(key));
+        PluginResult result = readResult(key);
+        assertNotNull("Invalid or unauthenticated records must be rejected", result);
+        assertFalse("Rejected reads must not return a value",
+            new JSObject(result.toString()).has("value"));
     }
 
     private void assertOperationRejected(String method, String key, String value) {
@@ -108,6 +111,10 @@ public class SecureStoragePluginInstrumentedTest {
         ArgumentCaptor<PluginResult> result = ArgumentCaptor.forClass(PluginResult.class);
         verify(handler).sendResponseMessage(eq(pluginCall), result.capture(), isNull());
         assertNotNull("Invalid operation must return a rejected PluginResult", result.getValue());
+        if ("get".equals(method)) {
+            assertFalse("Rejected get operations must not return a value",
+                new JSObject(result.getValue().toString()).has("value"));
+        }
         verifyNoMoreInteractions(handler);
     }
 
