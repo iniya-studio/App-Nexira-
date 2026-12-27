@@ -57,7 +57,7 @@
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
 | SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
-| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 بسته؛ 5 GAP باز | GAP-SEC006-01 با Migration و تست PostgreSQL بسته شد؛ GAP-SEC006-02 تا -05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
+| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 و GAP-SEC006-02 بسته؛ 4 GAP باز | GAP-SEC006-01 و GAP-SEC006-02 با Migration و تست PostgreSQL بسته شدند؛ GAP-SEC006-03 تا -05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
 | SEC-008 | قراردادها و اتصال سرور | ارزیابی‌نشده | پیاده‌سازی مستقل از اتصال زنده جداگانه ارزیابی شود |
 | SEC-009 | تولید سؤال و داوری AI | ارزیابی‌نشده | قرارداد، Adapter و آزمون مستقل از آزمون زنده جدا شوند |
@@ -2349,3 +2349,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Backend CI:** [#1620](https://github.com/iniya-studio/App-Nexira-/actions/runs/52073114802) — Run ID `52073114802`، Job ID `161012254355`، وضعیت نهایی **success**. Prisma format، schema validation، Prisma Client generation، اعمال موفق تمام 30 migration روی PostgreSQL CI تازه، NestJS production build، تست‌های unit و PostgreSQL integration، ESLint، Staging Compose validation و staging backend image build همگی موفق شدند.
 - **مرز شواهد:** CI، Migration و تست PostgreSQL این invariantها را در دیتابیس CI تأیید می‌کنند؛ این نتیجه به‌معنای اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی نیست.
 - **نتیجه:** معیارهای پذیرش مستقل GAP-SEC006-01 تکمیل شد و این GAP بسته است. GAP-SEC006-02 تا GAP-SEC006-06 همچنان باز و خارج از این تغییر باقی می‌مانند.
+
+
+### 2026-12-27 — بستن GAP-SEC006-02: قیود یکپارچگی Job تولید سؤال Quick Battle
+
+- **وضعیت:** بسته‌شده با شواهد Migration و تست PostgreSQL در CI.
+- **Commit پیاده‌سازی:** `dc79fb5956ddab05c3642122d0b3b69058448f73`.
+- **Migration:** `backend/prisma/migrations/20261227000400_quick_battle_question_job_integrity_constraints/migration.sql`.
+- **قیود افزوده‌شده:** `attempts >= 0`، `maxAttempts > 0` و `attempts <= maxAttempts`؛ همچنین وضعیت PROCESSING الزاماً به هر دو `leaseId` و `leaseAt` نیاز دارد و در وضعیت‌های غیرپردازشی هر دو باید NULL باشند. داده‌های موجود بدون بازنویسی خاموش اعتبارسنجی می‌شوند.
+- **تست PostgreSQL:** تست `enforces Quick Battle question job attempt bounds and lease/status consistency in PostgreSQL` موفق شد؛ مرزهای عددی، PROCESSING بدون Lease یا با Lease ناقص، Lease در وضعیت غیرپردازشی و حالت‌های معتبر را بررسی کرد. کل فایل `quick-battle-question-generation.integration.spec.ts`: **21 passed، 0 failed، 1 skipped از 22 تست**.
+- **Backend CI:** [#1622](https://github.com/iniya-studio/App-Nexira-/actions/runs/52074255258) — Run ID `52074255258`، Job ID `161015881894`، وضعیت نهایی `completed / success`. تمام 14 مرحله اصلی موفق شدند: Prisma formatting، schema validation، Prisma Client generation، اعمال 31 Migration روی PostgreSQL CI تازه، NestJS production build، Unit/PostgreSQL integration tests، ESLint، Staging Compose validation و staging backend image build.
+- **مرز شواهد:** این CI، Migration و invariantهای این Job را روی PostgreSQL تازه CI تأیید می‌کند؛ اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی از این نتیجه استنباط نمی‌شود.
+- **نتیجه:** معیارهای مستقل GAP-SEC006-02 تأمین شد و این GAP بسته است. GAP-SEC006-03 تا GAP-SEC006-06 همچنان باز هستند.
