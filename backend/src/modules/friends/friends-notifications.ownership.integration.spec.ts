@@ -542,6 +542,133 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     15_000,
   );
 
+  it('bounds Friends, Blocks and both pending-request directions with stable keyset cursors', async () => {
+    const owner = await createUser('page_social_owner');
+    const token = userToken(owner.id);
+    const friendUsers = await Promise.all(Array.from({ length: 5 }, () => createUser('page_friend')));
+    const blockUsers = await Promise.all(Array.from({ length: 5 }, () => createUser('page_blocked')));
+    const incomingSenders = await Promise.all(Array.from({ length: 5 }, () => createUser('page_incoming')));
+    const outgoingRecipients = await Promise.all(Array.from({ length: 5 }, () => createUser('page_outgoing')));
+
+    for (let index = 0; index < 5; index += 1) {
+      const createdAt = new Date(Date.now() - index * 1_000);
+      await prisma.friendship.create({
+        data: { userId: owner.id, friendUserId: friendUsers[index].id, createdAt },
+      });
+      await prisma.friendBlock.create({
+        data: { blockerId: owner.id, blockedId: blockUsers[index].id, createdAt },
+      });
+      await prisma.friendRequest.create({
+        data: { senderId: incomingSenders[index].id, recipientId: owner.id, createdAt },
+      });
+      await prisma.friendRequest.create({
+        data: { senderId: owner.id, recipientId: outgoingRecipients[index].id, createdAt },
+      });
+    }
+
+    const firstFriendsResponse = await http('/friends?limit=2', token);
+    expect(firstFriendsResponse.status).toBe(200);
+    const firstFriends = await firstFriendsResponse.json();
+    expect(firstFriends.friends).toHaveLength(2);
+    expect(firstFriends.nextCursor).toBeTruthy();
+
+    const removedFriendId = firstFriends.friends[1].id;
+    await prisma.friendship.deleteMany({
+      where: { userId: owner.id, friendUserId: removedFriendId },
+    });
+    const newlyAddedFriend = await createUser('page_new_friend');
+    await prisma.friendship.create({
+      data: { userId: owner.id, friendUserId: newlyAddedFriend.id, createdAt: new Date(Date.now() + 5_000) },
+    });
+
+    const secondFriendsResponse = await http(
+      `/friends?limit=2&cursor=${encodeURIComponent(firstFriends.nextCursor)}`,
+      token,
+    );
+    const secondFriends = await secondFriendsResponse.json();
+    expect(secondFriends.friends).toHaveLength(2);
+    expect(secondFriends.friends.map((item: { id: string }) => item.id))
+      .not.toContain(removedFriendId);
+    expect(secondFriends.friends.map((item: { id: string }) => item.id))
+      .not.toContain(newlyAddedFriend.id);
+    expect(secondFriends.friends.some((item: { id: string }) =>
+      firstFriends.friends.some((first: { id: string }) => first.id === item.id),
+    )).toBe(false);
+
+    const firstBlocksResponse = await http('/friends/blocks?limit=2', token);
+    const firstBlocks = await firstBlocksResponse.json();
+    expect(firstBlocks.blocked).toHaveLength(2);
+    expect(firstBlocks.nextCursor).toBeTruthy();
+    const secondBlocksResponse = await http(
+      `/friends/blocks?limit=2&cursor=${encodeURIComponent(firstBlocks.nextCursor)}`,
+      token,
+    );
+    const secondBlocks = await secondBlocksResponse.json();
+    expect(secondBlocks.blocked).toHaveLength(2);
+    expect(secondBlocks.blocked.some((item: { id: string }) =>
+      firstBlocks.blocked.some((first: { id: string }) => first.id === item.id),
+    )).toBe(false);
+
+    const firstRequestsResponse = await http('/friends/requests?limit=2', token);
+    const firstRequests = await firstRequestsResponse.json();
+    expect(firstRequests.incoming).toHaveLength(2);
+    expect(firstRequests.outgoing).toHaveLength(2);
+    expect(firstRequests.incomingNextCursor).toBeTruthy();
+    expect(firstRequests.outgoingNextCursor).toBeTruthy();
+
+    const incomingPageResponse = await http(
+      `/friends/requests?limit=2&direction=incoming&incomingCursor=${encodeURIComponent(firstRequests.incomingNextCursor)}`,
+      token,
+    );
+    const incomingPage = await incomingPageResponse.json();
+    expect(incomingPage.incoming).toHaveLength(2);
+    expect(incomingPage.outgoing).toHaveLength(0);
+    expect(incomingPage.incoming.some((item: { id: string }) =>
+      firstRequests.incoming.some((first: { id: string }) => first.id === item.id),
+    )).toBe(false);
+
+    const outgoingPageResponse = await http(
+      `/friends/requests?limit=2&direction=outgoing&outgoingCursor=${encodeURIComponent(firstRequests.outgoingNextCursor)}`,
+      token,
+    );
+    const outgoingPage = await outgoingPageResponse.json();
+    expect(outgoingPage.outgoing).toHaveLength(2);
+    expect(outgoingPage.incoming).toHaveLength(0);
+    expect(outgoingPage.outgoing.some((item: { id: string }) =>
+      firstRequests.outgoing.some((first: { id: string }) => first.id === item.id),
+    )).toBe(false);
+  });
+
+  it('filters friendships and blocks in the database before bounding friend search results', async () => {
+    const owner = await createUser('page_search_owner');
+    const candidates = await Promise.all(Array.from({ length: 25 }, () => createUser('sec005_find')));
+    await prisma.friendship.createMany({
+      data: [
+        { userId: owner.id, friendUserId: candidates[0].id },
+        { userId: candidates[1].id, friendUserId: owner.id },
+      ],
+    });
+    await prisma.friendBlock.createMany({
+      data: [
+        { blockerId: owner.id, blockedId: candidates[2].id },
+        { blockerId: candidates[3].id, blockedId: owner.id },
+      ],
+    });
+
+    const response = await http(
+      '/friends/search?q=sec005_find',
+      userToken(owner.id),
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.users).toHaveLength(20);
+    const resultIds = body.users.map((user: { id: string }) => user.id);
+    for (const excluded of candidates.slice(0, 4)) {
+      expect(resultIds).not.toContain(excluded.id);
+    }
+    expect(new Set(resultIds).size).toBe(20);
+  });
+
   it('paginates notifications without cross-owner leakage or duplicate cursor rows', async () => {
     const owner = await createUser('page_owner');
     const outsider = await createUser('page_other');
@@ -567,6 +694,19 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     expect(firstPage.notifications).toHaveLength(2);
     expect(firstPage.nextCursor).toBeTruthy();
 
+    const deletedAnchorId = firstPage.notifications[1].id;
+    await prisma.notification.delete({ where: { id: deletedAnchorId } });
+    const insertedAhead = await prisma.notification.create({
+      data: {
+        userId: owner.id,
+        category: 'SYSTEM',
+        type: 'SEC005_PAGE_NEW',
+        titleKey: 'page.new.title',
+        bodyKey: 'page.new.body',
+        createdAt: new Date(Date.now() + 5_000),
+      },
+    });
+
     const secondResponse = await http(
       `/notifications?limit=2&cursor=${firstPage.nextCursor}`,
       token,
@@ -574,6 +714,8 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     expect(secondResponse.status).toBe(200);
     const secondPage = await secondResponse.json();
     expect(secondPage.notifications).toHaveLength(2);
+    expect(secondPage.notifications.map((item: { id: string }) => item.id)).not.toContain(deletedAnchorId);
+    expect(secondPage.notifications.map((item: { id: string }) => item.id)).not.toContain(insertedAhead.id);
     expect(secondPage.notifications.some((item: { id: string }) =>
       firstPage.notifications.some((firstItem: { id: string }) => firstItem.id === item.id),
     )).toBe(false);
@@ -590,6 +732,8 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     ];
     expect(new Set(allIds).size).toBe(5);
     expect(allIds).toHaveLength(5);
+    expect(allIds).toContain(deletedAnchorId);
+    expect(allIds).not.toContain(insertedAhead.id);
     expect(allIds).not.toContain((await prisma.notification.findFirstOrThrow({
       where: { userId: outsider.id },
     })).id);
