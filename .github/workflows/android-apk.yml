@@ -60,10 +60,18 @@ jobs:
         run: npm test
 
       - name: Prepare stable Android debug signing key
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
+          set -euo pipefail
+          for variable in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!variable}" ]; then
+              echo "::error title=Missing Android signing secret::$variable is not configured. Add all four ANDROID_KEYSTORE_* repository secrets before building the APK."
+              exit 1
+            fi
+          done
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/nexira-ci.keystore
           test -s android/app/nexira-ci.keystore
+          keytool -list -keystore android/app/nexira-ci.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Stable CI debug keystore is present and readable."
 
       - name: Check backend API build configuration
         env:
@@ -81,7 +89,7 @@ jobs:
       - name: Build web app and Android package
         env:
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
-          NEXIRA_KEYSTORE_PATH: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && 'nexira-ci.keystore' || '' }}
+          NEXIRA_KEYSTORE_PATH: nexira-ci.keystore
           NEXIRA_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE_PASSWORD }}
           NEXIRA_KEY_ALIAS: ${{ env.ANDROID_KEY_ALIAS }}
           NEXIRA_KEY_PASSWORD: ${{ env.ANDROID_KEY_PASSWORD }}
@@ -94,6 +102,20 @@ jobs:
         run: |
           test -s build/NEXIRA-Android.apk
           ls -lh build/NEXIRA-Android.apk
+
+      - name: Verify APK stable signing identity
+        run: |
+          set -euo pipefail
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APK_SIGNER" verify --verbose --print-certs build/NEXIRA-Android.apk > build/apksigner-verification.txt
+          EXPECTED_CERT_SHA256="$(keytool -exportcert -keystore android/app/nexira-ci.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | sha256sum | awk '{print toupper($1)}')"
+          ACTUAL_CERT_SHA256="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print toupper($2); exit}' build/apksigner-verification.txt)"
+          if [ -z "$ACTUAL_CERT_SHA256" ] || [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            cat build/apksigner-verification.txt
+            echo "::error title=APK signing identity mismatch::The APK certificate does not match the configured stable CI debug keystore."
+            exit 1
+          fi
+          echo "APK signing certificate matches the stable CI debug keystore: $ACTUAL_CERT_SHA256"
 
       - name: Upload NEXIRA debug APK
         uses: actions/upload-artifact@v4
