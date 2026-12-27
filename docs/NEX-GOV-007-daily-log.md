@@ -57,7 +57,7 @@
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
 | SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
-| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 تا GAP-SEC006-04 بسته؛ 2 GAP باز | GAP-SEC006-01 تا GAP-SEC006-04 با Migration، تست PostgreSQL و Backend CI بسته شدند؛ GAP-SEC006-05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
+| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 تا GAP-SEC006-05 بسته؛ 1 GAP باز | GAP-SEC006-01 تا GAP-SEC006-05 با Migration، تست PostgreSQL و Backend CI بسته شدند؛ GAP-SEC006-06 با اولویت P2 باز است. |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
 | SEC-008 | قراردادها و اتصال سرور | ارزیابی‌نشده | پیاده‌سازی مستقل از اتصال زنده جداگانه ارزیابی شود |
 | SEC-009 | تولید سؤال و داوری AI | ارزیابی‌نشده | قرارداد، Adapter و آزمون مستقل از آزمون زنده جدا شوند |
@@ -2389,3 +2389,21 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Backend CI:** [#1626](https://github.com/iniya-studio/App-Nexira-/actions/runs/52080081319) — Run ID `52080081319`، Job ID `161034593821`، وضعیت نهایی `completed / success`. تمام 14 مرحله اصلی موفق شدند. Prisma formatting، schema validation، Prisma Client generation، اعمال موفق تمام **33 Migration** روی PostgreSQL CI تازه، NestJS production build، Unit/PostgreSQL integration tests، ESLint، Staging Compose validation و staging backend image build همگی موفق شدند. فایل تست یکپارچه Quick Battle: **23 passed، 0 failed، 1 skipped از 24 تست**.
 - **مرز شواهد:** CI، Migration و تست‌ها قیود Void را روی PostgreSQL تازه CI و مسیرهای Worker را در تست‌ها تأیید می‌کنند؛ اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی از این نتیجه استنباط نمی‌شود.
 - **نتیجه:** معیارهای مستقل GAP-SEC006-04 تکمیل شد و این GAP بسته است. GAP-SEC006-05 (P1) و GAP-SEC006-06 (P2) همچنان باز هستند؛ گام بعدی طبق اولویت، GAP-SEC006-05 است.
+
+
+
+### 2026-12-27 — بستن GAP-SEC006-05: آزمون ارتقای Migration روی دیتابیس دارای داده
+
+- **وضعیت:** بسته‌شده با آزمون واقعی ارتقای دیتابیس تاریخی و شواهد Backend CI.
+- **Commit پیاده‌سازی و آزمون:** `cabba722d4f9c45ed9d5e1c5c6aedbe7ab63f8dd`.
+- **فایل‌های افزوده/تغییریافته:**
+  - `backend/tools/test-locale-migration-upgrade.sh` — ساخت دیتابیس موقت و اجرای مسیر ارتقا از Migrationهای قبل از Migration هدف.
+  - `backend/tools/fixtures/locale-migration-upgrade-seed.sql` — داده‌های نماینده از وضعیت تاریخی.
+  - `backend/tools/fixtures/locale-migration-upgrade-assert.sql` — assertionهای پس از ارتقا.
+  - `.github/workflows/backend-ci.yml` — افزودن مرحله مستقل آزمون populated-database upgrade.
+- **Migration هدف:** `20261119000100_add_match_participant_locale`. آزمون ابتدا Migrationهای پیش از آن را روی یک PostgreSQL موقت اعمال کرد، داده‌های نماینده را وارد کرد و سپس SQL واقعی Migration هدف را اجرا کرد.
+- **سناریوهای Backfill پوشش‌داده‌شده:** اولویت زبان صف در برابر زبان ترجیحی کاربر؛ زبان Guest؛ زبان موجود در requestContext برای Jobهای PENDING و PROCESSING؛ fallback به زبان پروفایل، زبان canonical سؤال و در نهایت English؛ حفظ مقدار `requiredLocales` از قبل موجود؛ عدم Backfill آن برای Job تکمیل‌شده؛ و NULL ماندن زبان Participant هوش مصنوعی.
+- **یکپارچگی داده:** Fixture و Assertionها تعداد رکوردهای جداول را قبل و بعد از Migration مقایسه کردند و حفظ شمارش و روابط داده را کنترل کردند؛ آزمون با موفقیت پایان یافت.
+- **Backend CI:** [#1629](https://github.com/iniya-studio/App-Nexira-/actions/runs/52082401827) — Run ID `52082401827`، Job ID `161042022468`، commit اجراشده `cabba722d4f9c45ed9d5e1c5c6aedbe7ab63f8dd`، نتیجه نهایی `completed / success`. هر 16 مرحله اصلی موفق شدند: Prisma formatting، schema validation، Prisma Client generation، اعمال Migrationها روی PostgreSQL CI تازه، نصب PostgreSQL client، آزمون مستقل populated-database upgrade، NestJS production build، Unit/PostgreSQL integration tests، ESLint، Staging Compose validation و staging backend image build. لاگ آزمون صریحاً ثبت می‌کند: `Populated-database upgrade test passed: 20261119000100_add_match_participant_locale`.
+- **مرز شواهد:** آزمون ارتقا روی دیتابیس موقت CI با داده‌های نماینده انجام شد و Backfill و حفظ داده در همان سناریوها را تأیید می‌کند؛ این نتیجه جایگزین اجرای Migration روی دیتابیس Production واقعی، بررسی Backup/Recovery عملیاتی یا پذیرش APK/دستگاه واقعی نیست.
+- **نتیجه:** معیارهای مستقل GAP-SEC006-05 تأمین شد و این GAP بسته است. فقط GAP-SEC006-06 با اولویت P2، مربوط به تکمیل مستند طراحی دیتابیس Quick Battle، باز می‌ماند. گام بعدی طبق ترتیب مصوب، GAP-SEC006-06 است.
