@@ -38,8 +38,8 @@ while IFS= read -r migration_dir; do
   fi
 done < <(find "$MIGRATIONS_DIR" -mindepth 1 -maxdepth 1 -type d | sort)
 
-if [[ ! -d "$TMP_DIR/migrations/$TARGET_MIGRATION" ]]; then
-  echo "Target migration predecessor set is incomplete: $TARGET_MIGRATION" >&2
+if [[ ! -d "$MIGRATIONS_DIR/$TARGET_MIGRATION" ]]; then
+  echo "Target migration is missing from the repository: $TARGET_MIGRATION" >&2
   exit 1
 fi
 
