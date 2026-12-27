@@ -55,10 +55,15 @@ export class FriendsController {
     @Query('limit') limit?: string,
     @Query('incomingCursor') incomingCursor?: string,
     @Query('outgoingCursor') outgoingCursor?: string,
+    @Query('direction') direction?: string,
   ) {
     await this.rateLimit.enforce('friends.requests', request.principal, 60, 60);
+    if (direction !== undefined && !['incoming', 'outgoing'].includes(direction)) {
+      throw new BadRequestException('direction must be incoming or outgoing');
+    }
     return this.friends.requests(request.principal, {
       limit: parsePageLimit(limit), incomingCursor, outgoingCursor,
+      ...(direction === undefined ? {} : { direction: direction as 'incoming' | 'outgoing' }),
     });
   }
 
