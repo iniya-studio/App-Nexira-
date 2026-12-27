@@ -470,6 +470,72 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     expect(generator.generate).toHaveBeenCalledTimes(3);
   });
 
+  it('enforces Quick Battle question job attempt bounds and lease/status consistency in PostgreSQL', async () => {
+    const { match } = await createRegisteredMatch();
+    const [job] = await firstThreeJobs(match.id);
+    const where = { id: job.id };
+
+    await expect(
+      prisma.quickBattleQuestionJob.update({
+        where,
+        data: { attempts: 3, maxAttempts: 3 },
+      }),
+    ).resolves.toMatchObject({ attempts: 3, maxAttempts: 3, status: 'PENDING' });
+
+    await expect(
+      prisma.quickBattleQuestionJob.update({ where, data: { attempts: 4 } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleQuestionJob.update({ where, data: { attempts: -1 } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleQuestionJob.update({ where, data: { maxAttempts: 0 } }),
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.quickBattleQuestionJob.update({
+        where,
+        data: { status: 'PROCESSING' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleQuestionJob.update({
+        where,
+        data: { status: 'PROCESSING', leaseId: randomUUID() },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.quickBattleQuestionJob.update({
+        where,
+        data: { status: 'PROCESSING', leaseAt: new Date() },
+      }),
+    ).rejects.toThrow();
+
+    const leaseId = randomUUID();
+    await expect(
+      prisma.quickBattleQuestionJob.update({
+        where,
+        data: { status: 'PROCESSING', leaseId, leaseAt: new Date() },
+      }),
+    ).resolves.toMatchObject({ status: 'PROCESSING', leaseId });
+
+    await expect(
+      prisma.quickBattleQuestionJob.update({
+        where,
+        data: { status: 'PENDING', leaseId, leaseAt: new Date() },
+      }),
+    ).rejects.toThrow();
+
+    for (const status of ['PENDING', 'COMPLETED', 'FAILED', 'CANCELLED'] as const) {
+      await expect(
+        prisma.quickBattleQuestionJob.update({
+          where,
+          data: { status, leaseId: null, leaseAt: null },
+        }),
+      ).resolves.toMatchObject({ status, leaseId: null, leaseAt: null });
+    }
+  });
+
   it('retries provider failures with backoff and technically voids after the final attempt', async () => {
     const { match } = await createRegisteredMatch();
     const jobs = await firstThreeJobs(match.id);
