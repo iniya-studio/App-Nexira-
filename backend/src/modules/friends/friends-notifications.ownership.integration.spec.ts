@@ -550,8 +550,9 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     const incomingSenders = await Promise.all(Array.from({ length: 5 }, () => createUser('page_incoming')));
     const outgoingRecipients = await Promise.all(Array.from({ length: 5 }, () => createUser('page_outgoing')));
 
+    const sharedCreatedAt = new Date(Date.now() - 10_000);
     for (let index = 0; index < 5; index += 1) {
-      const createdAt = new Date(Date.now() - index * 1_000);
+      const createdAt = sharedCreatedAt;
       await prisma.friendship.create({
         data: { userId: owner.id, friendUserId: friendUsers[index].id, createdAt },
       });
@@ -674,6 +675,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
     const outsider = await createUser('page_other');
     const token = userToken(owner.id);
     const created = [];
+    const sharedCreatedAt = new Date(Date.now() - 10_000);
     for (let index = 0; index < 5; index += 1) {
       created.push(await prisma.notification.create({
         data: {
@@ -682,7 +684,7 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
           type: 'SEC005_PAGE',
           titleKey: 'page.title',
           bodyKey: 'page.body',
-          createdAt: new Date(Date.now() - index * 1000),
+          createdAt: sharedCreatedAt,
         },
       }));
     }
