@@ -2237,3 +2237,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **تصمیم پذیرش:** با اجرای موفق CI روی commit نهایی، پوشش تمام ۱۶ endpoint، آزمون‌های principal/IP و 429، fail-closed، اتمیک بودن PostgreSQL چندنمونه‌ای و regression مالکیت، `GAP-SEC005-02` بسته شد.
 - **وضعیت پس از اقدام:** SEC-005 اکنون سه زیرشکاف بسته (`01`، `02`، `03`) و دو زیرشکاف باز (`04`، `05`) دارد. `GAP-SEC005-04` گام بعدی طبق ترتیب مصوب است.
 - **شواهد:** [Backend CI #1592](https://github.com/iniya-studio/App-Nexira-/actions/runs/51758720887) · [Commit نهایی و آزمون تزریق limiter](https://github.com/iniya-studio/App-Nexira-/commit/b99b182aebf3c06134e4eefda0e9312fda4b5eb4) · [Commit پاسخ 429](https://github.com/iniya-studio/App-Nexira-/commit/dbbc26708046078a9c1c38d113e051d9484a683c)
+
+### 2026-12-27 — بستن GAP-SEC005-04: serialization رقابت Block/Unblock
+
+- **وضعیت:** بسته‌شده با شواهد پیاده‌سازی و آزمون رقابتی PostgreSQL.
+- **اصلاح Production:** مسیر `unblock` در `backend/src/modules/friends/friends.service.ts` داخل transaction اجرا می‌شود و همان advisory lock زوج مرتب‌شده کاربران را می‌گیرد که مسیر `block` و سایر انتقال‌های رابطه‌ای استفاده می‌کنند. حذف Block دیگر خارج از قفل/transaction انجام نمی‌شود.
+- **معیار آزمون:** دو ترتیب مستقل `block → unblock` و `unblock → block` با یک قفل واقعی PostgreSQL کنترل شدند. تست با مشاهده waiters در `pg_locks` تأیید می‌کند که هر دو درخواست واقعاً پشت همان advisory lock صف شده‌اند؛ سپس ترتیب اجرا و وضعیت نهایی بررسی می‌شود.
+- **اثبات وضعیت نهایی:** پاسخ‌های Block و Unblock به‌ترتیب مورد انتظار `201/200`، تعداد Block نهایی دقیقاً مطابق ترتیب صف، نبود Friendship در هر دو جهت و تبدیل درخواست دوستی pending به `DECLINED` بررسی می‌شوند.
+- **اصلاح آزمون پس از CI ناموفق #1597:** علت خطا، Deserialize نشدن خروجی `void` تابع `pg_advisory_xact_lock` در `$queryRaw` و نیز فیلتر ناقص شناسه قفل در `pg_locks` بود. نسخه نهایی query نتیجه typed برمی‌گرداند، بخش‌های هر دو نیمه کلید advisory را فیلتر می‌کند و timeout تست برای سناریوی رقابتی ۱۵ ثانیه است. این اصلاح فقط در تست است؛ منطق Production برای رفع خطای تست تغییر داده نشد.
+- **Commitهای مرتبط:** اصلاح Production در `6bc0c7e5ebcbf3d8171bfdee7cde0f3ab3000c87`؛ آزمون نهایی و تشخیص صف قفل در `3438ceaefd02ef295705d30a042a5dd1a23c94a3`.
+- **نتیجه suite اختصاصی:** `friends-notifications.ownership.integration.spec.ts` با نتیجه `15 passed, 15 total`؛ هر دو سناریوی رقابتی جدید موفق شدند.
+- **شواهد CI:** Backend CI #1601، Run ID `51907443328`، Job ID `160484706562`، روی commit نهایی آزمون `3438ceaefd02ef295705d30a042a5dd1a23c94a3`، وضعیت `completed / success`. تمام مراحل اصلی شامل Prisma، migrations روی PostgreSQL، NestJS production build، Unit/PostgreSQL integration tests، ESLint، Staging Compose و ساخت Staging Backend image موفق شدند.
+- **تصمیم پذیرش:** GAP-SEC005-04 بسته شد؛ شواهد این بسته‌شدن به رفتار رقابتی Block/Unblock و invariantهای آزموده‌شده محدود است و ادعای پوشش خارج از این سناریوها ندارد.
+- **وضعیت پس از اقدام:** چهار زیرشکاف SEC-005 بسته‌اند (`01`، `02`، `03`، `04`) و فقط `GAP-SEC005-05` باز است. گام بعدی، اصلاح همان شکاف صفحه‌بندی و bounded queries است.
+- **پیوند شواهد:** [Commit آزمون نهایی](https://github.com/iniya-studio/App-Nexira-/commit/3438ceaefd02ef295705d30a042a5dd1a23c94a3) · [Backend CI #1601](https://github.com/iniya-studio/App-Nexira-/actions/runs/51907443328) · [Commit اصلاح Unblock](https://github.com/iniya-studio/App-Nexira-/commit/6bc0c7e5ebcbf3d8171bfdee7cde0f3ab3000c87)
+
