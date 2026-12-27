@@ -57,7 +57,7 @@
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
 | SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
-| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 تا GAP-SEC006-03 بسته؛ 3 GAP باز | GAP-SEC006-01 تا GAP-SEC006-03 با Migration، تست PostgreSQL و Backend CI بسته شدند؛ GAP-SEC006-04 و -05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
+| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 تا GAP-SEC006-04 بسته؛ 2 GAP باز | GAP-SEC006-01 تا GAP-SEC006-04 با Migration، تست PostgreSQL و Backend CI بسته شدند؛ GAP-SEC006-05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
 | SEC-008 | قراردادها و اتصال سرور | ارزیابی‌نشده | پیاده‌سازی مستقل از اتصال زنده جداگانه ارزیابی شود |
 | SEC-009 | تولید سؤال و داوری AI | ارزیابی‌نشده | قرارداد، Adapter و آزمون مستقل از آزمون زنده جدا شوند |
@@ -2374,3 +2374,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Backend CI:** [#1624](https://github.com/iniya-studio/App-Nexira-/actions/runs/52075985569) — Run ID `52075985569`، Job ID `161021456467`، وضعیت نهایی `completed / success`. تمام 14 مرحله اصلی موفق شدند: Prisma formatting، schema validation، Prisma Client generation، اعمال موفق 31 Migration روی PostgreSQL CI تازه، NestJS production build، تست‌های unit و PostgreSQL integration، ESLint، Staging Compose validation و staging backend image build.
 - **مرز شواهد:** CI، Migration و تست‌ها invariant داوری را روی PostgreSQL تازه CI تأیید می‌کنند؛ اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی از این نتیجه استنباط نمی‌شود.
 - **نتیجه:** معیارهای مستقل GAP-SEC006-03 تکمیل شد و این GAP بسته است. GAP-SEC006-04 تا GAP-SEC006-06 همچنان باز هستند؛ گام بعدی طبق ترتیب مصوب، GAP-SEC006-04 است.
+
+
+### 2026-12-27 — بستن GAP-SEC006-04: یکپارچگی Void در Quick Battle
+
+- **وضعیت:** بسته‌شده با Migration، تست مستقیم PostgreSQL و Regression تست‌های Worker.
+- **Commit پیاده‌سازی:** `8f98318d9abc4920eaaae3d3f4545de1a302f466`.
+- **Migration:** `backend/prisma/migrations/20261227000600_quick_battle_void_integrity_constraints/migration.sql`.
+- **قیود افزوده‌شده:**
+  - `QuickBattleMatch_void_state_consistency_check`: وضعیت VOIDED الزاماً هر دو `voidedAt` و `voidReason` را دارد؛ وضعیت‌های غیر VOIDED هر دو را NULL نگه می‌دارند.
+  - `QuickBattleRound_void_metadata_consistency_check`: دو فیلد metadata باید با هم NULL یا با هم مقداردهی شوند. قید عمداً `completedAt` را شرط نمی‌کند، چون Round ممکن است پیش از تکمیل عادی و در اثر شکست نهایی AI Judge باطل شود.
+- **تست مستقیم PostgreSQL:** تست `enforces Quick Battle void metadata and match state consistency in PostgreSQL` حالت‌های ناقص/ناسازگار Match، metadata ناقص Round، حالت معتبر VOIDED و پاک‌سازی metadata را بررسی کرد و موفق شد.
+- **Regression تست Worker:** مسیر exhausted AI Judge، مقداردهی `voidedAt` و `voidReason` را روی Match و Round تأیید کرد؛ مسیر exhausted question generation نیز ثبت زمان Void در Match را بررسی کرد.
+- **Backend CI:** [#1626](https://github.com/iniya-studio/App-Nexira-/actions/runs/52080081319) — Run ID `52080081319`، Job ID `161034593821`، وضعیت نهایی `completed / success`. تمام 14 مرحله اصلی موفق شدند. Prisma formatting، schema validation، Prisma Client generation، اعمال موفق تمام **33 Migration** روی PostgreSQL CI تازه، NestJS production build، Unit/PostgreSQL integration tests، ESLint، Staging Compose validation و staging backend image build همگی موفق شدند. فایل تست یکپارچه Quick Battle: **23 passed، 0 failed، 1 skipped از 24 تست**.
+- **مرز شواهد:** CI، Migration و تست‌ها قیود Void را روی PostgreSQL تازه CI و مسیرهای Worker را در تست‌ها تأیید می‌کنند؛ اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی از این نتیجه استنباط نمی‌شود.
+- **نتیجه:** معیارهای مستقل GAP-SEC006-04 تکمیل شد و این GAP بسته است. GAP-SEC006-05 (P1) و GAP-SEC006-06 (P2) همچنان باز هستند؛ گام بعدی طبق اولویت، GAP-SEC006-05 است.
