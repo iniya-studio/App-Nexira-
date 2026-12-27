@@ -64,14 +64,57 @@ jobs:
           set -euo pipefail
           for variable in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!variable}" ]; then
-              echo "::error title=Missing Android signing secret::$variable is not configured. Add all four ANDROID_KEYSTORE_* repository secrets before building the APK."
+              echo "::error title=Missing Android signing secret::$variable is not configured."
               exit 1
             fi
           done
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/nexira-ci.keystore
-          test -s android/app/nexira-ci.keystore
-          keytool -list -keystore android/app/nexira-ci.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "Stable CI debug keystore is present and readable."
+
+          KEYSTORE_FILE="android/app/nexira-ci.keystore"
+          BASE64_COMPACT="$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')"
+          if [ -z "$BASE64_COMPACT" ]; then
+            echo "::error title=Empty Android keystore payload::ANDROID_KEYSTORE_BASE64 contains no Base64 data."
+            exit 1
+          fi
+
+          if ! printf '%s' "$BASE64_COMPACT" | base64 --decode > "$KEYSTORE_FILE"; then
+            echo "::error title=Invalid Android keystore Base64::ANDROID_KEYSTORE_BASE64 could not be decoded."
+            exit 1
+          fi
+
+          DECODED_BYTES="$(wc -c < "$KEYSTORE_FILE" | tr -d '[:space:]')"
+          if [ "$DECODED_BYTES" -le 0 ]; then
+            echo "::error title=Empty decoded Android keystore::The Base64 secret decoded to an empty file."
+            exit 1
+          fi
+          echo "Decoded Android keystore size: $DECODED_BYTES bytes."
+
+          ACTUAL_KEYSTORE_SHA256="$(sha256sum "$KEYSTORE_FILE" | awk '{print tolower($1)}')"
+          EXPECTED_KEYSTORE_SHA256="5ab934e95c88b049148a73fb6359642046b6017fc1baf7556943d1f6957df5e7"
+          if [ "$ACTUAL_KEYSTORE_SHA256" != "$EXPECTED_KEYSTORE_SHA256" ]; then
+            echo "::error title=Unexpected Android debug keystore::The decoded file does not match the approved stable NEXIRA debug keystore. Check the complete ANDROID_KEYSTORE_BASE64 secret."
+            exit 1
+          fi
+          echo "Stable NEXIRA debug keystore fingerprint matches."
+
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" > /tmp/nexira-keystore-list.log 2>&1; then
+            cat /tmp/nexira-keystore-list.log
+            echo "::error title=Android keystore password validation failed::The decoded keystore could not be opened with ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /tmp/nexira-keystore-alias.log 2>&1; then
+            cat /tmp/nexira-keystore-alias.log
+            echo "::error title=Android key alias validation failed::ANDROID_KEY_ALIAS was not found in the decoded keystore."
+            exit 1
+          fi
+
+          if ! keytool -exportcert -rfc -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD" > /dev/null 2> /tmp/nexira-key-password.log; then
+            cat /tmp/nexira-key-password.log
+            echo "::error title=Android private-key password validation failed::ANDROID_KEY_PASSWORD could not unlock the configured private key."
+            exit 1
+          fi
+
+          echo "Stable CI debug keystore, alias, store password, and private-key password validated."
 
       - name: Check backend API build configuration
         env:
@@ -100,6 +143,7 @@ jobs:
 
       - name: Verify APK artifact
         run: |
+          set -euo pipefail
           test -s build/NEXIRA-Android.apk
           ls -lh build/NEXIRA-Android.apk
 
@@ -199,7 +243,5 @@ jobs:
           name: android-instrumentation-diagnostics
           path: |
             app/android/build/android-instrumentation-diagnostics/
-            app/android/app/build/reports/androidTests/connected/debug/
-            app/android/app/build/outputs/androidTest-results/connected/
           if-no-files-found: warn
           retention-days: 7

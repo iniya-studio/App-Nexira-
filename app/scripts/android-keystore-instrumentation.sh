@@ -2,115 +2,105 @@
 set -uo pipefail
 
 DIAGNOSTICS_DIR="build/android-instrumentation-diagnostics"
-RESULTS_DIR="app/build/outputs/androidTest-results/connected/debug"
-REPORTS_DIR="app/build/reports/androidTests/connected/debug"
 RESTART_TEST="com.nexira.prototype.security.SecureStorageProcessRestartTest"
 STORAGE_TEST="com.nexira.prototype.security.SecureStoragePluginInstrumentedTest"
 EXAMPLE_TEST="com.getcapacitor.myapp.ExampleInstrumentedTest"
+TEST_RUNNER="com.nexira.prototype.test/androidx.test.runner.AndroidJUnitRunner"
 TEST_EXIT=0
 
 mkdir -p "$DIAGNOSTICS_DIR"
 
-run_test() {
-  local test_class="$1"
-  local test_method="$2"
-  local log_file="$3"
-  local expected_marker="$4"
-  local result_dir="$DIAGNOSTICS_DIR/results/$(basename "$log_file" .log)"
-  local xml_file
-  local found_result=0
+run_instrumentation() {
+  local selector="$1"
+  local log_file="$2"
+  local summary
 
-  # Each invocation must be validated against its own fresh Android test report.
-  rm -rf "$RESULTS_DIR" "$REPORTS_DIR"
-  mkdir -p "$result_dir"
-
-  echo "Running ${test_class}${test_method:+#$test_method}"
-  if [[ -n "$test_method" ]]; then
-    ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=${test_class}#${test_method}" --stacktrace > "$log_file" 2>&1
+  echo "Running AndroidJUnitRunner selector: $selector"
+  if adb shell am instrument -w -r -e class "$selector" "$TEST_RUNNER" > "$log_file" 2>&1; then
+    :
   else
-    ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=${test_class}" --stacktrace > "$log_file" 2>&1
+    local command_status=$?
+    cat "$log_file"
+    echo "::error title=Android instrumentation command failed::Selector '$selector' exited with status $command_status."
+    return 1
   fi
-  local command_status=$?
+
   cat "$log_file"
-
-  if [[ -d "$RESULTS_DIR" ]]; then
-    cp -a "$RESULTS_DIR/." "$result_dir/"
-  fi
-  if [[ -d "$REPORTS_DIR" ]]; then
-    mkdir -p "$result_dir/reports"
-    cp -a "$REPORTS_DIR/." "$result_dir/reports/"
-  fi
-
-  if [[ "$command_status" -ne 0 ]]; then
-    echo "::error title=Android instrumentation failed::${test_class}${test_method:+#$test_method} exited with status ${command_status}."
+  summary="$(grep -E 'OK \([0-9]+ tests?\)' "$log_file" | tail -n 1 || true)"
+  if [[ -z "$summary" ]] || grep -Eq '(^|[[:space:]])(FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed)' "$log_file"; then
+    echo "::error title=Android instrumentation test failed::Selector '$selector' did not produce a passing AndroidJUnitRunner summary."
     return 1
   fi
 
-  # Gradle's console output does not print individual AndroidJUnitRunner method
-  # names. Validate the authoritative connected-test XML instead.
-  while IFS= read -r -d '' xml_file; do
-    if python3 - "$expected_marker" "$xml_file" <<'PY'
-import sys
-import xml.etree.ElementTree as ET
-
-expected = sys.argv[1]
-path = sys.argv[2]
-try:
-    root = ET.parse(path).getroot()
-except (ET.ParseError, OSError):
-    raise SystemExit(1)
-
-for case in root.iter("testcase"):
-    if case.attrib.get("name") != expected:
-        continue
-    if any(child.tag in {"failure", "error", "skipped"} for child in case):
-        raise SystemExit(1)
-    if int(root.attrib.get("failures", "0")) or int(root.attrib.get("errors", "0")):
-        raise SystemExit(1)
-    print(f"PASS: {expected} verified in {path}")
-    raise SystemExit(0)
-raise SystemExit(1)
-PY
-    then
-      found_result=1
-      break
-    fi
-  done < <(find "$RESULTS_DIR" -type f -name 'TEST-*.xml' -print0 2>/dev/null)
-
-  if [[ "$found_result" -ne 1 ]]; then
-    echo "::error title=Android instrumentation result missing or failed::Expected passing test case '${expected_marker}' was not found in a fresh connected-test XML report. See ${result_dir}."
-    return 1
-  fi
-
+  echo "PASS: $selector — $summary"
   return 0
 }
 
-if ! run_test "$EXAMPLE_TEST" "useAppContext" "$DIAGNOSTICS_DIR/example-instrumented-test.log" "useAppContext"; then
+echo "Building instrumentation APKs once; no connected-test task is used because Gradle's test installer uninstalls the target app after each invocation."
+if ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace > "$DIAGNOSTICS_DIR/build-instrumentation-apks.log" 2>&1; then
+  cat "$DIAGNOSTICS_DIR/build-instrumentation-apks.log"
+else
+  cat "$DIAGNOSTICS_DIR/build-instrumentation-apks.log"
+  echo "::error title=Android instrumentation APK build failed::Could not assemble the target and test APKs."
   TEST_EXIT=1
 fi
 
 if [[ "$TEST_EXIT" -eq 0 ]]; then
-  if ! run_test "$STORAGE_TEST" "" "$DIAGNOSTICS_DIR/secure-storage-instrumented-tests.log" "rejectsCiphertextAfterKeystoreKeyReplacement"; then
+  if ! adb install -r app/build/outputs/apk/debug/app-debug.apk > "$DIAGNOSTICS_DIR/install-target-apk.log" 2>&1; then
+    cat "$DIAGNOSTICS_DIR/install-target-apk.log"
+    echo "::error title=Android instrumentation install failed::Could not install the NEXIRA target APK."
+    TEST_EXIT=1
+  else
+    cat "$DIAGNOSTICS_DIR/install-target-apk.log"
+  fi
+fi
+
+if [[ "$TEST_EXIT" -eq 0 ]]; then
+  if ! adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > "$DIAGNOSTICS_DIR/install-test-apk.log" 2>&1; then
+    cat "$DIAGNOSTICS_DIR/install-test-apk.log"
+    echo "::error title=Android instrumentation install failed::Could not install the Android test APK."
+    TEST_EXIT=1
+  else
+    cat "$DIAGNOSTICS_DIR/install-test-apk.log"
+  fi
+fi
+
+if [[ "$TEST_EXIT" -eq 0 ]]; then
+  adb shell pm clear com.nexira.prototype > "$DIAGNOSTICS_DIR/clear-target-data.log" 2>&1 || TEST_EXIT=1
+  cat "$DIAGNOSTICS_DIR/clear-target-data.log"
+fi
+
+if [[ "$TEST_EXIT" -eq 0 ]]; then
+  if ! run_instrumentation "$EXAMPLE_TEST#useAppContext" "$DIAGNOSTICS_DIR/example-instrumented-test.log"; then
     TEST_EXIT=1
   fi
 fi
 
 if [[ "$TEST_EXIT" -eq 0 ]]; then
-  if ! run_test "$RESTART_TEST" "persistSessionForProcessRestart" "$DIAGNOSTICS_DIR/process-restart-persist.log" "persistSessionForProcessRestart"; then
+  if ! run_instrumentation "$STORAGE_TEST" "$DIAGNOSTICS_DIR/secure-storage-instrumented-tests.log"; then
+    TEST_EXIT=1
+  fi
+fi
+
+if [[ "$TEST_EXIT" -eq 0 ]]; then
+  if ! run_instrumentation "$RESTART_TEST#persistSessionForProcessRestart" "$DIAGNOSTICS_DIR/process-restart-persist.log"; then
     TEST_EXIT=1
   fi
 fi
 
 if [[ "$TEST_EXIT" -eq 0 ]]; then
   adb shell am force-stop com.nexira.prototype
+  sleep 2
   if [[ -n "$(adb shell pidof com.nexira.prototype 2>/dev/null || true)" ]]; then
     echo "::error title=Android process restart test failed::The NEXIRA app process remained alive after force-stop."
     TEST_EXIT=1
+  else
+    echo "PASS: NEXIRA target process is stopped; app data and installation are intentionally preserved."
   fi
 fi
 
 if [[ "$TEST_EXIT" -eq 0 ]]; then
-  if ! run_test "$RESTART_TEST" "restoreSessionAfterProcessRestart" "$DIAGNOSTICS_DIR/process-restart-restore.log" "restoreSessionAfterProcessRestart"; then
+  if ! run_instrumentation "$RESTART_TEST#restoreSessionAfterProcessRestart" "$DIAGNOSTICS_DIR/process-restart-restore.log"; then
     TEST_EXIT=1
   fi
 fi
