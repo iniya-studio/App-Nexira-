@@ -57,7 +57,7 @@
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
 | SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
-| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 و GAP-SEC006-02 بسته؛ 4 GAP باز | GAP-SEC006-01 و GAP-SEC006-02 با Migration و تست PostgreSQL بسته شدند؛ GAP-SEC006-03 تا -05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
+| SEC-006 | پایگاه داده و Migrationها | ممیزی کامل انجام شد — GAP-SEC006-01 تا GAP-SEC006-03 بسته؛ 3 GAP باز | GAP-SEC006-01 تا GAP-SEC006-03 با Migration، تست PostgreSQL و Backend CI بسته شدند؛ GAP-SEC006-04 و -05 با اولویت P1 و GAP-SEC006-06 با اولویت P2 باز هستند. |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
 | SEC-008 | قراردادها و اتصال سرور | ارزیابی‌نشده | پیاده‌سازی مستقل از اتصال زنده جداگانه ارزیابی شود |
 | SEC-009 | تولید سؤال و داوری AI | ارزیابی‌نشده | قرارداد، Adapter و آزمون مستقل از آزمون زنده جدا شوند |
@@ -2361,3 +2361,16 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **Backend CI:** [#1622](https://github.com/iniya-studio/App-Nexira-/actions/runs/52074255258) — Run ID `52074255258`، Job ID `161015881894`، وضعیت نهایی `completed / success`. تمام 14 مرحله اصلی موفق شدند: Prisma formatting، schema validation، Prisma Client generation، اعمال 31 Migration روی PostgreSQL CI تازه، NestJS production build، Unit/PostgreSQL integration tests، ESLint، Staging Compose validation و staging backend image build.
 - **مرز شواهد:** این CI، Migration و invariantهای این Job را روی PostgreSQL تازه CI تأیید می‌کند؛ اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی از این نتیجه استنباط نمی‌شود.
 - **نتیجه:** معیارهای مستقل GAP-SEC006-02 تأمین شد و این GAP بسته است. GAP-SEC006-03 تا GAP-SEC006-06 همچنان باز هستند.
+
+
+### 2026-12-27 — بستن GAP-SEC006-03: یکپارچگی Lease در چرخه داوری Quick Battle
+
+- **وضعیت:** بسته‌شده با Migration، تست PostgreSQL و شواهد Backend CI.
+- **Commit پیاده‌سازی:** `d9cb516c20b1f4301361b278872696b2af50149d`.
+- **Migration:** `backend/prisma/migrations/20261227000500_quick_battle_answer_judge_lease_integrity/migration.sql`.
+- **قید افزوده‌شده:** `QuickBattleAnswer_judge_lease_status_consistency_check` الزام می‌کند در وضعیت PROCESSING هر دو `judgeStartedAt` و `judgeLeaseId` مقدار داشته باشند و در تمام وضعیت‌های دیگر هر دو NULL باشند. Migration داده‌های موجود را بدون بازنویسی خاموش اعتبارسنجی می‌کند.
+- **تست مستقیم PostgreSQL:** تست `enforces Quick Battle answer judge lease/status consistency in PostgreSQL` حالت PROCESSING بدون Lease، Lease ناقص، Lease در وضعیت غیرپردازشی، حالت معتبر PROCESSING و وضعیت‌های غیرپردازشی معتبر را بررسی کرد و موفق شد.
+- **Regression تست Worker:** تست مسیر داوری، وجود timestamp و lease ID را هنگام PROCESSING و پاک‌شدن هر دو پس از COMPLETED بررسی کرد. تست retry نیز پاک‌بودن Lease را در PENDING و FAILED بررسی کرد. تست یکپارچه Quick Battle: **22 passed، 0 failed، 1 skipped از 23 تست**.
+- **Backend CI:** [#1624](https://github.com/iniya-studio/App-Nexira-/actions/runs/52075985569) — Run ID `52075985569`، Job ID `161021456467`، وضعیت نهایی `completed / success`. تمام 14 مرحله اصلی موفق شدند: Prisma formatting، schema validation، Prisma Client generation، اعمال موفق 31 Migration روی PostgreSQL CI تازه، NestJS production build، تست‌های unit و PostgreSQL integration، ESLint، Staging Compose validation و staging backend image build.
+- **مرز شواهد:** CI، Migration و تست‌ها invariant داوری را روی PostgreSQL تازه CI تأیید می‌کنند؛ اجرای Migration روی دیتابیس Production یا پذیرش APK/دستگاه واقعی از این نتیجه استنباط نمی‌شود.
+- **نتیجه:** معیارهای مستقل GAP-SEC006-03 تکمیل شد و این GAP بسته است. GAP-SEC006-04 تا GAP-SEC006-06 همچنان باز هستند؛ گام بعدی طبق ترتیب مصوب، GAP-SEC006-04 است.
