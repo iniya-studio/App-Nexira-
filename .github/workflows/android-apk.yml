@@ -169,7 +169,7 @@ jobs:
           disable-animations: true
           working-directory: app/android
           script: |
-            bash -c 'set +e
+            set +e
             mkdir -p build/android-instrumentation-diagnostics
             RESTART_TEST=com.nexira.prototype.security.SecureStorageProcessRestartTest
             ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=$RESTART_TEST --stacktrace
@@ -195,7 +195,7 @@ jobs:
             adb shell dumpsys activity lastanr > build/android-instrumentation-diagnostics/last-anr.txt 2>&1 || true
             adb shell dumpsys dropbox --print data_app_anr > build/android-instrumentation-diagnostics/dropbox-data-app-anr.txt 2>&1 || true
             adb shell dumpsys package com.nexira.prototype > build/android-instrumentation-diagnostics/package-info.txt 2>&1 || true
-            exit "$TEST_EXIT"'
+            exit "$TEST_EXIT"
 
       - name: Upload Android instrumentation diagnostics
         if: always()
