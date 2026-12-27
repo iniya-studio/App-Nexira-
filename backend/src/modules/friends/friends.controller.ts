@@ -7,6 +7,14 @@ import { SocialRateLimitService } from '../../common/rate-limit/social-rate-limi
 
 type PrincipalRequest = { principal: AuthenticatedPrincipal; ip?: string };
 
+function parsePageLimit(value?: string): number {
+  const limit = value === undefined ? 30 : Number(value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new BadRequestException('limit must be between 1 and 50');
+  }
+  return limit;
+}
+
 @Controller('friends')
 @UseGuards(AccessTokenGuard)
 export class FriendsController {
@@ -16,9 +24,13 @@ export class FriendsController {
   ) {}
 
   @Get()
-  async list(@Req() request: PrincipalRequest) {
+  async list(
+    @Req() request: PrincipalRequest,
+    @Query('limit') limit?: string,
+    @Query('cursor') cursor?: string,
+  ) {
     await this.rateLimit.enforce('friends.list', request.principal, 60, 60);
-    return this.friends.list(request.principal);
+    return this.friends.list(request.principal, { limit: parsePageLimit(limit), cursor });
   }
 
   @Get('search')
@@ -28,15 +40,26 @@ export class FriendsController {
   }
 
   @Get('blocks')
-  async blocks(@Req() request: PrincipalRequest) {
+  async blocks(
+    @Req() request: PrincipalRequest,
+    @Query('limit') limit?: string,
+    @Query('cursor') cursor?: string,
+  ) {
     await this.rateLimit.enforce('friends.blocks', request.principal, 60, 60);
-    return this.friends.listBlocks(request.principal);
+    return this.friends.listBlocks(request.principal, { limit: parsePageLimit(limit), cursor });
   }
 
   @Get('requests')
-  async requests(@Req() request: PrincipalRequest) {
+  async requests(
+    @Req() request: PrincipalRequest,
+    @Query('limit') limit?: string,
+    @Query('incomingCursor') incomingCursor?: string,
+    @Query('outgoingCursor') outgoingCursor?: string,
+  ) {
     await this.rateLimit.enforce('friends.requests', request.principal, 60, 60);
-    return this.friends.requests(request.principal);
+    return this.friends.requests(request.principal, {
+      limit: parsePageLimit(limit), incomingCursor, outgoingCursor,
+    });
   }
 
   @Post('requests')
