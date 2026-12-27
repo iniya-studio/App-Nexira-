@@ -190,65 +190,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           working-directory: app/android
-          script: |
-            set +e
-            mkdir -p build/android-instrumentation-diagnostics
-            RESTART_TEST=com.nexira.prototype.security.SecureStorageProcessRestartTest
-            TEST_EXIT=0
-
-            ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.getcapacitor.myapp.ExampleInstrumentedTest" --stacktrace > build/android-instrumentation-diagnostics/example-instrumented-test.log 2>&1
-            TEST_EXIT=$?
-            cat build/android-instrumentation-diagnostics/example-instrumented-test.log
-            if [ "$TEST_EXIT" -eq 0 ] && ! grep -Fq "useAppContext" build/android-instrumentation-diagnostics/example-instrumented-test.log; then
-              echo "::error title=Android instrumentation selection failed::ExampleInstrumentedTest.useAppContext was not executed."
-              TEST_EXIT=1
-            fi
-
-            if [ "$TEST_EXIT" -eq 0 ]; then
-              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.nexira.prototype.security.SecureStoragePluginInstrumentedTest" --stacktrace > build/android-instrumentation-diagnostics/secure-storage-instrumented-tests.log 2>&1
-              TEST_EXIT=$?
-              cat build/android-instrumentation-diagnostics/secure-storage-instrumented-tests.log
-              if [ "$TEST_EXIT" -eq 0 ] && ! grep -Fq "rejectsCiphertextAfterKeystoreKeyReplacement" build/android-instrumentation-diagnostics/secure-storage-instrumented-tests.log; then
-                echo "::error title=Android instrumentation selection failed::SecureStoragePluginInstrumentedTest was not executed."
-                TEST_EXIT=1
-              fi
-            fi
-
-            if [ "$TEST_EXIT" -eq 0 ]; then
-              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$RESTART_TEST#persistSessionForProcessRestart" --stacktrace > build/android-instrumentation-diagnostics/process-restart-persist.log 2>&1
-              TEST_EXIT=$?
-              cat build/android-instrumentation-diagnostics/process-restart-persist.log
-              if [ "$TEST_EXIT" -eq 0 ] && ! grep -Fq "persistSessionForProcessRestart" build/android-instrumentation-diagnostics/process-restart-persist.log; then
-                echo "::error title=Android instrumentation selection failed::persistSessionForProcessRestart was not executed."
-                TEST_EXIT=1
-              fi
-            fi
-
-            if [ "$TEST_EXIT" -eq 0 ]; then
-              adb shell am force-stop com.nexira.prototype
-              if [ -n "$(adb shell pidof com.nexira.prototype 2>/dev/null)" ]; then
-                echo "::error title=Android process restart test failed::The NEXIRA app process remained alive after force-stop."
-                TEST_EXIT=1
-              fi
-            fi
-
-            if [ "$TEST_EXIT" -eq 0 ]; then
-              ./gradlew connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=$RESTART_TEST#restoreSessionAfterProcessRestart" --stacktrace > build/android-instrumentation-diagnostics/process-restart-restore.log 2>&1
-              TEST_EXIT=$?
-              cat build/android-instrumentation-diagnostics/process-restart-restore.log
-              if [ "$TEST_EXIT" -eq 0 ] && ! grep -Fq "restoreSessionAfterProcessRestart" build/android-instrumentation-diagnostics/process-restart-restore.log; then
-                echo "::error title=Android instrumentation selection failed::restoreSessionAfterProcessRestart was not executed."
-                TEST_EXIT=1
-              fi
-            fi
-
-            adb devices -l > build/android-instrumentation-diagnostics/adb-devices.txt 2>&1 || true
-            adb logcat -d -b all -v threadtime > build/android-instrumentation-diagnostics/logcat-all.txt 2>&1 || true
-            adb shell dumpsys activity processes > build/android-instrumentation-diagnostics/activity-processes.txt 2>&1 || true
-            adb shell dumpsys activity lastanr > build/android-instrumentation-diagnostics/last-anr.txt 2>&1 || true
-            adb shell dumpsys dropbox --print data_app_anr > build/android-instrumentation-diagnostics/dropbox-data-app-anr.txt 2>&1 || true
-            adb shell dumpsys package com.nexira.prototype > build/android-instrumentation-diagnostics/package-info.txt 2>&1 || true
-            exit "$TEST_EXIT"
+          script: bash ../scripts/android-keystore-instrumentation.sh
 
       - name: Upload Android instrumentation diagnostics
         if: always()
