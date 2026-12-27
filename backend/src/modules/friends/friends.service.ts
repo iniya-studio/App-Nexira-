@@ -3,6 +3,7 @@ import { FriendRequestStatus, PrincipalType, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { NotificationsService } from '../notifications/notifications.service';
+import { decodeKeysetCursor, encodeKeysetCursor, keysetCursorFilter } from '../../common/pagination/keyset-cursor';
 
 const USER_CARD = { id: true, username: true, displayName: true } as const;
 
@@ -13,14 +14,25 @@ export class FriendsService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  async list(principal: AuthenticatedPrincipal) {
+  async list(principal: AuthenticatedPrincipal, options: { limit?: number; cursor?: string } = {}) {
     const userId = this.requireUser(principal);
+    const limit = Math.min(50, Math.max(1, options.limit ?? 30));
+    const cursor = decodeKeysetCursor(options.cursor);
+    const cursorFilter = keysetCursorFilter(cursor);
     const rows = await this.prisma.friendship.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
+      where: { userId, ...(cursorFilter ? { AND: [cursorFilter] } : {}) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
       include: { friend: { select: USER_CARD } },
     });
-    return { friends: rows.map(({ friend, createdAt }) => ({ ...friend, since: createdAt })) };
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    return {
+      friends: page.map(({ friend, createdAt }) => ({ ...friend, since: createdAt })),
+      nextCursor: hasMore && page.length > 0
+        ? encodeKeysetCursor({ createdAt: page[page.length - 1].createdAt, id: page[page.length - 1].id })
+        : null,
+    };
   }
 
   async search(principal: AuthenticatedPrincipal, rawQuery: string) {
@@ -29,58 +41,94 @@ export class FriendsService {
     if (query.length < 2 || query.length > 32) {
       throw new BadRequestException('Search query must contain 2 to 32 characters');
     }
-    const [blockedRows, friendships, users] = await Promise.all([
-      this.prisma.friendBlock.findMany({
-        where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
-        select: { blockerId: true, blockedId: true },
-      }),
-      this.prisma.friendship.findMany({ where: { userId }, select: { friendUserId: true } }),
-      this.prisma.user.findMany({
-        where: {
-          status: UserStatus.ACTIVE,
-          id: { not: userId },
-          OR: [
-            { username: { contains: query, mode: 'insensitive' } },
-            { displayName: { contains: query, mode: 'insensitive' } },
-          ],
-        },
-        orderBy: { username: 'asc' },
-        take: 30,
-        select: USER_CARD,
-      }),
-    ]);
-    const excluded = new Set<string>([userId, ...friendships.map((row) => row.friendUserId)]);
-    for (const row of blockedRows) excluded.add(row.blockerId === userId ? row.blockedId : row.blockerId);
-    return { users: users.filter((user) => !excluded.has(user.id)).slice(0, 20) };
+    const users = await this.prisma.user.findMany({
+      where: {
+        status: UserStatus.ACTIVE,
+        id: { not: userId },
+        OR: [
+          { username: { contains: query, mode: 'insensitive' } },
+          { displayName: { contains: query, mode: 'insensitive' } },
+        ],
+        AND: [
+          { friendships: { none: { userId } } },
+          { friendOf: { none: { friendUserId: userId } } },
+          { sentFriendBlocks: { none: { blockerId: userId } } },
+          { receivedFriendBlocks: { none: { blockedId: userId } } },
+        ],
+      },
+      orderBy: [{ username: 'asc' }, { id: 'asc' }],
+      take: 20,
+      select: USER_CARD,
+    });
+    return { users };
   }
 
-  async listBlocks(principal: AuthenticatedPrincipal) {
+  async listBlocks(principal: AuthenticatedPrincipal, options: { limit?: number; cursor?: string } = {}) {
     const blockerId = this.requireUser(principal);
+    const limit = Math.min(50, Math.max(1, options.limit ?? 30));
+    const cursor = decodeKeysetCursor(options.cursor);
+    const cursorFilter = keysetCursorFilter(cursor);
     const rows = await this.prisma.friendBlock.findMany({
-      where: { blockerId },
-      orderBy: { createdAt: 'desc' },
+      where: { blockerId, ...(cursorFilter ? { AND: [cursorFilter] } : {}) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
       include: { blocked: { select: USER_CARD } },
     });
-    return { blocked: rows.map(({ blocked, createdAt }) => ({ ...blocked, since: createdAt })) };
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    return {
+      blocked: page.map(({ blocked, createdAt }) => ({ ...blocked, since: createdAt })),
+      nextCursor: hasMore && page.length > 0
+        ? encodeKeysetCursor({ createdAt: page[page.length - 1].createdAt, id: page[page.length - 1].id })
+        : null,
+    };
   }
 
-  async requests(principal: AuthenticatedPrincipal) {
+  async requests(
+    principal: AuthenticatedPrincipal,
+    options: { limit?: number; incomingCursor?: string; outgoingCursor?: string } = {},
+  ) {
     const userId = this.requireUser(principal);
-    const [incoming, outgoing] = await Promise.all([
+    const limit = Math.min(50, Math.max(1, options.limit ?? 30));
+    const incomingCursor = decodeKeysetCursor(options.incomingCursor);
+    const outgoingCursor = decodeKeysetCursor(options.outgoingCursor);
+    const incomingFilter = keysetCursorFilter(incomingCursor);
+    const outgoingFilter = keysetCursorFilter(outgoingCursor);
+    const [incomingRows, outgoingRows] = await Promise.all([
       this.prisma.friendRequest.findMany({
-        where: { recipientId: userId, status: FriendRequestStatus.PENDING },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          recipientId: userId,
+          status: FriendRequestStatus.PENDING,
+          ...(incomingFilter ? { AND: [incomingFilter] } : {}),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
         include: { sender: { select: USER_CARD } },
       }),
       this.prisma.friendRequest.findMany({
-        where: { senderId: userId, status: FriendRequestStatus.PENDING },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          senderId: userId,
+          status: FriendRequestStatus.PENDING,
+          ...(outgoingFilter ? { AND: [outgoingFilter] } : {}),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
         include: { recipient: { select: USER_CARD } },
       }),
     ]);
+    const incomingHasMore = incomingRows.length > limit;
+    const outgoingHasMore = outgoingRows.length > limit;
+    const incoming = incomingHasMore ? incomingRows.slice(0, limit) : incomingRows;
+    const outgoing = outgoingHasMore ? outgoingRows.slice(0, limit) : outgoingRows;
     return {
       incoming: incoming.map(({ sender, ...request }) => ({ ...request, user: sender })),
       outgoing: outgoing.map(({ recipient, ...request }) => ({ ...request, user: recipient })),
+      incomingNextCursor: incomingHasMore && incoming.length > 0
+        ? encodeKeysetCursor({ createdAt: incoming[incoming.length - 1].createdAt, id: incoming[incoming.length - 1].id })
+        : null,
+      outgoingNextCursor: outgoingHasMore && outgoing.length > 0
+        ? encodeKeysetCursor({ createdAt: outgoing[outgoing.length - 1].createdAt, id: outgoing[outgoing.length - 1].id })
+        : null,
     };
   }
 
