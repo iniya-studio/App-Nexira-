@@ -75,7 +75,7 @@ public class SecureStorageProcessRestartTest {
     }
 
     @Test
-    public void restoreSessionAfterProcessRestart() {
+    public void restoreSessionAfterProcessRestart() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         int writerPid = context.getSharedPreferences(TEST_PREFS, Context.MODE_PRIVATE)
             .getInt("writer_pid", -1);
