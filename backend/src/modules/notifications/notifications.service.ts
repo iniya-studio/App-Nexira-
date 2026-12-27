@@ -70,7 +70,7 @@ export class NotificationsService {
         where,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        ...(options.cursor ? { cursor: { id: options.cursor }, skip: 1 } : {}),
+
       }),
       this.prisma.notification.count({ where: { ...owner, readAt: null } }),
     ]);
