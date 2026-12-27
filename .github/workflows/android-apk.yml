@@ -108,9 +108,32 @@ jobs:
             exit 1
           fi
 
-          if ! keytool -exportcert -rfc -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" -keypass "$ANDROID_KEY_PASSWORD" > /dev/null 2> /tmp/nexira-key-password.log; then
-            cat /tmp/nexira-key-password.log
-            echo "::error title=Android private-key password validation failed::ANDROID_KEY_PASSWORD could not unlock the configured private key."
+          cat > /tmp/ValidateAndroidPrivateKey.java <<'JAVA'
+          import java.io.File;
+          import java.security.Key;
+          import java.security.KeyStore;
+
+          public class ValidateAndroidPrivateKey {
+              public static void main(String[] args) throws Exception {
+                  char[] storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").toCharArray();
+                  char[] keyPassword = System.getenv("ANDROID_KEY_PASSWORD").toCharArray();
+                  try {
+                      KeyStore store = KeyStore.getInstance(new File(args[0]), storePassword);
+                      Key key = store.getKey(System.getenv("ANDROID_KEY_ALIAS"), keyPassword);
+                      if (!(key instanceof java.security.PrivateKey)) {
+                          throw new IllegalStateException("Configured alias does not resolve to a private key.");
+                      }
+                      System.out.println("Android private key was successfully loaded and unlocked.");
+                  } finally {
+                      java.util.Arrays.fill(storePassword, '\0');
+                      java.util.Arrays.fill(keyPassword, '\0');
+                  }
+              }
+          }
+          JAVA
+
+          if ! java /tmp/ValidateAndroidPrivateKey.java "$KEYSTORE_FILE"; then
+            echo "::error title=Android private-key password validation failed::ANDROID_KEY_PASSWORD could not unlock the private key for the configured alias. APK packaging was not started."
             exit 1
           fi
 
