@@ -1002,3 +1002,31 @@ This is an explicit required part of the current Account/Session localization ph
 ### Completion evidence
 The work is complete only when the six execution stages above have documented results, exact SHA evidence, tested safety/failure scenarios, verified asset preservation and successful operational acceptance on the single persistent Codespace. Until then this item remains OPEN.
 
+## R-056 — UI/Gameplay — بررسی پیوستگی تجربه رقابتی NEXIRA
+
+**Date:** 2026-12-27  
+**Primary roadmap area:** Phase 02 — تجربه کاربری، طراحی و Design System  
+**Related area:** Phase 09 — حالت‌های بازی 1vAI و 1v1  
+**Status:** OPEN — نیازمند ارزیابی محصول و تجربه کاربر
+
+**موضوع:** بررسی هماهنگی هویت بصری متمایز و سایبرپانک NEXIRA با تجربه واقعی مسابقه.
+
+### دامنه بررسی
+- پیوستگی هویت بصری از Home تا ورود به مسابقه.
+- تجربه صفحه سؤال و پاسخ در 1v1 و 1vAI.
+- وضوح و کیفیت بازخورد انتخاب پاسخ.
+- نمایش تایمر، امتیاز، حریف و وضعیت رقابت.
+- بررسی تجربه مستقل Quick Battle و میزان هماهنگی آن با هویت کلی محصول.
+- ارزیابی فاصله احتمالی میان انتظار ایجادشده توسط UI و تجربه واقعی Gameplay.
+
+### معیار تصمیم‌گیری
+ابتدا بررسی کد، مشاهده جریان واقعی مسابقه و ارزیابی تجربه کاربر انجام شود. سپس مشخص شود آیا اصلاح لازم است، دامنه آن چیست و چه معیار پذیرشی دارد.
+
+### محدودیت
+تا زمان تکمیل ارزیابی و تصمیم نهایی مالک محصول، هیچ تغییر بصری یا گیم‌پلی مجاز نیست.
+
+### هدف
+حفظ تمایز NEXIRA و اطمینان از اینکه تجربه واقعی مسابقه به‌اندازه هویت بصری آن رقابتی، منسجم و متمایز است.
+
+**ثبت وضعیت:** این مورد صرفاً یک موضوع باز برای ارزیابی محصول است؛ ثبت آن به‌معنای تأیید وجود نقص یا تصویب هرگونه اصلاح نیست.
+
