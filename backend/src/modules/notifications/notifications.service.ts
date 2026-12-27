@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma, PrincipalType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
+import { decodeKeysetCursor, encodeKeysetCursor, keysetCursorFilter } from '../../common/pagination/keyset-cursor';
 
 type NotificationOwnerType = 'USER' | 'GUEST';
 type NotificationInput = {
@@ -56,13 +57,13 @@ export class NotificationsService {
     options: { unreadOnly?: boolean; limit?: number; cursor?: string } = {},
   ) {
     const limit = Math.min(50, Math.max(1, options.limit ?? 30));
-    if (options.cursor && !/^[0-9a-f-]{36}$/i.test(options.cursor)) {
-      throw new BadRequestException('Notification cursor is invalid');
-    }
+    const cursor = decodeKeysetCursor(options.cursor);
     const owner = this.ownerWhere(principal);
+    const cursorFilter = keysetCursorFilter(cursor);
     const where: Prisma.NotificationWhereInput = {
       ...owner,
       ...(options.unreadOnly ? { readAt: null } : {}),
+      ...(cursorFilter ? { AND: [cursorFilter] } : {}),
     };
     const [rows, unreadCount] = await Promise.all([
       this.prisma.notification.findMany({
@@ -78,7 +79,12 @@ export class NotificationsService {
     return {
       notifications,
       unreadCount,
-      nextCursor: hasMore ? notifications[notifications.length - 1]?.id ?? null : null,
+      nextCursor: hasMore && notifications.length > 0
+        ? encodeKeysetCursor({
+            createdAt: notifications[notifications.length - 1].createdAt,
+            id: notifications[notifications.length - 1].id,
+          })
+        : null,
     };
   }
 
