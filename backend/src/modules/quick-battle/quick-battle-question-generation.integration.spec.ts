@@ -411,6 +411,87 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
     }
   });
 
+  it('enforces Quick Battle void metadata and match state consistency in PostgreSQL', async () => {
+    const { match } = await createRegisteredMatch();
+    const round = await prisma.quickBattleRound.findFirstOrThrow({
+      where: { matchId: match.id, roundNumber: 1 },
+    });
+    const voidedAt = new Date();
+    const voidReason = 'TEST_VOID_INTEGRITY';
+
+    await expect(prisma.quickBattleMatch.update({
+      where: { id: match.id },
+      data: { status: QuickBattleStatus.VOIDED },
+    })).rejects.toThrow();
+    await expect(prisma.quickBattleMatch.update({
+      where: { id: match.id },
+      data: { status: QuickBattleStatus.VOIDED, voidedAt },
+    })).rejects.toThrow();
+    await expect(prisma.quickBattleMatch.update({
+      where: { id: match.id },
+      data: { status: QuickBattleStatus.VOIDED, voidReason },
+    })).rejects.toThrow();
+
+    for (const status of [
+      QuickBattleStatus.PREPARING,
+      QuickBattleStatus.READY,
+      QuickBattleStatus.ACTIVE,
+      QuickBattleStatus.COMPLETED,
+      QuickBattleStatus.CANCELLED,
+    ]) {
+      await expect(prisma.quickBattleMatch.update({
+        where: { id: match.id },
+        data: { status, voidedAt, voidReason },
+      })).rejects.toThrow();
+    }
+
+    await expect(prisma.quickBattleMatch.update({
+      where: { id: match.id },
+      data: { status: QuickBattleStatus.VOIDED, voidedAt, voidReason },
+    })).resolves.toMatchObject({
+      status: QuickBattleStatus.VOIDED,
+      voidedAt,
+      voidReason,
+    });
+    await expect(prisma.quickBattleMatch.update({
+      where: { id: match.id },
+      data: {
+        status: QuickBattleStatus.PREPARING,
+        voidedAt: null,
+        voidReason: null,
+      },
+    })).resolves.toMatchObject({
+      status: QuickBattleStatus.PREPARING,
+      voidedAt: null,
+      voidReason: null,
+    });
+
+    await expect(prisma.quickBattleRound.update({
+      where: { id: round.id },
+      data: { voidedAt },
+    })).rejects.toThrow();
+    await expect(prisma.quickBattleRound.update({
+      where: { id: round.id },
+      data: { voidReason },
+    })).rejects.toThrow();
+    await expect(prisma.quickBattleRound.update({
+      where: { id: round.id },
+      data: { voidedAt, voidReason },
+    })).resolves.toMatchObject({
+      voidedAt,
+      voidReason,
+      completedAt: null,
+    });
+    await expect(prisma.quickBattleRound.update({
+      where: { id: round.id },
+      data: { voidedAt: null, voidReason: null },
+    })).resolves.toMatchObject({
+      voidedAt: null,
+      voidReason: null,
+      completedAt: null,
+    });
+  });
+
   it('judges a submitted answer through the dedicated Quick Battle worker without scoring', async () => {
     const { match, principal } = await createRegisteredMatch();
     const generator: QuestionGenerator = { generate: jest.fn(async (input) => generatedQuestion(input)) };
@@ -482,17 +563,30 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       expect(attemptState.judgeStartedAt).toBeNull();
       expect(attemptState.judgeLeaseId).toBeNull();
     }
-    const [answer, updatedMatch] = await Promise.all([
+    const [answer, updatedMatch, voidedRound] = await Promise.all([
       prisma.quickBattleAnswer.findFirstOrThrow({ where: { matchId: match.id } }),
       prisma.quickBattleMatch.findUniqueOrThrow({
-        where: { id: match.id }, select: { status: true, voidReason: true },
+        where: { id: match.id }, select: { status: true, voidReason: true, voidedAt: true },
+      }),
+      prisma.quickBattleRound.findFirstOrThrow({
+        where: { matchId: match.id, roundNumber: 1 },
+        select: { completedAt: true, voidReason: true, voidedAt: true },
       }),
     ]);
     expect(answer).toMatchObject({
       judgeStatus: 'FAILED', judgeAttempts: 3, lastErrorCode: 'JUDGE_PROVIDER_TIMEOUT',
       judgeStartedAt: null, judgeLeaseId: null,
     });
-    expect(updatedMatch).toEqual({ status: QuickBattleStatus.VOIDED, voidReason: 'JUDGE_RETRY_EXHAUSTED' });
+    expect(updatedMatch).toMatchObject({
+      status: QuickBattleStatus.VOIDED,
+      voidReason: 'JUDGE_RETRY_EXHAUSTED',
+    });
+    expect(updatedMatch.voidedAt).toBeInstanceOf(Date);
+    expect(voidedRound).toMatchObject({
+      completedAt: null,
+      voidReason: 'JUDGE_RETRY_EXHAUSTED',
+    });
+    expect(voidedRound.voidedAt).toBeInstanceOf(Date);
   });
 
   it('publishes the first generated round once and accepts one immutable answer', async () => {
@@ -668,7 +762,7 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       prisma.quickBattleQuestionJob.findUniqueOrThrow({ where: { id: target.id } }),
       prisma.quickBattleMatch.findUniqueOrThrow({
         where: { id: match.id },
-        select: { status: true, voidReason: true },
+        select: { status: true, voidReason: true, voidedAt: true },
       }),
     ]);
     expect(job).toMatchObject({
@@ -676,10 +770,11 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       attempts: 3,
       lastErrorCode: 'GENERATOR_PROVIDER_TIMEOUT',
     });
-    expect(updatedMatch).toEqual({
+    expect(updatedMatch).toMatchObject({
       status: QuickBattleStatus.VOIDED,
       voidReason: 'QUESTION_GENERATION_EXHAUSTED',
     });
+    expect(updatedMatch.voidedAt).toBeInstanceOf(Date);
     expect(generator.generate).toHaveBeenCalledTimes(3);
   });
 
