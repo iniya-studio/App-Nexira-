@@ -582,6 +582,9 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
       data: { userId: owner.id, friendUserId: newlyAddedFriend.id, createdAt: new Date(Date.now() + 5_000) },
     });
 
+    expect((await http('/friends?limit=51', token)).status).toBe(400);
+    expect((await http('/friends?limit=2&cursor=invalid-cursor', token)).status).toBe(400);
+
     const secondFriendsResponse = await http(
       `/friends?limit=2&cursor=${encodeURIComponent(firstFriends.nextCursor)}`,
       token,
@@ -689,6 +692,9 @@ describe('Friends and Notifications ownership HTTP/PostgreSQL integration', () =
       }));
     }
     await createNotification(outsider.id);
+
+    expect((await http('/notifications?limit=51', token)).status).toBe(400);
+    expect((await http('/notifications?limit=2&cursor=invalid-cursor', token)).status).toBe(400);
 
     const firstResponse = await http('/notifications?limit=2', token);
     expect(firstResponse.status).toBe(200);
