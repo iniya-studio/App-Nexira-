@@ -42,6 +42,8 @@ export function NotificationsScreen({ http, language = 'en', onBack, onNavigate,
   const [filter, setFilter] = useState('ALL');
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -57,6 +59,7 @@ export function NotificationsScreen({ http, language = 'en', onBack, onNavigate,
       const nextItems = Array.isArray(response?.notifications) ? response.notifications : [];
       const count = Number(response?.unreadCount ?? 0);
       setItems(nextItems);
+      setNextCursor(response?.nextCursor ?? null);
       setUnreadCount(count);
       onUnreadCountChange?.(count);
     } catch {
@@ -65,6 +68,30 @@ export function NotificationsScreen({ http, language = 'en', onBack, onNavigate,
       setLoading(false);
     }
   }, [http, unreadOnly, copy.loadError, onUnreadCountChange]);
+
+  const loadMore = useCallback(async () => {
+    if (!http || !nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setError('');
+    try {
+      const response = await http.get(
+        `/notifications?limit=50&cursor=${encodeURIComponent(nextCursor)}${unreadOnly ? '&unreadOnly=true' : ''}`,
+      );
+      const nextItems = Array.isArray(response?.notifications) ? response.notifications : [];
+      setItems((current) => {
+        const knownIds = new Set(current.map((item) => item.id));
+        return [...current, ...nextItems.filter((item) => !knownIds.has(item.id))];
+      });
+      setNextCursor(response?.nextCursor ?? null);
+      const count = Number(response?.unreadCount ?? unreadCount);
+      setUnreadCount(count);
+      onUnreadCountChange?.(count);
+    } catch {
+      setError(copy.loadError);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [http, nextCursor, loadingMore, unreadOnly, unreadCount, onUnreadCountChange, copy.loadError]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -162,6 +189,11 @@ export function NotificationsScreen({ http, language = 'en', onBack, onNavigate,
             </article>;
           })}
         </section>}
+    {!loading && nextCursor && <div className="social-pagination-control">
+      <button type="button" className="social-primary-action" onClick={() => void loadMore()} disabled={loadingMore}>
+        {loadingMore ? copy.loadingMore : copy.loadMore}
+      </button>
+    </div>}
     <div className="social-footer-count">{unreadCount} {copy.unreadCount}</div>
   </main>;
 }
