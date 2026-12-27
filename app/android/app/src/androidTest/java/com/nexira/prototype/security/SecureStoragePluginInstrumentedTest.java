@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -94,7 +95,11 @@ public class SecureStoragePluginInstrumentedTest {
     }
 
     private void assertReadRejected(String key) {
-        assertNotNull("Invalid or unauthenticated records must be rejected", readResult(key));
+        MessageHandler handler = mock(MessageHandler.class);
+        PluginCall pluginCall = call(handler, "get", key, null);
+        new ContextBoundPlugin(context).get(pluginCall);
+        verify(handler).sendResponseMessage(eq(pluginCall), isNull(), notNull());
+        verifyNoMoreInteractions(handler);
     }
 
     private void assertOperationRejected(String method, String key, String value) {
@@ -105,9 +110,7 @@ public class SecureStoragePluginInstrumentedTest {
         else if ("remove".equals(method)) plugin.remove(pluginCall);
         else plugin.get(pluginCall);
 
-        ArgumentCaptor<PluginResult> result = ArgumentCaptor.forClass(PluginResult.class);
-        verify(handler).sendResponseMessage(eq(pluginCall), result.capture(), isNull());
-        assertNotNull("Invalid operation must return a rejected PluginResult", result.getValue());
+        verify(handler).sendResponseMessage(eq(pluginCall), isNull(), notNull());
         verifyNoMoreInteractions(handler);
     }
 
@@ -184,7 +187,7 @@ public class SecureStoragePluginInstrumentedTest {
     }
 
     @Test
-    public void rejectsInvalidKeysAndOversizedValuesAndRemovesRecords() {
+    public void rejectsInvalidKeysAndOversizedValuesAndRemovesRecords() throws Exception {
         assertOperationRejected("set", "unexpected.key", "value");
         assertOperationRejected("get", "unexpected.key", null);
         assertOperationRejected("remove", "unexpected.key", null);
