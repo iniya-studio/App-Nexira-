@@ -811,6 +811,8 @@ const SOCIAL_COPY_EN = Object.freeze({
     "emptyHint": "Important match and account updates will appear here.",
     "loadError": "Could not load notifications.",
     "retry": "Try again",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
     "markRead": "Mark read",
     "remove": "Delete",
     "unreadCount": "unread notifications",
@@ -855,6 +857,8 @@ const SOCIAL_COPY_EN = Object.freeze({
     "loading": "Loading…",
     "error": "The action could not be completed.",
     "retry": "Try again",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
     "back": "Back"
   }
 });
@@ -874,6 +878,8 @@ const SOCIAL_COPY_FA = Object.freeze({
     "emptyHint": "وقتی اتفاق مهمی در نکسیرا رخ بده، اینجا می‌بینیش.",
     "loadError": "دریافت اعلان‌ها ناموفق بود.",
     "retry": "تلاش دوباره",
+    "loadMore": "نمایش موارد بیشتر",
+    "loadingMore": "در حال بارگذاری…",
     "markRead": "خوانده شد",
     "remove": "حذف",
     "unreadCount": "اعلان خوانده‌نشده",
@@ -918,6 +924,8 @@ const SOCIAL_COPY_FA = Object.freeze({
     "loading": "در حال بارگذاری…",
     "error": "عملیات انجام نشد.",
     "retry": "تلاش دوباره",
+    "loadMore": "نمایش موارد بیشتر",
+    "loadingMore": "در حال بارگذاری…",
     "back": "بازگشت"
   }
 });
