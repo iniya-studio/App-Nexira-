@@ -56,7 +56,7 @@
 | SEC-002 | مسابقه 1v1 | تکمیل کارهای مستقل — منتظر سرویس‌های خارجی | **ممیزی و کارهای مستقل انجام شده‌اند.** هیچ GAP مستقلِ غیرمتکی به سرویس خارجی باز نیست. فقط پذیرش عملیاتی نیازمند Backend/HTTPS زنده، آزمون دو دستگاه و QA نهایی cross-locale/۲۰ locale پس از فراهم‌شدن سرویس‌های لازم باقی است. Feature Flagهای عمومی تا عبور از دروازه‌های پذیرش زنده خاموش می‌مانند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-003 | مسابقه 1vAI | تکمیل کارهای مستقل — منتظر سرویس AI و پذیرش عملیاتی | **ممیزی کارهای مستقل انجام شده است.** GAP-SEC003-01، GAP-SEC003-03، GAP-SEC003-04 و GAP-SEC003-05 با شواهد ثبت‌شده بسته شده‌اند. کارهای مستقل GAP-SEC003-02 تکمیل شده و فقط پذیرش زنده با AI Provider واقعی، داده نماینده، adjudication مستقل چندزبانه و Locked Holdout باقی است. GAP-SEC003-06 نیز برای تأیید استقرار و تحویل زنده متریک‌ها/هشدارها باز می‌ماند. جزئیات و شواهد در سوابق روزانه ثبت شده‌اند. |
 | SEC-004 | Quick Battle | ممیزی مستقل انجام شد — GAPهای ثبت‌شده باز هستند | GAP-SEC004-01 در محدوده آزمون مالکیت بسته است؛ GAP-SEC004-02 تا -04 باز هستند. پذیرش زنده Provider/Backend و ظرفیت عملیاتی همچنان جداگانه لازم است. |
-| SEC-005 | Backend و API | در حال اصلاح — 3 زیرشکاف باز | GAP-SEC005-01 و GAP-SEC005-03 بسته شده‌اند؛ گام فعال بعدی طبق ترتیب مصوب GAP-SEC005-02 است. |
+| SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
 | SEC-006 | پایگاه داده و Migrationها | ارزیابی‌نشده | وضعیت فعلی باید از روی کد و آزمون‌ها تأیید شود |
 | SEC-007 | امنیت و ذخیره‌سازی امن | ارزیابی‌نشده | تا انتخاب رسمی این بخش، ممیزی کامل آغاز نشده است |
 | SEC-008 | قراردادها و اتصال سرور | ارزیابی‌نشده | پیاده‌سازی مستقل از اتصال زنده جداگانه ارزیابی شود |
@@ -2251,4 +2251,30 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **تصمیم پذیرش:** GAP-SEC005-04 بسته شد؛ شواهد این بسته‌شدن به رفتار رقابتی Block/Unblock و invariantهای آزموده‌شده محدود است و ادعای پوشش خارج از این سناریوها ندارد.
 - **وضعیت پس از اقدام:** چهار زیرشکاف SEC-005 بسته‌اند (`01`، `02`، `03`، `04`) و فقط `GAP-SEC005-05` باز است. گام بعدی، اصلاح همان شکاف صفحه‌بندی و bounded queries است.
 - **پیوند شواهد:** [Commit آزمون نهایی](https://github.com/iniya-studio/App-Nexira-/commit/3438ceaefd02ef295705d30a042a5dd1a23c94a3) · [Backend CI #1601](https://github.com/iniya-studio/App-Nexira-/actions/runs/51907443328) · [Commit اصلاح Unblock](https://github.com/iniya-studio/App-Nexira-/commit/6bc0c7e5ebcbf3d8171bfdee7cde0f3ab3000c87)
+
+
+
+### 2026-12-27 — بستن GAP-SEC005-05: bounded queries و pagination سمت Client
+
+- **وضعیت:** بسته‌شده با شواهد Backend، PostgreSQL integration tests و UI interaction tests؛ این تصمیم فقط به معیارهای مستقل همین GAP محدود است و به معنای پذیرش APK یا آمادگی انتشار کل محصول نیست.
+- **دامنه اصلاح:** فقط 11 فایل مرتبط با Friends، Notifications، pagination، تست‌ها و indexهای لازم در دامنه این GAP تغییر کردند؛ شاخه مرجع `main` بود و شاخه جدید یا تغییر در مخزن پشتیبان انجام نشد.
+- **پیاده‌سازی Backend:**
+  - helper مشترک `backend/src/common/pagination/keyset-cursor.ts` برای cursor opaque از نوع base64url و فیلتر keyset بر پایه ترکیب پایدار `createdAt DESC, id DESC` اضافه شد.
+  - فهرست Friends، Blocks، درخواست‌های ورودی/خروجی و Notifications به pagination با `take: limit + 1` و cursor ادامه مجهز شدند؛ limit سمت API حداکثر 50 است.
+  - درخواست‌های ورودی و خروجی cursor مستقل دارند و با پارامتر direction می‌توان هر سمت را جداگانه بارگذاری کرد.
+  - Search روابط دوستی و Block را در سطح query دیتابیس فیلتر می‌کند و نتیجه را به 20 مورد محدود می‌کند؛ دیگر تمام روابط را واکشی و سپس در حافظه فیلتر نمی‌کند.
+  - Migration `20261227000200_social_keyset_pagination_indexes` و indexهای ترکیبی متناسب با ترتیب و فیلترهای keyset اضافه شدند.
+- **پیاده‌سازی Client:**
+  - `FriendsScreen.jsx` برای Friends، Blocks، Incoming و Outgoing دکمه Load more و cursorهای مستقل دارد؛ داده‌های صفحات با dedupe ادغام می‌شوند.
+  - `NotificationsScreen.jsx` از nextCursor و Load more استفاده می‌کند و فیلتر unreadOnly را به query منتقل می‌کند.
+  - متن‌های Load more و Loading more به انگلیسی و فارسی اضافه شدند و زبان‌های دیگر از fallback انگلیسی استفاده می‌کنند.
+- **آزمون‌های Backend:** در `friends-notifications.ownership.integration.spec.ts` صفحه‌بندی Friends، Blocks، Incoming/Outgoing requests، حذف anchor صفحه قبل، ورود رکورد جدیدتر بین صفحات، timestampهای برابر، cursor نامعتبر، limit نامعتبر و محدودیت Search آزموده شدند. آزمون Notifications نیز حذف anchor و ورود رکورد جدیدتر بین صفحات را بررسی می‌کند.
+- **نتیجه Backend CI:** Backend CI #1617، Run ID `52067186273`، Job ID `160993417835`، روی commit نهایی `e7753aec23cb8b6532dbad858523cad8c446a583` در `main`، وضعیت `completed / success`.
+  - هر 14 مرحله موفق شدند: Prisma formatting، schema validation، Prisma Client generation، migration روی CI PostgreSQL، NestJS production build، Unit/PostgreSQL integration tests، ESLint، Staging Compose validation و Staging Backend image build، به‌علاوه مراحل setup/cleanup.
+  - **77 از 77 فایل spec موفق؛ 577 تست موفق، صفر ناموفق و 1 تست skipped از مجموع 578 تست.**
+- **نتیجه UI interaction tests:** Android workflow #1119، Run ID `52067056015`؛ هر 3 تست جدید pagination موفق شدند: Friends Load more، Notifications Load more و cursorهای مستقل Incoming/Outgoing/Blocked.
+  - **محدودیت شفاف:** نتیجه کلی Android workflow ناموفق بود، چون مرحله Sync web assets برای آزمون Instrumentation به دارایی از قبل مفقود `Leaderboard 1.png` برخورد کرد. بررسی baseline نشان داد این فایل پیش از تغییرات GAP-SEC005-05 نیز وجود نداشت. این خطای مستقل در این GAP اصلاح نشد؛ APK/Keystore و نصب/پذیرش روی دستگاه واقعی از این Run تأیید نمی‌شوند.
+- **تصمیم پذیرش:** bounded queries، keyset pagination پایدار، cursorهای مستقل، indexهای دیتابیس و تعامل Load more در Client دارای شواهد موفق Backend و UI tests هستند. بنابراین `GAP-SEC005-05` در محدوده معیارهای مستقل خودش بسته شد. مانع Android asset به‌عنوان موضوع جداگانه حفظ می‌شود و نباید به‌عنوان موفقیت APK گزارش شود.
+- **وضعیت SEC-005 پس از اقدام:** هر پنج زیرشکاف `01` تا `05` بسته‌شده با شواهد هستند. این وضعیت صرفاً تکمیل محدوده SEC-005 را نشان می‌دهد و به‌تنهایی آمادگی انتشار یا ارزیابی نهایی بانک را اثبات نمی‌کند.
+- **شواهد:** [Commit نهایی GAP-SEC005-05](https://github.com/iniya-studio/App-Nexira-/commit/e7753aec23cb8b6532dbad858523cad8c446a583) · [Backend CI #1617](https://github.com/iniya-studio/App-Nexira-/actions/runs/52067186273) · [Android workflow #1119 — UI pagination tests](https://github.com/iniya-studio/App-Nexira-/actions/runs/52067056015)
 
