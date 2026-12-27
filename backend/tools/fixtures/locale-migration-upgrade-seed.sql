@@ -1,0 +1,83 @@
+-- Representative historical rows for the participant-locale migration upgrade test.
+INSERT INTO "User" ("id", "username", "displayName", "preferredLanguage", "createdAt", "updatedAt") VALUES
+('00000000-0000-0000-0000-000000000001', 'upgrade-user-queue', 'Queue User', 'de', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000002', 'upgrade-user-job', 'Job Fallback User', 'pt', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000003', 'upgrade-user-profile', 'Profile Fallback User', 'pt', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000004', 'upgrade-user-completed-job', 'Completed Job User', 'ru', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000005', 'upgrade-user-existing-locales', 'Existing Locales User', 'nl', NOW(), NOW()),
+('00000000-0000-0000-0000-000000000006', 'upgrade-user-queue-two', 'Second Queue User', 'de', NOW(), NOW());
+
+INSERT INTO "GuestIdentity" ("id", "createdAt", "updatedAt") VALUES
+('10000000-0000-0000-0000-000000000001', NOW(), NOW()),
+('10000000-0000-0000-0000-000000000002', NOW(), NOW()),
+('10000000-0000-0000-0000-000000000003', NOW(), NOW()),
+('10000000-0000-0000-0000-000000000004', NOW(), NOW());
+
+INSERT INTO "Match" ("id", "mode", "status") VALUES
+('20000000-0000-0000-0000-000000000001', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000002', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000003', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000004', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000005', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000006', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000007', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000008', 'ONE_V_ONE', 'WAITING'),
+('20000000-0000-0000-0000-000000000009', 'ONE_V_ONE', 'WAITING');
+
+INSERT INTO "MatchParticipant" ("id", "matchId", "userId", "guestIdentityId", "participantKey", "participantType") VALUES
+('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NULL, 'registered-queue', 'HUMAN'),
+('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', NULL, NULL, 'ai-opponent', 'AI'),
+('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000002', NULL, '10000000-0000-0000-0000-000000000001', 'guest-queue', 'HUMAN'),
+('30000000-0000-0000-0000-000000000004', '20000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000002', NULL, 'job-fallback', 'HUMAN'),
+('30000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000006', NULL, 'second-queue', 'HUMAN'),
+('30000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000003', NULL, 'profile-fallback', 'HUMAN'),
+('30000000-0000-0000-0000-000000000007', '20000000-0000-0000-0000-000000000005', NULL, '10000000-0000-0000-0000-000000000002', 'processing-job-fallback', 'HUMAN'),
+('30000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000006', NULL, '10000000-0000-0000-0000-000000000003', 'question-fallback', 'HUMAN'),
+('30000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000007', NULL, '10000000-0000-0000-0000-000000000004', 'default-fallback', 'HUMAN'),
+('30000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000008', '00000000-0000-0000-0000-000000000004', NULL, 'completed-job-fallback', 'HUMAN'),
+('30000000-0000-0000-0000-000000000011', '20000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000005', NULL, 'existing-locales-fallback', 'HUMAN');
+
+INSERT INTO "MatchmakingEntry" ("id", "userId", "guestIdentityId", "category", "language", "status", "idempotencyKey", "matchedAt", "matchId") VALUES
+('60000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NULL, 'general', 'fr', 'MATCHED', 'upgrade-user-queue-entry', NOW(), '20000000-0000-0000-0000-000000000001'),
+('60000000-0000-0000-0000-000000000002', NULL, '10000000-0000-0000-0000-000000000001', 'general', 'es', 'MATCHED', 'upgrade-guest-queue-entry', NOW(), '20000000-0000-0000-0000-000000000002'),
+('60000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000006', NULL, 'general', 'fr', 'MATCHED', 'upgrade-second-queue-entry', NOW(), '20000000-0000-0000-0000-000000000003');
+
+INSERT INTO "Question" ("id", "canonicalLanguage", "answerType", "canonicalPrompt", "answerKey", "gradingRubric", "localized", "timeLimitSeconds", "contentVersion") VALUES
+('40000000-0000-0000-0000-000000000001', 'ja', 'TEXT', 'Upgrade fixture question', 'answer', '{}'::jsonb, '{}'::jsonb, 20, 'upgrade-fixture-v1');
+
+INSERT INTO "Round" ("id", "matchId", "roundNumber", "questionId") VALUES
+('50000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000003', 1, NULL),
+('50000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000005', 1, NULL),
+('50000000-0000-0000-0000-000000000006', '20000000-0000-0000-0000-000000000006', 1, '40000000-0000-0000-0000-000000000001'),
+('50000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000008', 1, NULL),
+('50000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000009', 1, NULL);
+
+INSERT INTO "QuestionGenerationJob" ("id", "matchId", "sourceRoundId", "status", "triggerReason", "requestContext", "attempts", "maxAttempts", "idempotencyKey", "leaseId", "leaseAt", "completedAt") VALUES
+('70000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000003', 'PENDING', 'UPGRADE_TEST', '{"language":"it"}'::jsonb, 0, 3, 'upgrade-pending-job', NULL, NULL, NULL),
+('70000000-0000-0000-0000-000000000005', '20000000-0000-0000-0000-000000000005', '50000000-0000-0000-0000-000000000005', 'PROCESSING', 'UPGRADE_TEST', '{"language":"nl"}'::jsonb, 1, 3, 'upgrade-processing-job', '80000000-0000-0000-0000-000000000005', NOW(), NULL),
+('70000000-0000-0000-0000-000000000008', '20000000-0000-0000-0000-000000000008', '50000000-0000-0000-0000-000000000008', 'COMPLETED', 'UPGRADE_TEST', '{"language":"sv"}'::jsonb, 3, 3, 'upgrade-completed-job', NULL, NULL, NOW()),
+('70000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000009', '50000000-0000-0000-0000-000000000009', 'PENDING', 'UPGRADE_TEST', '{"language":"it","requiredLocales":["de"]}'::jsonb, 0, 3, 'upgrade-existing-locales-job', NULL, NULL, NULL);
+
+-- Capture every pre-existing table's row count after the historical fixture is loaded.
+CREATE TABLE "_locale_upgrade_test_counts" (
+  "tableName" TEXT PRIMARY KEY,
+  "rowCount" BIGINT NOT NULL
+);
+
+DO $$
+DECLARE
+  table_record RECORD;
+BEGIN
+  FOR table_record IN
+    SELECT tablename
+    FROM pg_tables
+    WHERE schemaname = 'public'
+      AND tablename NOT IN ('_locale_upgrade_test_counts', '_prisma_migrations')
+  LOOP
+    EXECUTE format(
+      'INSERT INTO public."_locale_upgrade_test_counts" ("tableName", "rowCount") SELECT %L, COUNT(*) FROM public.%I',
+      table_record.tablename,
+      table_record.tablename
+    );
+  END LOOP;
+END $$;
