@@ -70,7 +70,7 @@ function makeRunId() {
 
 function Brand() {
   return <span className="brand" aria-label="NEXIRA">
-    <img className="brand-wordmark" src="/assets/nexiratext.png" alt="NEXIRA" draggable="false" />
+    <img className="brand-wordmark" src="/logo nexira.png" alt="NEXIRA" draggable="false" />
   </span>;
 }
 
@@ -1093,14 +1093,14 @@ export default function App() {
         </div>
         <div className="reference-header-actions">
           <button className="reference-icon-button reference-notification-button" onClick={() => navigate('notifications')} aria-label="Notifications">
-            <Bell size={22} />
+            <img className="reference-notification-image" src="/Icon notifications bell.png" alt="" draggable="false" />
             {unreadNotificationCount > 0 && <span className="reference-notification-badge">{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>}
           </button>
         </div>
       </header>
 
       <section className="reference-player-panel" aria-label={text.navRanks}>
-        <img className="reference-player-frame" src="/ranking-card.png" alt="" aria-hidden="true" draggable="false" />
+        <img className="reference-player-frame" src="/Banner profile.png" alt="" aria-hidden="true" draggable="false" />
         <button className="reference-avatar" onClick={() => navigate('profile')} aria-label={text.profile}>
           <UserRound size={34} />
         </button>
@@ -1124,7 +1124,7 @@ export default function App() {
           onClick={(event) => triggerCinematicDissolve(event.currentTarget, () => { setEntryMatchMode('1v1'); navigate('categories'); }, cinematicPressTimersRef.current)}
           aria-label="1vs1"
         >
-          <img className="reference-mode-full-image" src="/new-1vs1.png" alt="1vs1" draggable="false" />
+          <img className="reference-mode-full-image" src="/1va1.png" alt="1vs1" draggable="false" />
         </button>
         <button
           className="reference-mode-card reference-mode-card--ai reference-mode-card--image-only"
@@ -1652,15 +1652,15 @@ export default function App() {
     </ScreenFrame>}
 
     {screen !== 'splash' && screen !== 'match-game' && screen !== 'matchmaking' && screen !== 'quick-battle' && <nav className="bottom-nav" aria-label={text.mainNavigation}>
-      <img className="bottom-nav-art" src="/navigation-bar-design.png" alt="" aria-hidden="true" draggable="false" />
+      
       {[
-        ['settings', text.navSettings, Settings],
-        ['rankings', text.navRanks, Trophy],
-        ['home', text.navHome, House],
-        ['store', text.navStore, Store],
-        ['profile', text.navProfile, UserRound],
-      ].map(([destination, label, Icon]) => <button key={destination} className={`nav-item nav-item--${destination}${screen === destination ? ' nav-item--active' : ''}`} onClick={() => navigate(destination)}>
-        <span className="nav-icon-frame"><Icon className="nav-icon" size={21} strokeWidth={1.9} /></span><span className="nav-label">{label}</span>
+        ['store', text.navStore, '/Icon store.png'],
+        ['profile', text.navProfile, '/Icon profile.png'],
+        ['home', text.navHome, '/Icon home.png'],
+        ['rankings', text.navRanks, '/Icon ranking.png'],
+        ['settings', text.navSettings, '/Icon settings.png'],
+      ].map(([destination, label, iconSrc]) => <button key={destination} className={`nav-item nav-item--${destination}${screen === destination ? ' nav-item--active' : ''}`} onClick={() => navigate(destination)} aria-label={label}>
+        <span className="nav-icon-frame"><img className="nav-icon-image" src={iconSrc} alt="" draggable="false" /></span><span className="nav-label">{label}</span>
       </button>)}
     </nav>}
     {(screen === 'home' || screen === 'match-game') && showExitConfirm && <div className="overlay overlay--center nx-modal-cinematic" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowExitConfirm(false); }}>

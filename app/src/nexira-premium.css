@@ -2892,7 +2892,7 @@ button[aria-disabled="true"] {
   overflow:visible;
   border:0;
   border-radius:0;
-  background:transparent url("/ranking-card.png") center / 100% 100% no-repeat;
+  background:transparent url("/Banner profile.png") center / 100% 100% no-repeat;
   box-shadow:none;
 }
 .app-shell[data-screen="home"] .reference-player-panel::before { content:none; }

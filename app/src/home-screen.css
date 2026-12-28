@@ -7,7 +7,7 @@
   background-color:#020616;
   background-image:
     linear-gradient(180deg,rgba(2,5,20,.10),rgba(3,8,27,.18) 48%,rgba(2,6,21,.52)),
-    url('../../Background.png');
+    url('/Background.jpg');
   background-position:center top;
   background-size:cover;
   background-repeat:no-repeat;
@@ -88,6 +88,12 @@
   color:#f3f8ff;
   background:linear-gradient(145deg,rgba(20,40,87,.95),rgba(4,12,35,.96));
   box-shadow:inset 0 1px rgba(255,255,255,.14),0 0 12px rgba(0,125,255,.18);
+}
+.app-shell[data-screen="home"] .reference-notification-image {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
 }
 
 /* Player identity panel keeps the supplied frame and live profile data. */
@@ -303,20 +309,7 @@
   box-shadow:0 -8px 26px rgba(0,0,0,.35);
   isolation:isolate;
 }
-.app-shell .bottom-nav-art {
-  position:absolute;
-  z-index:0;
-  left:0;
-  right:0;
-  bottom:calc(100% - 75px);
-  display:block;
-  width:100%;
-  height:clamp(78px,14vw,116px);
-  object-fit:fill;
-  object-position:center bottom;
-  pointer-events:none;
-  user-select:none;
-}
+
 .app-shell .bottom-nav .nav-item {
   position:relative;
   z-index:1;
@@ -349,11 +342,17 @@
   background:transparent;
   box-shadow:none;
 }
-.app-shell .bottom-nav .nav-icon {
-  width:25px;
-  height:25px;
-  stroke-width:2.1;
+.app-shell .bottom-nav .nav-icon-image {
+  display:block;
+  width:30px;
+  height:30px;
+  object-fit:contain;
   filter:drop-shadow(0 1px 5px rgba(0,0,0,.8));
+  transition:transform .2s ease,filter .2s ease;
+}
+.app-shell .bottom-nav .nav-item--active .nav-icon-image {
+  transform:translateY(-2px) scale(1.08);
+  filter:drop-shadow(0 0 7px rgba(108,0,245,.95)) drop-shadow(0 0 5px rgba(0,191,255,.7));
 }
 .app-shell .bottom-nav .nav-label {
   display:block;

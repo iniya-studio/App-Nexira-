@@ -29,7 +29,7 @@ export function QuickBattleEntryGate({ sessionStatus, text, onEnter, onRegister,
       onClick={(event) => (onPress ? onPress(event, activate) : activate())}
       aria-label={text.home.quickBattle}
     >
-      <img className="reference-quick-battle-full-image" src="/Battle.png" alt={text.home.quickBattle} draggable="false" />
+      <img className="reference-quick-battle-full-image" src="/Quick Battle.png" alt={text.home.quickBattle} draggable="false" />
     </button>
     {registrationPromptOpen && <div
       className="overlay overlay--center"
