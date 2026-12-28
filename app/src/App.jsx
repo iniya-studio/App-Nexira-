@@ -1058,7 +1058,7 @@ export default function App() {
           { id: 'gaming', label: 'Gaming', Icon: Gamepad2, hero: true },
           { id: 'movies-tv', label: 'Movies and TV', Icon: Clapperboard, hero: true },
           { id: 'music', label: 'Music', Icon: Music2, hero: true },
-          { id: 'sports', label: 'Sports', Icon: TennisBall },
+          { id: 'sports', label: 'Sports', Icon: CircleDot },
           { id: 'technology', label: 'Technology', Icon: Cpu },
           { id: 'internet-social-media', label: 'Internet and social media', Icon: Smartphone },
           { id: 'anime-manga', label: 'Anime and manga', Icon: BookOpen },
