@@ -2598,3 +2598,15 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **مرز شواهد:** این تغییرات از طریق GitHub روی `main` commit شده‌اند. در این مرحله هنوز اجرای Prisma migrate، Prisma generate، TypeScript build، PostgreSQL integration tests و Backend CI تأیید نشده است؛ جست‌وجوی workflow runs برای آخرین commit با event=`push` هیچ runای برنگرداند. بنابراین این پیاده‌سازی هنوز از نظر CI/test تأیید نشده و GAP-SEC008-02 باز است.
 
 **گام بعدی:** اجرای migration و Backend CI/تست PostgreSQL از مسیر مخزن و بررسی خطاهای واقعی. پس از سبزشدن، ادامه پیاده‌سازی مدل‌های weekly event، per-user best entry، processed-match ledger و closing workflow.
+
+### 2026-12-29 — اصلاح یادداشت شواهد CI برای GAP-SEC008-02
+
+**اصلاح وضعیت شواهد پیاده‌سازی snapshot صلاحیت شروع Quick Battle:**
+- Backend CI **#1659** برای commit `806f9360818b85f69f626b4e9d71716c867da990` با نتیجه `success` تکمیل شد.
+- Run ID: `52385199245`
+- Job: `Backend Quality Checks` — Job ID: `162035550284` — نتیجه: `completed / success`.
+- مراحل موفق ثبت‌شده: Initialize containers، Checkout، Node.js 24، نصب وابستگی‌ها، Prisma formatting، Prisma schema validation، Prisma Client generation، اعمال migration روی PostgreSQL CI، آزمون ارتقای migration روی دیتابیس پُرشده، NestJS production build، unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose، اعتبارسنجی محدودیت عمومی Caddy metrics و ساخت staging backend image.
+- بنابراین ادعای قبلی این رکورد مبنی بر تأییدنشده‌بودن اجرای CI/test، با این نتیجه جدید به‌روز می‌شود. CI #1659 همه مراحل فوق را سبز کرده است.
+- **مرز شواهد:** این نتیجه، اجرای CI و آزمون‌های تعریف‌شده در آن محیط را اثبات می‌کند؛ آزمون runtime روی سرور مستقر یا پذیرش عملیاتی را اثبات نمی‌کند.
+- **وضعیت GAP-SEC008-02:** باز است. snapshot صلاحیت در شروع واقعی Quick Battle با CI تأیید شده، اما مدل رویداد هفتگی، ثبت بهترین رکورد هر بازیکن، ledger جلوگیری از پردازش تکراری، فرآیند CLOSING/CLOSED و snapshot نهایی برندگان هنوز باید پیاده‌سازی و آزموده شوند.
+- **گام بعدی:** ادامه ممیزی و پیاده‌سازی حداقلی و idempotent مدل/فرآیند رویداد هفتگی، بدون دست‌زدن به استقلال XP و Ranking استاندارد.
