@@ -2575,3 +2575,26 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - پیام: `docs(quick-battle): anchor eligibility snapshot to actual start`
 
 این اصلاح، تعریف عملیاتی «زمان شروع مسابقه» را به lifecycle واقعی کد متصل می‌کند. هنوز هیچ کد یا migration تغییر نکرده است؛ GAP-SEC008-02 همچنان باز است.
+---
+
+### 2026-12-29 — SEC-008 / GAP-SEC008-02 — پیاده‌سازی snapshot صلاحیت حساب در شروع واقعی Quick Battle
+
+**پیاده‌سازی انجام‌شده روی main:**
+- `QuickBattleMatch` اکنون دو فیلد nullable دارد: `weeklyRankingEligibleAtStart` و `eligibilityCheckedAt`. مقدار NULL برای مسابقات تاریخی قبل از این migration حفظ می‌شود.
+- Migration افزایشی `20261229000100_quick_battle_start_eligibility_snapshot` این فیلدها، قید سازگاری و trigger تغییرناپذیری snapshot را اضافه می‌کند.
+- `QuickBattleRoundPublicationWorker` در تراکنش قفل‌شده انتشار سؤال اول، ردیف User را با `FOR SHARE` قفل و وضعیت persisted را بررسی می‌کند. این قفل با UPDATE وضعیت حساب در PostgreSQL serialize می‌شود: اگر غیرفعال‌سازی زودتر commit شود، شروع رد می‌شود؛ اگر شروع snapshot را زودتر ثبت کند، غیرفعال‌سازی بعدی آن را تغییر نمی‌دهد.
+- حساب ثبت‌شده ACTIVE در لحظه شروع: snapshot برابر true و مسابقه ACTIVE می‌شود. حساب غیر‌فعال: snapshot برابر false ثبت و مسابقه با `ACCOUNT_INACTIVE_AT_START` به VOIDED می‌رود، بدون ثبت startedAt یا انتشار سؤال. Guest: snapshot برابر false است اما مسیر legacy بازی می‌تواند ادامه یابد؛ در هر صورت واجد شرایط Ranking هفتگی نیست.
+- trigger دیتابیس تغییر یا بازنویسی snapshot را پس از ثبت رد می‌کند؛ snapshot فقط در transition شروع اول یا رد حساب غیر‌فعال قابل ثبت است.
+- تست‌های PostgreSQL integration افزوده شدند: حفظ eligibility پس از SUSPENDED شدن حساب، رد شروع حساب SUSPENDED، و رد دست‌کاری snapshot پس از ثبت.
+
+**Commitهای پیاده‌سازی:**
+- Schema: `0d4396fa2c313bc87bdc897606aac0827e023f2f`
+- Migration: `6e626824f42d70652dc4a5d168c0c6c948ae3785`
+- Worker: `ab151d510c6736fd079f3929f826a0489b898bc7`
+- حذف import بلااستفاده: `ff4ca93e25f5553514100aa29e187e9526ca4db5`
+- PostgreSQL lifecycle tests: `92d65abeb9b43b397639c7b706519f8c6b4b7688`
+- Test for snapshot immutability: `5448e9fe6699c5bb6db858e0d32ae6f22d14cf7b`
+
+**مرز شواهد:** این تغییرات از طریق GitHub روی `main` commit شده‌اند. در این مرحله هنوز اجرای Prisma migrate، Prisma generate، TypeScript build، PostgreSQL integration tests و Backend CI تأیید نشده است؛ جست‌وجوی workflow runs برای آخرین commit با event=`push` هیچ runای برنگرداند. بنابراین این پیاده‌سازی هنوز از نظر CI/test تأیید نشده و GAP-SEC008-02 باز است.
+
+**گام بعدی:** اجرای migration و Backend CI/تست PostgreSQL از مسیر مخزن و بررسی خطاهای واقعی. پس از سبزشدن، ادامه پیاده‌سازی مدل‌های weekly event، per-user best entry، processed-match ledger و closing workflow.
