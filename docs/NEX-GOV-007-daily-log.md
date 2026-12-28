@@ -2530,3 +2530,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 5. هیچ شکافی تا اجرای معیارهای پذیرش و ثبت commit، CI و شواهد آزمون مربوطه بسته اعلام نمی‌شود.
 
 - **مرز شواهد این ثبت:** این رکورد تصمیم محصولی و اولویت‌بندی ممیزی است؛ هیچ کد، migration، API، worker یا تستی در این commit تغییر نمی‌کند و هیچ آزمون اجرایی تازه‌ای ادعا نمی‌شود.
+
+
+### 2026-12-29 — تصویب سیاست هفتگی Quick Battle و ثبت قرارداد NEX-QB-007
+
+- **GAP-SEC008-02 — سیاست محصولی تصویب و مستند شد؛ پیاده‌سازی همچنان باز است.**
+- قرارداد جدید `backend/docs/docs/NEX-QB-007-weekly-competitive-events-ranking-contract.md` روی `main` ایجاد شد.
+- Commit قرارداد: `9db8c37ca42178be4e76f1cbdae9960eeb29a6fc`.
+- مبنای قرارداد با فایل‌های واقعی `NEX-QB-003`، `NEX-QB-004`، `NEX-QB-006`، `schema.prisma` و `quick-battle-result-finalization.worker.ts` تطبیق داده شد. SHAهای مبنا هنگام بررسی: QB-003 `d6ef3bbe9b36d5956b416aa70b3a3ed0db3783f6`؛ QB-004 `c3673bac5f2798174e411ea710112d2a778b7d2b`؛ QB-006 `a004d21a12e6d04fedd821cd599cf3ac783f20ea`؛ Prisma schema `94d813b8a7423ba7e34ced3c6d37021d80dc2b2b`؛ result finalization worker `db4649013503adfb62ab58128f9c7e5daa13fac6`.
+- **تصمیم‌های قطعی ثبت‌شده:** رویداد هفتگی UTC با بازه نیمه‌باز دوشنبه ۰۰:۰۰ تا دوشنبه بعد؛ بهترین مسابقه معتبر هر کاربر در هفته؛ تعداد مسابقه نامحدود و بدون پاداش حجمی؛ ورود با اولین مسابقه معتبر؛ فقط حساب ثبت‌شده و فعال؛ ترتیب امتیاز، تعداد پاسخ صحیح، مجموع زمان پاسخ ده سؤال و سپس `QuickBattleMatch.completedAt`؛ رتبه مشترک با competition ranking؛ تمام رتبه‌های ۱ تا ۳ برنده‌اند حتی اگر تعداد برندگان از سه نفر بیشتر شود.
+- **مرز زمانی مهم:** تعلق مسابقه به هفته بر اساس `QuickBattleMatch.completedAt` است، نه `QuickBattleResult.finalizedAt`. رویداد پس از مرز هفته وارد CLOSING می‌شود و فقط پس از تعیین تکلیف همه مسابقات تکمیل‌شده داخل بازه، به CLOSED و snapshot تغییرناپذیر می‌رسد.
+- **جداسازی معماری:** رتبه‌بندی رویدادی Quick Battle مستقل از XP، Ranking استاندارد، 1v1/1vAI و settlement استاندارد باقی می‌ماند. VOIDED/CANCELLED/invalid و مسابقات مهمان ورودی رقابتی ایجاد نمی‌کنند. این قرارداد هیچ جایزه مالی، پرداخت یا کارمزد ورودی را تصویب نمی‌کند.
+- **نکته طراحی برای پیاده‌سازی:** قرارداد، persistence منطقی event، per-user best entry، idempotent processed-match و immutable closed snapshot را الزام می‌کند؛ نام مدل‌ها و جزئیات migration باید پس از ممیزی conventionهای مخزن تعیین شود. هماهنگی CLOSING با worker تأخیردار باید durable باشد و صرفاً به query نتایج موجود متکی نباشد.
+- **وضعیت شواهد:** فقط قرارداد محصولی/فنی ثبت شده است. در این commit هیچ schema، migration، worker، service، API یا test تغییر نکرده و هیچ CI یا آزمون اجرایی جدیدی اجرا نشده است. GAP-SEC008-02 باز می‌ماند.
+- **گام بعدی:** ممیزی دقیق enforcement حساب فعال در Quick Battle service، مسیرهای ساخت/تکمیل مسابقه، migration conventions و harness آزمون PostgreSQL؛ سپس طراحی persistence و workflow بستن رویداد پیش از هر تغییر اجرایی.
