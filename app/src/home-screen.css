@@ -777,3 +777,49 @@
     width:64px;
   }
 }
+
+
+/* Home card geometry correction: both primary mode cards share one identical grid cell. */
+.app-shell[data-screen="home"] .reference-mode-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:auto;
+  align-items:stretch;
+  width:100%;
+  min-width:0;
+  margin-inline:0;
+  gap:clamp(7px,1.8vw,11px);
+}
+.app-shell[data-screen="home"] .reference-mode-grid > .reference-mode-card--image-only {
+  width:100%;
+  min-width:0;
+  height:auto;
+  min-height:0;
+  aspect-ratio:1 / 1;
+  align-self:stretch;
+  overflow:hidden;
+}
+.app-shell[data-screen="home"] .reference-mode-grid > .reference-mode-card--image-only > .reference-mode-full-image {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+}
+
+/* Quick Battle is constrained to the content box on narrow Android screens. */
+.app-shell[data-screen="home"] .reference-quick-battle--image-only {
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  height:clamp(104px,29vw,136px);
+  margin-inline:0;
+  overflow:hidden;
+}
+.app-shell[data-screen="home"] .reference-quick-battle--image-only > .reference-quick-battle-full-image {
+  width:100%;
+  max-width:100%;
+  height:100%;
+  object-fit:contain;
+}
