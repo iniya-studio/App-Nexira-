@@ -24,6 +24,12 @@
  .splash-energy-field i{position:absolute;left:50%;top:50%;display:block;width:var(--particle-size,3px);height:var(--particle-size,3px);border-radius:50%;opacity:0;background:#d9fbff;box-shadow:0 0 8px 2px #00bfff,0 0 18px rgba(108,0,245,.8);transform:translate(-50%,-50%);animation:nx-splash-particle 1.35s var(--particle-delay,0ms) cubic-bezier(.12,.72,.22,1) both}
 .splash-energy-field i:nth-child(3n){background:#bda7ff;box-shadow:0 0 8px 2px #8b5cff,0 0 18px rgba(108,0,245,.85)}
 .splash-energy-field i:nth-child(4n){width:2px;height:var(--particle-size,3px);border-radius:2px}
+/* Quiz symbol rain: lightweight CSS-only layers behind the NEXIRA logo. */
+.splash-question-rain{position:absolute;z-index:3;inset:0;overflow:hidden;pointer-events:none;contain:layout paint}
+.splash-question-rain span{position:absolute;top:-12%;left:var(--rain-x);display:block;color:#8feaff;font-family:var(--font-display);font-size:var(--rain-size);font-weight:700;line-height:1;text-shadow:0 0 7px rgba(0,191,255,.72),0 0 18px rgba(108,0,245,.58);opacity:0;will-change:transform,opacity;animation:nx-splash-symbol-fall var(--rain-duration) linear var(--rain-delay) infinite}
+.splash-question-rain span:nth-child(3n){color:#bda7ff;text-shadow:0 0 7px rgba(139,92,255,.78),0 0 18px rgba(108,0,245,.64)}
+.splash-question-rain span:nth-child(4n){color:#8fffe0;text-shadow:0 0 7px rgba(0,255,184,.62),0 0 18px rgba(0,191,255,.5)}
+@keyframes nx-splash-symbol-fall{0%{opacity:0;transform:translate3d(0,-4vh,0) rotate(-12deg) scale(.78)}10%{opacity:.48}48%{opacity:.34}88%{opacity:.22}100%{opacity:0;transform:translate3d(var(--rain-drift),116vh,0) rotate(24deg) scale(1.06)}}
 .splash-camera{position:relative;z-index:4;display:grid;place-items:center;transform-origin:50% 50%;transform:translateZ(0)}
 .splash-content{position:relative;display:grid;place-items:center;animation:nx-logo-forge 1.35s 1.12s cubic-bezier(.16,.72,.24,1) both}
 .splash-logo-motion{transform-origin:50% 50%;transform-style:preserve-3d;backface-visibility:hidden;animation:nx-logo-advance-retreat 3.2s 2.48s cubic-bezier(.38,.04,.62,.96) 1 both}
