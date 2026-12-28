@@ -99,7 +99,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
       <div className="home-promotion-card-frame" data-promotion={activeIndex} key={transitionKey}>
         <img
           className="home-promotion-image"
-          src="/Advertisement-home-v2.png"
+          src="/Advertisement.png?v=20261228-1"
           alt=""
           draggable="false"
         />
