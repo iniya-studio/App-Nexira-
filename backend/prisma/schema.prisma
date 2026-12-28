@@ -603,23 +603,23 @@ model Question {
 }
 
 model QuickBattleMatch {
-  id                      String            @id @default(uuid()) @db.Uuid
-  userId                  String?           @db.Uuid
-  guestIdentityId         String?           @db.Uuid
-  status                  QuickBattleStatus @default(PREPARING)
-  language                String            @db.VarChar(16)
-  roundsTarget            Int               @default(10)
-  currentRound            Int               @default(0)
-  generationPolicyVersion String            @default("quick-battle-generation-v1") @db.VarChar(64)
-  scoringPolicyVersion    String            @default("quick-battle-score-v1") @db.VarChar(64)
-  startedAt               DateTime?         @db.Timestamptz(3)
-  weeklyRankingEligibleAtStart Boolean?      
-  eligibilityCheckedAt    DateTime?          @db.Timestamptz(3)
-  completedAt             DateTime?         @db.Timestamptz(3)
-  voidedAt                DateTime?         @db.Timestamptz(3)
-  voidReason              String?           @db.VarChar(64)
-  createdAt               DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt               DateTime          @updatedAt @db.Timestamptz(3)
+  id                           String            @id @default(uuid()) @db.Uuid
+  userId                       String?           @db.Uuid
+  guestIdentityId              String?           @db.Uuid
+  status                       QuickBattleStatus @default(PREPARING)
+  language                     String            @db.VarChar(16)
+  roundsTarget                 Int               @default(10)
+  currentRound                 Int               @default(0)
+  generationPolicyVersion      String            @default("quick-battle-generation-v1") @db.VarChar(64)
+  scoringPolicyVersion         String            @default("quick-battle-score-v1") @db.VarChar(64)
+  startedAt                    DateTime?         @db.Timestamptz(3)
+  weeklyRankingEligibleAtStart Boolean?
+  eligibilityCheckedAt         DateTime?         @db.Timestamptz(3)
+  completedAt                  DateTime?         @db.Timestamptz(3)
+  voidedAt                     DateTime?         @db.Timestamptz(3)
+  voidReason                   String?           @db.VarChar(64)
+  createdAt                    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime          @updatedAt @db.Timestamptz(3)
 
   user           User?                    @relation(fields: [userId], references: [id], onDelete: Restrict)
   guestIdentity  GuestIdentity?           @relation(fields: [guestIdentityId], references: [id], onDelete: Restrict)
