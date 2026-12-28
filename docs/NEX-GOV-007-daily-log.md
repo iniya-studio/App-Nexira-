@@ -2544,3 +2544,25 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **نکته طراحی برای پیاده‌سازی:** قرارداد، persistence منطقی event، per-user best entry، idempotent processed-match و immutable closed snapshot را الزام می‌کند؛ نام مدل‌ها و جزئیات migration باید پس از ممیزی conventionهای مخزن تعیین شود. هماهنگی CLOSING با worker تأخیردار باید durable باشد و صرفاً به query نتایج موجود متکی نباشد.
 - **وضعیت شواهد:** فقط قرارداد محصولی/فنی ثبت شده است. در این commit هیچ schema، migration، worker، service، API یا test تغییر نکرده و هیچ CI یا آزمون اجرایی جدیدی اجرا نشده است. GAP-SEC008-02 باز می‌ماند.
 - **گام بعدی:** ممیزی دقیق enforcement حساب فعال در Quick Battle service، مسیرهای ساخت/تکمیل مسابقه، migration conventions و harness آزمون PostgreSQL؛ سپس طراحی persistence و workflow بستن رویداد پیش از هر تغییر اجرایی.
+
+---
+
+### 2026-12-29 — SEC-008 / GAP-SEC008-02 — تصویب snapshot صلاحیت حساب در شروع Quick Battle
+
+**تصمیم محصولی مالک:** اگر حساب ثبت‌شده هنگام شروع مسابقه فعال باشد، غیرفعال‌شدن آن پیش از بسته‌شدن جدول هفتگی، نتیجه معتبر و تکمیل‌شده را عطف‌به‌ماسبق از رقابت حذف نمی‌کند. حساب غیر‌فعال در زمان شروع، واجد شرایط نیست. وضعیت VOIDED/CANCELLED یا نقص اعتبار رسمی مسابقه، مستقل از snapshot اولیه، نتیجه را از رقابت خارج می‌کند.
+
+**سند قرارداد:** `backend/docs/docs/NEX-QB-007-weekly-competitive-events-ranking-contract.md` با commit:
+- `fb573fcfa6364856e24903f4fc1a71256b9bfa05`
+- پیام: `docs(quick-battle): approve match-start eligibility snapshot`
+
+**شواهد ممیزی read-only روی main:**
+- `QuickBattleService.createOrRecover` با advisory lock هویت شروع را serialize می‌کند، اما در کد فعلی پس از lock وضعیت `User.status` را دوباره از DB نمی‌خواند؛ وضعیت حساب پیش‌تر در `AccessTokenGuard.authenticate` بررسی می‌شود. بنابراین فاصله زمانی guard تا تراکنش شروع مسابقه باید در طراحی snapshot بسته شود.
+- `AccessTokenGuard` هر درخواست را با وضعیت جاری حساب اعتبارسنجی می‌کند؛ حسابی که بعداً غیرفعال شود دیگر درخواست authenticated جدید نمی‌فرستد. این رفتار با حفظ نتیجه مسابقه‌ای که قبلاً معتبر و تکمیل شده تعارضی ندارد.
+- `QuickBattleMatch.startedAt` در schema فعلی nullable است و فیلد snapshot صلاحیت حساب وجود ندارد.
+- `QuickBattleRoundFinalizationWorker` زمان تکمیل مسابقه را با `clock_timestamp()` در تراکنش تکمیل راند دهم ثبت می‌کند.
+- `QuickBattleResultFinalizationWorker` ردیف مسابقه را `FOR UPDATE` قفل می‌کند و نتیجه را پس از اعتبارسنجی ده راند ایجاد می‌کند؛ زمان `finalizedAt` از زمان اجرای worker است و معیار عضویت هفتگی نیست.
+- Foreign key مالک `QuickBattleMatch.userId` در migration پایه از نوع `ON DELETE RESTRICT` است؛ حذف فیزیکی کاربر نمی‌تواند بی‌صدا رکورد مسابقه را cascade-delete کند.
+
+**وضعیت:** سیاست تصویب و در NEX-QB-007 ثبت شد. هیچ schema، migration، worker، API یا runtime code در این مرحله تغییر نکرده است. ممیزی مسیرهای تغییر وضعیت حساب و قفل‌های مشترک هنوز باید کامل شود؛ سپس طراحی migration و پیاده‌سازی snapshot آغاز خواهد شد. GAP-SEC008-02 باز است.
+
+**قدم بعدی:** تکمیل بررسی مسیرهای lifecycle حساب و قفل‌گذاری شروع مسابقه؛ سپس پیاده‌سازی snapshot با migration افزایشی و آزمون‌های PostgreSQL برای race میان تغییر وضعیت حساب و ایجاد مسابقه. هیچ شاخه جدیدی ایجاد نمی‌شود؛ مرجع `main` است.
