@@ -154,6 +154,7 @@ jobs:
 
       - name: Build web app and Android package
         env:
+          NEXIRA_VERSION_CODE: ${{ github.run_number }}
           VITE_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
           NEXIRA_KEYSTORE_PATH: nexira-ci.keystore
           NEXIRA_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE_PASSWORD }}
