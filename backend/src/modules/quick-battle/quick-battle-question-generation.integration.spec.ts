@@ -1,4 +1,4 @@
-import { JudgeDecision, PrincipalType, QuickBattleStatus } from '@prisma/client';
+import { JudgeDecision, PrincipalType, QuickBattleStatus, UserStatus } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { freemem, loadavg, totalmem } from 'node:os';
 import { performance } from 'node:perf_hooks';
@@ -193,6 +193,78 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
 
     await expect(prisma.quickBattleAnswer.count({ where: { matchId: match.id } }))
       .resolves.toBe(0);
+  });
+
+  it('persists active-account eligibility at actual first-round start despite later deactivation', async () => {
+    const { user, match } = await createRegisteredMatch();
+    const generator: QuestionGenerator = {
+      generate: jest.fn(async (input) => generatedQuestion(input)),
+    };
+    const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
+    for (let index = 0; index < 10; index += 1) await generationWorker.runOnce();
+
+    const publisher = new QuickBattleRoundPublicationWorker(prisma);
+    await expect(publisher.runOnce(match.id)).resolves.toBe(true);
+    const started = await prisma.quickBattleMatch.findUniqueOrThrow({
+      where: { id: match.id },
+      select: {
+        status: true, startedAt: true, weeklyRankingEligibleAtStart: true,
+        eligibilityCheckedAt: true,
+      },
+    });
+    expect(started).toMatchObject({
+      status: QuickBattleStatus.ACTIVE,
+      weeklyRankingEligibleAtStart: true,
+    });
+    expect(started.startedAt).toBeInstanceOf(Date);
+    expect(started.eligibilityCheckedAt).toBeInstanceOf(Date);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { status: UserStatus.SUSPENDED },
+    });
+    const afterDeactivation = await prisma.quickBattleMatch.findUniqueOrThrow({
+      where: { id: match.id },
+      select: { status: true, weeklyRankingEligibleAtStart: true, eligibilityCheckedAt: true },
+    });
+    expect(afterDeactivation).toMatchObject({
+      status: QuickBattleStatus.ACTIVE,
+      weeklyRankingEligibleAtStart: true,
+      eligibilityCheckedAt: started.eligibilityCheckedAt,
+    });
+  });
+
+  it('voids a match if the registered account is inactive at actual first-round start', async () => {
+    const { user, match } = await createRegisteredMatch();
+    const generator: QuestionGenerator = {
+      generate: jest.fn(async (input) => generatedQuestion(input)),
+    };
+    const generationWorker = new QuickBattleQuestionGenerationWorker(prisma, generator);
+    for (let index = 0; index < 10; index += 1) await generationWorker.runOnce();
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { status: UserStatus.SUSPENDED },
+    });
+    const publisher = new QuickBattleRoundPublicationWorker(prisma);
+    await expect(publisher.runOnce(match.id)).resolves.toBe(false);
+
+    const rejected = await prisma.quickBattleMatch.findUniqueOrThrow({
+      where: { id: match.id },
+      select: {
+        status: true, startedAt: true, voidedAt: true, voidReason: true,
+        weeklyRankingEligibleAtStart: true, eligibilityCheckedAt: true,
+      },
+    });
+    expect(rejected).toMatchObject({
+      status: QuickBattleStatus.VOIDED,
+      startedAt: null,
+      voidReason: 'ACCOUNT_INACTIVE_AT_START',
+      weeklyRankingEligibleAtStart: false,
+    });
+    expect(rejected.voidedAt).toBeInstanceOf(Date);
+    expect(rejected.eligibilityCheckedAt).toBeInstanceOf(Date);
+    await expect(publisher.runOnce(match.id)).resolves.toBe(false);
   });
 
   it('completes the full ten-round lifecycle without creating competitive points', async () => {
