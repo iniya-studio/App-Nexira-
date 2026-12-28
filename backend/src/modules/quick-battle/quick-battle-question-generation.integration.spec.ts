@@ -232,6 +232,10 @@ describe('Quick Battle question generation PostgreSQL integration', () => {
       weeklyRankingEligibleAtStart: true,
       eligibilityCheckedAt: started.eligibilityCheckedAt,
     });
+    await expect(prisma.quickBattleMatch.update({
+      where: { id: match.id },
+      data: { weeklyRankingEligibleAtStart: false },
+    })).rejects.toThrow('Quick Battle start eligibility snapshot is immutable');
   });
 
   it('voids a match if the registered account is inactive at actual first-round start', async () => {
