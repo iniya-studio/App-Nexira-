@@ -613,6 +613,8 @@ model QuickBattleMatch {
   generationPolicyVersion String            @default("quick-battle-generation-v1") @db.VarChar(64)
   scoringPolicyVersion    String            @default("quick-battle-score-v1") @db.VarChar(64)
   startedAt               DateTime?         @db.Timestamptz(3)
+  weeklyRankingEligibleAtStart Boolean?      
+  eligibilityCheckedAt    DateTime?          @db.Timestamptz(3)
   completedAt             DateTime?         @db.Timestamptz(3)
   voidedAt                DateTime?         @db.Timestamptz(3)
   voidReason              String?           @db.VarChar(64)
