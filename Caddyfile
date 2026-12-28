@@ -3,5 +3,9 @@
 }
 {$NEXIRA_DOMAIN} {
     encode zstd gzip
+
+    @publicMetrics path /metrics
+    respond @publicMetrics 404
+
     reverse_proxy backend:3000
 }
