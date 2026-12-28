@@ -109,6 +109,15 @@ jobs:
           docker compose --env-file .env.staging -f compose.staging.yml config --quiet
           rm .env.staging
 
+      - name: Validate public Caddy metrics restriction
+        working-directory: .
+        run: |
+          docker run --rm --network none \\
+            -e NEXIRA_DOMAIN=example.invalid \\
+            -e ACME_EMAIL=ci@example.invalid \\
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \\
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
       - name: Build staging backend image
         working-directory: .
         run: docker build --pull -f backend/Dockerfile -t nexira-backend:ci backend
