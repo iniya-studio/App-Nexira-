@@ -4,7 +4,9 @@
 {$NEXIRA_DOMAIN} {
     encode zstd gzip
 
-    @publicMetrics path /metrics
+    # NestJS applies API_PREFIX=api/v1 to the metrics controller.
+    # Keep the unprefixed path blocked as defense-in-depth for alternate configurations.
+    @publicMetrics path /api/v1/metrics /metrics
     respond @publicMetrics 404
 
     reverse_proxy backend:3000
