@@ -30,16 +30,20 @@ All event boundaries and persisted event timestamps must be timezone-aware datab
 
 ## 3. Eligibility and event entry
 
-Eligibility follows NEX-QB-006:
+Eligibility follows NEX-QB-006, with the following approved point-in-time rule:
 
-- Only an authenticated, active registered account (`PrincipalType.USER`) is eligible.
-- Guest identities are not eligible for weekly competitive entries, including legacy guest matches that may be allowed to finish under NEX-QB-006 continuity rules.
+- Only an authenticated, active registered account (`PrincipalType.USER`) may start an eligible Quick Battle match.
+- **Account eligibility is snapshotted authoritatively when the match is created/started.** The snapshot must be written by the server from persisted account state in the same transaction that creates the match; client claims are never accepted.
+- A match whose owner was an active registered account at match start retains that eligibility if the account later becomes inactive (`SUSPENDED` or another non-active state), including before weekly event closure. A later account-status change MUST NOT retroactively remove an otherwise valid completed result from the event.
+- A match started while its account is non-active is ineligible, even if a legacy/internal path later allows a result row to exist.
+- Guest identities are never eligible for weekly competitive entries, including legacy guest matches that may be allowed to finish under NEX-QB-006 continuity rules.
+- A match later classified as `VOIDED`, `CANCELLED`, technically invalid, or integrity-failing remains ineligible regardless of its start-time eligibility snapshot. Account eligibility does not override match-integrity validation.
 - Registration is free. No payment, purchase, subscription, email-verification, win, or minimum-game requirement is introduced by this contract.
 - The first valid, completed Quick Battle match for an eligible user in an event creates that user's event entry.
 - An eligible user may complete an unlimited number of Quick Battle matches during the event. There is no weekly match cap and no volume bonus.
 - Each user's event entry represents exactly one best valid match result for that event.
 
-Eligibility must be validated from authoritative persisted ownership/account state, not from client claims. The existing active-account access-token guard and Quick Battle service enforcement remain mandatory. Event settlement must also exclude guest-owned matches even if a legacy guest match has a valid `QuickBattleResult`.
+The existing active-account access-token guard and Quick Battle service enforcement remain mandatory for starting/continuing authenticated requests. Event ingestion must use the persisted match-start eligibility snapshot rather than re-checking the user's current status at result-finalization or event-closure time. Guest-owned matches must still be excluded even if a legacy guest match has a valid `QuickBattleResult`.
 
 ## 4. Event score aggregation — best single match
 
@@ -183,7 +187,14 @@ The product owner approved the following decisions during the SEC-008 review:
 - Podium ranks 1–3, with every user tied at a podium rank included as a winner.
 - Ordering: total score descending, correct-answer count descending, total elapsed time ascending, and `QuickBattleMatch.completedAt` ascending.
 - Exact ties share competition rank; no hidden fifth tie-breaker.
-- Only active registered accounts are eligible; no payment or minimum-match condition.
+- Only registered accounts active at match start are eligible; later account deactivation does not retroactively invalidate a valid match; guest, start-time-inactive, voided, cancelled and integrity-invalid matches remain excluded. No payment or minimum-match condition.
 - Delayed result finalization does not change event membership; closure waits for in-window pending matches to resolve.
 - Event history remains immutable and independent from standard Ranking/XP.
 
+
+
+### Eligibility snapshot clarification — owner approval (2026-12-29)
+
+The product owner approved this rule: record registered-account eligibility from authoritative persisted account state at Quick Battle match creation/start. If the account later becomes inactive before weekly event closure, an otherwise valid completed match retains its eligibility and is not retroactively removed. A match started while the account is inactive is ineligible. A later official void/cancellation or integrity-invalid classification excludes the match regardless of the original eligibility snapshot. Event ingestion and closure must consume the persisted snapshot, not the account's current status.
+
+Implementation must add and populate the required server-owned snapshot through an additive migration, after the remaining lifecycle/locking audit. No implementation or schema change is implied by this policy amendment itself.
