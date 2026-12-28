@@ -2456,20 +2456,35 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **گام بعدی:** آغاز ممیزی مستقل SEC-008؛ آزمون‌های HTTP این GAP پس از فراهم‌شدن سرور Staging اجرا و نتیجه با شواهد مستقیم به همین دفتر افزوده شود.
 
 
-### 2026-12-28 — آغاز ممیزی مستقل SEC-008: قراردادها و اتصال سرور
+### 2026-12-28 — تصمیم محصولی و یافته‌های اولیه ممیزی مستقل SEC-008
 
-- **وضعیت:** ممیزی مستقل در حال انجام؛ هنوز بسته یا آماده پذیرش اعلام نمی‌شود.
-- **دامنه بررسی:** تطبیق قرارداد Frontend با Controller/DTOهای Backend، مسیرهای REST، احراز هویت و مجوز، مدل درخواست/پاسخ، بازیابی و idempotency، مدیریت خطا و timeout/retry، و جداسازی آزمون‌های مستقل از پذیرش زنده.
-- **GAP-SEC008-01 — ناسازگاری مسیرهای API رتبه‌بندی (P2):**
-  - Frontend adapter در `app/src/api/progressionApi.js` مسیرهای `/ranking/1v1`، `/ranking/1vAI` و `/ranking/quick-battle` را به‌عنوان endpoint تعریف می‌کند.
-  - Backend controller در `backend/src/modules/progression/progression.controller.ts` مسیرهای `/ranking/global` و `/ranking/seasonal/current` را ثبت کرده است؛ قرارداد NEX-FE-001 و NEX-BE-010 نیز همین دو endpoint را مستند می‌کنند.
-  - بنابراین سه مسیر تعریف‌شده در Frontend با endpointهای ثبت‌شده Backend هم‌خوان نیستند و در صورت فراخوانی، قرارداد موجود پاسخ‌گوی آن‌ها نیست.
-  - **مرز اثر فعلی:** صفحه Rankings در `app/src/App.jsx` فعلاً تصاویر/پیش‌نمایش ثابت را نمایش می‌دهد؛ در بررسی انجام‌شده، فراخوانی عملی `getModeRanking` از آن صفحه مشاهده نشد. پس این ناسازگاری به‌عنوان نقص adapter/قرارداد ثبت می‌شود، نه ادعای شکست قطعی جریان زنده فعلی.
-  - **معیار پذیرش:** تصمیم محصولی/قراردادی روشن درباره تفکیک Global/Seasonal در برابر رتبه‌بندی mode-specific؛ سپس تطبیق endpoint، DTO و مدل نمایش در Frontend و Backend، تست‌های قرارداد و CI. مسیر درست نباید با حدس انتخاب شود.
-- **شواهد بررسی:**
-  - `app/src/api/progressionApi.js` — blob `efd88f039402bc7476fc282000250f7a106bd2d4`.
-  - `backend/src/modules/progression/progression.controller.ts` — endpointهای global و seasonal/current در کد Controller.
-  - `docs/architecture/NEX-FE-001-frontend-backend-integration-contract.md` — blob `3ad893a2fc2774887471c459106faee253e46daf`.
-  - `backend/docs/docs/NEX-BE-010-match-progression-and-ranking-settlement-contract.md` — قرارداد endpointهای ثبت‌شده.
-  - `app/src/App.jsx` — صفحه Rankings در خطوط 1524 به بعد در زمان ممیزی پیش‌نمایش تصویری ثابت است؛ فراخوانی adapter در این صفحه مشاهده نشد.
-- **گام بعدی:** ادامه تطبیق سایر مسیرهای API و payloadها، سپس تکمیل فهرست شکاف‌های SEC-008 و اولویت‌بندی نهایی پیش از اصلاح.
+- **تصمیم محصولی تأییدشده:** صفحه Ranking سه تب مستقل دارد: `1v1`، `1vAI` و `Quick Battle`. هر تب فقط رتبه و جدول همان حالت مسابقه را نشان می‌دهد. کاربری که در هر سه حالت شرکت کرده، می‌تواند جایگاه مستقل خود را در هر سه تب ببیند؛ عدم شرکت در یک حالت نباید رتبه دو حالت دیگر را تغییر دهد.
+- **وضعیت ممیزی:** فعال و ادامه‌دار؛ این تصمیم به‌تنهایی به معنی تصویب فرمول امتیازدهی/واجدشرایط‌بودن یا بسته‌شدن هیچ شکافی نیست.
+
+#### شکاف‌های ثبت‌شده و اولویت موقت
+
+1. **GAP-SEC008-01 — P1 — مدل رتبه‌بندی مستقل برای سه حالت و تسویه 1vAI**
+   - Frontend در `app/src/api/progressionApi.js` سه route مستقل `/ranking/1v1`، `/ranking/1vAI` و `/ranking/quick-battle` را تعریف کرده است؛ تست `app/src/api/progressionApi.test.js` نیز همین قرارداد را تثبیت می‌کند.
+   - Backend فعلی فقط `/ranking/global` و `/ranking/seasonal/current` را در `backend/src/modules/progression/progression.controller.ts` ارائه می‌کند.
+   - مدل و قرارداد `NEX-BE-010` رتبه‌بندی استاندارد را محدود به 1v1 انسانی می‌کند؛ 1vAI فقط XP می‌گیرد و ranking transaction ندارد. بنابراین قرارداد محصولی سه‌تب با مدل فعلی تسویه/ذخیره‌سازی منطبق نیست.
+   - **معیار پذیرش:** تعریف و پیاده‌سازی scope/mode مستقل در persistence، ledger، settlement و read API؛ حفظ جداسازی داده‌ها و محاسبه جایگاه شخصی؛ تست‌های unit و PostgreSQL برای هر سه mode و عدم نشت امتیاز بین modeها. فرمول امتیازدهی، eligibility حساب مهمان و tie-breaker باید پیش از پیاده‌سازی در سیاست محصول تصویب شوند.
+
+2. **GAP-SEC008-02 — P1 — رتبه‌بندی Quick Battle تعریف/پیاده‌سازی نشده است**
+   - قرارداد `NEX-QB-003` صراحتاً اعلام می‌کند Stage 4 امتیاز رقابتی یا Ranking ایجاد نمی‌کند و این موضوع را خارج از دامنه خود می‌گذارد.
+   - قرارداد `NEX-QB-004` می‌گوید نتیجه immutable مسابقه می‌تواند بعداً در Stage 6 مصرف شود؛ اما event eligibility، پنجره رتبه‌بندی، aggregation، tie-breaker و انتخاب برنده هنوز تصمیم‌گیری نشده‌اند.
+   - پس وجود تب Quick Battle در UI و route آزمایشی Frontend، معادل وجود منبع رتبه‌بندی معتبر در Backend نیست.
+   - **معیار پذیرش:** تکمیل سیاست Stage 6 برای جدول/دوره رتبه‌بندی Quick Battle، قواعد ورود و خروج/ابطال، امتیاز تجمعی و tie-breaker؛ سپس طراحی settlement idempotent متصل به QuickBattleResult و API خواندن مستقل. هیچ Quick Battle فنیِ VOIDED/CANCELLED نباید به‌عنوان باخت یا امتیاز صفر رقابتی ثبت شود.
+
+3. **GAP-SEC008-03 — P2 — ناسازگاری routeهای Frontend و Backend**
+   - سه route mode-specific در Frontend تعریف شده‌اند اما در Controller فعلی Backend ثبت نشده‌اند؛ Backend به‌جای آن global/seasonal را ارائه می‌دهد.
+   - صفحه فعلی Ranking در `app/src/App.jsx` هنوز تصاویر/پیش‌نمایش ثابت را نشان می‌دهد؛ در بررسی انجام‌شده، فراخوانی adapter از همین صفحه مشاهده نشد. بنابراین فعلاً نقص قرارداد/adapter ثبت می‌شود، نه ادعای خرابی یک درخواست زنده.
+   - **معیار پذیرش:** پس از تصویب مدل و سیاست GAP-01/02، routeها، response DTOها، نمایش سه تب و تست‌های contract با هم تطبیق داده شوند؛ endpointهای عمومی/قدیمی فقط با تصمیم سازگاری روشن حفظ یا deprecate شوند.
+
+#### شواهد مبنای ثبت
+
+- `app/src/api/progressionApi.js` و `app/src/api/progressionApi.test.js`: routeهای سه‌گانه Frontend.
+- `backend/src/modules/progression/progression.controller.ts` و `progression.service.ts`: فقط global و seasonal؛ مدل فعلی query بر اساس GlobalUserRanking/UserRanking.
+- `backend/docs/docs/NEX-BE-010-match-progression-and-ranking-settlement-contract.md`: رتبه‌بندی استاندارد فقط برای 1v1 انسانی؛ 1vAI بدون ranking.
+- `backend/docs/docs/NEX-QB-003-stage-4-gameplay-contract.md`: Stage 4 بدون امتیاز/رتبه رقابتی Quick Battle.
+- `backend/docs/docs/NEX-QB-004-quick-battle-scoring-result-contract.md`: Quick Battle ranking به Stage 6 مستقل موکول شده و سیاست آن هنوز تعریف نشده.
+- **گام بعدی:** قبل از تغییر کد، سیاست امتیازدهی و eligibility برای 1vAI و Quick Battle و نیز دوره/دامنه جدول‌ها تصویب شود؛ سپس ممیزی سایر قراردادهای SEC-008 ادامه یابد و فهرست اولویت‌ها نهایی شود.
