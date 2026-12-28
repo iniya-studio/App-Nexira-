@@ -823,3 +823,9 @@
   height:100%;
   object-fit:contain;
 }
+
+
+/* Match the visible artwork width: the AI source has a taller intrinsic canvas. */
+.app-shell[data-screen="home"] .reference-mode-grid > .reference-mode-card--ai > .reference-mode-full-image {
+  transform:scale(1.045);
+}
