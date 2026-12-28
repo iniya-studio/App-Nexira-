@@ -5,7 +5,7 @@ import {
   ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play, Plus, Settings,
   RotateCcw, Scan, SlidersHorizontal, ShoppingCart, Sigma, Sparkles, Target, Timer,
   Trophy, UserRound, Users, Zap, Atom, House, Store, ShieldCheck, X,
-  Gamepad2, Clapperboard, Music2, TennisBall, Smartphone, BookOpen, Shield,
+  Gamepad2, Clapperboard, Music2, CircleDot, Smartphone, BookOpen, Shield,
   Landmark, Orbit, CarFront, PawPrint, ChefHat, Palette, PartyPopper, TrendingUp,
   Plane, Shapes, Crown,
 } from 'lucide-react';
