@@ -5,6 +5,9 @@ import {
   ChevronRight, Clock3, Flame, Globe2, Home, Languages, Medal, Play, Plus, Settings,
   RotateCcw, Scan, SlidersHorizontal, ShoppingCart, Sigma, Sparkles, Target, Timer,
   Trophy, UserRound, Users, Zap, Atom, House, Store, ShieldCheck, X,
+  Gamepad2, Clapperboard, Music2, TennisBall, Smartphone, BookOpen, Shield, Globe2,
+  Landmark, Orbit, CarFront, PawPrint, ChefHat, Palette, PartyPopper, TrendingUp,
+  Plane, Shapes, Crown,
 } from 'lucide-react';
 import {
   completeLanguageSelection, hasCompletedLanguageSelection, loadProfile, saveProfile,
@@ -1050,23 +1053,42 @@ export default function App() {
         <i key={30} style={{ '--particle-x': '194px', '--particle-y': '-80px', '--particle-delay': '132ms', '--particle-size': '4px' }} />
         <i key={31} style={{ '--particle-x': '251px', '--particle-y': '-50px', '--particle-delay': '154ms', '--particle-size': '3px' }} />
       </div>
-      <div className="splash-question-rain" aria-hidden="true">
-        <span style={{ '--rain-x': '4%', '--rain-size': '42px', '--rain-duration': '9.4s', '--rain-delay': '-2.1s', '--rain-drift': '18px' }}>?</span>
-        <span style={{ '--rain-x': '12%', '--rain-size': '27px', '--rain-duration': '7.8s', '--rain-delay': '-5.4s', '--rain-drift': '-12px' }}>!</span>
-        <span style={{ '--rain-x': '21%', '--rain-size': '34px', '--rain-duration': '10.1s', '--rain-delay': '-3.7s', '--rain-drift': '14px' }}>؟</span>
-        <span style={{ '--rain-x': '29%', '--rain-size': '19px', '--rain-duration': '8.2s', '--rain-delay': '-1.2s', '--rain-drift': '-16px' }}>?</span>
-        <span style={{ '--rain-x': '38%', '--rain-size': '38px', '--rain-duration': '9.1s', '--rain-delay': '-6.2s', '--rain-drift': '10px' }}>!</span>
-        <span style={{ '--rain-x': '47%', '--rain-size': '24px', '--rain-duration': '7.9s', '--rain-delay': '-4.1s', '--rain-drift': '-10px' }}>؟</span>
-        <span style={{ '--rain-x': '56%', '--rain-size': '45px', '--rain-duration': '10.4s', '--rain-delay': '-2.8s', '--rain-drift': '16px' }}>?</span>
-        <span style={{ '--rain-x': '65%', '--rain-size': '21px', '--rain-duration': '8.1s', '--rain-delay': '-5.8s', '--rain-drift': '-14px' }}>!</span>
-        <span style={{ '--rain-x': '74%', '--rain-size': '36px', '--rain-duration': '9.7s', '--rain-delay': '-3.2s', '--rain-drift': '12px' }}>؟</span>
-        <span style={{ '--rain-x': '83%', '--rain-size': '26px', '--rain-duration': '7.7s', '--rain-delay': '-6.7s', '--rain-drift': '-18px' }}>?</span>
-        <span style={{ '--rain-x': '92%', '--rain-size': '40px', '--rain-duration': '10.2s', '--rain-delay': '-1.8s', '--rain-drift': '11px' }}>!</span>
-        <span style={{ '--rain-x': '17%', '--rain-size': '18px', '--rain-duration': '8.6s', '--rain-delay': '-7.3s', '--rain-drift': '8px' }}>?</span>
-        <span style={{ '--rain-x': '34%', '--rain-size': '31px', '--rain-duration': '10.6s', '--rain-delay': '-4.9s', '--rain-drift': '-9px' }}>؟</span>
-        <span style={{ '--rain-x': '52%', '--rain-size': '20px', '--rain-duration': '7.6s', '--rain-delay': '-2.5s', '--rain-drift': '13px' }}>!</span>
-        <span style={{ '--rain-x': '69%', '--rain-size': '43px', '--rain-duration': '9.3s', '--rain-delay': '-6.1s', '--rain-drift': '-11px' }}>?</span>
-        <span style={{ '--rain-x': '88%', '--rain-size': '23px', '--rain-duration': '8.4s', '--rain-delay': '-3.9s', '--rain-drift': '15px' }}>؟</span>
+      <div className="splash-category-rain" aria-hidden="true">
+        {[
+          { id: 'gaming', label: 'Gaming', Icon: Gamepad2, hero: true },
+          { id: 'movies-tv', label: 'Movies and TV', Icon: Clapperboard, hero: true },
+          { id: 'music', label: 'Music', Icon: Music2, hero: true },
+          { id: 'sports', label: 'Sports', Icon: TennisBall },
+          { id: 'technology', label: 'Technology', Icon: Cpu },
+          { id: 'internet-social-media', label: 'Internet and social media', Icon: Smartphone },
+          { id: 'anime-manga', label: 'Anime and manga', Icon: BookOpen },
+          { id: 'superheroes-comics', label: 'Superheroes and comics', Icon: Shield, hero: true },
+          { id: 'geography', label: 'Geography', Icon: Globe2 },
+          { id: 'history', label: 'History', Icon: Landmark },
+          { id: 'space', label: 'Space', Icon: Orbit, hero: true },
+          { id: 'science', label: 'Science', Icon: Atom, hero: true },
+          { id: 'cars-motorsports', label: 'Cars and motorsports', Icon: CarFront },
+          { id: 'animals-nature', label: 'Animals and nature', Icon: PawPrint },
+          { id: 'food-drinks', label: 'Food and drinks', Icon: ChefHat },
+          { id: 'art-design', label: 'Art and design', Icon: Palette },
+          { id: 'books-stories', label: 'Books and stories', Icon: BookOpen },
+          { id: 'culture-lifestyle', label: 'Culture and lifestyle', Icon: PartyPopper },
+          { id: 'brands-business', label: 'Brands and business', Icon: TrendingUp, hero: true },
+          { id: 'mythology-legends', label: 'Mythology and legends', Icon: Shield },
+          { id: 'travel-tourism', label: 'Travel and tourism', Icon: Plane },
+          { id: 'education-mathematics', label: 'Education and mathematics', Icon: Shapes },
+          { id: 'fashion-beauty', label: 'Fashion and beauty', Icon: Crown, hero: true },
+        ].map(({ id, label, Icon, hero }, index) => (
+          <span
+            key={id}
+            className={hero ? 'splash-category-symbol splash-category-symbol--hero' : 'splash-category-symbol'}
+            style={{ '--symbol-index': index, '--symbol-x': `${[5, 14, 23, 32, 41, 50, 59, 68, 77, 86, 95, 10, 28, 46, 64, 82, 3, 21, 39, 57, 75, 93, 49][index]}%` }}
+            role="img"
+            aria-label={label}
+          >
+            <Icon aria-hidden="true" />
+          </span>
+        ))}
       </div>
       <div className="splash-camera">
         <div className="splash-content">
