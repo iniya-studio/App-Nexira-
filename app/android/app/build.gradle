@@ -16,6 +16,8 @@ if (nexiraStableSigningEnabled) {
     }
 }
 
+def nexiraVersionCode = (System.getenv("NEXIRA_VERSION_CODE") ?: "1").toInteger()
+
 android {
     namespace "com.nexira.prototype"
     compileSdk rootProject.ext.compileSdkVersion
@@ -24,8 +26,8 @@ android {
         manifestPlaceholders = [appLinkHost: (project.findProperty("APP_LINK_HOST") ?: System.getenv("APP_LINK_HOST") ?: "invalid.nexira.invalid")]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode nexiraVersionCode
+        versionName "1.0.${nexiraVersionCode}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
