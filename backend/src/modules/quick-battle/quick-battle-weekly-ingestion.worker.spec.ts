@@ -1,4 +1,4 @@
-import { AnswerStatus, QuickBattleStatus } from '@prisma/client';
+import { AnswerStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
 import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
@@ -82,7 +82,13 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       }),
     }));
     expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledWith({
-      data: { eventId: 'event-1', matchId: 'match-1', userId: 'user-1' },
+      data: {
+        eventId: 'event-1',
+        matchId: 'match-1',
+        userId: 'user-1',
+        disposition: QuickBattleWeeklyMatchDisposition.ACCEPTED,
+        exclusionReason: null,
+      },
     });
   });
 
@@ -97,6 +103,55 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
     await expect(worker.runOnce()).resolves.toBe(true);
     expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
     expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledTimes(1);
+  });
+
+
+  it('durably excludes an immutable result whose persisted summary does not reconcile', async () => {
+    const { worker, tx, match } = setup();
+    match.result!.totalPoints = 999;
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledWith({
+      data: {
+        eventId: 'event-1',
+        matchId: 'match-1',
+        userId: 'user-1',
+        disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
+        exclusionReason: 'RESULT_SUMMARY_MISMATCH',
+      },
+    });
+  });
+
+  it('durably excludes a match whose total elapsed time cannot fit the weekly entry column', async () => {
+    const { worker, tx, match } = setup();
+    for (const round of match.rounds) {
+      round.answer!.elapsedMs = 300_000_000;
+    }
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledWith({
+      data: {
+        eventId: 'event-1',
+        matchId: 'match-1',
+        userId: 'user-1',
+        disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
+        exclusionReason: 'TOTAL_ELAPSED_MS_OUT_OF_RANGE',
+      },
+    });
+  });
+
+  it('does not convert a transient database read failure into a permanent exclusion', async () => {
+    const { worker, tx } = setup();
+    (tx.quickBattleMatch.findUnique as jest.Mock).mockRejectedValueOnce(
+      new Error('temporary database failure'),
+    );
+
+    await expect(worker.runOnce()).rejects.toThrow('temporary database failure');
+    expect(tx.quickBattleWeeklyProcessedMatch.create).not.toHaveBeenCalled();
   });
 
   it('does not ingest an event that is already closed', async () => {

@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
-import { AnswerStatus, QuickBattleStatus } from '@prisma/client';
+import { AnswerStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
@@ -47,49 +47,67 @@ function utcWeekWindow(completedAt: Date): { startAt: Date; endAt: Date } {
   return { startAt, endAt };
 }
 
-function isValidWeeklyMatch(match: WeeklyMatch): boolean {
+type WeeklyMatchExclusionReason =
+  | 'MATCH_NOT_ELIGIBLE'
+  | 'MISSING_COMPLETION_TIME'
+  | 'INVALID_ROUND_COUNT'
+  | 'MISSING_RESULT'
+  | 'SCORING_POLICY_MISMATCH'
+  | 'ROUND_SEQUENCE_MISMATCH'
+  | 'ROUND_OUTCOME_INCOMPLETE'
+  | 'ANSWER_METRICS_INVALID'
+  | 'RESULT_SUMMARY_MISMATCH'
+  | 'TOTAL_ELAPSED_MS_OUT_OF_RANGE';
+
+function weeklyMatchExclusionReason(match: WeeklyMatch): WeeklyMatchExclusionReason | null {
   if (
     match.status !== QuickBattleStatus.COMPLETED ||
     match.voidedAt !== null ||
     match.weeklyRankingEligibleAtStart !== true ||
     !match.userId ||
-    match.guestIdentityId !== null ||
-    !match.completedAt ||
-    match.roundsTarget !== 10 ||
-    match.rounds.length !== 10 ||
-    !match.result ||
+    match.guestIdentityId !== null
+  ) return 'MATCH_NOT_ELIGIBLE';
+
+  if (!match.completedAt) return 'MISSING_COMPLETION_TIME';
+  if (match.roundsTarget !== 10 || match.rounds.length !== 10) return 'INVALID_ROUND_COUNT';
+  if (!match.result) return 'MISSING_RESULT';
+  if (
     match.scoringPolicyVersion !== QUICK_BATTLE_SCORING_POLICY_VERSION ||
     match.result.scoringPolicyVersion !== QUICK_BATTLE_SCORING_POLICY_VERSION
-  ) return false;
+  ) return 'SCORING_POLICY_MISMATCH';
 
   let totalPoints = 0;
   let noResponseCount = 0;
   for (let index = 0; index < match.rounds.length; index += 1) {
     const round = match.rounds[index];
+    if (round.roundNumber !== index + 1) return 'ROUND_SEQUENCE_MISMATCH';
     if (
-      round.roundNumber !== index + 1 ||
       !round.completedAt ||
       round.voidedAt ||
       !round.answer ||
-      (round.answer.status !== AnswerStatus.ANSWERED && round.answer.status !== AnswerStatus.NO_RESPONSE) ||
+      (round.answer.status !== AnswerStatus.ANSWERED && round.answer.status !== AnswerStatus.NO_RESPONSE)
+    ) return 'ROUND_OUTCOME_INCOMPLETE';
+    if (
       !Number.isSafeInteger(round.answer.elapsedMs) ||
       round.answer.elapsedMs < 0 ||
       !Number.isSafeInteger(round.answer.points) ||
       (round.answer.points as number) < 0
-    ) return false;
+    ) return 'ANSWER_METRICS_INVALID';
     totalPoints += round.answer.points as number;
     if (round.answer.status === AnswerStatus.NO_RESPONSE) noResponseCount += 1;
   }
 
-  // The finalizer validates answer semantics; ingestion independently reconciles persisted counts and points.
+  // The result and answer rows are immutable after finalization. A mismatch here
+  // is therefore a terminal integrity disposition, not a transient processing error.
   if (
     totalPoints !== match.result.totalPoints ||
     match.result.correctAnswers < 0 ||
     match.result.incorrectAnswers < 0 ||
     match.result.noResponseCount !== noResponseCount ||
     match.result.correctAnswers + match.result.incorrectAnswers + match.result.noResponseCount !== 10
-  ) return false;
-  return true;
+  ) return 'RESULT_SUMMARY_MISMATCH';
+
+  return null;
 }
 
 @Injectable()
@@ -156,10 +174,15 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
       });
       if (!match || match.weeklyProcessedMatch) return false;
       const weeklyMatch = match as unknown as WeeklyMatch;
-      if (!isValidWeeklyMatch(weeklyMatch)) {
-        // Invalid or legacy records are deliberately not consumed; the result finalizer
-        // remains responsible for voiding integrity failures.
-        return false;
+      let exclusionReason = weeklyMatchExclusionReason(weeklyMatch);
+      const totalElapsedMs = weeklyMatch.rounds.reduce(
+        (sum, round) => sum + (round.answer?.elapsedMs ?? 0), 0,
+      );
+      if (
+        exclusionReason === null &&
+        (!Number.isSafeInteger(totalElapsedMs) || totalElapsedMs > 2147483647)
+      ) {
+        exclusionReason = 'TOTAL_ELAPSED_MS_OUT_OF_RANGE';
       }
 
       const { startAt, endAt } = utcWeekWindow(weeklyMatch.completedAt as Date);
@@ -171,19 +194,30 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
       });
       if (event.status === 'CLOSED' || (weeklyMatch.completedAt as Date) >= event.endAt) return false;
 
+      if (exclusionReason !== null) {
+        await tx.quickBattleWeeklyProcessedMatch.create({
+          data: {
+            eventId: event.id,
+            matchId: weeklyMatch.id,
+            userId: weeklyMatch.userId as string,
+            disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
+            exclusionReason,
+          },
+        });
+        this.logger.warn(
+          'Quick Battle match ' + weeklyMatch.id +
+          ' was excluded from weekly event ' + event.id +
+          ': ' + exclusionReason,
+        );
+        return true;
+      }
+
       // Serialize best-entry comparisons for this event/user across worker instances.
       await tx.$queryRaw<Array<{ lockAcquired: string }>>`
         SELECT pg_advisory_xact_lock(
           hashtext(${`nexira:quick-battle:weekly-entry:${event.id}:${weeklyMatch.userId}`})::bigint
         )::text AS "lockAcquired"
       `;
-
-      const totalElapsedMs = weeklyMatch.rounds.reduce(
-        (sum, round) => sum + (round.answer?.elapsedMs ?? 0), 0,
-      );
-      if (!Number.isSafeInteger(totalElapsedMs) || totalElapsedMs > 2147483647) {
-        return false;
-      }
 
       const existing = await tx.quickBattleWeeklyEntry.findUnique({
         where: { eventId_userId: { eventId: event.id, userId: weeklyMatch.userId as string } },
@@ -220,7 +254,13 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
       }
 
       await tx.quickBattleWeeklyProcessedMatch.create({
-        data: { eventId: event.id, matchId: weeklyMatch.id, userId: weeklyMatch.userId as string },
+        data: {
+          eventId: event.id,
+          matchId: weeklyMatch.id,
+          userId: weeklyMatch.userId as string,
+          disposition: QuickBattleWeeklyMatchDisposition.ACCEPTED,
+          exclusionReason: null,
+        },
       });
       this.metrics?.recordLifecycleEvent('weekly_match_ingested');
       return true;
