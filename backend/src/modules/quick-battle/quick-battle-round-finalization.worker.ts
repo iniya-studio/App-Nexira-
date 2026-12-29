@@ -27,8 +27,8 @@ export class QuickBattleRoundFinalizationWorker implements OnModuleInit, OnModul
   async runOnce(matchId?: string): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       // Coordinate the authoritative completedAt transition with weekly-event closure.
-      // Event closure takes the matching exclusive transaction-scoped advisory lock.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(hashtext('nexira:quick-battle:weekly-event-boundary:v1')::bigint)`;
+      // Cast PostgreSQL's void return to text so Prisma can deserialize the lock result.
+      await tx.$queryRaw<Array<{ lockAcquired: string }>>`SELECT pg_advisory_xact_lock_shared(hashtext('nexira:quick-battle:weekly-event-boundary:v1')::bigint)::text AS "lockAcquired"`;
       const candidates = await tx.$queryRaw<DueRound[]>`
         SELECT match."id" AS "matchId", round."id" AS "roundId"
         FROM "QuickBattleMatch" AS match
