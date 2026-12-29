@@ -118,8 +118,10 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
 
   it('selects a scoring-policy mismatch even when no result exists so it can be durably excluded', async () => {
     const { worker, prisma, tx, match } = setup();
-    match.scoringPolicyVersion = 'quick-battle-score-legacy-v0';
-    match.result = null;
+    Object.assign(match, {
+      scoringPolicyVersion: 'quick-battle-score-legacy-v0',
+      result: null,
+    });
 
     await expect(worker.runOnce()).resolves.toBe(true);
 

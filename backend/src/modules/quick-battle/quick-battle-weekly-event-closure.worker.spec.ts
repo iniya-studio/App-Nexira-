@@ -88,7 +88,7 @@ describe('QuickBattleWeeklyEventClosureWorker', () => {
       { scoringPolicyVersion: { not: QUICK_BATTLE_SCORING_POLICY_VERSION } },
       { result: { isNot: null } },
     ]);
-    expect(ingestion).toBeDefined();
+    expect(ingestion.runOnce).toHaveBeenCalledWith('legacy-policy-match');
     expect(tx.quickBattleWeeklySnapshot.create).not.toHaveBeenCalled();
   });
 
