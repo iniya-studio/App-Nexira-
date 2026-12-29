@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
-import { QuickBattleStatus } from '@prisma/client';
+import { AnswerStatus, QuickBattleStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
@@ -31,7 +31,7 @@ type WeeklyMatch = {
     roundNumber: number;
     completedAt: Date | null;
     voidedAt: Date | null;
-    answer: { elapsedMs: number; points: number | null } | null;
+    answer: { status: AnswerStatus; elapsedMs: number; points: number | null } | null;
   }>;
 };
 
@@ -73,27 +73,27 @@ function isValidWeeklyMatch(match: WeeklyMatch): boolean {
       !round.completedAt ||
       round.voidedAt ||
       !round.answer ||
+      (round.answer.status !== AnswerStatus.ANSWERED && round.answer.status !== AnswerStatus.NO_RESPONSE) ||
       !Number.isSafeInteger(round.answer.elapsedMs) ||
       round.answer.elapsedMs < 0 ||
       !Number.isSafeInteger(round.answer.points) ||
       (round.answer.points as number) < 0
     ) return false;
     totalPoints += round.answer.points as number;
+    if (round.answer.status === AnswerStatus.NO_RESPONSE) noResponseCount += 1;
   }
+  correctAnswers = match.result.correctAnswers;
+  incorrectAnswers = match.result.incorrectAnswers;
 
-  // The result finalizer is the authority for outcome counts and scoring reconciliation.
-  // This worker independently reconciles the persisted per-round point total.
+  // The finalizer validates answer semantics; ingestion independently reconciles persisted counts and points.
   if (
     totalPoints !== match.result.totalPoints ||
     match.result.correctAnswers < 0 ||
     match.result.incorrectAnswers < 0 ||
-    match.result.noResponseCount < 0 ||
+    match.result.noResponseCount !== noResponseCount ||
     match.result.correctAnswers + match.result.incorrectAnswers + match.result.noResponseCount !== 10
   ) return false;
-  correctAnswers = match.result.correctAnswers;
-  incorrectAnswers = match.result.incorrectAnswers;
-  noResponseCount = match.result.noResponseCount;
-  return correctAnswers + incorrectAnswers + noResponseCount === 10;
+  return true;
 }
 
 @Injectable()
@@ -153,7 +153,7 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
           result: true,
           rounds: {
             orderBy: { roundNumber: 'asc' },
-            include: { answer: { select: { elapsedMs: true, points: true } } },
+            include: { answer: { select: { status: true, elapsedMs: true, points: true } } },
           },
           weeklyProcessedMatch: { select: { id: true } },
         },
