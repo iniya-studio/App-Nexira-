@@ -1,4 +1,4 @@
-import { AnswerStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
+import { AnswerStatus, JudgeDecision, JudgeStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
 import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
@@ -13,7 +13,14 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       roundNumber: index + 1,
       completedAt,
       voidedAt: null,
-      answer: { status: AnswerStatus.ANSWERED, elapsedMs: 1200 + index, points: 100 },
+      question: { timeLimitSeconds: 30 },
+      answer: {
+        status: AnswerStatus.ANSWERED,
+        judgeStatus: JudgeStatus.COMPLETED,
+        decision: index < 7 ? JudgeDecision.CORRECT : JudgeDecision.INCORRECT,
+        elapsedMs: 1200 + index,
+        points: index < 7 ? 148 : 0,
+      },
     }));
     const match = {
       id: 'match-1',
@@ -27,7 +34,7 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       roundsTarget: 10,
       result: {
         scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
-        totalPoints: 1000,
+        totalPoints: 1036,
         correctAnswers: 7,
         incorrectAnswers: 3,
         noResponseCount: 0,
@@ -75,7 +82,7 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       where: { eventId_userId: { eventId: 'event-1', userId: 'user-1' } },
       create: expect.objectContaining({
         bestMatchId: 'match-1',
-        totalPoints: 1000,
+        totalPoints: 1036,
         correctAnswers: 7,
         totalElapsedMs: 12045,
         completedAt,
@@ -123,11 +130,33 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
     });
   });
 
+  it('excludes a result whose correct/incorrect counts disagree with immutable round decisions', async () => {
+    const { worker, tx, match } = setup();
+    match.result!.correctAnswers = 6;
+    match.result!.incorrectAnswers = 4;
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledWith({
+      data: {
+        eventId: 'event-1',
+        matchId: 'match-1',
+        userId: 'user-1',
+        disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
+        exclusionReason: 'RESULT_SUMMARY_MISMATCH',
+      },
+    });
+  });
+
   it('durably excludes a match whose total elapsed time cannot fit the weekly entry column', async () => {
     const { worker, tx, match } = setup();
     for (const round of match.rounds) {
+      round.question!.timeLimitSeconds = 600_000;
       round.answer!.elapsedMs = 300_000_000;
+      round.answer!.points = round.answer!.decision === JudgeDecision.CORRECT ? 125 : 0;
     }
+    match.result!.totalPoints = 875;
 
     await expect(worker.runOnce()).resolves.toBe(true);
 

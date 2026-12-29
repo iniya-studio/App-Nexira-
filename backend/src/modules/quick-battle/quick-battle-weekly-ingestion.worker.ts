@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
-import { AnswerStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
+import { AnswerStatus, JudgeDecision, JudgeStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
+import { calculateQuickBattleRoundScore, QuickBattleScoringIntegrityError } from './quick-battle-scoring.policy';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
@@ -31,7 +32,14 @@ type WeeklyMatch = {
     roundNumber: number;
     completedAt: Date | null;
     voidedAt: Date | null;
-    answer: { status: AnswerStatus; elapsedMs: number; points: number | null } | null;
+    question: { timeLimitSeconds: number } | null;
+    answer: {
+      status: AnswerStatus;
+      judgeStatus: JudgeStatus;
+      decision: JudgeDecision | null;
+      elapsedMs: number;
+      points: number | null;
+    } | null;
   }>;
 };
 
@@ -77,34 +85,51 @@ function weeklyMatchExclusionReason(match: WeeklyMatch): WeeklyMatchExclusionRea
   ) return 'SCORING_POLICY_MISMATCH';
 
   let totalPoints = 0;
+  let correctAnswers = 0;
+  let incorrectAnswers = 0;
   let noResponseCount = 0;
   for (let index = 0; index < match.rounds.length; index += 1) {
     const round = match.rounds[index];
     if (round.roundNumber !== index + 1) return 'ROUND_SEQUENCE_MISMATCH';
-    if (
-      !round.completedAt ||
-      round.voidedAt ||
-      !round.answer ||
-      (round.answer.status !== AnswerStatus.ANSWERED && round.answer.status !== AnswerStatus.NO_RESPONSE)
-    ) return 'ROUND_OUTCOME_INCOMPLETE';
+    if (!round.completedAt || round.voidedAt || !round.question || !round.answer) {
+      return 'ROUND_OUTCOME_INCOMPLETE';
+    }
     if (
       !Number.isSafeInteger(round.answer.elapsedMs) ||
       round.answer.elapsedMs < 0 ||
       !Number.isSafeInteger(round.answer.points) ||
       (round.answer.points as number) < 0
     ) return 'ANSWER_METRICS_INVALID';
-    totalPoints += round.answer.points as number;
-    if (round.answer.status === AnswerStatus.NO_RESPONSE) noResponseCount += 1;
+
+    let score: ReturnType<typeof calculateQuickBattleRoundScore>;
+    try {
+      score = calculateQuickBattleRoundScore({
+        status: round.answer.status,
+        judgeStatus: round.answer.judgeStatus,
+        decision: round.answer.decision,
+        elapsedMs: round.answer.elapsedMs,
+        timeLimitSeconds: round.question.timeLimitSeconds,
+      });
+    } catch (error) {
+      if (error instanceof QuickBattleScoringIntegrityError) return 'ANSWER_METRICS_INVALID';
+      throw error;
+    }
+    if (score.points !== round.answer.points) return 'ANSWER_METRICS_INVALID';
+
+    totalPoints += score.points;
+    if (score.outcome === 'CORRECT') correctAnswers += 1;
+    if (score.outcome === 'INCORRECT') incorrectAnswers += 1;
+    if (score.outcome === 'NO_RESPONSE') noResponseCount += 1;
   }
 
   // The result and answer rows are immutable after finalization. A mismatch here
   // is therefore a terminal integrity disposition, not a transient processing error.
   if (
     totalPoints !== match.result.totalPoints ||
-    match.result.correctAnswers < 0 ||
-    match.result.incorrectAnswers < 0 ||
+    match.result.correctAnswers !== correctAnswers ||
+    match.result.incorrectAnswers !== incorrectAnswers ||
     match.result.noResponseCount !== noResponseCount ||
-    match.result.correctAnswers + match.result.incorrectAnswers + match.result.noResponseCount !== 10
+    correctAnswers + incorrectAnswers + noResponseCount !== 10
   ) return 'RESULT_SUMMARY_MISMATCH';
 
   return null;
@@ -167,7 +192,10 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
           result: true,
           rounds: {
             orderBy: { roundNumber: 'asc' },
-            include: { answer: { select: { status: true, elapsedMs: true, points: true } } },
+            include: {
+              question: { select: { timeLimitSeconds: true } },
+              answer: { select: { status: true, judgeStatus: true, decision: true, elapsedMs: true, points: true } },
+            },
           },
           weeklyProcessedMatch: { select: { id: true } },
         },

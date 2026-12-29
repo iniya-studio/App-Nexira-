@@ -47,10 +47,25 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
           },
         });
 
+        const questions = await Promise.all(Array.from({ length: 10 }, (_, index) =>
+          tx.question.create({
+            data: {
+              canonicalLanguage: 'en',
+              answerType: 'FREE_TEXT',
+              canonicalPrompt: 'Weekly exclusion integration question ' + (index + 1),
+              answerKey: 'answer',
+              gradingRubric: {},
+              localized: {},
+              timeLimitSeconds: 30,
+              contentVersion: 'integration-v1',
+            },
+          }),
+        ));
         const rounds = await Promise.all(Array.from({ length: 10 }, (_, index) =>
           tx.quickBattleRound.create({
             data: {
               matchId: match.id,
+              questionId: questions[index].id,
               roundNumber: index + 1,
               category: 'general',
               subcategoryId: 'general-knowledge',
@@ -68,9 +83,9 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
             roundId: round.id,
             status: AnswerStatus.ANSWERED,
             judgeStatus: JudgeStatus.COMPLETED,
-            decision: JudgeDecision.CORRECT,
-            elapsedMs: 1_000,
-            points: 100,
+            decision: index < 7 ? JudgeDecision.CORRECT : JudgeDecision.INCORRECT,
+            elapsedMs: 1_200,
+            points: index < 7 ? 148 : 0,
             idempotencyKey: 'weekly-exclusion:' + match.id + ':' + (index + 1),
           })),
         });
@@ -79,9 +94,9 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
           data: {
             matchId: match.id,
             scoringPolicyVersion: 'quick-battle-score-v1',
-            totalPoints: 999,
-            correctAnswers: 7,
-            incorrectAnswers: 3,
+            totalPoints: 1_036,
+            correctAnswers: 6,
+            incorrectAnswers: 4,
             noResponseCount: 0,
             finalizedAt: completedAt,
           },
@@ -111,7 +126,9 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
           tx.quickBattleResult.findUniqueOrThrow({ where: { matchId: match.id } }),
         ]);
         expect(persistedMatch.status).toBe(QuickBattleStatus.COMPLETED);
-        expect(persistedResult.totalPoints).toBe(999);
+        expect(persistedResult.totalPoints).toBe(1_036);
+        expect(persistedResult.correctAnswers).toBe(6);
+        expect(persistedResult.incorrectAnswers).toBe(4);
 
         // A row created without disposition uses ACCEPTED, preserving the meaning
         // of pre-migration processed-match records and legacy insertion callers.
