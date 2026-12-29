@@ -105,7 +105,6 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
     expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledTimes(1);
   });
 
-
   it('durably excludes an immutable result whose persisted summary does not reconcile', async () => {
     const { worker, tx, match } = setup();
     match.result!.totalPoints = 999;

@@ -11,7 +11,7 @@ ALTER TABLE "QuickBattleWeeklyProcessedMatch"
   CHECK (
     ("disposition" = 'ACCEPTED' AND "exclusionReason" IS NULL)
     OR
-    ("disposition" = 'EXCLUDED' AND "exclusionReason" IN (
+    ("disposition" = 'EXCLUDED' AND "exclusionReason" IS NOT NULL AND "exclusionReason" IN (
       'MATCH_NOT_ELIGIBLE',
       'MISSING_COMPLETION_TIME',
       'INVALID_ROUND_COUNT',
