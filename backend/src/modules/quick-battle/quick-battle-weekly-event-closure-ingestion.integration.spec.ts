@@ -117,7 +117,7 @@ describe('Quick Battle weekly event closure / ingestion PostgreSQL integration',
         quickBattleMatch: prisma.quickBattleMatch,
         $transaction: (callback: (tx: Prisma.TransactionClient) => Promise<boolean>) =>
           prisma.$transaction(async (tx) => {
-            const result = await callback(tx);
+            await callback(tx);
             const ledger = await tx.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({
               where: { matchId: match.id },
               select: { disposition: true, exclusionReason: true },
