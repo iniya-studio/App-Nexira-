@@ -769,13 +769,13 @@ model QuickBattleWeeklyEntry {
 }
 
 model QuickBattleWeeklyProcessedMatch {
-  id              String                              @id @default(uuid()) @db.Uuid
-  eventId         String                              @db.Uuid
-  matchId         String                              @unique @db.Uuid
-  userId          String                              @db.Uuid
-  disposition     QuickBattleWeeklyMatchDisposition   @default(ACCEPTED)
-  exclusionReason String?                             @db.VarChar(64)
-  processedAt     DateTime                            @default(now()) @db.Timestamptz(3)
+  id              String                            @id @default(uuid()) @db.Uuid
+  eventId         String                            @db.Uuid
+  matchId         String                            @unique @db.Uuid
+  userId          String                            @db.Uuid
+  disposition     QuickBattleWeeklyMatchDisposition @default(ACCEPTED)
+  exclusionReason String?                           @db.VarChar(64)
+  processedAt     DateTime                          @default(now()) @db.Timestamptz(3)
 
   event QuickBattleWeeklyEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
   match QuickBattleMatch       @relation(fields: [matchId], references: [id], onDelete: Restrict)
