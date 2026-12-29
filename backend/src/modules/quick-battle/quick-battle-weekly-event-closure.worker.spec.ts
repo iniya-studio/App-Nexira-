@@ -1,4 +1,5 @@
 import { QuickBattleWeeklyEventStatus } from '@prisma/client';
+import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
 import { QuickBattleWeeklyEventClosureWorker } from './quick-battle-weekly-event-closure.worker';
@@ -72,6 +73,23 @@ describe('QuickBattleWeeklyEventClosureWorker', () => {
     });
     expect(tx.quickBattleWeeklySnapshot.create).not.toHaveBeenCalled();
     expect(ingestion.runOnce).not.toHaveBeenCalled();
+  });
+
+  it('routes an unsupported scoring-policy match to ingestion even when it has no result', async () => {
+    const { worker, tx, ingestion } = setup({ awaitingIngestion: { id: 'legacy-policy-match' } });
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    const [finalizationQuery, ingestionQuery] = tx.quickBattleMatch.findFirst.mock.calls;
+    expect(finalizationQuery[0].where).toEqual(expect.objectContaining({
+      scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+      result: { is: null },
+    }));
+    expect(ingestionQuery[0].where.OR).toEqual([
+      { scoringPolicyVersion: { not: QUICK_BATTLE_SCORING_POLICY_VERSION } },
+      { result: { isNot: null } },
+    ]);
+    expect(ingestion).toBeDefined();
+    expect(tx.quickBattleWeeklySnapshot.create).not.toHaveBeenCalled();
   });
 
   it('routes a finalized but unprocessed eligible match through the existing ingestion worker before closure', async () => {

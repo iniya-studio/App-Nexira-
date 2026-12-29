@@ -76,12 +76,15 @@ function weeklyMatchExclusionReason(match: WeeklyMatch): WeeklyMatchExclusionRea
   ) return 'MATCH_NOT_ELIGIBLE';
 
   if (!match.completedAt) return 'MISSING_COMPLETION_TIME';
-  if (match.roundsTarget !== 10 || match.rounds.length !== 10) return 'INVALID_ROUND_COUNT';
-  if (!match.result) return 'MISSING_RESULT';
+  // Policy incompatibility is terminal even when no result exists: this match
+  // cannot be finalized under the approved weekly scoring contract.
   if (
     match.scoringPolicyVersion !== QUICK_BATTLE_SCORING_POLICY_VERSION ||
-    match.result.scoringPolicyVersion !== QUICK_BATTLE_SCORING_POLICY_VERSION
+    (match.result !== null &&
+      match.result.scoringPolicyVersion !== QUICK_BATTLE_SCORING_POLICY_VERSION)
   ) return 'SCORING_POLICY_MISMATCH';
+  if (match.roundsTarget !== 10 || match.rounds.length !== 10) return 'INVALID_ROUND_COUNT';
+  if (!match.result) return 'MISSING_RESULT';
 
   let totalPoints = 0;
   let correctAnswers = 0;
@@ -164,8 +167,10 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
         userId: { not: null },
         guestIdentityId: null,
         weeklyRankingEligibleAtStart: true,
-        scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
-        result: { isNot: null },
+        OR: [
+          { scoringPolicyVersion: { not: QUICK_BATTLE_SCORING_POLICY_VERSION } },
+          { result: { isNot: null } },
+        ],
         weeklyProcessedMatch: { is: null },
       },
       orderBy: { completedAt: 'asc' },

@@ -102,6 +102,21 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
           },
         });
 
+        const legacyPolicyMatch = await tx.quickBattleMatch.create({
+          data: {
+            userId: user.id,
+            status: QuickBattleStatus.COMPLETED,
+            language: 'en',
+            roundsTarget: 10,
+            currentRound: 10,
+            startedAt,
+            weeklyRankingEligibleAtStart: true,
+            eligibilityCheckedAt: startedAt,
+            completedAt,
+            scoringPolicyVersion: 'quick-battle-score-legacy-v0',
+          },
+        });
+
         const workerPrisma = {
           quickBattleMatch: tx.quickBattleMatch,
           $transaction: async (callback: (client: typeof tx) => Promise<boolean>) => callback(tx),
@@ -129,6 +144,17 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
         expect(persistedResult.totalPoints).toBe(1_036);
         expect(persistedResult.correctAnswers).toBe(6);
         expect(persistedResult.incorrectAnswers).toBe(4);
+
+        await expect(worker.runOnce(legacyPolicyMatch.id)).resolves.toBe(true);
+        const legacyPolicyProcessed = await tx.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({
+          where: { matchId: legacyPolicyMatch.id },
+        });
+        expect(legacyPolicyProcessed).toMatchObject({
+          matchId: legacyPolicyMatch.id,
+          userId: user.id,
+          disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
+          exclusionReason: 'SCORING_POLICY_MISMATCH',
+        });
 
         // A row created without disposition uses ACCEPTED, preserving the meaning
         // of pre-migration processed-match records and legacy insertion callers.

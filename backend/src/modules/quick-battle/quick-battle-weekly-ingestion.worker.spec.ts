@@ -72,6 +72,10 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
         userId: { not: null },
         guestIdentityId: null,
         weeklyProcessedMatch: { is: null },
+        OR: [
+          { scoringPolicyVersion: { not: QUICK_BATTLE_SCORING_POLICY_VERSION } },
+          { result: { isNot: null } },
+        ],
       }),
     }));
     expect(tx.quickBattleWeeklyEvent.upsert).toHaveBeenCalledWith(expect.objectContaining({
@@ -110,6 +114,33 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
     await expect(worker.runOnce()).resolves.toBe(true);
     expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
     expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects a scoring-policy mismatch even when no result exists so it can be durably excluded', async () => {
+    const { worker, prisma, tx, match } = setup();
+    match.scoringPolicyVersion = 'quick-battle-score-legacy-v0';
+    match.result = null;
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(prisma.quickBattleMatch.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        OR: [
+          { scoringPolicyVersion: { not: QUICK_BATTLE_SCORING_POLICY_VERSION } },
+          { result: { isNot: null } },
+        ],
+      }),
+    }));
+    expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledWith({
+      data: {
+        eventId: 'event-1',
+        matchId: 'match-1',
+        userId: 'user-1',
+        disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
+        exclusionReason: 'SCORING_POLICY_MISMATCH',
+      },
+    });
   });
 
   it('durably excludes an immutable result whose persisted summary does not reconcile', async () => {

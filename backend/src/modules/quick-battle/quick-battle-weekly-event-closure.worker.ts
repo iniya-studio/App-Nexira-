@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { Prisma, QuickBattleStatus, QuickBattleWeeklyEventStatus } from '@prisma/client';
+import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
@@ -117,14 +118,17 @@ export class QuickBattleWeeklyEventClosureWorker implements OnModuleInit, OnModu
         weeklyRankingEligibleAtStart: true,
         userId: { not: null },
         guestIdentityId: null,
-        scoringPolicyVersion: 'quick-battle-score-v1',
         weeklyProcessedMatch: { is: null },
       } as const;
 
       // A completed eligible match without a result is unresolved, not absent.
       // Release the boundary lock so the result finalizer can resolve it, then retry closure.
       const awaitingFinalization = await tx.quickBattleMatch.findFirst({
-        where: { ...matchWindow, result: { is: null } },
+        where: {
+          ...matchWindow,
+          scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+          result: { is: null },
+        },
         orderBy: { completedAt: 'asc' },
         select: { id: true },
       });
@@ -133,7 +137,13 @@ export class QuickBattleWeeklyEventClosureWorker implements OnModuleInit, OnModu
       // Results that exist but have not yet been consumed must pass through the same
       // validator/ingestion path as ordinary live processing before the event can freeze.
       const awaitingIngestion = await tx.quickBattleMatch.findFirst({
-        where: { ...matchWindow, result: { isNot: null } },
+        where: {
+          ...matchWindow,
+          OR: [
+            { scoringPolicyVersion: { not: QUICK_BATTLE_SCORING_POLICY_VERSION } },
+            { result: { isNot: null } },
+          ],
+        },
         orderBy: { completedAt: 'asc' },
         select: { id: true },
       });
