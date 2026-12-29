@@ -230,8 +230,8 @@ model User {
   receivedFriendRequests            FriendRequest[]                   @relation("FriendRequestRecipient")
   friendships                       Friendship[]                      @relation("FriendshipOwner")
   friendOf                          Friendship[]                      @relation("FriendshipFriend")
-  sentFriendBlocks                  FriendBlock[]                      @relation("FriendBlockOwner")
-  receivedFriendBlocks              FriendBlock[]                      @relation("FriendBlockTarget")
+  sentFriendBlocks                  FriendBlock[]                     @relation("FriendBlockOwner")
+  receivedFriendBlocks              FriendBlock[]                     @relation("FriendBlockTarget")
   notifications                     Notification[]
 
   @@index([status, createdAt])
