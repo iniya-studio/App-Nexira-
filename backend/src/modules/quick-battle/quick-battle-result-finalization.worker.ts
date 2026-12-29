@@ -48,6 +48,12 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
     if (!candidate) return false;
 
     return this.prisma.$transaction(async (tx) => {
+      // Serialize result creation with the weekly closer's exclusive boundary lock.
+      await tx.$queryRaw<Array<{ lockAcquired: string }>>`
+        SELECT pg_advisory_xact_lock_shared(
+          hashtext('nexira:quick-battle:weekly-event-boundary:v1')::bigint
+        )::text AS "lockAcquired"
+      `;
       await tx.$queryRaw`SELECT "id" FROM "QuickBattleMatch" WHERE "id" = ${candidate.id}::uuid FOR UPDATE`;
       const match = await tx.quickBattleMatch.findUnique({
         where: { id: candidate.id },
