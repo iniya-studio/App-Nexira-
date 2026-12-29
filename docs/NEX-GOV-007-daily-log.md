@@ -2656,3 +2656,25 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1676: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52508864227`
 - Android APK / Keystore #1163: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52509112354`
 - Backend CI #1677: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52509422448`
+
+### 2026-12-29 — ثبت زنجیره Backend CI #1683/#1684 و Android APK/Keystore #1165 برای GAP-SEC008-02
+
+**دامنه:** ثبت دقیق رابطه اجرای Android APK/Keystore #1165 با Backend CI #1683 و اجرای اصلاحی Backend CI #1684. این اجراها روی دو SHA متفاوت قرار دارند و نتیجه هر اجرا فقط به commit واقعی خودش نسبت داده می‌شود.
+
+- **Commit مبنای اجرای اولیه:** `5108aaa0b2659d3047aa8c26ad271f4065835af1` — `fix(prisma): align weekly ledger schema formatting`.
+- **Android APK / Keystore #1165:** Run ID `52531456610` روی commit `5108aaa0b2659d3047aa8c26ad271f4065835af1` با نتیجه `success`. هر دو Job موفق شدند:
+  - `Verify Android Keystore encrypted session storage` — Job ID `162525714749`.
+  - `Build and verify Android debug APK` — Job ID `162525715174`.
+  مراحل instrumentation و process-restart tests، frontend و match-engine tests، آماده‌سازی کلید امضای پایدار، build بسته Android، بررسی artifact و تأیید هویت امضای پایدار APK همگی موفق بودند.
+- **Backend CI #1683:** Run ID `52531207535` روی همان commit `5108aaa0b2659d3047aa8c26ad271f4065835af1` با نتیجه `failure`. مراحل Prisma formatting، schema validation، Prisma Client generation، اعمال migration روی PostgreSQL CI، آزمون ارتقای migration روی دیتابیس پُرشده و NestJS production build موفق شدند. شکست در مرحله unit و PostgreSQL integration tests بود؛ تست `does not consume an ineligible match` در فایل `quick-battle-weekly-ingestion.worker.spec.ts` انتظار `runOnce() = false` داشت، درحالی‌که Worker پس از تغییر قرارداد، رکورد EXCLUDED را به‌صورت پایدار ثبت کرده و `true` برمی‌گرداند. این شکست ناشی از قدیمی‌ماندن انتظار تست نسبت به رفتار جدید ثبت disposition بود؛ تست PostgreSQL مربوط به ثبت EXCLUDED در همان اجرا موفق بود.
+- **اصلاح تست:** commit `2f6cc2a357bfc8e458572c2ddf8fa806f5b383a4` — `test(quick-battle): expect durable exclusion for ineligible matches`. تغییر فقط در `quick-battle-weekly-ingestion.worker.spec.ts` انجام شد: انتظار تست برای مسابقه غیرواجد شرایط به ثبت `EXCLUDED` با علت `MATCH_NOT_ELIGIBLE` تغییر کرد و تصریح شد که چنین مسابقه‌ای نباید در جدول رتبه‌بندی وارد شود. منطق اجرایی Worker و Migration در این اصلاح تغییر نکردند.
+- **Backend CI #1684:** Run ID `52533071503` روی commit اصلاحی `2f6cc2a357bfc8e458572c2ddf8fa806f5b383a4` با نتیجه `success`. Job `Backend Quality Checks` — Job ID `162531262066` — تمام مراحل را موفق گذراند: Prisma formatting/validation/generate، اعمال migration روی PostgreSQL CI، آزمون ارتقای migration روی دیتابیس پُرشده، NestJS production build، unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose و محدودیت عمومی Caddy metrics و ساخت staging backend image.
+- **توضیح اختلاف SHA و عدم تعارض شواهد:** Android APK/Keystore #1165 و Backend CI #1683 هر دو دقیقاً روی commit `5108aaa0b2659d3047aa8c26ad271f4065835af1` اجرا شده‌اند؛ بنابراین APK و Keystore شماره 1165 برای همان source commit سبز هستند که Backend CI #1683 در آن شکست خورد. شکست #1683 به انتظار قدیمی یک تست واحد مربوط بود و اصلاح آن در commit بعدی `2f6cc2a357bfc8e458572c2ddf8fa806f5b383a4` انجام شد؛ Backend CI #1684 روی این SHA جدید سبز شد. در نتیجه #1684 تأیید Backend برای commit اصلاحی است و نباید نتیجه آن به SHA اجرای Android #1165 نسبت داده شود. همچنین #1165 به‌تنهایی commit اصلاحی #1684 را از نظر Android build/Keystore تأیید نمی‌کند؛ برای آن commit اجرای Android جداگانه لازم است.
+- **مرز شواهد:** #1165 ساخت و بررسی APK و آزمون‌های Android/Frontend تعریف‌شده در workflow را برای commit `5108aaa...` تأیید می‌کند. #1684 موفقیت Backend pipeline و تست‌های تعریف‌شده در CI را برای commit اصلاحی `2f6cc2a...` تأیید می‌کند. این اجراها به‌تنهایی پذیرش APK روی گوشی واقعی، runtime روی سرور مستقر یا تکمیل همه معیارهای GAP-SEC008-02 را اثبات نمی‌کنند.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند؛ این ثبت فقط زنجیره شواهد CI و APK/Keystore و نسبت دقیق هر اجرا به SHA خودش را مستند می‌کند. ریسک‌های طراحی disposition، از جمله تفکیک خطاهای داده‌ای terminal از وضعیت‌های موقت مانند نبودن نتیجه/زمان تکمیل، سازگاری exclusion با حساب‌های فاقد userId و معیارهای pending در Worker بستن رویداد، همچنان نیازمند بازبینی مستقل هستند.
+
+**منابع اجرایی GitHub Actions:**
+- Android APK / Keystore #1165: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52531456610`
+- Backend CI #1683: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52531207535`
+- Backend CI #1684: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52533071503`
+
