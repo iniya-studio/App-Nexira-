@@ -52,6 +52,7 @@ describe('QuickBattleWeeklyEventClosureWorker', () => {
       $queryRawUnsafe: jest.fn().mockResolvedValue([{ now }]),
       quickBattleWeeklyEvent: {
         findFirst: jest.fn().mockResolvedValue({ id: event.id }),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       $transaction: jest.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
     } as unknown as PrismaService;
@@ -110,6 +111,38 @@ describe('QuickBattleWeeklyEventClosureWorker', () => {
     (ingestion.runOnce as jest.Mock).mockResolvedValue(false);
     await expect(worker.runOnce()).resolves.toBe(true);
     expect(tx.quickBattleWeeklySnapshot.create).not.toHaveBeenCalled();
+  });
+
+  it('continues processing later due events when an earlier event remains CLOSING', async () => {
+    const { worker, prisma } = setup();
+    (prisma.quickBattleWeeklyEvent.findMany as jest.Mock).mockResolvedValue([
+      { id: 'event-blocked' },
+      { id: 'event-ready' },
+    ]);
+    const runOnce = jest.spyOn(worker, 'runOnce')
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+
+    await (worker as unknown as { poll: () => Promise<void> }).poll();
+
+    expect(runOnce).toHaveBeenNthCalledWith(1, 'event-blocked');
+    expect(runOnce).toHaveBeenNthCalledWith(2, 'event-ready');
+  });
+
+  it('continues the poll batch after one due event throws', async () => {
+    const { worker, prisma } = setup();
+    (prisma.quickBattleWeeklyEvent.findMany as jest.Mock).mockResolvedValue([
+      { id: 'event-error' },
+      { id: 'event-ready' },
+    ]);
+    const runOnce = jest.spyOn(worker, 'runOnce')
+      .mockRejectedValueOnce(new Error('event-specific failure'))
+      .mockResolvedValueOnce(true);
+
+    await (worker as unknown as { poll: () => Promise<void> }).poll();
+
+    expect(runOnce).toHaveBeenNthCalledWith(1, 'event-error');
+    expect(runOnce).toHaveBeenNthCalledWith(2, 'event-ready');
   });
 
   it('does nothing when no expired OPEN or CLOSING event exists', async () => {
