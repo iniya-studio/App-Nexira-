@@ -57,6 +57,12 @@ enum QuickBattleStatus {
   CANCELLED
 }
 
+enum QuickBattleWeeklyEventStatus {
+  OPEN
+  CLOSING
+  CLOSED
+}
+
 enum QuickBattleGenerationStatus {
   PENDING
   PROCESSING
@@ -210,6 +216,8 @@ model User {
   globalRanking           GlobalUserRanking?
   matchParticipants       MatchParticipant[]
   quickBattles            QuickBattleMatch[]
+  quickBattleWeeklyEntries QuickBattleWeeklyEntry[]
+  quickBattleWeeklyProcessedMatches QuickBattleWeeklyProcessedMatch[]
   hostedRooms             Room[]                   @relation("RoomHost")
   roomMemberships         RoomMember[]
   rankings                UserRanking[]
@@ -627,6 +635,8 @@ model QuickBattleMatch {
   generationJobs QuickBattleQuestionJob[]
   answers        QuickBattleAnswer[]
   result         QuickBattleResult?
+  weeklyEntry    QuickBattleWeeklyEntry?
+  weeklyProcessedMatch QuickBattleWeeklyProcessedMatch?
 
   @@index([status, createdAt])
   @@index([userId, status, createdAt])
@@ -713,6 +723,71 @@ model QuickBattleAnswer {
   @@unique([roundId, matchId])
   @@index([matchId, acceptedAt])
   @@index([judgeStatus, judgeAvailableAt])
+}
+
+model QuickBattleWeeklyEvent {
+  id               String                       @id @default(uuid()) @db.Uuid
+  startAt          DateTime                     @unique @db.Timestamptz(3)
+  endAt            DateTime                     @db.Timestamptz(3)
+  status           QuickBattleWeeklyEventStatus @default(OPEN)
+  policyVersion    String                       @default("quick-battle-weekly-v1") @db.VarChar(64)
+  closingStartedAt DateTime?                    @db.Timestamptz(3)
+  closedAt         DateTime?                    @db.Timestamptz(3)
+  createdAt        DateTime                     @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime                     @updatedAt @db.Timestamptz(3)
+
+  entries          QuickBattleWeeklyEntry[]
+  processedMatches QuickBattleWeeklyProcessedMatch[]
+  snapshot         QuickBattleWeeklySnapshot?
+
+  @@index([status, endAt])
+}
+
+model QuickBattleWeeklyEntry {
+  id             String   @id @default(uuid()) @db.Uuid
+  eventId        String   @db.Uuid
+  userId         String   @db.Uuid
+  bestMatchId    String   @unique @db.Uuid
+  totalPoints    Int
+  correctAnswers Int
+  totalElapsedMs Int
+  completedAt    DateTime @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  event     QuickBattleWeeklyEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  user      User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  bestMatch QuickBattleMatch       @relation(fields: [bestMatchId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, userId])
+  @@index([eventId, totalPoints, correctAnswers, totalElapsedMs, completedAt])
+}
+
+model QuickBattleWeeklyProcessedMatch {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventId     String   @db.Uuid
+  matchId     String   @unique @db.Uuid
+  userId      String   @db.Uuid
+  processedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  event QuickBattleWeeklyEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  match QuickBattleMatch       @relation(fields: [matchId], references: [id], onDelete: Restrict)
+  user  User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, matchId])
+  @@index([eventId, processedAt])
+  @@index([userId, eventId])
+}
+
+model QuickBattleWeeklySnapshot {
+  id            String   @id @default(uuid()) @db.Uuid
+  eventId       String   @unique @db.Uuid
+  standings     Json
+  winnerUserIds Json
+  entryCount    Int
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  event QuickBattleWeeklyEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
 }
 
 model QuickBattleResult {
