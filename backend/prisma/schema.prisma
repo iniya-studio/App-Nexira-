@@ -215,8 +215,8 @@ model User {
   xpTransactions          XPTransaction[]
   globalRanking           GlobalUserRanking?
   matchParticipants       MatchParticipant[]
-  quickBattles            QuickBattleMatch[]
-  quickBattleWeeklyEntries QuickBattleWeeklyEntry[]
+  quickBattles                      QuickBattleMatch[]
+  quickBattleWeeklyEntries          QuickBattleWeeklyEntry[]
   quickBattleWeeklyProcessedMatches QuickBattleWeeklyProcessedMatch[]
   hostedRooms             Room[]                   @relation("RoomHost")
   roomMemberships         RoomMember[]
@@ -629,13 +629,13 @@ model QuickBattleMatch {
   createdAt                    DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt                    DateTime          @updatedAt @db.Timestamptz(3)
 
-  user           User?                    @relation(fields: [userId], references: [id], onDelete: Restrict)
-  guestIdentity  GuestIdentity?           @relation(fields: [guestIdentityId], references: [id], onDelete: Restrict)
-  rounds         QuickBattleRound[]
-  generationJobs QuickBattleQuestionJob[]
-  answers        QuickBattleAnswer[]
-  result         QuickBattleResult?
-  weeklyEntry    QuickBattleWeeklyEntry?
+  user                 User?                            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  guestIdentity        GuestIdentity?                   @relation(fields: [guestIdentityId], references: [id], onDelete: Restrict)
+  rounds               QuickBattleRound[]
+  generationJobs       QuickBattleQuestionJob[]
+  answers              QuickBattleAnswer[]
+  result               QuickBattleResult?
+  weeklyEntry          QuickBattleWeeklyEntry?
   weeklyProcessedMatch QuickBattleWeeklyProcessedMatch?
 
   @@index([status, createdAt])
