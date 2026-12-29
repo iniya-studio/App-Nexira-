@@ -2678,3 +2678,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1683: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52531207535`
 - Backend CI #1684: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52533071503`
 
+### 2026-12-29 — ثبت اصلاح تطبیق نتیجه هفتگی Quick Battle و شواهد Backend CI #1686 / Android APK & Keystore #1167
+
+**دامنه:** ثبت اصلاح یکپارچگی داده در SEC-008 / GAP-SEC008-02 و زنجیره شواهد Backend و Android روی یک SHA مشترک.
+
+- **کامیت پیاده‌سازی:** `6a30ec3e098d5a5cba6a54c04d1c1ebce943c622` — `fix(quick-battle): reconcile weekly results against round scoring`.
+- **دامنه تغییر پیاده‌سازی:** فایل `quick-battle-weekly-ingestion.worker.ts` اکنون امتیاز هر راند را با تابع رسمی `calculateQuickBattleRoundScore` از داده‌های تصمیم داور، وضعیت پاسخ، زمان پاسخ و محدودیت زمانی سؤال دوباره محاسبه می‌کند؛ امتیاز ذخیره‌شده هر راند با مقدار محاسبه‌شده تطبیق داده می‌شود. تعداد پاسخ‌های صحیح، غلط و بدون پاسخ نیز مستقل از Result نهایی از خروجی راندها محاسبه و با خلاصه Result تطبیق داده می‌شود. ناسازگاری قطعی به‌عنوان `EXCLUDED` با علت `RESULT_SUMMARY_MISMATCH` ثبت می‌شود؛ Match و Result اصلی تغییر داده نمی‌شوند.
+- **تست‌ها در کامیت پیاده‌سازی:** تست واحد برای ناسازگاری تعداد پاسخ‌های صحیح/غلط افزوده شد؛ تست PostgreSQL integration نیز Result ناسازگار را در کنار داده‌های immutable می‌سازد و ثبت exclusion و عدم تغییر Result اصلی را بررسی می‌کند.
+- **کامیت تنظیم fixtureها:** `7c92f45e0a2676b2e8730d07e8ec453bdc579a7f` — `test(quick-battle): align weekly scoring fixtures`. fixtureهای تست با خروجی واقعی تابع رسمی scoring هم‌تراز شدند و importهای scoring در Worker یکپارچه شدند. این کامیت، HEAD فعلی `main` است.
+- **Backend CI #1686:** Run ID `52561508097` روی SHA `7c92f45e0a2676b2e8730d07e8ec453bdc579a7f` با نتیجه `success`. Job `Backend Quality Checks` — Job ID `162629654150` — با نتیجه موفق تکمیل شد و هیچ step شکست‌خورده‌ای گزارش نشد.
+- **Android APK / Keystore #1167:** Run ID `52563150718` روی همان SHA `7c92f45e0a2676b2e8730d07e8ec453bdc579a7f` با نتیجه `success`. هر دو Job موفق شدند:
+  - `Build and verify Android debug APK` — Job ID `162635406233`: تست‌های frontend و match-engine، آماده‌سازی کلید امضای پایدار، build بسته Android، بررسی artifact، تأیید هویت امضای پایدار و بارگذاری APK همگی موفق شدند.
+  - `Verify Android Keystore encrypted session storage` — Job ID `162635406634`: تست‌های instrumentation مربوط به Android Keystore و بازیابی Session پس از process restart موفق شدند.
+- **تطبیق SHA:** Backend CI #1686 و هر دو Job مربوط به Android APK/Keystore #1167 دقیقاً روی SHA یکسان `7c92f45e0a2676b2e8730d07e8ec453bdc579a7f` اجرا شده‌اند. بنابراین شواهد Backend و Android برای همین source commit هم‌تراز هستند.
+- **مرز شواهد:** این اجراها موفقیت pipeline و تست‌های تعریف‌شده در GitHub Actions را برای SHA فوق اثبات می‌کنند؛ به‌تنهایی پذیرش APK روی گوشی واقعی، رفتار runtime روی سرور مستقر یا تکمیل همه معیارهای GAP-SEC008-02 را اثبات نمی‌کنند.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند. اصلاح تطبیق امتیاز و شمارش پاسخ‌ها و شواهد CI/Android ثبت شدند؛ بررسی نهایی رفتار disposition در مرزهای transient/final، چرخه Event Closure، pending queryها و معیارهای پذیرش باقی است.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1686: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52561508097`
+- Android APK / Keystore #1167: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52563150718`
+
