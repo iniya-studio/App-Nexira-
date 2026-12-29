@@ -226,13 +226,41 @@ export class QuickBattleWeeklyEventClosureWorker implements OnModuleInit, OnModu
     this.polling = true;
     try {
       this.metrics?.markWorkerPoll('qb_weekly_closure', 'quick_battle');
-      for (let index = 0; index < MAX_EVENTS_PER_POLL; index += 1) {
-        if (!(await this.runOnce())) break;
+      const clock = await this.prisma.$queryRawUnsafe<Array<{ now: Date }>>(
+        'SELECT clock_timestamp() AS "now"',
+      );
+      const now = clock[0]?.now;
+      if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+        throw new Error('Database clock did not return a valid weekly-event poll timestamp');
+      }
+
+      const dueEvents = await this.prisma.quickBattleWeeklyEvent.findMany({
+        where: {
+          status: { in: [QuickBattleWeeklyEventStatus.OPEN, QuickBattleWeeklyEventStatus.CLOSING] },
+          endAt: { lte: now },
+        },
+        orderBy: { endAt: 'asc' },
+        take: MAX_EVENTS_PER_POLL,
+        select: { id: true },
+      });
+
+      // A blocked CLOSING event must not starve other due event windows.
+      // Isolate failures per event so one corrupt/stuck row cannot stop this poll batch.
+      for (const event of dueEvents) {
+        try {
+          await this.runOnce(event.id);
+        } catch (error) {
+          this.metrics?.recordWorkerPollError('qb_weekly_closure', 'quick_battle');
+          this.logger.error(
+            'Quick Battle weekly event closure failed for event ' + event.id,
+            error instanceof Error ? error.message : 'Unknown error',
+          );
+        }
       }
     } catch (error) {
       this.metrics?.recordWorkerPollError('qb_weekly_closure', 'quick_battle');
       this.logger.error(
-        'Quick Battle weekly event closure failed',
+        'Quick Battle weekly event closure poll failed',
         error instanceof Error ? error.message : 'Unknown error',
       );
     } finally {
