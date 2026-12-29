@@ -232,8 +232,6 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
     let matchId: string | undefined;
     let eventId: string | undefined;
     const questionIds: string[] = [];
-    const roundIds: string[] = [];
-    const answerIds: string[] = [];
     let releaseFinalizer = (): void => undefined;
     let finalizerPromise: Promise<boolean> | undefined;
     let closurePromise: Promise<boolean> | undefined;
@@ -291,9 +289,8 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
           select: { id: true },
         }),
       ));
-      roundIds.push(...rounds.map((round) => round.id));
 
-      const answers = await Promise.all(rounds.map((round, index) =>
+      await Promise.all(rounds.map((round, index) =>
         prisma.quickBattleAnswer.create({
           data: {
             matchId: match.id,
@@ -308,7 +305,6 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
           select: { id: true },
         }),
       ));
-      answerIds.push(...answers.map((answer) => answer.id));
 
       const event = await prisma.quickBattleWeeklyEvent.create({
         data: { startAt, endAt },
