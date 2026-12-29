@@ -63,8 +63,6 @@ function isValidWeeklyMatch(match: WeeklyMatch): boolean {
   ) return false;
 
   let totalPoints = 0;
-  let correctAnswers = 0;
-  let incorrectAnswers = 0;
   let noResponseCount = 0;
   for (let index = 0; index < match.rounds.length; index += 1) {
     const round = match.rounds[index];
@@ -82,8 +80,6 @@ function isValidWeeklyMatch(match: WeeklyMatch): boolean {
     totalPoints += round.answer.points as number;
     if (round.answer.status === AnswerStatus.NO_RESPONSE) noResponseCount += 1;
   }
-  correctAnswers = match.result.correctAnswers;
-  incorrectAnswers = match.result.incorrectAnswers;
 
   // The finalizer validates answer semantics; ingestion independently reconciles persisted counts and points.
   if (
