@@ -12,6 +12,7 @@ import { QuickBattleRoundPublicationWorker } from './quick-battle-round-publicat
 import { QuickBattleAnswerJudgeWorker } from './quick-battle-answer-judge.worker';
 import { QuickBattleRoundFinalizationWorker } from './quick-battle-round-finalization.worker';
 import { QuickBattleResultFinalizationWorker } from './quick-battle-result-finalization.worker';
+import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
 
 @Module({
   imports: [NotificationsModule],
@@ -24,6 +25,7 @@ import { QuickBattleResultFinalizationWorker } from './quick-battle-result-final
     QuickBattleAnswerJudgeWorker,
     QuickBattleRoundFinalizationWorker,
     QuickBattleResultFinalizationWorker,
+    QuickBattleWeeklyIngestionWorker,
     { provide: QUESTION_GENERATOR, useClass: OpenAiResponsesQuestionGeneratorAdapter },
     { provide: FREE_TEXT_ANSWER_JUDGE, useClass: OpenAiResponsesAnswerJudgeAdapter },
   ],
