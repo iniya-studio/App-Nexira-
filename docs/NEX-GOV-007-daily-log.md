@@ -2716,3 +2716,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1688: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52565020976`
 - Android APK / Keystore #1168: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52566138898`
 
+### 2026-12-29 — ثبت تست هم‌زمانی PostgreSQL برای Weekly Event Closure و شواهد Backend CI #1690 / Android APK & Keystore #1169
+
+**دامنه:** افزودن پوشش Integration برای رقابت هم‌زمان چند نمونه مستقل از Weekly Event Closure Worker در SEC-008 / GAP-SEC008-02؛ ثبت شواهد Backend و Android روی یک SHA مشترک.
+
+- **کامیت تست:** `2981935b413bfbf9661147f091b4ea3373d0f785` — `test(quick-battle): cover concurrent weekly event closure`.
+- **فایل افزوده‌شده:** `backend/src/modules/quick-battle/quick-battle-weekly-event-closure.integration.spec.ts`.
+- **سناریوی PostgreSQL integration:** دو نمونه مستقل از `QuickBattleWeeklyEventClosureWorker` به‌صورت هم‌زمان روی یک رویداد منقضی‌شده اجرا می‌شوند؛ مسابقه واجد شرایط است اما Result آن هنوز ثبت نشده است. آزمون تأیید می‌کند فقط یکی از Workerها رویداد را به `CLOSING` منتقل می‌کند و رویداد تا زمان نهایی‌شدن Result در همین وضعیت می‌ماند؛ در این مرحله Snapshot یا ProcessedMatch ساخته نمی‌شود.
+- **شاهد اجرای تست واقعی در Backend CI:** لاگ Job مربوط به Backend Quality Checks صریحاً اجرای فایل `quick-battle-weekly-event-closure.integration.spec.ts` را نشان می‌دهد. تست `serializes concurrent closure workers and leaves an unresolved event in CLOSING` با نتیجه موفق اجرا شد؛ `Test Suites: 1 passed, 1 total` و `Tests: 1 passed, 1 total`. تست واحد `quick-battle-weekly-event-closure.worker.spec.ts` نیز با ۸ تست موفق اجرا شد.
+- **Backend CI #1690:** Run ID `52599560803` روی SHA `2981935b413bfbf9661147f091b4ea3373d0f785` با نتیجه `success`. Job `Backend Quality Checks` — Job ID `162761632041` — و تمام stepها موفق شدند؛ از جمله Prisma formatting/validation/generate، migration روی PostgreSQL CI، populated-database migration upgrade، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose، محدودیت Caddy metrics و ساخت staging backend image.
+- **Android APK / Keystore #1169:** Run ID `52600762378` روی همان SHA `2981935b413bfbf9661147f091b4ea3373d0f785` با نتیجه `success`. هر دو Job موفق شدند:
+  - `Build and verify Android debug APK` — Job ID `162765754077`: تست‌های frontend و match-engine، آماده‌سازی کلید امضای پایدار، بررسی پیکربندی API، build بسته Android، بررسی APK artifact، تأیید هویت امضای پایدار و بارگذاری APK همگی موفق شدند.
+  - `Verify Android Keystore encrypted session storage` — Job ID `162765754509`: تست‌های instrumentation مربوط به Keystore و process restart موفق شدند.
+- **تطبیق SHA:** Backend CI #1690 و هر دو Job مربوط به Android APK/Keystore #1169 دقیقاً روی SHA یکسان `2981935b413bfbf9661147f091b4ea3373d0f785` اجرا شده‌اند.
+- **مرز شواهد:** این تست، رقابت هم‌زمان دو Worker و انتقال کنترل‌شده رویداد به `CLOSING` را در PostgreSQL CI پوشش می‌دهد؛ به‌تنهایی همه interleavingهای ممکن میان Closure، Ingestion و Result Finalizer، پذیرش APK روی گوشی واقعی یا رفتار runtime روی سرور مستقر را اثبات نمی‌کند.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند. این مرحله صرفاً پوشش تست هم‌زمانی و شواهد CI/Android را تکمیل می‌کند؛ بررسی عمیق‌تر مرزهای قفل و رقابت Closure/Finalizer/Ingestion، وضعیت‌های نهایی و معیارهای پذیرش باقی است.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1690: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52599560803`
+- Android APK / Keystore #1169: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52600762378`
+
