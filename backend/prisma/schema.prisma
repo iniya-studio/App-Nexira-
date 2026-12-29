@@ -204,35 +204,35 @@ model User {
   createdAt         DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
 
-  sessions                UserSession[]
-  credential              AccountCredential?
-  externalIdentities      ExternalIdentity[]
-  guestConversions        GuestIdentity[]          @relation("GuestConvertedUser")
-  guestConversionReplays  GuestConversionReplay[]
-  emailVerificationTokens EmailVerificationToken[]
-  passwordResetTokens     PasswordResetToken[]
-  progress                UserProgress?
-  xpTransactions          XPTransaction[]
-  globalRanking           GlobalUserRanking?
-  matchParticipants       MatchParticipant[]
+  sessions                          UserSession[]
+  credential                        AccountCredential?
+  externalIdentities                ExternalIdentity[]
+  guestConversions                  GuestIdentity[]                   @relation("GuestConvertedUser")
+  guestConversionReplays            GuestConversionReplay[]
+  emailVerificationTokens           EmailVerificationToken[]
+  passwordResetTokens               PasswordResetToken[]
+  progress                          UserProgress?
+  xpTransactions                    XPTransaction[]
+  globalRanking                     GlobalUserRanking?
+  matchParticipants                 MatchParticipant[]
   quickBattles                      QuickBattleMatch[]
   quickBattleWeeklyEntries          QuickBattleWeeklyEntry[]
   quickBattleWeeklyProcessedMatches QuickBattleWeeklyProcessedMatch[]
-  hostedRooms             Room[]                   @relation("RoomHost")
-  roomMemberships         RoomMember[]
-  rankings                UserRanking[]
-  rankingEvents           RankingTransaction[]
-  purchases               Purchase[]
-  inventoryItems          UserInventory[]
-  companionProfile        CompanionProfile?
-  matchmakingEntries      MatchmakingEntry[]
-  sentFriendRequests      FriendRequest[]          @relation("FriendRequestSender")
-  receivedFriendRequests  FriendRequest[]          @relation("FriendRequestRecipient")
-  friendships             Friendship[]             @relation("FriendshipOwner")
-  friendOf                Friendship[]             @relation("FriendshipFriend")
-  sentFriendBlocks        FriendBlock[]            @relation("FriendBlockOwner")
-  receivedFriendBlocks    FriendBlock[]            @relation("FriendBlockTarget")
-  notifications           Notification[]
+  hostedRooms                       Room[]                            @relation("RoomHost")
+  roomMemberships                   RoomMember[]
+  rankings                          UserRanking[]
+  rankingEvents                     RankingTransaction[]
+  purchases                         Purchase[]
+  inventoryItems                    UserInventory[]
+  companionProfile                  CompanionProfile?
+  matchmakingEntries                MatchmakingEntry[]
+  sentFriendRequests                FriendRequest[]                   @relation("FriendRequestSender")
+  receivedFriendRequests            FriendRequest[]                   @relation("FriendRequestRecipient")
+  friendships                       Friendship[]                      @relation("FriendshipOwner")
+  friendOf                          Friendship[]                      @relation("FriendshipFriend")
+  sentFriendBlocks                  FriendBlock[]                      @relation("FriendBlockOwner")
+  receivedFriendBlocks              FriendBlock[]                      @relation("FriendBlockTarget")
+  notifications                     Notification[]
 
   @@index([status, createdAt])
 }
