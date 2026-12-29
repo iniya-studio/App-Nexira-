@@ -4,10 +4,10 @@ type MetricsMode = '1vai' | 'quick_battle';
 type MetricsComponent =
   | 'question_generator' | 'ai_opponent' | 'ai_judge'
   | 'qb_question_generator' | 'qb_round_publisher' | 'qb_answer_judge'
-  | 'qb_round_finalizer' | 'qb_result_finalizer';
+  | 'qb_round_finalizer' | 'qb_result_finalizer' | 'qb_weekly_ingestion';
 type ProviderComponent = 'question_generator' | 'ai_opponent' | 'ai_judge';
 type Outcome = 'success' | 'error';
-type LifecycleEvent = 'match_voided' | 'result_finalized' | 'round_completed';
+type LifecycleEvent = 'match_voided' | 'result_finalized' | 'round_completed' | 'weekly_match_ingested';
 const PROVIDER_COMPONENTS: Record<MetricsMode, Array<'question_generator' | 'ai_opponent' | 'ai_judge'>> = {
   '1vai': ['question_generator', 'ai_opponent', 'ai_judge'],
   quick_battle: ['question_generator', 'ai_judge'],
@@ -16,10 +16,10 @@ const WORKER_COMPONENTS: Record<MetricsMode, MetricsComponent[]> = {
   '1vai': ['question_generator', 'ai_opponent', 'ai_judge'],
   quick_battle: [
     'qb_question_generator', 'qb_round_publisher', 'qb_answer_judge',
-    'qb_round_finalizer', 'qb_result_finalizer',
+    'qb_round_finalizer', 'qb_result_finalizer', 'qb_weekly_ingestion',
   ],
 };
-const LIFECYCLE_EVENTS: LifecycleEvent[] = ['match_voided', 'result_finalized', 'round_completed'];
+const LIFECYCLE_EVENTS: LifecycleEvent[] = ['match_voided', 'result_finalized', 'round_completed', 'weekly_match_ingested'];
 const BUCKETS_SECONDS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20];
 
 @Injectable()
