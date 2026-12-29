@@ -14,6 +14,7 @@ import { QuickBattleWeeklyEventClosureWorker } from './quick-battle-weekly-event
 
 const WEEKLY_BOUNDARY_LOCK = 'nexira:quick-battle:weekly-event-boundary:v1';
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const ROLLBACK_MARKER = 'ROLLBACK_WEEKLY_RESULT_FINALIZER_CONCURRENCY_FIXTURE';
 
 describe('Quick Battle weekly event closure / result finalizer PostgreSQL integration', () => {
   const prisma = new PrismaService();
