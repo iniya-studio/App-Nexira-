@@ -164,10 +164,9 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('does not consume an ineligible match', async () => {
+  it('durably excludes an ineligible match from weekly standings', async () => {
     const { worker, tx } = setup();
     (tx.quickBattleMatch.findUnique as jest.Mock).mockResolvedValue({
-      ...((await Promise.resolve({})) as object),
       id: 'match-1',
       userId: 'user-1',
       guestIdentityId: null,
@@ -181,8 +180,18 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       rounds: [],
       weeklyProcessedMatch: null,
     });
-    await expect(worker.runOnce()).resolves.toBe(false);
-    expect(tx.quickBattleWeeklyEvent.upsert).not.toHaveBeenCalled();
-    expect(tx.quickBattleWeeklyProcessedMatch.create).not.toHaveBeenCalled();
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledWith({
+      data: {
+        eventId: 'event-1',
+        matchId: 'match-1',
+        userId: 'user-1',
+        disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
+        exclusionReason: 'MATCH_NOT_ELIGIBLE',
+      },
+    });
   });
 });
