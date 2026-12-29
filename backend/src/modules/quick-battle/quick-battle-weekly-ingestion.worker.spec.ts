@@ -19,7 +19,7 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
         judgeStatus: JudgeStatus.COMPLETED,
         decision: index < 7 ? JudgeDecision.CORRECT : JudgeDecision.INCORRECT,
         elapsedMs: 1200 + index,
-        points: index < 7 ? 148 : 0,
+        points: index < 7 ? (index === 0 ? 148 : 147) : 0,
       },
     }));
     const match = {
@@ -34,7 +34,7 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       roundsTarget: 10,
       result: {
         scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
-        totalPoints: 1036,
+        totalPoints: 1030,
         correctAnswers: 7,
         incorrectAnswers: 3,
         noResponseCount: 0,
@@ -82,7 +82,7 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       where: { eventId_userId: { eventId: 'event-1', userId: 'user-1' } },
       create: expect.objectContaining({
         bestMatchId: 'match-1',
-        totalPoints: 1036,
+        totalPoints: 1030,
         correctAnswers: 7,
         totalElapsedMs: 12045,
         completedAt,

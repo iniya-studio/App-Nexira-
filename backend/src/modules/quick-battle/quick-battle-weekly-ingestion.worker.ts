@@ -1,9 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { AnswerStatus, JudgeDecision, JudgeStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
-import { calculateQuickBattleRoundScore, QuickBattleScoringIntegrityError } from './quick-battle-scoring.policy';
+import { calculateQuickBattleRoundScore, QUICK_BATTLE_SCORING_POLICY_VERSION, QuickBattleScoringIntegrityError } from './quick-battle-scoring.policy';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
-import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
 
 const POLL_INTERVAL_MS = 1500;
 const MAX_MATCHES_PER_POLL = 20;
