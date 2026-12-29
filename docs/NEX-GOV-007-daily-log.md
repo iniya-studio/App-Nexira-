@@ -2698,3 +2698,21 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1686: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52561508097`
 - Android APK / Keystore #1167: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52563150718`
 
+### 2026-12-29 — ثبت اصلاح مسیر Scoring Policy نامعتبر در Event Closure و شواهد Backend CI #1688 / Android APK & Keystore #1168
+
+**دامنه:** ثبت اصلاح مسیر شناسایی و کنارگذاری مسابقه‌های دارای Scoring Policy پشتیبانی‌نشده در SEC-008 / GAP-SEC008-02 و تطبیق شواهد Backend و Android روی یک SHA مشترک.
+
+- **کامیت پیاده‌سازی:** `7f225ff3bee3514bc91cf9d75a19ab447ae02f5e`. اصلاح candidate selection در Weekly Ingestion و Event Closure برای جلوگیری از حذف بی‌صدای مسابقه‌های دارای Scoring Policy نامعتبر از مسیر ingestion/closure.
+- **کامیت تست:** `5f673e89bd03df76de64e5fa8d661d7f583a8766` — `test(quick-battle): verify unsupported scoring policy closure path`. تست‌ها تأیید می‌کنند که Scoring Policy پشتیبانی‌نشده حتی بدون Result به Ingestion می‌رسد و با disposition برابر `EXCLUDED` و علت `SCORING_POLICY_MISMATCH` در ledger ثبت می‌شود؛ در مقابل، مسابقه با policy فعلی و Result مفقود در مسیر انتظار برای Finalizer باقی می‌ماند. تست Event Closure نیز تفکیک `awaitingFinalization` و `awaitingIngestion` را پوشش می‌دهد. تست PostgreSQL integration مسیر ثبت پایدار exclusion برای legacy policy بدون Result را بررسی می‌کند.
+- **Backend CI #1688:** Run ID `52565020976` روی SHA `5f673e89bd03df76de64e5fa8d661d7f583a8766` با نتیجه `success`. Job `Backend Quality Checks` — Job ID `162642040066` — موفق شد. Prisma formatting، schema validation و Client generation، اعمال migration روی PostgreSQL CI، آزمون ارتقای migration روی دیتابیس پُرشده، NestJS production build، unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose، محدودیت عمومی Caddy metrics و ساخت staging backend image همگی موفق بودند.
+- **Android APK / Keystore #1168:** Run ID `52566138898` روی همان SHA `5f673e89bd03df76de64e5fa8d661d7f583a8766` با نتیجه `success`. هر دو Job موفق شدند:
+  - `Verify Android Keystore encrypted session storage` — Job ID `162645813537`: تست‌های instrumentation مربوط به Keystore و process-restart موفق شدند.
+  - `Build and verify Android debug APK` — Job ID `162645814153`: تست‌های frontend و match-engine، آماده‌سازی کلید امضای پایدار، بررسی پیکربندی build، ساخت web app و Android package، بررسی APK artifact، تأیید هویت امضای پایدار و بارگذاری APK همگی موفق شدند.
+- **تطبیق SHA:** Backend CI #1688 و هر دو Job مربوط به Android APK/Keystore #1168 دقیقاً روی SHA یکسان `5f673e89bd03df76de64e5fa8d661d7f583a8766` اجرا شده‌اند. بررسی GitHub Actions، status نهایی `success` و تکمیل موفق همه Jobها و stepهای مربوط را تأیید کرد.
+- **مرز شواهد:** این اجراها موفقیت pipeline و تست‌های تعریف‌شده در GitHub Actions را برای SHA فوق اثبات می‌کنند؛ به‌تنهایی پذیرش APK روی گوشی واقعی، رفتار runtime روی سرور مستقر یا تکمیل همه معیارهای GAP-SEC008-02 را اثبات نمی‌کنند.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند. اصلاح مسیر Scoring Policy نامعتبر و شواهد CI/Android ثبت شدند؛ بازبینی مستقل semantics مربوط به dispositionهای transient/final، چرخه Event Closure و concurrency، pending queryها و معیارهای پذیرش همچنان لازم است.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1688: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52565020976`
+- Android APK / Keystore #1168: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52566138898`
+
