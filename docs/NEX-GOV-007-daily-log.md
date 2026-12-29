@@ -2773,3 +2773,22 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منبع اجرایی GitHub Actions:**
 - Backend CI #1695: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52605412291`
 
+### 2026-12-29 — ثبت مسیر Result Finalization معتبر در رقابت با Event Closure و شواهد Backend CI #1699
+
+**دامنه:** تکمیل پوشش PostgreSQL برای مسیر موفق Result Finalizer در رقابت با قفل انحصاری Event Closure؛ تغییرات صرفاً تستی هستند و کد عملیاتی Workerها و Schema تغییر نکرده‌اند.
+
+- **کامیت افزودن سناریو:** `d73c72ca6bc54b6734ad23f6fcd20541c5b2f291` — `test(quick-battle): cover valid result finalizer closure race`.
+- **کامیت تکمیل fixture:** `5ce61f309e2b40f92a51a79ff773dffde14fdca3` — تعریف marker مشخص برای Rollback کنترل‌شده‌ی تراکنش Result Finalizer.
+- **کامیت پاک‌سازی fixture:** `98a231b445786df0bb6aa21454d35811f3d68dec` — حذف آرایه‌های tracking بلااستفاده از تست؛ بدون تغییر رفتار سناریو.
+- **فایل توسعه‌یافته:** `backend/src/modules/quick-battle/quick-battle-weekly-event-closure-finalizer.integration.spec.ts`.
+- **سناریوی Result معتبر:** یک Match با ۱۰ راند تکمیل‌شده و ۱۰ پاسخ صحیح معتبر در PostgreSQL ساخته می‌شود. Result Finalizer واقعی امتیاز هر پاسخ را محاسبه و Result را داخل تراکنش ایجاد می‌کند. تست، Result و امتیازهای ثبت‌شده‌ی داخل همان تراکنش را بررسی می‌کند؛ مجموع امتیاز باید مثبت و حداکثر ۱۵۰۰ و تعداد پاسخ صحیح ۱۰ باشد. پیش از Commit، تراکنش عمداً Rollback می‌شود. در همین فاصله Event Closure درخواست قفل انحصاری داده و در `pg_locks` منتظر می‌ماند. پس از Rollback، Closure باید Match را همچنان تکمیل‌شده و بدون Result ببیند، رویداد را در CLOSING نگه دارد و از ساخت Snapshot خودداری کند.
+- **سناریوی Finalizer نامعتبر:** تست قبلی همان فایل نیز حفظ شد؛ Finalizer یک Match ناقص را به `VOIDED` منتقل می‌کند و Closure با وجود یک Match حل‌نشده‌ی دیگر، رویداد را نمی‌بندد.
+- **نتیجه تست PostgreSQL در CI:** فایل Integration با `Test Suites: 1 passed, 1 total` و `Tests: 2 passed, 2 total` موفق شد. سناریوی Match ناقص در 57ms و سناریوی Result معتبر در 58ms اجرا شدند. در سناریوی دوم، Result و امتیازها داخل تراکنش بررسی و سپس Rollback شدند؛ هیچ Result یا امتیاز ماندگاری در fixture باقی نماند.
+- **Backend CI #1699:** Run ID `52607630930` روی SHA `98a231b445786df0bb6aa21454d35811f3d68dec` با نتیجه `success`. Job `Backend Quality Checks` — Job ID `162789590638` — و تمام stepها موفق شدند: Prisma formatting/validation/generate، migration روی PostgreSQL CI، populated-database migration upgrade، NestJS production build، تمام unit و PostgreSQL integration tests، ESLint، staging Compose، محدودیت Caddy metrics و ساخت staging backend image.
+- **Android APK / Keystore:** برای SHA فوق اجرای Android در فهرست Workflow Runs ثبت نشد. تغییرات صرفاً تست Backend هستند و هیچ فایل Android/Frontend یا کد اجرایی محصول تغییر نکرده است؛ بنابراین هیچ نتیجه Android برای این SHA ادعا نمی‌شود.
+- **مرز شواهد:** این تست، محاسبه و ایجاد Result معتبر درون تراکنش و انتظار Closure پشت آن را اثبات می‌کند؛ اما چون تراکنش عمداً Rollback شده، Commit پایدار Result و سپس ingestion و بسته‌شدن نهایی رویداد در همین سناریو اثبات نشده است.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند. پوشش PostgreSQL برای رقابت Closure/Closure، Closure/Result Finalizer در مسیر VOIDED، Closure/Result Finalizer در مسیر Result معتبرِ داخل تراکنش، و Closure/Ingestion همراه با Rollback ثبت شده است. بررسی Commit موفق Result و سپس ingestion/closure، مسیر retry خطاهای transient و معیارهای پذیرش نهایی باقی است.
+
+**منبع اجرایی GitHub Actions:**
+- Backend CI #1699: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52607630930`
+
