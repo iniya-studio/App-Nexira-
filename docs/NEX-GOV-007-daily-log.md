@@ -2619,3 +2619,21 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **مرز شواهد:** CI #1660 صحت اجرای pipeline روی commit مستندات را تأیید می‌کند؛ آزمون runtime روی سرور مستقر را اثبات نمی‌کند.
 - **وضعیت GAP-SEC008-02:** باز؛ پیاده‌سازی snapshot صلاحیت شروع با CI #1659 و #1660 تأیید شده است. مدل و چرخه رویداد هفتگی هنوز باقی است.
 - **گام بعدی:** ادامه ممیزی و پیاده‌سازی persistence و چرخه بستن رویداد هفتگی Quick Battle.
+
+
+### 2026-12-29 — ثبت شواهد Backend CI #1673/#1674 و Android APK/Keystore #1162
+
+**دامنه:** ثبت شواهد اجرای مربوط به پیاده‌سازی Weekly Quick Battle Ingestion در SEC-008 / GAP-SEC008-02. این رکورد صرفاً تاریخچه اجرا و نتیجه CI را ثبت می‌کند و به‌معنای بستن GAP نیست.
+
+- **Commit اصلاحی:** `537347894bcbe098c65ce628cc01e6b40edb3e9a` — `fix(quick-battle): remove unused weekly ingestion locals`.
+- **Backend CI #1673:** Run ID `52474867327` روی commit `81a5ca7f016db0b07f823bb687195d3dd6ec968e` با نتیجه `failure`. مراحل Prisma، migration، build تولیدی NestJS و unit/PostgreSQL integration tests موفق بودند؛ مرحله ESLint شکست خورد. لاگ واقعی ESLint دو خطای `@typescript-eslint/no-unused-vars` را در `quick-battle-weekly-ingestion.worker.ts` نشان می‌دهد: متغیرهای `correctAnswers` در خط 85 و `incorrectAnswers` در خط 86 مقداردهی شده‌اند اما استفاده نشده‌اند. مراحل بعدی به‌دلیل شکست ESLint اجرا نشدند.
+- **اصلاح ثبت‌شده در commit:** دو متغیر بلااستفاده حذف شدند؛ پیام commit و diff عنوان‌شده نشان می‌دهد اصلاح محدود به حذف localهای بلااستفاده بوده است. هیچ تغییر منطقی در رفتار Worker در پیام/دامنه این اصلاح ادعا نمی‌شود.
+- **Backend CI #1674:** Run ID `52477637318` روی commit اصلاحی `537347894bcbe098c65ce628cc01e6b40edb3e9a` با نتیجه `success`. Job `Backend Quality Checks`، شامل Prisma formatting/validation/generate، اعمال migration و آزمون ارتقای دیتابیس پُرشده، NestJS production build، unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose و محدودیت Caddy metrics و ساخت staging backend image همگی موفق شدند.
+- **Android APK / Keystore #1162:** Run ID `52486201716` با نتیجه `success`. هر دو Job موفق شدند: `Verify Android Keystore encrypted session storage` (Job ID `162372726337`) و `Build and verify Android debug APK` (Job ID `162372726855`). مراحل instrumentation و process-restart tests، frontend/match-engine tests، آماده‌سازی کلید امضای پایدار، build بسته Android، بررسی artifact و تأیید هویت امضای پایدار APK موفق بودند.
+- **مرز شواهد:** نتیجه Backend CI #1674 و Android #1162 اجرای موفق workflowهای ثبت‌شده در GitHub Actions را روی commit اصلاحی تأیید می‌کند. این شواهد به‌تنهایی پذیرش روی گوشی واقعی، صحت runtime روی سرور مستقر یا تکمیل همه معیارهای GAP-SEC008-02 را اثبات نمی‌کنند.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند؛ این رکورد فقط شواهد CI و APK/Keystore را تکمیل می‌کند. بستن GAP منوط به تکمیل همه اجزای دامنه و معیارهای پذیرش ثبت‌شده در همین دفتر است.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1673: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52474867327`
+- Backend CI #1674: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52477637318`
+- Android APK / Keystore #1162: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52486201716`
