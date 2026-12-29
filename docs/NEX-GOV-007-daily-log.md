@@ -2637,3 +2637,22 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1673: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52474867327`
 - Backend CI #1674: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52477637318`
 - Android APK / Keystore #1162: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52486201716`
+
+
+### 2026-12-29 — ثبت زنجیره CI #1676/#1677 و Android APK/Keystore #1163 برای GAP-SEC008-02
+
+**دامنه:** ثبت یک زنجیره اصلاح و اعتبارسنجی برای Worker بستن رویداد هفتگی Quick Battle. این سه اجرای مرتبط روی دو commit متفاوت انجام شده‌اند؛ نتیجه هر اجرا به SHA خودش نسبت داده می‌شود و نباید به‌عنوان اجرای هم‌commit گزارش شود.
+
+- **پیاده‌سازی Worker بستن رویداد:** commit `e340256e747329be73449bede1dd5666792df7a5` — `feat(quick-battle): add durable weekly event closure worker`.
+- **Backend CI #1676:** Run ID `52508864227` روی همان commit `e340256e747329be73449bede1dd5666792df7a5` با نتیجه `failure`. Prisma formatting، schema validation، Prisma Client generation، اعمال migrations و آزمون ارتقای migration روی دیتابیس پُرشده موفق شدند. مرحله NestJS production build به‌علت سه خطای TypeScript متوقف شد: `weekly_event_closed` در نوع `LifecycleEvent` تعریف نشده بود؛ `qb_weekly_closure` در نوع `MetricsComponent` تعریف نشده بود و در دو محل استفاده از metrics باعث TS2345 شد. مراحل unit/PostgreSQL integration tests و مراحل بعدی این اجرا به‌علت شکست build اجرا نشدند.
+- **Android APK / Keystore #1163:** Run ID `52509112354` روی commit `e340256e747329be73449bede1dd5666792df7a5` با نتیجه `success`. هر دو Job موفق شدند: `Verify Android Keystore encrypted session storage` (Job ID `162450058053`) و `Build and verify Android debug APK` (Job ID `162450058940`). instrumentation و process-restart tests، frontend/match-engine tests، آماده‌سازی کلید امضای پایدار، build بسته Android، بررسی artifact و تأیید هویت امضای APK موفق شدند.
+- **اصلاح metrics:** commit `0290cbe670d5f2635620ad227f68a0368b5d2adc` — `fix(observability): register weekly closure metrics`. مؤلفه `qb_weekly_closure` به مجموعه مؤلفه‌های مجاز Worker و رویداد `weekly_event_closed` به مجموعه رویدادهای lifecycle مجاز اضافه شد؛ تست Metrics نیز برای heartbeat و lifecycle event جدید گسترش یافت.
+- **Backend CI #1677:** Run ID `52509422448` روی commit اصلاحی `0290cbe670d5f2635620ad227f68a0368b5d2adc` با نتیجه `success`. Job `Backend Quality Checks` (Job ID `162451130046`) تمام مراحل را با موفقیت گذراند: Prisma formatting/validation/generate، اعمال migrations و آزمون ارتقای دیتابیس پُرشده، NestJS production build، unit و PostgreSQL integration tests، ESLint، اعتبارسنجی Staging Compose و محدودیت عمومی Caddy metrics و ساخت staging backend image.
+- **رابطه commitها و اجراها:** Android #1163 و Backend CI #1676 هر دو روی commit `e340256e747329be73449bede1dd5666792df7a5` اجرا شده‌اند؛ بنابراین APK/Keystore #1163 روی همان source commit سبز است که Backend CI #1676 در آن شکست خورد. Backend CI #1677 اجرای اصلاح‌شده روی commit بعدی `0290cbe670d5f2635620ad227f68a0368b5d2adc` است. در نتیجه زنجیره از نظر زمانی و هدف اعتبارسنجی مرتبط است، اما #1163 نباید به commit اصلاحی #1677 نسبت داده شود.
+- **مرز شواهد:** #1163 ساخت و بررسی APK و آزمون‌های Android/Frontend تعریف‌شده در workflow را برای commit `e340256...` تأیید می‌کند. #1677 موفقیت Backend pipeline و تست‌های تعریف‌شده در CI را برای commit اصلاحی `0290cbe...` تأیید می‌کند. هیچ‌یک به‌تنهایی پذیرش APK روی گوشی واقعی، runtime روی سرور مستقر، یا تکمیل همه معیارهای GAP-SEC008-02 را اثبات نمی‌کنند.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند. این ثبت صرفاً زنجیره شواهد CI و APK/Keystore و نسبت دقیق هر اجرا به commit خودش را مستند می‌کند؛ آزمون‌های PostgreSQL اختصاصی چرخه closure و رقابت هم‌زمان، بررسی starvation و رفتارهای مرزی، API جدول/جایگاه شخصی و پذیرش runtime همچنان باید جداگانه بررسی و تکمیل شوند.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1676: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52508864227`
+- Android APK / Keystore #1163: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52509112354`
+- Backend CI #1677: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52509422448`
