@@ -2736,3 +2736,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1690: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52599560803`
 - Android APK / Keystore #1169: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52600762378`
 
+### 2026-12-29 — ثبت آزمون PostgreSQL برای ترتیب قفل Event Closure و Result Finalizer و شواهد Backend CI #1692 / Android #1170
+
+**دامنه:** افزودن تست Integration برای اثبات ترتیب قفل اشتراکی Result Finalizer در برابر قفل انحصاری Weekly Event Closure در SEC-008 / GAP-SEC008-02؛ بدون تغییر کد عملیاتی Workerها یا Schema.
+
+- **کامیت تست:** `50903fcb01d36eac521e4428360e180c7c84ab82` — `test(quick-battle): cover closure and result finalizer lock ordering`.
+- **فایل افزوده‌شده:** `backend/src/modules/quick-battle/quick-battle-weekly-event-closure-finalizer.integration.spec.ts`.
+- **روش آزمون:** روی PostgreSQL واقعی، تراکنش مستقل ابتدا قفل سطری Match را نگه می‌دارد. Result Finalizer قفل advisory اشتراکی مرز هفتگی را می‌گیرد و پشت قفل سطری منتظر می‌ماند. تست با خواندن `pg_locks` وجود قفل اشتراکیِ گرفته‌شده را تأیید می‌کند؛ سپس Event Closure اجرا می‌شود و درخواست قفل advisory انحصاریِ منتظر نیز در `pg_locks` مشاهده می‌شود. در زمان انتظار، رویداد باید همچنان OPEN بماند. پس از آزادشدن قفل سطری، Finalizer یک Match ناقص را به‌صورت معتبر VOIDED می‌کند؛ Closure بعد از دریافت قفل انحصاری، رویداد را به CLOSING می‌برد اما به‌دلیل وجود Match واجد شرایطِ دیگری که هنوز Result ندارد، Snapshot نمی‌سازد و رویداد را نمی‌بندد.
+- **نتیجه تست جدید در PostgreSQL CI:** تست `keeps closure behind an in-flight result finalizer and leaves another unresolved match pending` با نتیجه موفق اجرا شد؛ `Test Suites: 1 passed, 1 total` و `Tests: 1 passed, 1 total`. زمان اجرای خود تست در لاگ CI برابر 87ms ثبت شد.
+- **Backend CI #1692:** Run ID `52603117166` روی SHA `50903fcb01d36eac521e4428360e180c7c84ab82` با نتیجه `success`. Job `Backend Quality Checks` — Job ID `162774031812` — و تمام stepها موفق شدند: Prisma formatting/validation/generate، migration روی PostgreSQL CI، populated-database migration upgrade، NestJS production build، تمام unit و PostgreSQL integration tests، ESLint، staging Compose، محدودیت Caddy metrics و ساخت staging backend image.
+- **Android APK / Keystore #1170:** Run ID `52604323470` روی همان SHA `50903fcb01d36eac521e4428360e180c7c84ab82` با نتیجه `success`. هر دو Job موفق شدند:
+  - `Build and verify Android debug APK` — Job ID `162778047097`: تست‌های frontend و match-engine، آماده‌سازی کلید امضای پایدار، بررسی پیکربندی API، ساخت بسته Android، بررسی APK artifact، تأیید هویت امضای پایدار و بارگذاری APK همگی موفق شدند.
+  - `Verify Android Keystore encrypted session storage` — Job ID `162778046639`: تست‌های instrumentation مربوط به Keystore و process restart موفق شدند.
+- **تطبیق SHA:** Backend CI #1692 و هر دو Job مربوط به Android APK/Keystore #1170 دقیقاً روی SHA یکسان `50903fcb01d36eac521e4428360e180c7c84ab82` اجرا شده‌اند.
+- **مرز شواهد:** آزمون، ترتیب قفل advisory و انتظار Closure پشت یک تراکنش واقعی Result Finalizer را در PostgreSQL CI نشان می‌دهد. سناریوی Finalizer در این تست، کنارگذاری فنی یک Match ناقص و انتقال آن به VOIDED است؛ این تست به‌تنهایی همه interleavingهای ممکن با Result نهایی معتبر، Ingestion، پذیرش APK روی گوشی واقعی یا رفتار runtime روی سرور مستقر را اثبات نمی‌کند.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند. این مرحله فقط پوشش ترتیب قفل Closure/Finalizer و شواهد CI/Android را اضافه می‌کند؛ بررسی رقابت مستقل Ingestion/Closure، مسیرهای نتیجه نهایی معتبر و معیارهای پذیرش باقی است.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1692: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52603117166`
+- Android APK / Keystore #1170: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52604323470`
+
