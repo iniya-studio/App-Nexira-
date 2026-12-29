@@ -2756,3 +2756,20 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1692: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52603117166`
 - Android APK / Keystore #1170: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52604323470`
 
+### 2026-12-29 — ثبت آزمون PostgreSQL برای رقابت Weekly Ingestion و Event Closure و شواهد Backend CI #1695
+
+**دامنه:** افزودن تست Integration برای اثبات ترتیب قفل اشتراکی Weekly Ingestion در برابر قفل انحصاری Event Closure و رفتار امن در Rollback؛ بدون تغییر کد عملیاتی Workerها یا Schema.
+
+- **کامیت تست:** `20ccde482a80a043a2c2f0aa4b14ca5d2bd3a195` — `test(quick-battle): cover closure and ingestion lock ordering`.
+- **کامیت اصلاح تست:** `237bcff60085a826b450d656d5bd5d0f9a2d7ec8` — `test(quick-battle): remove unused ingestion fixture value`. این کامیت فقط متغیر بلااستفاده‌ی fixture را حذف کرد؛ رفتار تست یا محصول را تغییر نداد.
+- **فایل افزوده‌شده:** `backend/src/modules/quick-battle/quick-battle-weekly-event-closure-ingestion.integration.spec.ts`.
+- **روش آزمون:** یک Match تکمیل‌شده با Scoring Policy پشتیبانی‌نشده در PostgreSQL ساخته می‌شود. Weekly Ingestion واقعی، پس از گرفتن قفل advisory اشتراکی و قفل Match، رکورد `EXCLUDED / SCORING_POLICY_MISMATCH` را داخل تراکنش می‌نویسد. تست وجود رکورد و علت کنارگذاری را از داخل همان تراکنش تأیید می‌کند، اما Commit را متوقف می‌کند. سپس Event Closure اجرا می‌شود و درخواست قفل advisory انحصاریِ منتظر در `pg_locks` مشاهده می‌شود؛ رویداد تا زمان پایان تراکنش Ingestion باید OPEN بماند. تراکنش Ingestion عمداً Rollback می‌شود؛ پس از آزادشدن قفل، Closure ادامه می‌دهد، Match را همچنان منتظر Ingestion می‌بیند و رویداد را فقط به CLOSING می‌برد، بدون ساخت Ledger پایدار، Entry یا Snapshot.
+- **نتیجه تست جدید در PostgreSQL CI:** تست `keeps closure behind an in-flight ingestion transaction and does not freeze a rolled-back ledger write` با نتیجه موفق اجرا شد؛ `Test Suites: 1 passed, 1 total` و `Tests: 1 passed, 1 total`. زمان اجرای خود تست در لاگ CI برابر 71ms ثبت شد. لاگ همچنین هشدارهای مورد انتظار `SCORING_POLICY_MISMATCH` و باقی‌ماندن رویداد در `CLOSING` را نشان می‌دهد.
+- **Backend CI #1695:** Run ID `52605412291` روی SHA `237bcff60085a826b450d656d5bd5d0f9a2d7ec8` با نتیجه `success`. Job `Backend Quality Checks` — Job ID `162781759877` — و تمام stepها موفق شدند: Prisma formatting/validation/generate، migration روی PostgreSQL CI، populated-database migration upgrade، NestJS production build، تمام unit و PostgreSQL integration tests، ESLint، staging Compose، محدودیت Caddy metrics و ساخت staging backend image.
+- **Android APK / Keystore:** برای SHA فوق هیچ اجرای Android در فهرست Workflow Runs ثبت نشد. این تغییر صرفاً تست Backend و اصلاح fixture همان تست است و فایل‌های Android/Frontend را تغییر نمی‌دهد؛ بنابراین شواهد این مرحله بر Backend CI و PostgreSQL integration متمرکز است و هیچ نتیجه Android برای این SHA ادعا نمی‌شود.
+- **مرز شواهد:** آزمون نشان می‌دهد Closure پشت تراکنش واقعی Ingestion منتظر می‌ماند و پس از Rollback، رکورد ناتمام را پردازش‌شده فرض نمی‌کند. این سناریو Rollback را پوشش می‌دهد؛ Commit موفق Ingestion در حضور Closure به‌صورت هم‌زمان در این تست بررسی نشده و باید همراه با شواهد موجود Ledger و مسیر retry تفسیر شود.
+- **وضعیت GAP-SEC008-02:** باز می‌ماند. اکنون تست‌های PostgreSQL مستقل برای رقابت Closure/Closure، Closure/Result Finalizer و Closure/Ingestion اضافه شده‌اند؛ بررسی interleavingهای بیشتر، Result Finalizer موفق با Result معتبر، مسیر retry پس از خطاهای transient و معیارهای پذیرش باقی است.
+
+**منبع اجرایی GitHub Actions:**
+- Backend CI #1695: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52605412291`
+
