@@ -8,6 +8,7 @@ import { OpenAiResponsesAnswerJudgeAdapter } from '../match/openai-responses-ans
 import { QuickBattleController } from './quick-battle.controller';
 import { QuickBattleQuestionGenerationWorker } from './quick-battle-question-generation.worker';
 import { QuickBattleService } from './quick-battle.service';
+import { QuickBattleWeeklyReadService } from './quick-battle-weekly-read.service';
 import { QuickBattleRoundPublicationWorker } from './quick-battle-round-publication.worker';
 import { QuickBattleAnswerJudgeWorker } from './quick-battle-answer-judge.worker';
 import { QuickBattleRoundFinalizationWorker } from './quick-battle-round-finalization.worker';
@@ -20,6 +21,7 @@ import { QuickBattleWeeklyEventClosureWorker } from './quick-battle-weekly-event
   controllers: [QuickBattleController],
   providers: [
     QuickBattleService,
+    QuickBattleWeeklyReadService,
     MatchRateLimitService,
     QuickBattleQuestionGenerationWorker,
     QuickBattleRoundPublicationWorker,
