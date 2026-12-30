@@ -43,7 +43,7 @@ describe('Quick Battle worker PostgreSQL connection recovery', () => {
     }
 
     const terminated = await adminPrisma.$queryRaw<Array<{ terminated: boolean }>>`
-      SELECT pg_terminate_backend(${pid}) AS terminated
+      SELECT pg_terminate_backend(CAST(${pid} AS integer)) AS terminated
     `;
     if (terminated[0]?.terminated !== true) {
       throw new Error('PostgreSQL did not terminate the dedicated Quick Battle worker session');
