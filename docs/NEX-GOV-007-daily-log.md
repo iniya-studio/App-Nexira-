@@ -2943,3 +2943,19 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1740: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52807526380`
 - Android APK / Keystore #1175: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52808955480`
+
+
+### 2026-12-30 — ثبت Backend CI #1743 و آزمون هم‌زمانی Weekly Ingestion
+
+**دامنه:** ثبت شواهد اصلاح تست Integration هم‌زمانی چند Match برای یک کاربر در GAP-SEC008-02؛ این رکورد نتیجه‌ی ناموفق CI #1742 را به‌عنوان موفقیت بازنویسی نمی‌کند.
+
+- **Backend CI #1742:** Run ID `52811795189`، SHA `63967409c2a30d4e2c3da79252a2033996743c9d`، نتیجه **failure**. علت واقعی از لاگ: پاک‌سازی fixture در `finally` تلاش می‌کرد رکورد `QuickBattleWeeklyProcessedMatch` را حذف کند، در حالی که Ledger طبق قرارداد immutable و append-only است. این اجرا شاهد موفقیت محسوب نمی‌شود.
+- **اصلاح:** در commit `ceb56f3c8d573d012d6c15aa55edc3bb548f8109`، پاک‌سازی تست به‌گونه‌ای اصلاح شد که اگر Ledger غیرقابل‌حذف ثبت شده باشد، گراف fixture در PostgreSQL موقت CI حفظ شود؛ حذف Ledger یا تضعیف قید تغییرناپذیری انجام نشد. اگر Ledger ثبت نشده باشد، پاک‌سازی معمول fixture اجرا می‌شود.
+- **Backend CI #1743:** Run ID `52813773339`، Job `Backend Quality Checks`، Job ID `163481894601`، SHA `ceb56f3c8d573d012d6c15aa55edc3bb548f8109`، نتیجه **success**. تمام مراحل Job موفق شدند؛ شامل Prisma formatting/validation/generation، Migrationهای PostgreSQL، populated-database migration upgrade، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، Staging Compose، Caddy metrics restriction و ساخت staging backend image.
+- **تست اختصاصی هم‌زمانی:** فایل `quick-battle-weekly-ingestion.integration.spec.ts` با `2 passed, 2 total`. تست جدید `converges concurrent matches for one user to the best single result without touching standard XP or Ranking` موفق شد؛ سه Worker هم‌زمان برای Matchهای یک کاربر اجرا شدند و نتیجه‌ی نهایی به بهترین Match واحد همگرا شد، بدون تغییر XP و Ranking استاندارد. تست موجود عدم تغییر Match/Result immutable هنگام ثبت disposition استثنا را نیز با موفقیت گذراند.
+- **مرز شواهد:** #1743 رفتار هم‌زمانی و جداسازی از XP/Ranking را در PostgreSQL CI تأیید می‌کند؛ پذیرش runtime پس از استقرار یا آزمون اختلال در محیط عملیاتی را اثبات نمی‌کند. برای این تغییر Backend-only، اجرای مجدد Android APK/Keystore لازم تشخیص داده نشد.
+- **وضعیت GAP-SEC008-02:** همچنان **OPEN**؛ این شاهد بخشی از ماتریس معیارهای پذیرش را تقویت می‌کند و به‌تنهایی مجوز بستن GAP نیست. آزمون‌های وابسته به Backend مستقرشده و پذیرش عملیاتی تا فراهم‌شدن زیرساخت خارجی در وضعیت **WAITING — External Infrastructure / Provider Dependency** باقی می‌مانند.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1742 (ناموفق؛ صرفاً سابقه‌ی علت و اصلاح): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52811795189`
+- Backend CI #1743 (موفق): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52813773339`
