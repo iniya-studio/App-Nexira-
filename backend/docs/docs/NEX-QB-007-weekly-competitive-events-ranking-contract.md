@@ -129,7 +129,16 @@ At minimum, the read contract must support:
 
 A user with no eligible valid match in a week has no entry/rank in that event. This must not affect any other event or any 1v1/1vAI ranking.
 
-API route names, pagination, privacy/display fields, and client UI wiring are implementation details to be specified after the persistence/read service is audited. This contract does not claim that a live API or UI currently exists.
+The backend read API is implemented with the following routes:
+
+- `GET /quick-battles/weekly/current?limit=25&offset=0` — current UTC event, lifecycle state, and paginated ordered standings. The maximum page size is 100. If the current event row does not yet exist, the read service creates it with an idempotent upsert keyed by its UTC Monday `startAt`.
+- `GET /quick-battles/weekly/me` — the authenticated user's own current-event entry, competition rank and retained best-match summary; returns an explicit `entry: null` when the user has no entry.
+- `GET /quick-battles/weekly/history?limit=25&offset=0` — paginated closed-event summaries and podium winner identities.
+- `GET /quick-battles/weekly/history/:eventId?limit=25&offset=0` — paginated standings from that event's immutable closed snapshot; non-closed or unknown events are not returned.
+
+All routes are protected by the existing `AccessTokenGuard` and accept registered `USER` principals only; guest principals are rejected. Display data is limited to username and display name; account email is not exposed. The closed-event routes read the persisted snapshot rather than recalculating standings from live entries. Invalid pagination values fall back to the documented defaults; page size is capped at 100.
+
+Client UI wiring, including the three Ranking tabs, remains a separate integration task and is tracked under GAP-SEC008-03. This contract update documents backend route behavior only; it does not claim UI completion.
 
 ## 10. Required verification
 
