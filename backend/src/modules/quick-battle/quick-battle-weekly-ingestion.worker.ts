@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { AnswerStatus, JudgeDecision, JudgeStatus, QuickBattleStatus, QuickBattleWeeklyMatchDisposition } from '@prisma/client';
 import { calculateQuickBattleRoundScore, QUICK_BATTLE_SCORING_POLICY_VERSION, QuickBattleScoringIntegrityError } from './quick-battle-scoring.policy';
-import { PrismaService } from '../../prisma/prisma.service';
+import { isPrismaConnectionError, PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 
 const POLL_INTERVAL_MS = 1500;
@@ -299,6 +299,19 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
     });
   }
 
+  private async recoverDatabaseConnection(error: unknown): Promise<void> {
+    if (!isPrismaConnectionError(error) || typeof this.prisma.recoverConnection !== 'function') return;
+    try {
+      await this.prisma.recoverConnection();
+      this.logger.warn('Quick Battle weekly ingestion PostgreSQL connection pool recovered; the next poll will retry');
+    } catch (recoveryError) {
+      this.logger.error(
+        'Quick Battle weekly ingestion PostgreSQL connection recovery failed',
+        recoveryError instanceof Error ? recoveryError.message : 'Unknown error',
+      );
+    }
+  }
+
   private async poll(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
@@ -311,6 +324,7 @@ export class QuickBattleWeeklyIngestionWorker implements OnModuleInit, OnModuleD
       this.metrics?.recordWorkerPollError('qb_weekly_ingestion', 'quick_battle');
       this.logger.error('Quick Battle weekly ingestion failed',
         error instanceof Error ? error.message : 'Unknown error');
+      await this.recoverDatabaseConnection(error);
     } finally {
       this.polling = false;
     }
