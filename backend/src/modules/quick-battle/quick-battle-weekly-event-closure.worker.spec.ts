@@ -186,6 +186,23 @@ describe('QuickBattleWeeklyEventClosureWorker', () => {
     expect(runOnce).toHaveBeenNthCalledWith(2, 'event-ready');
   });
 
+  it('recovers on the next poll after a transient database clock failure', async () => {
+    const { worker, prisma } = setup();
+    (prisma.$queryRawUnsafe as jest.Mock)
+      .mockRejectedValueOnce(new Error('temporary database connection failure'))
+      .mockResolvedValueOnce([{ now }]);
+    (prisma.quickBattleWeeklyEvent.findMany as jest.Mock).mockResolvedValue([{ id: event.id }]);
+    const runOnce = jest.spyOn(worker, 'runOnce').mockResolvedValue(true);
+    const poll = (worker as unknown as { poll: () => Promise<void> }).poll;
+
+    await poll();
+    expect(runOnce).not.toHaveBeenCalled();
+
+    await poll();
+    expect(runOnce).toHaveBeenCalledTimes(1);
+    expect(runOnce).toHaveBeenCalledWith(event.id);
+  });
+
   it('does nothing when no expired OPEN or CLOSING event exists', async () => {
     const { worker, prisma } = setup();
     (prisma.quickBattleWeeklyEvent.findFirst as jest.Mock).mockResolvedValue(null);
