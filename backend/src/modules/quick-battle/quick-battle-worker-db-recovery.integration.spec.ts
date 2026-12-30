@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { QuickBattleResultFinalizationWorker } from './quick-battle-result-finalization.worker';
@@ -9,7 +9,7 @@ describe('Quick Battle worker PostgreSQL connection recovery', () => {
   const adminPrisma = new PrismaService();
   const connectionUrl = new URL(process.env.DATABASE_URL as string);
   connectionUrl.searchParams.set('connection_limit', '1');
-  const workerPrisma = new PrismaClient({
+  const workerPrisma = new PrismaService({
     datasources: { db: { url: connectionUrl.toString() } },
   });
 
