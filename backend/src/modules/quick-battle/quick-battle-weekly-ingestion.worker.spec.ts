@@ -103,6 +103,117 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
     });
   });
 
+  it('assigns a completion one millisecond before Monday 00:00 UTC to the closing week', async () => {
+    const { worker, tx, match } = setup();
+    match.completedAt = new Date('2027-01-03T23:59:59.999Z');
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(tx.quickBattleWeeklyEvent.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { startAt: new Date('2026-12-28T00:00:00.000Z') },
+      create: {
+        startAt: new Date('2026-12-28T00:00:00.000Z'),
+        endAt: new Date('2027-01-04T00:00:00.000Z'),
+      },
+    }));
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('assigns a completion exactly at Monday 00:00 UTC to the next half-open event', async () => {
+    const { worker, tx, match } = setup();
+    const boundary = new Date('2027-01-04T00:00:00.000Z');
+    match.completedAt = boundary;
+    tx.quickBattleWeeklyEvent.upsert.mockResolvedValue({
+      id: 'event-next-week',
+      status: 'OPEN',
+      endAt: new Date('2027-01-11T00:00:00.000Z'),
+    });
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(tx.quickBattleWeeklyEvent.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { startAt: boundary },
+      create: {
+        startAt: boundary,
+        endAt: new Date('2027-01-11T00:00:00.000Z'),
+      },
+    }));
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ eventId: 'event-next-week' }),
+    }));
+  });
+
+  it('includes the persisted NO_RESPONSE elapsed time in the ten-round comparison total', async () => {
+    const { worker, tx, match } = setup();
+    const unanswered = match.rounds[9].answer!;
+    unanswered.status = AnswerStatus.NO_RESPONSE;
+    unanswered.judgeStatus = JudgeStatus.NOT_REQUIRED;
+    unanswered.decision = null;
+    unanswered.elapsedMs = 30_000;
+    unanswered.points = 0;
+    match.result!.incorrectAnswers = 2;
+    match.result!.noResponseCount = 1;
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(tx.quickBattleWeeklyEntry.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({
+        totalElapsedMs: 40_836,
+        correctAnswers: 7,
+      }),
+    }));
+  });
+
+  it.each([
+    {
+      criterion: 'total score',
+      existingEntry: {
+        totalPoints: 1_029, correctAnswers: 10, totalElapsedMs: 1,
+        completedAt: new Date('2026-12-28T00:00:00.000Z'),
+      },
+    },
+    {
+      criterion: 'correct-answer count after an equal score',
+      existingEntry: {
+        totalPoints: 1_030, correctAnswers: 6, totalElapsedMs: 1,
+        completedAt: new Date('2026-12-28T00:00:00.000Z'),
+      },
+    },
+    {
+      criterion: 'elapsed time after equal score and accuracy',
+      existingEntry: {
+        totalPoints: 1_030, correctAnswers: 7, totalElapsedMs: 12_046,
+        completedAt: new Date('2026-12-28T00:00:00.000Z'),
+      },
+    },
+    {
+      criterion: 'earlier match completion after the first three values tie',
+      existingEntry: {
+        totalPoints: 1_030, correctAnswers: 7, totalElapsedMs: 12_045,
+        completedAt: new Date('2026-12-30T12:00:00.000Z'),
+      },
+    },
+  ])('replaces the retained best match when the incoming result wins on $criterion', async ({ existingEntry }) => {
+    const { worker, tx } = setup(existingEntry);
+    await expect(worker.runOnce()).resolves.toBe(true);
+    expect(tx.quickBattleWeeklyEntry.upsert).toHaveBeenCalledTimes(1);
+    expect(tx.quickBattleWeeklyEntry.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      update: expect.objectContaining({ bestMatchId: 'match-1' }),
+    }));
+  });
+
+  it('retains the existing representative when all four comparison values are exactly equal', async () => {
+    const { worker, tx } = setup({
+      totalPoints: 1_030,
+      correctAnswers: 7,
+      totalElapsedMs: 12_045,
+      completedAt,
+    });
+    await expect(worker.runOnce()).resolves.toBe(true);
+    expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
+    expect(tx.quickBattleWeeklyProcessedMatch.create).toHaveBeenCalledTimes(1);
+  });
+
   it('does not replace a better retained match but still records the candidate as processed', async () => {
     const betterEntry = {
       totalPoints: 1100,
