@@ -139,6 +139,22 @@ describe('QuickBattleResultFinalizationWorker', () => {
     expect(tx.quickBattleResult.create).not.toHaveBeenCalled();
   });
 
+  it('recovers on the next poll after a transient database failure', async () => {
+    const { worker, prisma, tx } = setup();
+    (prisma.quickBattleMatch.findFirst as jest.Mock)
+      .mockRejectedValueOnce(new Error('temporary database connection failure'))
+      .mockResolvedValueOnce({ id: 'match-1' })
+      .mockResolvedValueOnce(null);
+
+    const poll = (worker as unknown as { poll: () => Promise<void> }).poll;
+    await poll();
+    expect(tx.quickBattleResult.create).not.toHaveBeenCalled();
+
+    await poll();
+    expect(tx.quickBattleResult.create).toHaveBeenCalledTimes(1);
+    expect(tx.quickBattleAnswer.updateMany).toHaveBeenCalledTimes(10);
+  });
+
   it('does not select a match that has no approved scoring policy', async () => {
     const { worker, prisma } = setup();
     (prisma.quickBattleMatch.findFirst as jest.Mock).mockResolvedValue(null);
