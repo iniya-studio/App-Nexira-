@@ -1,6 +1,6 @@
 # NEX-QB-007 — Weekly Competitive Events & Ranking Contract
 
-Status: Product policy approved; implementation in progress — weekly event persistence, ingestion, and closure are implemented; independent read APIs are pending
+Status: Product policy approved; weekly event persistence, ingestion, closure, and independent backend read APIs are implemented; acceptance evidence and runtime operational validation remain in progress
 Target ref: `main`
 Prerequisites: NEX-QB-003 Stage 4, NEX-QB-004 scoring/result, and NEX-QB-006 registered-account eligibility
 
