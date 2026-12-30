@@ -453,6 +453,79 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
         }),
       ]));
       expect(snapshot.winnerUserIds).toEqual([user.id]);
+
+      // A CLOSED event must remain immutable at the PostgreSQL boundary, not
+      // merely because the worker happens to skip it on a later poll.
+      const snapshotBeforeReplay = {
+        standings: snapshot.standings,
+        winnerUserIds: snapshot.winnerUserIds,
+        entryCount: snapshot.entryCount,
+      };
+      const entryBeforeReplay = await prisma.quickBattleWeeklyEntry.findUniqueOrThrow({
+        where: { eventId_userId: { eventId: event.id, userId: user.id } },
+      });
+      const ledgerBeforeReplay = await prisma.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({
+        where: { matchId: match.id },
+      });
+
+      await expect(closure.runOnce(event.id)).resolves.toBe(false);
+      await expect(prisma.quickBattleWeeklySnapshot.update({
+        where: { eventId: event.id },
+        data: { entryCount: snapshot.entryCount + 1 },
+      })).rejects.toThrow('Quick Battle weekly snapshots are immutable');
+      await expect(prisma.quickBattleWeeklySnapshot.delete({
+        where: { eventId: event.id },
+      })).rejects.toThrow('Quick Battle weekly snapshots are immutable');
+      await expect(prisma.quickBattleWeeklyEntry.update({
+        where: { eventId_userId: { eventId: event.id, userId: user.id } },
+        data: { totalPoints: committedResult.totalPoints + 1 },
+      })).rejects.toThrow('Closed Quick Battle weekly entries are immutable');
+      await expect(prisma.quickBattleWeeklyEntry.delete({
+        where: { eventId_userId: { eventId: event.id, userId: user.id } },
+      })).rejects.toThrow('Closed Quick Battle weekly entries are immutable');
+      await expect(prisma.quickBattleWeeklyEvent.update({
+        where: { id: event.id },
+        data: { closedAt: new Date((closedEvent.closedAt as Date).getTime() + 1) },
+      })).rejects.toThrow('Closed Quick Battle weekly events are immutable');
+
+      // Close a distinct later week, then prove it cannot rewrite this event's
+      // retained standings, winners, entry or processed-match disposition.
+      const laterStartAt = new Date(startAt.getTime() + WEEK_MS);
+      const laterEvent = await prisma.quickBattleWeeklyEvent.create({
+        data: {
+          startAt: laterStartAt,
+          endAt: new Date(laterStartAt.getTime() + WEEK_MS),
+        },
+        select: { id: true },
+      });
+      await expect(closure.runOnce(laterEvent.id)).resolves.toBe(true);
+      const [snapshotAfterLaterEvent, eventAfterReplay, entryAfterReplay, ledgerAfterReplay, laterSnapshot] =
+        await Promise.all([
+          prisma.quickBattleWeeklySnapshot.findUniqueOrThrow({ where: { eventId: event.id } }),
+          prisma.quickBattleWeeklyEvent.findUniqueOrThrow({ where: { id: event.id } }),
+          prisma.quickBattleWeeklyEntry.findUniqueOrThrow({
+            where: { eventId_userId: { eventId: event.id, userId: user.id } },
+          }),
+          prisma.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({ where: { matchId: match.id } }),
+          prisma.quickBattleWeeklySnapshot.findUniqueOrThrow({ where: { eventId: laterEvent.id } }),
+        ]);
+
+      expect(snapshotAfterLaterEvent).toMatchObject(snapshotBeforeReplay);
+      expect(eventAfterReplay.status).toBe(QuickBattleWeeklyEventStatus.CLOSED);
+      expect(eventAfterReplay.closedAt).toEqual(closedEvent.closedAt);
+      expect(entryAfterReplay).toMatchObject({
+        totalPoints: entryBeforeReplay.totalPoints,
+        correctAnswers: entryBeforeReplay.correctAnswers,
+        totalElapsedMs: entryBeforeReplay.totalElapsedMs,
+        bestMatchId: entryBeforeReplay.bestMatchId,
+      });
+      expect(ledgerAfterReplay).toMatchObject({
+        disposition: ledgerBeforeReplay.disposition,
+        exclusionReason: ledgerBeforeReplay.exclusionReason,
+      });
+      expect(laterSnapshot.entryCount).toBe(0);
+      expect(laterSnapshot.standings).toEqual([]);
+      expect(laterSnapshot.winnerUserIds).toEqual([]);
     } finally {
       releaseFinalizer();
       await Promise.allSettled([
