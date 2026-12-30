@@ -2979,3 +2979,19 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1745 (شکست کامپایل fixture): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52817353399`
 - Backend CI #1746 (شکست unique constraint در PostgreSQL): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52819402003`
 - Backend CI #1747 (موفق): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52822920192`
+
+
+### 2026-12-30 — ثبت شواهد Backend CI #1749 و آزمون تغییرناپذیری Weekly Event پس از Closure
+
+**دامنه:** افزودن و اجرای آزمون PostgreSQL برای اثبات محافظت دیتابیس از Snapshot، Entry و Event پس از بسته‌شدن Weekly Event؛ در چارچوب GAP-SEC008-02.
+
+- **Commit آزمون:** `b2fd7ea94d7414c99fc9b961111511de46bbd221` — `test(quick-battle): verify weekly snapshot immutability after closure`. تغییر فقط در فایل `backend/src/modules/quick-battle/quick-battle-weekly-event-closure-finalizer.integration.spec.ts` انجام شد؛ منطق تولیدی و Migrationها تغییر نکردند.
+- **بازخوانی main:** فایل پس از commit دوباره از `main` خوانده شد؛ وجود assertionهای مربوط به رد UPDATE/DELETE روی Snapshot، رد UPDATE/DELETE روی Entry بسته‌شده، رد تغییر Event بسته‌شده، عدم انجام مجدد Closure برای Event بسته و حفظ Snapshot قبلی پس از بستن هفته‌ی بعد تأیید شد.
+- **Backend CI #1749:** Run ID `52827457093`، Job `Backend Quality Checks`، Job ID `163528496386`، SHA `b2fd7ea94d7414c99fc9b961111511de46bbd221`، رویداد `push`، نتیجه **success**. هر 20 مرحله‌ی گزارش‌شده‌ی Job موفق شدند؛ شامل Prisma format/validate/generate، Migrationهای PostgreSQL، populated-database migration upgrade، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، Staging Compose، Caddy metrics restriction و ساخت staging backend image.
+- **شاهد مستقیم PostgreSQL:** فایل `quick-battle-weekly-event-closure-finalizer.integration.spec.ts` با `2 passed, 2 total` اجرا شد. لاگ PostgreSQL خطاهای مورد انتظار Triggerها را برای UPDATE و DELETE روی Snapshot، UPDATE و DELETE روی Entry بسته‌شده و UPDATE روی Event بسته‌شده ثبت کرد؛ Job نهایی موفق شد. آزمون همچنین اجرای مجدد Closure و عدم تغییر داده‌های Event بسته‌شده پس از پردازش هفته‌ی بعد را بررسی می‌کند.
+- **تست‌های مرتبط دیگر در همان CI:** `quick-battle-worker-db-recovery.integration.spec.ts` با `3 passed, 3 total`؛ `quick-battle-weekly-event-closure-ingestion.integration.spec.ts` با `1 passed, 1 total`؛ `quick-battle-weekly-event-closure-round-finalizer.integration.spec.ts` با `1 passed, 1 total`؛ `quick-battle-weekly-event-closure.integration.spec.ts` با `1 passed, 1 total`؛ و `quick-battle-weekly-event-closure.worker.spec.ts` با `10 passed, 10 total`.
+- **مرز شواهد:** #1749 تضمین‌های تغییرناپذیری پس از Closure را در PostgreSQL CI تأیید می‌کند؛ این اجرا به‌تنهایی پذیرش عملیاتی روی Backend مستقرشده، آزمون اختلال طولانی در محیط واقعی یا پذیرش گوشی را اثبات نمی‌کند. تغییر Backend-only بود و اجرای مجدد Android APK/Keystore لازم تشخیص داده نشد.
+- **وضعیت GAP-SEC008-02:** همچنان **OPEN**؛ این شاهد بخش مشخصی از ماتریس پذیرش را تکمیل می‌کند، اما به‌تنهایی مجوز بستن GAP نیست. موارد وابسته به Backend مستقرشده تا فراهم‌شدن زیرساخت خارجی در وضعیت **WAITING — External Infrastructure / Provider Dependency** باقی می‌مانند.
+
+**منبع اجرایی GitHub Actions:**
+- Backend CI #1749 (موفق): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52827457093`
