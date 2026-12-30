@@ -77,6 +77,23 @@ describe('Quick Battle worker PostgreSQL connection recovery', () => {
     await verifyNextPollRecovers(worker, metrics);
   }, 20_000);
 
+  it('recovers the Weekly Ingestion poll after PostgreSQL terminates its pooled connection', async () => {
+    const metrics = createMetrics();
+    const worker = new QuickBattleWeeklyIngestionWorker(
+      workerPrisma as unknown as PrismaService,
+      metrics,
+    );
+    // Exercise the real poll/recovery path without consuming or mutating a
+    // potentially eligible match from the shared integration database.
+    jest.spyOn(worker, 'runOnce').mockImplementation(async () => {
+      await workerPrisma.$queryRaw<Array<{ value: number }>>`SELECT 1 AS value`;
+      return false;
+    });
+
+    await terminateWorkerPoolConnection();
+    await verifyNextPollRecovers(worker, metrics);
+  }, 20_000);
+
   it('recovers the Weekly Event Closure poll after PostgreSQL terminates its pooled connection', async () => {
     const metrics = createMetrics();
     const ingestion = new QuickBattleWeeklyIngestionWorker(workerPrisma as unknown as PrismaService);
