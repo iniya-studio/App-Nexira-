@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrincipalType, Prisma, QuickBattleWeeklyEventStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
@@ -25,26 +25,37 @@ function pageValue(raw: string | undefined, fallback: number, maximum: number): 
 }
 
 function asStandings(value: Prisma.JsonValue): WeeklyStanding[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is Prisma.JsonObject => (
-    typeof item === 'object' && item !== null && !Array.isArray(item)
-  )).map((item) => ({
-    rank: Number(item.rank),
-    userId: String(item.userId),
-    bestMatchId: String(item.bestMatchId),
-    totalPoints: Number(item.totalPoints),
-    correctAnswers: Number(item.correctAnswers),
-    accuracyPercent: Number(item.accuracyPercent),
-    totalElapsedMs: Number(item.totalElapsedMs),
-    completedAt: String(item.completedAt),
-  })).filter((item) => (
-    Number.isSafeInteger(item.rank) && item.rank > 0 &&
-    item.userId.length > 0 && item.bestMatchId.length > 0 &&
-    Number.isSafeInteger(item.totalPoints) &&
-    Number.isSafeInteger(item.correctAnswers) &&
-    Number.isSafeInteger(item.totalElapsedMs) &&
-    Number.isFinite(Date.parse(item.completedAt))
-  ));
+  if (!Array.isArray(value)) {
+    throw new Error('Closed weekly event snapshot standings are not an array');
+  }
+  return value.map((raw, index) => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      throw new Error('Closed weekly event snapshot contains an invalid standing at index ' + index);
+    }
+    const item = raw as Prisma.JsonObject;
+    const standing: WeeklyStanding = {
+      rank: typeof item.rank === 'number' ? item.rank : Number.NaN,
+      userId: typeof item.userId === 'string' ? item.userId : '',
+      bestMatchId: typeof item.bestMatchId === 'string' ? item.bestMatchId : '',
+      totalPoints: typeof item.totalPoints === 'number' ? item.totalPoints : Number.NaN,
+      correctAnswers: typeof item.correctAnswers === 'number' ? item.correctAnswers : Number.NaN,
+      accuracyPercent: typeof item.accuracyPercent === 'number' ? item.accuracyPercent : Number.NaN,
+      totalElapsedMs: typeof item.totalElapsedMs === 'number' ? item.totalElapsedMs : Number.NaN,
+      completedAt: typeof item.completedAt === 'string' ? item.completedAt : '',
+    };
+    if (
+      !Number.isSafeInteger(standing.rank) || standing.rank < 1 ||
+      !standing.userId || !standing.bestMatchId ||
+      !Number.isSafeInteger(standing.totalPoints) ||
+      !Number.isSafeInteger(standing.correctAnswers) ||
+      !Number.isSafeInteger(standing.accuracyPercent) ||
+      !Number.isSafeInteger(standing.totalElapsedMs) ||
+      !Number.isFinite(Date.parse(standing.completedAt))
+    ) {
+      throw new Error('Closed weekly event snapshot contains malformed standing data at index ' + index);
+    }
+    return standing;
+  });
 }
 
 @Injectable()
@@ -75,7 +86,8 @@ export class QuickBattleWeeklyReadService {
         where: { eventId: event.id },
         select: { standings: true, entryCount: true },
       });
-      const standings = snapshot ? asStandings(snapshot.standings) : [];
+      if (!snapshot) throw new Error('Closed weekly event is missing its immutable snapshot');
+      const standings = asStandings(snapshot.standings);
       const page = standings.slice(offset, offset + limit);
       const users = await this.prisma.user.findMany({
         where: { id: { in: page.map((row) => row.userId) } },
@@ -154,7 +166,8 @@ export class QuickBattleWeeklyReadService {
       const snapshot = await this.prisma.quickBattleWeeklySnapshot.findUnique({
         where: { eventId: event.id }, select: { standings: true },
       });
-      const own = snapshot ? asStandings(snapshot.standings).find((row) => row.userId === principal.principalId) : undefined;
+      if (!snapshot) throw new Error('Closed weekly event is missing its immutable snapshot');
+      const own = asStandings(snapshot.standings).find((row) => row.userId === principal.principalId);
       if (!own) return { event, entry: null };
       return { event, entry: { ...own, user: await this.profile(principal.principalId) } };
     }
@@ -193,7 +206,8 @@ export class QuickBattleWeeklyReadService {
         snapshot: { select: { standings: true, winnerUserIds: true, entryCount: true } },
       },
     });
-    if (!event?.snapshot) return null;
+    if (!event) throw new NotFoundException('Closed weekly event not found');
+    if (!event.snapshot) throw new Error('Closed weekly event is missing its immutable snapshot');
     const standings = asStandings(event.snapshot.standings);
     const page = standings.slice(offset, offset + limit);
     const users = await this.prisma.user.findMany({
