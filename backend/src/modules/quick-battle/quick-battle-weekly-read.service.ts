@@ -143,11 +143,13 @@ export class QuickBattleWeeklyReadService {
     }
     const startAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     startAt.setUTCDate(startAt.getUTCDate() - ((startAt.getUTCDay() + 6) % 7));
-    const event = await this.prisma.quickBattleWeeklyEvent.findUnique({
+    const endAt = new Date(startAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const event = await this.prisma.quickBattleWeeklyEvent.upsert({
       where: { startAt },
+      create: { startAt, endAt },
+      update: {},
       select: { id: true, startAt: true, endAt: true, status: true },
     });
-    if (!event) return { event: null, entry: null };
     if (event.status === QuickBattleWeeklyEventStatus.CLOSED) {
       const snapshot = await this.prisma.quickBattleWeeklySnapshot.findUnique({
         where: { eventId: event.id }, select: { standings: true },
