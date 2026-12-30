@@ -15,9 +15,9 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
       voidedAt: null,
       question: { timeLimitSeconds: 30 },
       answer: {
-        status: AnswerStatus.ANSWERED,
-        judgeStatus: JudgeStatus.COMPLETED,
-        decision: index < 7 ? JudgeDecision.CORRECT : JudgeDecision.INCORRECT,
+        status: AnswerStatus.ANSWERED as AnswerStatus,
+        judgeStatus: JudgeStatus.COMPLETED as JudgeStatus,
+        decision: (index < 7 ? JudgeDecision.CORRECT : JudgeDecision.INCORRECT) as JudgeDecision | null,
         elapsedMs: 1200 + index,
         points: index < 7 ? (index === 0 ? 148 : 147) : 0,
       },
