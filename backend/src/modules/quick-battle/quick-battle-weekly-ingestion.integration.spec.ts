@@ -8,6 +8,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
+import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
 
 const ROLLBACK_MARKER = 'ROLLBACK_WEEKLY_INGESTION_INTEGRATION_FIXTURE';
 
@@ -177,4 +178,191 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
       if (!(error instanceof Error) || error.message !== ROLLBACK_MARKER) throw error;
     }
   });
+
+  it('converges concurrent matches for one user to the best single result without touching standard XP or Ranking', async () => {
+    const suffix = randomUUID();
+    const user = await prisma.user.create({
+      data: {
+        username: 'weekly-concurrent-ingestion-' + suffix,
+        displayName: 'Weekly Concurrent Ingestion Integration',
+      },
+    });
+
+    const now = new Date();
+    const currentWeekStart = new Date(Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+    ));
+    const daysSinceMonday = (currentWeekStart.getUTCDay() + 6) % 7;
+    currentWeekStart.setUTCDate(currentWeekStart.getUTCDate() - daysSinceMonday);
+    const weekOffset = 2 + (Number.parseInt(suffix.slice(0, 4), 16) % 4_000);
+    const startAt = new Date(currentWeekStart.getTime() - weekOffset * 7 * 24 * 60 * 60 * 1000);
+    const endAt = new Date(startAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const startedAt = new Date(startAt.getTime() + 60_000);
+    const event = await prisma.quickBattleWeeklyEvent.create({
+      data: { startAt, endAt },
+      select: { id: true },
+    });
+
+    const matchIds: string[] = [];
+    const questionIds: string[] = [];
+
+    async function createCompletedMatch(correctAnswers: number, completedAt: Date): Promise<string> {
+      const match = await prisma.quickBattleMatch.create({
+        data: {
+          userId: user.id,
+          status: QuickBattleStatus.COMPLETED,
+          language: 'en',
+          roundsTarget: 10,
+          currentRound: 10,
+          scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+          startedAt,
+          completedAt,
+          weeklyRankingEligibleAtStart: true,
+          eligibilityCheckedAt: startedAt,
+        },
+        select: { id: true },
+      });
+      matchIds.push(match.id);
+
+      const questions = await Promise.all(Array.from({ length: 10 }, (_, index) =>
+        prisma.question.create({
+          data: {
+            canonicalLanguage: 'en',
+            answerType: 'FREE_TEXT',
+            canonicalPrompt: 'Weekly concurrent ingestion ' + suffix + ' ' + match.id + ' ' + (index + 1),
+            answerKey: 'answer',
+            gradingRubric: {},
+            localized: {},
+            timeLimitSeconds: 30,
+            contentVersion: 'integration-v1',
+          },
+          select: { id: true },
+        }),
+      ));
+      questionIds.push(...questions.map((question) => question.id));
+
+      const rounds = await Promise.all(questions.map((question, index) =>
+        prisma.quickBattleRound.create({
+          data: {
+            matchId: match.id,
+            questionId: question.id,
+            roundNumber: index + 1,
+            category: 'general',
+            subcategoryId: 'general-knowledge',
+            difficulty: 'medium',
+            startedAt,
+            deadlineAt: completedAt,
+            completedAt,
+          },
+          select: { id: true },
+        }),
+      ));
+
+      await prisma.quickBattleAnswer.createMany({
+        data: rounds.map((round, index) => ({
+          matchId: match.id,
+          roundId: round.id,
+          status: AnswerStatus.ANSWERED,
+          judgeStatus: JudgeStatus.COMPLETED,
+          decision: index < correctAnswers ? JudgeDecision.CORRECT : JudgeDecision.INCORRECT,
+          elapsedMs: 1_200,
+          points: index < correctAnswers ? 148 : 0,
+          idempotencyKey: 'weekly-concurrent-ingestion:' + match.id + ':' + (index + 1),
+        })),
+      });
+
+      await prisma.quickBattleResult.create({
+        data: {
+          matchId: match.id,
+          scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+          totalPoints: correctAnswers * 148,
+          correctAnswers,
+          incorrectAnswers: 10 - correctAnswers,
+          noResponseCount: 0,
+          finalizedAt: completedAt,
+        },
+      });
+
+      return match.id;
+    }
+
+    async function readStandardProgressFootprint() {
+      return prisma.$queryRaw<Array<{
+        xpTransactions: number;
+        userProgressRows: number;
+        seasonalRankingRows: number;
+        globalRankingRows: number;
+        rankingTransactions: number;
+      }>>`
+        SELECT
+          (SELECT COUNT(*)::int FROM "XPTransaction" WHERE "userId" = ${user.id}::uuid) AS "xpTransactions",
+          (SELECT COUNT(*)::int FROM "UserProgress" WHERE "userId" = ${user.id}::uuid) AS "userProgressRows",
+          (SELECT COUNT(*)::int FROM "UserRanking" WHERE "userId" = ${user.id}::uuid) AS "seasonalRankingRows",
+          (SELECT COUNT(*)::int FROM "GlobalUserRanking" WHERE "userId" = ${user.id}::uuid) AS "globalRankingRows",
+          (SELECT COUNT(*)::int FROM "RankingTransaction" WHERE "userId" = ${user.id}::uuid) AS "rankingTransactions"
+      `;
+    }
+
+    try {
+      const standardFootprintBefore = await readStandardProgressFootprint();
+      const completedAt = new Date(startAt.getTime() + 120_000);
+      const [lowerMatchId, middleMatchId, bestMatchId] = await Promise.all([
+        createCompletedMatch(7, completedAt),
+        createCompletedMatch(8, new Date(completedAt.getTime() + 1_000)),
+        createCompletedMatch(9, new Date(completedAt.getTime() + 2_000)),
+      ]);
+
+      const workers = [
+        new QuickBattleWeeklyIngestionWorker(prisma),
+        new QuickBattleWeeklyIngestionWorker(prisma),
+        new QuickBattleWeeklyIngestionWorker(prisma),
+      ];
+      const outcomes = await Promise.all([
+        workers[0].runOnce(lowerMatchId),
+        workers[1].runOnce(middleMatchId),
+        workers[2].runOnce(bestMatchId),
+      ]);
+      expect(outcomes).toEqual([true, true, true]);
+
+      const [entry, processedCount, entryCount, standardFootprintAfter] = await Promise.all([
+        prisma.quickBattleWeeklyEntry.findUniqueOrThrow({
+          where: { eventId_userId: { eventId: event.id, userId: user.id } },
+        }),
+        prisma.quickBattleWeeklyProcessedMatch.count({ where: { eventId: event.id } }),
+        prisma.quickBattleWeeklyEntry.count({ where: { eventId: event.id } }),
+        readStandardProgressFootprint(),
+      ]);
+
+      expect(processedCount).toBe(3);
+      expect(entryCount).toBe(1);
+      expect(entry).toMatchObject({
+        eventId: event.id,
+        userId: user.id,
+        bestMatchId,
+        totalPoints: 1_332,
+        correctAnswers: 9,
+        totalElapsedMs: 12_000,
+      });
+      expect(standardFootprintAfter).toEqual(standardFootprintBefore);
+    } finally {
+      if (event) {
+        await prisma.quickBattleWeeklyProcessedMatch.deleteMany({ where: { eventId: event.id } });
+        await prisma.quickBattleWeeklyEntry.deleteMany({ where: { eventId: event.id } });
+        await prisma.quickBattleWeeklyEvent.delete({ where: { id: event.id } });
+      }
+      if (matchIds.length > 0) {
+        await prisma.quickBattleAnswer.deleteMany({ where: { matchId: { in: matchIds } } });
+        await prisma.quickBattleRound.deleteMany({ where: { matchId: { in: matchIds } } });
+        await prisma.quickBattleResult.deleteMany({ where: { matchId: { in: matchIds } } });
+        await prisma.quickBattleMatch.deleteMany({ where: { id: { in: matchIds } } });
+      }
+      if (questionIds.length > 0) {
+        await prisma.question.deleteMany({ where: { id: { in: questionIds } } });
+      }
+      await prisma.user.delete({ where: { id: user.id } });
+    }
+  }, 30_000);
+
 });
