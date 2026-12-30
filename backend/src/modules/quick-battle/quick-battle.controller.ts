@@ -40,6 +40,16 @@ export class QuickBattleController {
     return this.weeklyRead.getMyPosition(request.principal);
   }
 
+  @Get('weekly/history/:eventId')
+  getHistoricalWeeklyEvent(
+    @Param('eventId', new ParseUUIDPipe()) eventId: string,
+    @Req() request: PrincipalRequest,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    return this.weeklyRead.getHistoricalEvent(request.principal, eventId, limit, offset);
+  }
+
   @Get('weekly/history')
   getWeeklyHistory(
     @Req() request: PrincipalRequest,
