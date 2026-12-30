@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { Prisma, QuickBattleStatus, QuickBattleWeeklyEventStatus } from '@prisma/client';
 import { QUICK_BATTLE_SCORING_POLICY_VERSION } from './quick-battle-scoring.policy';
-import { PrismaService } from '../../prisma/prisma.service';
+import { isPrismaConnectionError, PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
 
@@ -231,6 +231,19 @@ export class QuickBattleWeeklyEventClosureWorker implements OnModuleInit, OnModu
     return outcome.advanced;
   }
 
+  private async recoverDatabaseConnection(error: unknown): Promise<void> {
+    if (!isPrismaConnectionError(error) || typeof this.prisma.recoverConnection !== 'function') return;
+    try {
+      await this.prisma.recoverConnection();
+      this.logger.warn('Quick Battle weekly event closure PostgreSQL connection pool recovered; the next poll will retry');
+    } catch (recoveryError) {
+      this.logger.error(
+        'Quick Battle weekly event closure PostgreSQL connection recovery failed',
+        recoveryError instanceof Error ? recoveryError.message : 'Unknown error',
+      );
+    }
+  }
+
   private async poll(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
@@ -265,6 +278,7 @@ export class QuickBattleWeeklyEventClosureWorker implements OnModuleInit, OnModu
             'Quick Battle weekly event closure failed for event ' + event.id,
             error instanceof Error ? error.message : 'Unknown error',
           );
+          await this.recoverDatabaseConnection(error);
         }
       }
     } catch (error) {
@@ -273,6 +287,7 @@ export class QuickBattleWeeklyEventClosureWorker implements OnModuleInit, OnModu
         'Quick Battle weekly event closure poll failed',
         error instanceof Error ? error.message : 'Unknown error',
       );
+      await this.recoverDatabaseConnection(error);
     } finally {
       this.polling = false;
     }
