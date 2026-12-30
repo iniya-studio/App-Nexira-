@@ -347,21 +347,28 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
       });
       expect(standardFootprintAfter).toEqual(standardFootprintBefore);
     } finally {
-      if (event) {
-        await prisma.quickBattleWeeklyProcessedMatch.deleteMany({ where: { eventId: event.id } });
-        await prisma.quickBattleWeeklyEntry.deleteMany({ where: { eventId: event.id } });
-        await prisma.quickBattleWeeklyEvent.delete({ where: { id: event.id } });
+      // A committed weekly processed-match ledger is intentionally append-only.
+      // Keep its complete fixture graph in the disposable CI PostgreSQL database;
+      // deleting the ledger or any referenced parent would violate that contract.
+      const hasImmutableLedger = event
+        ? (await prisma.quickBattleWeeklyProcessedMatch.count({ where: { eventId: event.id } })) > 0
+        : false;
+      if (!hasImmutableLedger) {
+        if (event) {
+          await prisma.quickBattleWeeklyEntry.deleteMany({ where: { eventId: event.id } });
+          await prisma.quickBattleWeeklyEvent.delete({ where: { id: event.id } });
+        }
+        if (matchIds.length > 0) {
+          await prisma.quickBattleAnswer.deleteMany({ where: { matchId: { in: matchIds } } });
+          await prisma.quickBattleRound.deleteMany({ where: { matchId: { in: matchIds } } });
+          await prisma.quickBattleResult.deleteMany({ where: { matchId: { in: matchIds } } });
+          await prisma.quickBattleMatch.deleteMany({ where: { id: { in: matchIds } } });
+        }
+        if (questionIds.length > 0) {
+          await prisma.question.deleteMany({ where: { id: { in: questionIds } } });
+        }
+        await prisma.user.delete({ where: { id: user.id } });
       }
-      if (matchIds.length > 0) {
-        await prisma.quickBattleAnswer.deleteMany({ where: { matchId: { in: matchIds } } });
-        await prisma.quickBattleRound.deleteMany({ where: { matchId: { in: matchIds } } });
-        await prisma.quickBattleResult.deleteMany({ where: { matchId: { in: matchIds } } });
-        await prisma.quickBattleMatch.deleteMany({ where: { id: { in: matchIds } } });
-      }
-      if (questionIds.length > 0) {
-        await prisma.question.deleteMany({ where: { id: { in: questionIds } } });
-      }
-      await prisma.user.delete({ where: { id: user.id } });
     }
   }, 30_000);
 
