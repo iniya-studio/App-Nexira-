@@ -193,7 +193,7 @@ describe('QuickBattleWeeklyEventClosureWorker', () => {
       .mockResolvedValueOnce([{ now }]);
     (prisma.quickBattleWeeklyEvent.findMany as jest.Mock).mockResolvedValue([{ id: event.id }]);
     const runOnce = jest.spyOn(worker, 'runOnce').mockResolvedValue(true);
-    const poll = (worker as unknown as { poll: () => Promise<void> }).poll;
+    const poll = (worker as unknown as { poll: () => Promise<void> }).poll.bind(worker);
 
     await poll();
     expect(runOnce).not.toHaveBeenCalled();
