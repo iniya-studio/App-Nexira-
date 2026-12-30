@@ -460,11 +460,17 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
         ...(closurePromise ? [closurePromise] : []),
       ]);
       if (eventId) {
+        // Weekly event relations are RESTRICTed: remove the durable artifacts
+        // created by the successful retry before deleting the fixture event.
+        await prisma.quickBattleWeeklySnapshot.deleteMany({ where: { eventId } });
+        await prisma.quickBattleWeeklyProcessedMatch.deleteMany({ where: { eventId } });
+        await prisma.quickBattleWeeklyEntry.deleteMany({ where: { eventId } });
         await prisma.quickBattleWeeklyEvent.delete({ where: { id: eventId } });
       }
       if (matchId) {
         await prisma.quickBattleAnswer.deleteMany({ where: { matchId } });
         await prisma.quickBattleRound.deleteMany({ where: { matchId } });
+        await prisma.quickBattleResult.deleteMany({ where: { matchId } });
         await prisma.quickBattleMatch.delete({ where: { id: matchId } });
       }
       if (questionIds.length > 0) {
