@@ -131,6 +131,29 @@ describe('QuickBattleWeeklyEventClosureWorker', () => {
     expect(tx.quickBattleWeeklySnapshot.create).not.toHaveBeenCalled();
   });
 
+  it('retries a transient ingestion failure before allowing the weekly snapshot to close', async () => {
+    const { worker, tx, ingestion } = setup();
+    tx.quickBattleMatch.findFirst.mockReset()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'match-transient' })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'match-transient' });
+    (ingestion.runOnce as jest.Mock)
+      .mockRejectedValueOnce(new Error('temporary ingestion database failure'))
+      .mockResolvedValueOnce(true);
+
+    await expect(worker.runOnce()).rejects.toThrow('temporary ingestion database failure');
+    expect(tx.quickBattleWeeklySnapshot.create).not.toHaveBeenCalled();
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+    expect(ingestion.runOnce).toHaveBeenCalledTimes(2);
+    expect(ingestion.runOnce).toHaveBeenNthCalledWith(2, 'match-transient');
+    expect(tx.quickBattleWeeklySnapshot.create).not.toHaveBeenCalled();
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+    expect(tx.quickBattleWeeklySnapshot.create).toHaveBeenCalledTimes(1);
+  });
+
   it('continues processing later due events when an earlier event remains CLOSING', async () => {
     const { worker, prisma } = setup();
     (prisma.quickBattleWeeklyEvent.findMany as jest.Mock).mockResolvedValue([
