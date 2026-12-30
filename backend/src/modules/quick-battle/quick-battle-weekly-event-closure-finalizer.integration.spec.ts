@@ -367,10 +367,8 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
       expect(uncommittedAnswerPoints.every((points) => Number.isSafeInteger(points) && (points as number) > 0)).toBe(true);
       await waitForBoundaryLock('ShareLock', true);
 
-      const deferredIngestion = {
-        runOnce: jest.fn().mockResolvedValue(false),
-      } as unknown as QuickBattleWeeklyIngestionWorker;
-      const closure = new QuickBattleWeeklyEventClosureWorker(prisma, deferredIngestion);
+      const ingestion = new QuickBattleWeeklyIngestionWorker(prisma);
+      const closure = new QuickBattleWeeklyEventClosureWorker(prisma, ingestion);
       closurePromise = closure.runOnce(event.id);
 
       await waitForBoundaryLock('ExclusiveLock', false);
@@ -388,7 +386,6 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
 
       expect(finalizerResult).toBe(false);
       expect(closureResult).toBe(true);
-      expect(deferredIngestion.runOnce).not.toHaveBeenCalled();
 
       const [persistedMatch, persistedEvent, resultCount, persistedAnswerPoints, snapshotCount] =
         await Promise.all([
@@ -405,6 +402,57 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
       expect(resultCount).toBe(0);
       expect(persistedAnswerPoints.every((answer) => answer.points === null)).toBe(true);
       expect(snapshotCount).toBe(0);
+
+      // Retry the real finalizer after the controlled rollback. This time its
+      // transaction commits, and the same closure worker must ingest the durable
+      // Result before a subsequent pass can freeze the weekly snapshot.
+      const committedFinalizer = new QuickBattleResultFinalizationWorker(prisma);
+      await expect(committedFinalizer.runOnce(match.id)).resolves.toBe(true);
+
+      const committedResult = await prisma.quickBattleResult.findUniqueOrThrow({
+        where: { matchId: match.id },
+      });
+      expect(committedResult.totalPoints).toBeGreaterThan(0);
+      expect(committedResult.correctAnswers).toBe(10);
+
+      // First closure pass consumes the committed Result through the real
+      // ingestion worker; it must not close the event in the same pass.
+      await expect(closure.runOnce(event.id)).resolves.toBe(true);
+      const [ingestedEvent, ledger, entry, prematureSnapshotCount] = await Promise.all([
+        prisma.quickBattleWeeklyEvent.findUniqueOrThrow({ where: { id: event.id } }),
+        prisma.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({ where: { matchId: match.id } }),
+        prisma.quickBattleWeeklyEntry.findUniqueOrThrow({
+          where: { eventId_userId: { eventId: event.id, userId: user.id } },
+        }),
+        prisma.quickBattleWeeklySnapshot.count({ where: { eventId: event.id } }),
+      ]);
+      expect(ingestedEvent.status).toBe(QuickBattleWeeklyEventStatus.CLOSING);
+      expect(ingestedEvent.closedAt).toBeNull();
+      expect(ledger.disposition).toBe('ACCEPTED');
+      expect(ledger.exclusionReason).toBeNull();
+      expect(entry.bestMatchId).toBe(match.id);
+      expect(entry.totalPoints).toBe(committedResult.totalPoints);
+      expect(prematureSnapshotCount).toBe(0);
+
+      // The next closure pass observes the durable ledger and creates the
+      // immutable final snapshot and CLOSED transition.
+      await expect(closure.runOnce(event.id)).resolves.toBe(true);
+      const [closedEvent, snapshot] = await Promise.all([
+        prisma.quickBattleWeeklyEvent.findUniqueOrThrow({ where: { id: event.id } }),
+        prisma.quickBattleWeeklySnapshot.findUniqueOrThrow({ where: { eventId: event.id } }),
+      ]);
+      expect(closedEvent.status).toBe(QuickBattleWeeklyEventStatus.CLOSED);
+      expect(closedEvent.closedAt).toBeInstanceOf(Date);
+      expect(snapshot.entryCount).toBe(1);
+      expect(snapshot.standings).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+          userId: user.id,
+          bestMatchId: match.id,
+          totalPoints: committedResult.totalPoints,
+          rank: 1,
+        }),
+      ]));
+      expect(snapshot.winnerUserIds).toEqual([user.id]);
     } finally {
       releaseFinalizer();
       await Promise.allSettled([
