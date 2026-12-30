@@ -146,7 +146,7 @@ describe('QuickBattleResultFinalizationWorker', () => {
       .mockResolvedValueOnce({ id: 'match-1' })
       .mockResolvedValueOnce(null);
 
-    const poll = (worker as unknown as { poll: () => Promise<void> }).poll;
+    const poll = (worker as unknown as { poll: () => Promise<void> }).poll.bind(worker);
     await poll();
     expect(tx.quickBattleResult.create).not.toHaveBeenCalled();
 
