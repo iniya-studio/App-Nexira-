@@ -2812,3 +2812,22 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - توسعه باید با عمق و دقت متناسب با ریسک هر بخش، حفظ پیوستگی فنی و ثبت شواهد انجام شود؛ نه با عجله و نه با توقف‌های غیرضروری میان مراحل یک مأموریت مشخص.
 
 **اثر اجرایی:** این دو تصمیم از تاریخ ثبت، مبنای اجرای مأموریت‌های NEXIRA هستند. عبارت یادآور روش پیوسته: «با چرخه پیوسته مرحله‌ای NEXIRA پیش برو». این ثبت، وضعیت هیچ SEC یا GAP را تغییر نمی‌دهد و به‌تنهایی ادعای تکمیل یا آمادگی انتشار ایجاد نمی‌کند.
+
+
+### 2026-12-30 — ثبت رفع خطای پاک‌سازی Snapshot تغییرناپذیر و شواهد Backend CI #1706 و Android #1171
+
+**دامنه:** اصلاح cleanup تست PostgreSQL مسیر Result Finalization → Weekly Ingestion → Event Closure؛ بدون تغییر کد عملیاتی Workerها، Schema، Migration یا قواعد تغییرناپذیری Snapshot.
+
+- **علت شکست Backend CI #1705:** در تست `quick-battle-weekly-event-closure-finalizer.integration.spec.ts` مسیر موفق Closure یک Snapshot نهایی ایجاد می‌کرد؛ سپس بلوک `finally` با `deleteMany` برای حذف Snapshot تلاش می‌کرد. Trigger دیتابیس `QuickBattleWeeklySnapshot_immutable` عمداً هر دو عملیات UPDATE و DELETE را رد می‌کند و خطای `Quick Battle weekly snapshots are immutable` می‌دهد. بنابراین شکست مربوط به cleanup fixture تست بود، نه محاسبه Result یا اجرای Closure.
+- **اصلاح:** cleanup تست ابتدا وجود Snapshot نهایی را بررسی می‌کند. اگر Snapshot تغییرناپذیر ساخته شده باشد، گراف fixture دست‌نخورده باقی می‌ماند؛ دیتابیس این تست در CI مستقل و دورریختنی است. اگر Snapshot ساخته نشده باشد، پاک‌سازی معمول داده‌های fixture انجام می‌شود. هیچ Trigger یا قید دیتابیس تضعیف یا دور زده نشده است.
+- **کامیت اصلاح:** `c34dfd1a1a3503613149fa7b0f60a614c97e60e9` — `test(quick-battle): respect immutable weekly snapshot cleanup`. فقط فایل `backend/src/modules/quick-battle/quick-battle-weekly-event-closure-finalizer.integration.spec.ts` تغییر کرد. فایل پس از commit از شاخه `main` بازخوانی و تأیید شد.
+- **Backend CI #1706:** Run ID `52702146802`، SHA `c34dfd1a1a3503613149fa7b0f60a614c97e60e9`، نتیجه `success`. Job `Backend Quality Checks` — Job ID `163103882959` — و تمام 35 مرحله‌ی گزارش‌شده موفق شدند؛ از جمله Prisma formatting/validation/generate، اعمال Migrationها روی PostgreSQL، populated-database migration upgrade، NestJS production build، تست‌های واحد و PostgreSQL integration، ESLint، اعتبارسنجی staging Compose و Caddy metrics restriction و ساخت staging backend image.
+- **شواهد تست مرتبط در #1706:** فایل `quick-battle-weekly-event-closure-finalizer.integration.spec.ts`: دو تست از دو تست موفق؛ سناریوی رقابت با Finalizer نامعتبر و سناریوی تراکنش Result Finalizer معتبر. فایل `quick-battle-weekly-event-closure.worker.spec.ts`: 9 تست از 9 تست موفق، از جمله retry خطای transient در Ingestion پیش از Snapshot. فایل‌های Integration مربوط به Closure/Ingestion، Closure/Closure و Closure/Round Finalizer نیز در لاگ موفق بودند.
+- **Android APK / Keystore #1171:** Run ID `52701453587`، نتیجه `success`، هر دو Job موفق: `Build and verify Android debug APK` — Job ID `163107247719` و `Verify Android Keystore encrypted session storage` — Job ID `163107247978`. تست‌های frontend و match-engine، stable debug signing key، ساخت و بررسی APK، تأیید هویت امضا، instrumentation و process-restart tests و upload artifact موفق شدند.
+- **مرز شواهد SHA:** اجرای Android #1171 روی SHA `95726a045e238f326fbc090c0044bb5555013b66` انجام شده، درحالی‌که Backend CI #1706 روی SHA اصلاح‌شده‌ی `c34dfd1a1a3503613149fa7b0f60a614c97e60e9` اجرا شده است. بنابراین هر دو Workflow سبز هستند، اما شواهد آن‌ها به یک commit مشترک تعلق ندارند و نباید به‌عنوان تأیید APK همان SHA نهایی #1706 ادغام شوند.
+- **وضعیت GAP-SEC008-02:** همچنان OPEN. این مرحله خطای cleanup تست را برطرف و مسیرهای موجود را با CI سبز تأیید می‌کند؛ به‌تنهایی تمام معیارهای پذیرش Event Closure، رفتار عملیاتی پس از قطع و وصل DB، retryهای نهایی یا پذیرش روی گوشی واقعی را اثبات نمی‌کند و مجوز بستن GAP نیست.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1706: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52702146802`
+- Android APK / Keystore #1171: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52701453587`
+- Backend CI #1705 (شکست cleanup Snapshot): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52700708720`
