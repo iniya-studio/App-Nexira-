@@ -24,12 +24,6 @@ function pageValue(raw: string | undefined, fallback: number, maximum: number): 
   return Math.min(parsed, maximum);
 }
 
-function asRecord(value: Prisma.JsonValue): Record<string, Prisma.JsonValue> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, Prisma.JsonValue>
-    : null;
-}
-
 function asStandings(value: Prisma.JsonValue): WeeklyStanding[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is Prisma.JsonObject => (
