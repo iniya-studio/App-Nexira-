@@ -177,6 +177,48 @@ export class QuickBattleWeeklyReadService {
     };
   }
 
+  async getHistoricalEvent(
+    principal: AuthenticatedPrincipal,
+    eventId: string,
+    rawLimit?: string,
+    rawOffset?: string,
+  ) {
+    this.assertRegistered(principal);
+    const limit = pageValue(rawLimit, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+    const offset = pageValue(rawOffset, 0, 100000);
+    const event = await this.prisma.quickBattleWeeklyEvent.findFirst({
+      where: { id: eventId, status: QuickBattleWeeklyEventStatus.CLOSED },
+      select: {
+        id: true, startAt: true, endAt: true, closedAt: true,
+        snapshot: { select: { standings: true, winnerUserIds: true, entryCount: true } },
+      },
+    });
+    if (!event?.snapshot) return null;
+    const standings = asStandings(event.snapshot.standings);
+    const page = standings.slice(offset, offset + limit);
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: page.map((row) => row.userId) } },
+      select: { id: true, username: true, displayName: true },
+    });
+    const profiles = new Map(users.map((user) => [user.id, user]));
+    const winnerIds = Array.isArray(event.snapshot.winnerUserIds)
+      ? event.snapshot.winnerUserIds.filter((id): id is string => typeof id === 'string')
+      : [];
+    return {
+      event: {
+        id: event.id, startAt: event.startAt, endAt: event.endAt, closedAt: event.closedAt,
+      },
+      totalEntries: event.snapshot.entryCount,
+      limit,
+      offset,
+      rows: page.map((row) => ({
+        ...row,
+        user: profiles.get(row.userId) ?? null,
+        isWinner: winnerIds.includes(row.userId),
+      })),
+    };
+  }
+
   async getHistory(principal: AuthenticatedPrincipal, rawLimit?: string, rawOffset?: string) {
     this.assertRegistered(principal);
     const limit = pageValue(rawLimit, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
