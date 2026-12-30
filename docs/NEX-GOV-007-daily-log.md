@@ -2959,3 +2959,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1742 (ناموفق؛ صرفاً سابقه‌ی علت و اصلاح): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52811795189`
 - Backend CI #1743 (موفق): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52813773339`
+
+
+### 2026-12-30 — ثبت زنجیره تشخیص، اصلاح و تأیید هم‌زمانی ساخت Weekly Event در Backend CI #1745–#1747
+
+**دامنه:** آزمون PostgreSQL برای اطمینان از اینکه درخواست‌های هم‌زمان ساخت رویداد هفته جاری، همگی به یک ردیف یکتای UTC week همگرا می‌شوند؛ ثبت صریح شکست‌ها و اصلاح نهایی در GAP-SEC008-02.
+
+- **Backend CI #1745 — failure:** Run ID `52817353399`، SHA `d377a3c2589c692e318f2765ef49d015bade2b1a`. تست Integration جدید اصلاً اجرا نشد؛ خطای TypeScript در mock مربوط به `$queryRaw` بود: پیاده‌سازی async یک Promise عادی برمی‌گرداند، در حالی که نوع مورد انتظار PrismaPromise بود. بنابراین #1745 هیچ شاهدی درباره رفتار runtime هم‌زمانی ارائه نمی‌کند.
+- **اصلاح fixture تست:** commit `d4eec3d85bdfb572d896aef191c6780c4758d57b`، با تغییر mock به `mockReturnValue(Promise.resolve(...) as Prisma.PrismaPromise<unknown>)`. این اصلاح فقط type قرارداد mock را برطرف کرد و منطق تولیدی را تغییر نداد.
+- **Backend CI #1746 — failure:** Run ID `52819402003`، SHA `d4eec3d85bdfb572d896aef191c6780c4758d57b`. این بار تست Integration اجرا شد، اما در رقابت واقعی PostgreSQL یکی از درخواست‌های هم‌زمان در `quickBattleWeeklyEvent.upsert()` با خطای Prisma `P2002` شکست خورد: `Unique constraint failed on the fields: (startAt)`. بنابراین پیاده‌سازی قبلی به‌تنهایی تضمین نمی‌کرد تمام درخواست‌های هم‌زمان بدون خطا به ردیف واحد برسند.
+- **اصلاح منطق تولیدی:** commit `c7a8546645660093fa7fffb937e47373d7a1365a` با پیام `fix(quick-battle): handle concurrent weekly event creation`. مسیر مشترک `getOrCreateEvent(startAt, endAt)` در `quick-battle-weekly-read.service.ts` اضافه شد و هر دو مسیر `getCurrent` و `getMyPosition` از آن استفاده می‌کنند. عملیات ابتدا upsert را اجرا می‌کند؛ فقط در صورت دریافت Prisma شناخته‌شده با کد `P2002`، رکورد موجود را با همان unique `startAt` می‌خواند و در صورت وجود برمی‌گرداند. اگر رکورد موجود نباشد، یا خطا از نوع دیگری باشد، خطا دوباره پرتاب می‌شود و پنهان نمی‌ماند. Schema و Migration تغییر نکردند.
+- **بازخوانی main:** پس از commit، فایل سرویس از شاخه `main` دوباره خوانده شد؛ هر دو call site به helper جدید متصل بودند و نسخه‌ی بازخوانی‌شده شامل مسیر بازیابی `P2002` بود.
+- **Backend CI #1747 — success:** Run ID `52822920192`، Job `Backend Quality Checks`، Job ID `163512942807`، SHA `c7a8546645660093fa7fffb937e47373d7a1365a`، نتیجه **success**. تمام 35 مرحله‌ی گزارش‌شده موفق شدند؛ از جمله Prisma formatting/validation/generation، اعمال Migrationها روی PostgreSQL CI، populated-database migration upgrade، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، Staging Compose، Caddy metrics restriction و ساخت staging backend image.
+- **شاهد مستقیم تست هم‌زمانی در #1747:** فایل `quick-battle-weekly-read.integration.spec.ts` با `1 passed, 1 total`. تست `converges concurrent current-event creators on one unique UTC week row` در PostgreSQL واقعی CI اجرا شد و موفق بود؛ 12 فراخوانی هم‌زمان `getCurrent` به یک event ID و دقیقاً یک ردیف persisted با شروع هفته UTC و طول هفت‌روزه همگرا شدند. فایل Unit مربوط به Read Service نیز `5 passed, 5 total` و Weekly Ingestion Worker برابر `17 passed, 17 total` ثبت شد.
+- **مرز شواهد:** #1747 رقابت هم‌زمان ساخت رویداد و بازیابی مسیر unique-conflict را در PostgreSQL CI تأیید می‌کند. این نتیجه به‌تنهایی آزمون فشار چندفرآیندی در محیط مستقر، پذیرش runtime پس از استقرار یا پذیرش کل GAP را اثبات نمی‌کند. این تغییر Backend-only بود و اجرای مجدد Android APK/Keystore برای آن لازم تشخیص داده نشد.
+- **وضعیت GAP-SEC008-02:** همچنان **OPEN**. این شاهد یک مورد مشخص از ماتریس پذیرش را پوشش می‌دهد؛ سایر معیارهای پذیرش و آزمون‌های عملیاتی پس از استقرار باید جداگانه بررسی شوند. موارد واقعاً وابسته به Backend مستقرشده تا فراهم‌شدن زیرساخت خارجی در وضعیت **WAITING — External Infrastructure / Provider Dependency** باقی می‌مانند.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1745 (شکست کامپایل fixture): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52817353399`
+- Backend CI #1746 (شکست unique constraint در PostgreSQL): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52819402003`
+- Backend CI #1747 (موفق): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52822920192`
