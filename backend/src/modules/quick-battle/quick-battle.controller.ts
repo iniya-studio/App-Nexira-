@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   ParseIntPipe,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -13,13 +14,40 @@ import { AccessTokenGuard } from '../identity/access-token.guard';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
 import { CreateQuickBattleDto, SubmitQuickBattleAnswerDto } from './quick-battle.dto';
 import { QuickBattleService } from './quick-battle.service';
+import { QuickBattleWeeklyReadService } from './quick-battle-weekly-read.service';
 
 type PrincipalRequest = { principal: AuthenticatedPrincipal };
 
 @Controller('quick-battles')
 @UseGuards(AccessTokenGuard)
 export class QuickBattleController {
-  constructor(private readonly quickBattles: QuickBattleService) {}
+  constructor(
+    private readonly quickBattles: QuickBattleService,
+    private readonly weeklyRead: QuickBattleWeeklyReadService,
+  ) {}
+
+  @Get('weekly/current')
+  getCurrentWeeklyLeaderboard(
+    @Req() request: PrincipalRequest,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    return this.weeklyRead.getCurrent(request.principal, limit, offset);
+  }
+
+  @Get('weekly/me')
+  getMyWeeklyPosition(@Req() request: PrincipalRequest) {
+    return this.weeklyRead.getMyPosition(request.principal);
+  }
+
+  @Get('weekly/history')
+  getWeeklyHistory(
+    @Req() request: PrincipalRequest,
+    @Query('limit') limit?: string,
+    @Query('offset') offset?: string,
+  ) {
+    return this.weeklyRead.getHistory(request.principal, limit, offset);
+  }
 
   @Post()
   createOrRecover(
