@@ -74,12 +74,7 @@ export class QuickBattleWeeklyReadService {
     const startAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     startAt.setUTCDate(startAt.getUTCDate() - ((startAt.getUTCDay() + 6) % 7));
     const endAt = new Date(startAt.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const event = await this.prisma.quickBattleWeeklyEvent.upsert({
-      where: { startAt },
-      create: { startAt, endAt },
-      update: {},
-      select: { id: true, startAt: true, endAt: true, status: true },
-    });
+    const event = await this.getOrCreateEvent(startAt, endAt);
 
     if (event.status === QuickBattleWeeklyEventStatus.CLOSED) {
       const snapshot = await this.prisma.quickBattleWeeklySnapshot.findUnique({
@@ -156,12 +151,7 @@ export class QuickBattleWeeklyReadService {
     const startAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     startAt.setUTCDate(startAt.getUTCDate() - ((startAt.getUTCDay() + 6) % 7));
     const endAt = new Date(startAt.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const event = await this.prisma.quickBattleWeeklyEvent.upsert({
-      where: { startAt },
-      create: { startAt, endAt },
-      update: {},
-      select: { id: true, startAt: true, endAt: true, status: true },
-    });
+    const event = await this.getOrCreateEvent(startAt, endAt);
     if (event.status === QuickBattleWeeklyEventStatus.CLOSED) {
       const snapshot = await this.prisma.quickBattleWeeklySnapshot.findUnique({
         where: { eventId: event.id }, select: { standings: true },
@@ -275,6 +265,26 @@ export class QuickBattleWeeklyReadService {
           : []).map((userId) => ({ userId, user: profiles.get(userId) ?? null })),
       })),
     };
+  }
+
+  private async getOrCreateEvent(startAt: Date, endAt: Date) {
+    try {
+      return await this.prisma.quickBattleWeeklyEvent.upsert({
+        where: { startAt },
+        create: { startAt, endAt },
+        update: {},
+        select: { id: true, startAt: true, endAt: true, status: true },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const existing = await this.prisma.quickBattleWeeklyEvent.findUnique({
+          where: { startAt },
+          select: { id: true, startAt: true, endAt: true, status: true },
+        });
+        if (existing) return existing;
+      }
+      throw error;
+    }
   }
 
   private async rankForEntry(eventId: string, entry: {
