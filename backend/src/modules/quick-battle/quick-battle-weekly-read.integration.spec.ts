@@ -1,4 +1,4 @@
-import { PrincipalType } from '@prisma/client';
+import { Prisma, PrincipalType } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthenticatedPrincipal } from '../identity/authenticated-principal';
@@ -34,8 +34,8 @@ describe('Quick Battle weekly read PostgreSQL integration', () => {
       sessionId: 'weekly-read-concurrency-test',
     };
     const service = new QuickBattleWeeklyReadService(prisma);
-    const clockSpy = jest.spyOn(prisma, '$queryRaw').mockImplementation(
-      async () => [{ now: referenceNow }] as never,
+    const clockSpy = jest.spyOn(prisma, '$queryRaw').mockReturnValue(
+      Promise.resolve([{ now: referenceNow }]) as unknown as Prisma.PrismaPromise<unknown>,
     );
 
     try {
