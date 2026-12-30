@@ -2831,3 +2831,22 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1706: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52702146802`
 - Android APK / Keystore #1171: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52701453587`
 - Backend CI #1705 (شکست cleanup Snapshot): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52700708720`
+
+
+### 2026-12-30 — ثبت آزمون بازیابی Poll در Result Finalizer و Weekly Event Closure و شواهد CI/Android #1711 و #1172
+
+**دامنه:** آزمون رفتار Workerها پس از خطای موقت Poll در مسیر Quick Battle Weekly Event؛ بدون تغییر در قرارداد محصولی، Schema یا Migration.
+
+- **تست Result Finalizer:** در `quick-battle-result-finalization.worker.spec.ts` سناریوی خطای موقت دیتابیس در Poll اول و بازیابی در Poll بعدی اضافه شد. لاگ CI #1711 نتیجه‌ی این فایل را `6 passed, 6 total` ثبت می‌کند؛ تست جدید `recovers on the next poll after a transient database failure` موفق است.
+- **تست Weekly Event Closure:** در `quick-battle-weekly-event-closure.worker.spec.ts` خطای موقت در خواندن ساعت دیتابیس در Poll اول و بازیابی در Poll بعدی آزموده شد. لاگ CI #1711 نتیجه‌ی این فایل را `10 passed, 10 total` ثبت می‌کند؛ تست جدید `recovers on the next poll after a transient database clock failure` موفق است.
+- **اصلاح binding تست‌ها:** فراخوانی `poll` با `bind(worker)` انجام می‌شود تا context متد حفظ شود. فایل‌های هر دو تست پس از ثبت روی `main` بازخوانی و وجود تغییر تأیید شد.
+- **Backend CI #1711:** Run ID `52705590637`، SHA `ea86ef4f22cad2512ee7dc9bd63757f185f1f11e`، نتیجه `success`. Job `Backend Quality Checks` — Job ID `163115226011` — موفق. تمام مراحل گزارش‌شده شامل Prisma formatting/validation/generate، migration روی PostgreSQL، populated-database migration upgrade، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose، محدودیت دسترسی Caddy metrics و staging backend image build موفق شدند.
+- **Integrationهای مرتبط در #1711:** `quick-battle-weekly-event-closure-finalizer.integration.spec.ts` دو تست از دو تست موفق؛ `quick-battle-weekly-event-closure-ingestion.integration.spec.ts` یک تست از یک تست موفق؛ `quick-battle-weekly-event-closure-round-finalizer.integration.spec.ts` یک تست از یک تست موفق؛ `quick-battle-weekly-event-closure.integration.spec.ts` یک تست از یک تست موفق. سناریوهای ثبت‌شده شامل هماهنگی با تراکنش Result Finalizer، جلوگیری از Freeze شدن Ledger rollback‌شده، مرز تکمیل راند و serialization دو Closure worker هستند.
+- **Android APK / Keystore #1172:** Run ID `52707358134`، SHA مشترک `ea86ef4f22cad2512ee7dc9bd63757f185f1f11e`، نتیجه `success`. هر دو Job موفق: `Build and verify Android debug APK` — Job ID `163120938503` و `Verify Android Keystore encrypted session storage` — Job ID `163120938106`. تست‌های frontend و match-engine، آماده‌سازی کلید امضای پایدار، build، artifact verification، signing identity، instrumentation و process-restart tests و upload artifact موفق شدند.
+- **تطبیق شواهد:** Backend CI #1711 و Android #1172 دقیقاً روی SHA یکسان `ea86ef4f22cad2512ee7dc9bd63757f185f1f11e` اجرا و از GitHub Actions تأیید شدند.
+- **مرز شواهد بازیابی:** این دو تست، بازیابی در Poll بعدی پس از خطای موقت شبیه‌سازی‌شده را اثبات می‌کنند؛ آن‌ها قطع و وصل واقعی TCP/PostgreSQL، بازیابی connection pool در محیط عملیاتی یا تضمین reconnect اختصاصی را اثبات نمی‌کنند. آزمون fault-injection با قطع واقعی اتصال و بازگشت دیتابیس همچنان برای تصمیم نهایی جداگانه ارزیابی می‌شود.
+- **وضعیت GAP-SEC008-02:** همچنان OPEN. شواهد این مرحله تکمیل معیارهای نهایی پذیرش، آزمون عملیاتی قطع/وصل DB و تمام شرایط recovery را به‌تنهایی پوشش نمی‌دهد و مجوز بستن GAP نیست.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1711: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52705590637`
+- Android APK / Keystore #1172: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52707358134`
