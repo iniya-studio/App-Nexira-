@@ -2886,3 +2886,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1722: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52735157816`
+
+### 2026-12-30 — پیاده‌سازی و آزمون Backend Read APIهای Weekly Leaderboard
+
+**دامنه:** تکمیل APIهای مستقل خواندن جدول هفتگی در GAP-SEC008-02؛ بدون ورود به UI یا اتصال تب‌های Ranking (دامنه GAP-SEC008-03).
+
+- **پیاده‌سازی روی main:** سرویس `QuickBattleWeeklyReadService` و ثبت آن در `QuickBattleModule`؛ مسیرهای Controller:
+  - `GET /quick-battles/weekly/current` — رویداد هفته جاری بر مبنای ساعت دیتابیس و مرز دوشنبه 00:00 UTC، وضعیت چرخه و جدول صفحه‌بندی‌شده.
+  - `GET /quick-battles/weekly/me` — جایگاه رقابتی و بهترین نتیجه‌ی کاربر واردشده؛ حالت صریح بدون Entry.
+  - `GET /quick-battles/weekly/history` — فهرست صفحه‌بندی‌شده‌ی رویدادهای بسته‌شده و برندگان.
+  - `GET /quick-battles/weekly/history/:eventId` — ردیف‌های صفحه‌بندی‌شده از Snapshot تغییرناپذیر رویداد بسته‌شده.
+- **قواعد دسترسی و داده:** همه مسیرها تحت `AccessTokenGuard` هستند و فقط Principal از نوع `USER` پذیرفته می‌شود؛ Guest با 403 رد می‌شود. فقط username و displayName برای نمایش خوانده می‌شوند و ایمیل برگردانده نمی‌شود. سقف صفحه 100 است. رویداد هفته جاری در صورت نبودن، با upsert idempotent بر اساس `startAt` ساخته می‌شود. برای رویداد بسته‌شده، جدول از Snapshot ذخیره‌شده خوانده می‌شود و در صورت نبودن/خرابی Snapshot خطای یکپارچگی داده پنهان نمی‌شود.
+- **رتبه‌بندی جاری:** رتبه‌ی رقابتی با شمارش Entryهایی محاسبه می‌شود که بر اساس چهار معیار قراردادی بهترند؛ تساوی کامل رتبه‌ی مشترک حفظ می‌شود. محاسبه به XP یا Ranking استاندارد متصل نیست و هیچ داده‌ای در آن دو سیستم تغییر نمی‌کند.
+- **تست اختصاصی جدید:** `quick-battle-weekly-read.service.spec.ts` — 5 تست موفق: رد Guest پیش از دسترسی به DB، ساخت/خواندن رویداد UTC و حالت no-entry، محدودسازی page size، محاسبه‌ی competition rank و بازیابی Snapshot تاریخچه.
+- **Backend CI #1735:** Run ID `52741931747`، Job ID `163237063874`، SHA `c1d42da09ee0e14925fb1fffe23da8c2803854a7`، نتیجه **success**. هر 35 مرحله‌ی گزارش‌شده موفق شد: نصب وابستگی‌ها، Prisma format/validate/generate، اعمال Migrationها، populated-database migration upgrade، NestJS production build، تست‌های واحد و PostgreSQL Integration، ESLint، Staging Compose، Caddy metrics restriction و ساخت staging backend Docker image.
+- **خروجی تست CI:** 86 Test Suites موفق؛ 617 تست Passed و 1 تست Skipped (618 کل). تست اختصاصی Read API برابر 5/5 Passed است. تست‌های موجود Weekly Closure، Ingestion و Recovery نیز در همین اجرا موفق شدند.
+- **مرز شواهد:** این CI، build و رفتار تست‌شده‌ی سرویس را تأیید می‌کند؛ پذیرش عملیاتی پس از استقرار، اختلال طولانی/تکرارشونده و تأیید روی محیط runtime هنوز اثبات نشده است.
+- **وضعیت GAP-SEC008-02:** همچنان **OPEN**؛ باقی‌مانده شامل ماتریس شواهد معیارهای پذیرش قراردادی و پذیرش عملیاتی Recovery است. هیچ‌یک با سبز شدن CI به‌تنهایی بسته نمی‌شود.
+- **وضعیت GAP-SEC008-03:** اتصال UI و سه تب Ranking خارج از این تغییر و همچنان در دامنه مستقل خود باقی است.
+
+**منبع CI:** `https://github.com/iniya-studio/App-Nexira-/actions/runs/52741931747`
