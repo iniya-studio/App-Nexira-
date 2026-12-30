@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { NotificationsService } from '../notifications/notifications.service';
 import { QuickBattleStatus } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+import { isPrismaConnectionError, PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import {
   calculateQuickBattleRoundScore,
@@ -216,6 +216,19 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
     });
   }
 
+  private async recoverDatabaseConnection(error: unknown): Promise<void> {
+    if (!isPrismaConnectionError(error) || typeof this.prisma.recoverConnection !== 'function') return;
+    try {
+      await this.prisma.recoverConnection();
+      this.logger.warn('Quick Battle result finalizer PostgreSQL connection pool recovered; the next poll will retry');
+    } catch (recoveryError) {
+      this.logger.error(
+        'Quick Battle result finalizer PostgreSQL connection recovery failed',
+        recoveryError instanceof Error ? recoveryError.message : 'Unknown error',
+      );
+    }
+  }
+
   private async poll(): Promise<void> {
     if (this.polling) return;
     this.polling = true;
@@ -228,6 +241,7 @@ export class QuickBattleResultFinalizationWorker implements OnModuleInit, OnModu
       this.metrics?.recordWorkerPollError('qb_result_finalizer', 'quick_battle');
       this.logger.error('Quick Battle result finalization failed',
         error instanceof Error ? error.message : 'Unknown error');
+      await this.recoverDatabaseConnection(error);
     } finally {
       this.polling = false;
     }
