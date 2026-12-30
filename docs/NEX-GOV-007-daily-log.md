@@ -2850,3 +2850,20 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1711: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52705590637`
 - Android APK / Keystore #1172: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52707358134`
+
+
+### 2026-12-30 — ثبت بازیابی واقعی اتصال PostgreSQL برای Quick Battle Workers و شواهد Backend CI #1720
+
+**دامنه:** اصلاح و آزمون بازیابی اتصال PostgreSQL در Result Finalizer، Weekly Ingestion و Weekly Event Closure؛ بدون تغییر قرارداد محصولی NEX-QB-007، Schema یا Migration در این مرحله.
+
+- **علت شکست Backend CI #1719:** فایل `backend/src/modules/quick-battle/quick-battle-worker-db-recovery.integration.spec.ts` دو بار `PrismaService` را import کرده بود؛ TypeScript خطای `TS2300: Duplicate identifier 'PrismaService'` می‌داد و تست Integration پیش از اجرا متوقف می‌شد.
+- **اصلاح:** import تکراری حذف شد. Commit: `ce29fc8488371fd9b638b088d8fd8998f500a5ff` — `fix(quick-battle): remove duplicate PrismaService import`. فایل پس از commit از `main` بازخوانی و تک‌بودن import تأیید شد.
+- **Backend CI #1720:** Run ID `52728985074`، SHA `ce29fc8488371fd9b638b088d8fd8998f500a5ff`، نتیجه `success`. Job `Backend Quality Checks` — Job ID `163193385195` — موفق؛ تمام 35 مرحله‌ی گزارش‌شده، از جمله Prisma formatting/validation/generate، Migrationهای PostgreSQL، populated-database migration upgrade، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose، Caddy metrics restriction و staging backend image build موفق شدند.
+- **شاهد مستقیم بازیابی اتصال:** فایل `quick-battle-worker-db-recovery.integration.spec.ts` در CI #1720 با نتیجه `PASS` اجرا شد؛ هر دو تست موفق بودند (`2 passed, 2 total`): `recovers the Result Finalizer poll after PostgreSQL terminates its pooled connection` و `recovers the Weekly Event Closure poll after PostgreSQL terminates its pooled connection`. تست‌ها اتصال pooled PostgreSQL را با `pg_terminate_backend` عمداً قطع کردند؛ لاگ خطای واقعی `Server has closed the connection` را نشان می‌دهد، سپس پیام بازیابی Pool از هر دو Worker ثبت شده و Pollهای بعدی و query سلامت موفق شدند.
+- **تفسیر شواهد:** این CI اکنون بازیابی واقعی اتصال قطع‌شده‌ی PostgreSQL در مسیر Poll دو Worker را با Integration Test اثبات می‌کند؛ صرفاً Mock یا خطای ساختگی نیست. Weekly Ingestion نیز در همین اصلاح مسیر recovery دارد، اما این فایل Integration دو سناریوی مستقیم Finalizer و Closure را اجرا کرده است.
+- **Android APK / Keystore #1173:** طبق اعلام مالک محصول، هر دو اجرای APK و Keystore سبز شده‌اند. Run ID، SHA و Job ID این اجراها در این ثبت مستقل بازخوانی نشده‌اند؛ بنابراین تا زمان تطبیق SHA، این شواهد به‌عنوان تأیید همان commit مربوط به Backend CI #1720 ادغام نمی‌شوند.
+- **وضعیت GAP-SEC008-02:** همچنان OPEN. این مرحله یک شکاف مهم در بازیابی واقعی اتصال Poll را با تست PostgreSQL پوشش می‌دهد، اما به‌تنهایی تمام معیارهای پذیرش Event Closure، تمام مسیرهای retry/finalization، recovery در اختلالات طولانی و پذیرش نهایی را نمی‌بندد.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1720: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52728985074`
+- Backend CI #1719 (شکست Duplicate import): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52714214025`
