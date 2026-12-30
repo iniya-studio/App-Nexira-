@@ -28,6 +28,7 @@ describe('QuickBattleWeeklyReadService', () => {
       quickBattleWeeklyEvent: {
         upsert: jest.fn().mockResolvedValue(event),
         findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
         count: jest.fn().mockResolvedValue(0),
       },
       quickBattleWeeklyEntry: {
@@ -79,6 +80,44 @@ describe('QuickBattleWeeklyReadService', () => {
       take: 100,
     }));
     expect(result).toMatchObject({ limit: 100, offset: 12, totalEntries: 0, rows: [] });
+  });
+
+  it('serves paginated immutable standings for a closed historical event', async () => {
+    const { prisma, service } = setup();
+    prisma.quickBattleWeeklyEvent.findFirst.mockResolvedValue({
+      id: 'event-closed',
+      startAt: new Date('2026-12-21T00:00:00.000Z'),
+      endAt: new Date('2026-12-28T00:00:00.000Z'),
+      closedAt: new Date('2026-12-28T00:00:02.000Z'),
+      snapshot: {
+        entryCount: 1,
+        winnerUserIds: ['user-1'],
+        standings: [{
+          rank: 1,
+          userId: 'user-1',
+          bestMatchId: 'match-1',
+          totalPoints: 900,
+          correctAnswers: 9,
+          accuracyPercent: 90,
+          totalElapsedMs: 100000,
+          completedAt: '2026-12-22T10:00:00.000Z',
+        }],
+      },
+    });
+    prisma.user.findMany.mockResolvedValue([{
+      id: 'user-1', username: 'milad-test', displayName: 'Player',
+    }]);
+    const result = await service.getHistoricalEvent(user, 'event-closed');
+    expect(result).toMatchObject({
+      totalEntries: 1,
+      rows: [{
+        rank: 1,
+        userId: 'user-1',
+        totalPoints: 900,
+        isWinner: true,
+        user: { username: 'milad-test', displayName: 'Player' },
+      }],
+    });
   });
 
   it('returns the authenticated user competition rank and best-match summary', async () => {
