@@ -1,5 +1,4 @@
 import { PrismaService } from '../../prisma/prisma.service';
-import { PrismaService } from '../../prisma/prisma.service';
 import { AiOperationalMetricsService } from '../../observability/ai-operational-metrics.service';
 import { QuickBattleResultFinalizationWorker } from './quick-battle-result-finalization.worker';
 import { QuickBattleWeeklyIngestionWorker } from './quick-battle-weekly-ingestion.worker';
