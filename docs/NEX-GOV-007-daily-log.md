@@ -2867,3 +2867,22 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1720: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52728985074`
 - Backend CI #1719 (شکست Duplicate import): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52714214025`
+
+### 2026-12-30 — ثبت Backend CI #1722 و ممیزی مستقل GAP-SEC008-02 و اصلاح وضعیت قرارداد NEX-QB-007
+
+**دامنه:** ثبت شواهد بازیابی اتصال PostgreSQL برای سه Worker، ثبت نتیجه ممیزی فعلی GAP-SEC008-02 و هم‌راستاسازی سربرگ قرارداد با وضعیت واقعی پیاده‌سازی.
+
+- **Backend CI #1722:** Run ID `52735157816`، SHA `f365276f22ff6a350aab39d12126eac844056283`، نتیجه `success`. Job `Backend Quality Checks` — Job ID `163214439904` — با تمام 35 مرحله‌ی گزارش‌شده موفق شد؛ شامل Prisma formatting/validation/generation، Migrationهای PostgreSQL، populated-database migration upgrade، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose، Caddy metrics restriction و staging backend image build.
+- **تست مستقیم بازیابی اتصال در #1722:** فایل `backend/src/modules/quick-battle/quick-battle-worker-db-recovery.integration.spec.ts` در PostgreSQL CI اجرا شد؛ `3 passed, 3 total`. هر سه سناریو موفق‌اند: بازیابی Poll در Result Finalizer، Weekly Ingestion و Weekly Event Closure پس از آنکه اتصال pooled PostgreSQL عمداً terminate شد. لاگ خطای واقعی `Server has closed the connection`، پیام بازیابی Pool هر سه Worker و موفقیت Pollهای بعدی را ثبت می‌کند. این شاهد، بازیابی اتصال قطع‌شده را در تست Integration مبتنی بر PostgreSQL تأیید می‌کند؛ پذیرش runtime پس از استقرار یا اختلال طولانی در محیط عملیاتی را اثبات نمی‌کند.
+- **ممیزی کد Read API:** بازبینی `quick-battle.controller.ts` نشان داد Controller فعلی فقط مسیرهای ساخت/بازیابی Match، active، current-round، answers، result و دریافت Match را ارائه می‌کند. در آن API مستقل برای current weekly leaderboard، جایگاه کاربر در همان Event یا تاریخچه Eventهای بسته‌شده وجود ندارد. جست‌وجوی کد نیز سرویس/Controller مستقلی برای Weekly Event Read Model پیدا نکرد.
+- **بخش‌های پیاده‌سازی‌شده و خارج از شمارش کار باقی‌مانده:** مدل‌ها و Migration اختصاصی Weekly Event، Entry، Processed Match و Snapshot؛ Workerهای ingestion و closure؛ ثبت بهترین Match و idempotency؛ مسیرهای هماهنگی CLOSING با Result Finalizer، Round Finalizer و Ingestion؛ رقابت چند Closure Worker؛ و تست‌های PostgreSQL مرتبط، از قبل در مخزن موجودند و در CIهای ثبت‌شده اجرا شده‌اند. این موارد در این ممیزی دوباره به‌عنوان کار جدید شمرده نمی‌شوند.
+- **یافته‌های باز GAP-SEC008-02:**
+  1. **Read API — فاقد پیاده‌سازی:** سه قابلیت قراردادیِ current event/leaderboard، جایگاه و خلاصه‌ی شخصی کاربر (با حالت no-entry)، و تاریخچه‌ی Eventهای بسته‌شده و Snapshot تغییرناپذیر باید به‌صورت APIهای مستقل و با مجوزدهی صحیح پیاده‌سازی شوند. UI و اتصال سه تب Ranking در دامنه GAP-SEC008-03 باقی می‌ماند.
+  2. **معیارهای پذیرش — نیازمند پوشش اختصاصی و قابل ردیابی:** برای مرز دقیق دوشنبه 00:00 UTC و بازه نیمه‌باز، تساوی کامل چهارمعیاره و competition rank، مجموع زمان شامل NO_RESPONSE، همگرایی ingestion هم‌زمان مستقل از ترتیب Worker، retry/replay پس از Closure و تغییرناپذیری Snapshot، و جداسازی کامل از XP/Ranking استاندارد باید تست‌های مستقیم و نتیجه‌های قابل انتساب به هر معیار ثبت شوند. وجود منطق یا سبزشدن مجموعه تست‌ها به‌تنهایی جایگزین ماتریس شواهد معیاربه‌معیار نیست.
+  3. **پذیرش عملیاتی Recovery — ناقص:** تست #1722 قطع واقعی اتصال pooled PostgreSQL و بازیابی هر سه Worker را در CI اثبات می‌کند؛ آزمون runtime پس از استقرار، اختلال طولانی/تکرارشونده و تأیید بازیابی سرویس در محیط عملیاتی هنوز ثبت نشده است.
+- **اصلاح قرارداد:** سربرگ `backend/docs/docs/NEX-QB-007-weekly-competitive-events-ranking-contract.md` از عبارت نادرست `implementation not yet started` به وضعیت «پیاده‌سازی در جریان؛ persistence، ingestion و closure انجام شده‌اند؛ read APIها باقی‌اند» تغییر یافت. متن سیاست محصولی و معیارهای قرارداد تغییر نکرد.
+- **وضعیت GAP-SEC008-02:** همچنان **OPEN**. این ممیزی دامنه‌ی باقی‌مانده را مشخص می‌کند و به‌هیچ‌وجه مجوز بستن GAP نیست.
+- **مرز شواهد Android:** سبز بودن Android APK/Keystore #1173 طبق اعلام مالک محصول ثبت‌شده در گفتگو است؛ SHA، Run ID و Job ID آن در این مرحله مستقل بازخوانی و تطبیق نشده‌اند، بنابراین به SHA مربوط به Backend CI #1722 نسبت داده نمی‌شود.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1722: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52735157816`
