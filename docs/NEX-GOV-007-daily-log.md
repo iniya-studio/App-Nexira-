@@ -2906,3 +2906,21 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت GAP-SEC008-03:** اتصال UI و سه تب Ranking خارج از این تغییر و همچنان در دامنه مستقل خود باقی است.
 
 **منبع CI:** `https://github.com/iniya-studio/App-Nexira-/actions/runs/52741931747`
+
+### 2026-12-30 — ثبت شواهد Backend CI #1737 و Android APK / Keystore #1174
+
+**دامنه:** بازبینی مستقل دو اجرای CI پس از پیاده‌سازی Weekly Leaderboard Read API و ثبت نتیجه‌های تأییدشده؛ هیچ ادغام یا جابه‌جایی شواهد بین Backend و Android انجام نشده است.
+
+- **Commit مشترک دو اجرا:** `514838b2d0cbf270ad0fd367d9aa2cefdd33f81c` — `docs(nexira): record weekly leaderboard API implementation and CI 1735`. هر دو Workflow دقیقاً همین SHA را checkout کرده‌اند؛ بنابراین شواهد این دو اجرا به یک revision مشخص از `main` قابل انتساب‌اند.
+- **Backend CI #1737:** Run ID `52743639051`، Job `Backend Quality Checks`، Job ID `163242842031`، نتیجه **success**. تمام 21 مرحله‌ی ثبت‌شده‌ی Job موفق‌اند؛ از جمله نصب وابستگی‌ها، Prisma format/validate/generate، اعمال Migrationها، populated-database migration upgrade، NestJS production build، unit و PostgreSQL Integration tests، ESLint، اعتبارسنجی Staging Compose و Caddy metrics restriction و ساخت staging backend image.
+- **تست‌های مرتبط Weekly در CI #1737:** `quick-battle-weekly-read.service.spec.ts` با `5 passed, 5 total`؛ `quick-battle-worker-db-recovery.integration.spec.ts` با `3 passed, 3 total`؛ `quick-battle-weekly-ingestion.integration.spec.ts` با `1 passed, 1 total`؛ و `quick-battle-weekly-ingestion.worker.spec.ts` با `9 passed, 9 total`. همه‌ی این فایل‌ها در لاگ Job با PASS ثبت شده‌اند.
+- **Android APK #1174:** Run ID `52745143760`، SHA `514838b2d0cbf270ad0fd367d9aa2cefdd33f81c`، نتیجه **success**. هر دو Job موفق‌اند:
+  - `Build and verify Android debug APK` — Job ID `163247913612`: تست‌های Frontend و Match Engine موفق؛ آماده‌سازی کلید امضای پایدار Debug موفق؛ Build وب و Android موفق؛ بررسی وجود APK و تطبیق هویت امضای APK با کلید پایدار موفق؛ Artifact با نام `NEXIRA-Android-debug` با موفقیت بارگذاری شد. Artifact ID: `18238801295`.
+  - `Verify Android Keystore encrypted session storage` — Job ID `163247913177`: Build آزمون Instrumentation موفق و هر 8 تست دستگاه مجازی موفق شدند؛ شامل رد ciphertext پس از جایگزینی Keystore key، تشخیص داده‌ی دستکاری‌شده/نامعتبر، جلوگیری از کپی ciphertext بین storage keyها، AAD binding و مهاجرت رکورد قدیمی، و حفظ/بازیابی Session پس از Process Restart. Artifact تشخیصی با ID `18239015672` بارگذاری شد.
+- **یادداشت شفاف لاگ Android:** در Job مربوط به Keystore، ADB در شروع کار پیام‌های اتصال ناموفق و یک خروجی اولیه‌ی exit code 1 داشت؛ اجرای Instrumentation بعدی برقرار شد و هر 8 تست با status code صفر پایان یافتند و Job موفق شد. این پیام‌های گذرا به‌عنوان خطای نهایی یا شکست تست ثبت نمی‌شوند. هشدار deprecation مربوط به Node.js 20 در Actions نیز در لاگ وجود دارد و اجرای فعلی را متوقف نکرده است.
+- **مرز شواهد:** #1174 اثبات می‌کند APK ساخته شده، Artifact بارگذاری شده و هویت امضای پایدار در CI تطبیق یافته است؛ همچنین آزمون‌های Keystore و بازیابی Session پس از process restart روی Android emulator موفق‌اند. این نتیجه به‌تنهایی جایگزین نصب و پذیرش APK روی گوشی واقعی نیست.
+- **وضعیت GAP-SEC008-02:** همچنان **OPEN**؛ موفقیت #1737 شواهد مثبت برای APIهای هفتگی، Ingestion و Recovery در CI است، اما ماتریس کامل معیارهای پذیرش و پذیرش عملیاتی پس از استقرار همچنان باقی است. نتیجه Android #1174 نیز به‌خودی‌خود این GAP را نمی‌بندد.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1737: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52743639051`
+- Android APK / Keystore #1174: `https://github.com/iniya-studio/App-Nexira-/actions/runs/52745143760`
