@@ -3,6 +3,8 @@ import { isTargetLocale, normalizeLocaleCode } from '../../common/localization/l
 import { QuestionGenerationInput } from './question-generator.port';
 import { normalizedQuestionFingerprint } from './question-validation';
 
+const MAX_EXCLUDED_QUESTION_PROMPTS = 100;
+
 export async function questionGenerationInputForMatch(
   tx: Prisma.TransactionClient,
   matchId: string,
@@ -95,7 +97,7 @@ export async function questionGenerationInputForMatch(
         ? [{ prompt: question.canonicalPrompt.trim(), createdAt: question.createdAt }]
         : [])
       .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
-      .slice(0, 100)
+      .slice(0, MAX_EXCLUDED_QUESTION_PROMPTS)
       .map(({ prompt }) => prompt),
   )];
 
