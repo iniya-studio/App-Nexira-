@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { TARGET_LOCALES } from '../../common/localization/locale-registry';
-import { questionGenerationInputForMatch } from './question-generation.context';
+import {
+  parseQuestionGenerationInput,
+  questionGenerationInputForMatch,
+} from './question-generation.context';
 
 describe('question generation locale context', () => {
   it('preserves every ordered pair of target locales as participant renderings', async () => {
@@ -71,6 +74,60 @@ describe('question generation locale context', () => {
       category: 'science', difficulty: 'medium', language: 'xx',
       answerType: 'FREE_TEXT', timeLimitSeconds: 30,
     })).rejects.toThrow('Human participant locale snapshots are invalid');
+  });
+
+  it('bounds Provider prompt exclusions to the 100 most recent questions while retaining every exact exclusion', async () => {
+    const createdAt = new Date('2026-12-31T00:00:00.000Z');
+    const historicalQuestions = Array.from({ length: 105 }, (_, index) => ({
+      question: {
+        id: 'question-' + index,
+        canonicalLanguage: 'en',
+        answerType: 'FREE_TEXT',
+        canonicalPrompt: 'Previously served prompt ' + index,
+        canonicalOptions: null,
+        contentFingerprint: 'fingerprint-' + index,
+        createdAt: new Date(createdAt.getTime() + index * 1_000),
+      },
+    }));
+    const tx = {
+      match: {
+        findUnique: jest.fn().mockResolvedValue({
+          participants: [
+            { participantKey: 'human:first', participantType: 'HUMAN', language: 'en' },
+            { participantKey: 'human:second', participantType: 'HUMAN', language: 'en' },
+          ],
+        }),
+        findMany: jest.fn().mockResolvedValue([{
+          id: 'prior-match',
+          participants: [
+            { participantKey: 'human:first' },
+            { participantKey: 'human:second' },
+          ],
+        }]),
+      },
+      round: { findMany: jest.fn().mockResolvedValue(historicalQuestions) },
+    } as unknown as Prisma.TransactionClient;
+
+    const context = await questionGenerationInputForMatch(tx, 'current-match', {
+      category: 'science',
+      difficulty: 'medium',
+      language: 'en',
+      answerType: 'FREE_TEXT',
+      timeLimitSeconds: 30,
+    });
+
+    expect(context.excludedQuestionIds).toHaveLength(105);
+    expect(context.excludedQuestionFingerprints).toHaveLength(105);
+    expect(context.excludedQuestionPrompts).toHaveLength(100);
+    expect(context.excludedQuestionPrompts).toEqual(
+      Array.from({ length: 100 }, (_, index) =>
+        'Previously served prompt ' + (104 - index),
+      ),
+    );
+    expect(
+      parseQuestionGenerationInput(context as unknown as Prisma.JsonValue)
+        .excludedQuestionPrompts,
+    ).toEqual(context.excludedQuestionPrompts);
   });
 
   it('deduplicates identical participant locales without changing the match language', async () => {
