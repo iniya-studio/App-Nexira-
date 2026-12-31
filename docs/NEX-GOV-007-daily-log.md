@@ -3217,3 +3217,102 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - SHAs تکمیلی: answer-judge.worker.ts = 63c1ad2ac8f1b789876735287553788d10e1d65d; answer-judge-worker.integration.spec.ts = 68d1a9f40aeda00ff06129b4358c12f4d018bf66; round-technical-void.integration.spec.ts = cb294b2e24f13b1d564219e439b10d1a3f6a768a; ai-judge-evaluation.ts = c85a23f3e70a051559eeb114c3607bca198c6ae1; ai-judge-run-manifest.ts = b727657ffb34985341a3f40167a07fe6f19a7197; ai-operational-metrics.service.ts = 3b44d111ff3b1def6e8a9c82657128558034ae35; ai-alerts.yml = 5c395bc5881299cd70ad9e3da993008085283999.
 
 **نتیجه ممیزی:** SEC009 از نظر معماری اصلی، adapterها، validation، recovery و آزمون‌های خودکار شواهد فنی قابل‌توجه و CI معتبر دارد؛ اما هنوز بسته نیست. دو مورد مستقل GAP-SEC009-01 و GAP-SEC009-02 باز ثبت می‌شوند. پذیرش زنده AI Judge و observability طبق شناسه‌های قبلی باقی می‌مانند. این مرحله Read-only بوده و هیچ کد، تنظیمات، تست یا قرارداد تغییر نکرده است.
+
+
+### 2026-12-31 — تکمیل ممیزی Read-only SEC009 و ثبت یافته‌های تکمیلی
+
+**مرجع ممیزی:** مخزن اصلی `iniya-studio/App-Nexira-`، شاخه `main`، HEAD برابر `bacb9bf017e2e088cef44d154fa63d60e98782d0`. این ثبت، تکمیل ممیزی اولیه همان SEC009 است و جایگزین یا حذف‌کننده سابقه قبلی نیست.
+
+#### تعداد و دامنه زیر‌بخش‌های ممیزی
+
+ممیزی SEC009 در **۱۴ محور** تکمیل شد؛ ۱۳ محور مستقیماً در دامنه Generator/Judge و یک محور برای کنترل مرزهای عملیاتی و ارجاع به SECهای دیگر:
+
+1. مرزبندی معماری، Portها و Dependency Injection میان Match و Quick Battle.
+2. تنظیمات ورودی تولید سؤال، Category/Subcategory و Difficulty.
+3. زبان canonical، snapshot زبان شرکت‌کنندگان و پوشش requiredLocales تا ۲۰ زبان.
+4. اتصال Provider، جداسازی credentialها، model/base URL، timeout و خطاهای انتقال.
+5. Strict schema و اعتبارسنجی ساختار Question Package، گزینه‌ها، answer key، rubric و versioning.
+6. اعتبارسنجی معنایی Topic، صحت محتوایی و سازگاری بین canonical و localized renderings.
+7. اصالت سؤال، جلوگیری از تکرار، exclusion و rematchهای شرکت‌کنندگان یکسان.
+8. چرخه Durable Generation Job، retry/backoff، lease، fencing و cancellation.
+9. انتشار سؤال، readiness، shared clock و technical recovery.
+10. ساخت ورودی AI Judge از پاسخ، locale معتبر شرکت‌کننده، expected answer و rubric.
+11. Adapter داوری، پاسخ Provider، schema، prompt-injection defense و privacy.
+12. Worker داوری، concurrency، UNCERTAIN، retry، scoring، finalization و technical void.
+13. ارزیابی کیفیت، dataset، calibration و پذیرش واقعی Provider.
+14. Metrics، هزینه/latency، alerting و deployment؛ این محور فقط با GAPهای موجود SEC-003/SEC-012 تطبیق داده شد و GAP تکراری SEC009 نمی‌سازد.
+
+#### GAPهای مستقل SEC009 پس از تکمیل ممیزی
+
+دو GAP اولیه بدون تغییر باقی می‌مانند و پنج GAP تکمیلی زیر به آن‌ها اضافه می‌شوند. **هیچ‌کدام بسته نشده‌اند.**
+
+##### GAP-SEC009-03 — ضعف جلوگیری از تکرار معنایی سؤال در Match و Rematch
+
+- **اولویت:** P1.
+- **وضعیت:** OPEN — مغایرت مسیر Match با قرارداد جلوگیری از تکرار تأیید شد.
+- **شواهد:**
+  - `backend/src/modules/match/question-generation.context.ts` — SHA `ecead81d9f47a21dd91e9639683cb7d7a6724984`: تاریخچه Match و rematch با participant set یکسان را برای ID و fingerprint جمع می‌کند، اما `excludedQuestionPrompts` را در ورودی Generator قرار نمی‌دهد.
+  - `backend/src/modules/match/openai-responses-question-generator.adapter.ts` — SHA `55746c7741da95cc3240b2d5909a30529e6e4196`: دستور عدم تکرار/بازنویسی سؤال قبلی وجود دارد، اما promptهای قبلی فقط در صورت ارسال `excludedQuestionPrompts` به Provider می‌رسند.
+  - `backend/src/modules/match/question-generation.worker.ts` — SHA `05ef765c7e22038a032e54d74976781f9ee2d8b4`: کنترل نهایی Match بر fingerprint است و فیلتر شباهت واژگانی/معنایی مشابه Quick Battle ندارد.
+  - `backend/src/modules/match/question-validation.ts` — SHA `7ccd606dbc9a73f7d2cbd1dabccd1f57c795b9fe`: fingerprint به canonicalLanguage، answerType، prompt نرمال‌شده و متن گزینه‌ها وابسته است؛ بازنویسی معنایی و همان سؤال در canonical language متفاوت می‌تواند fingerprint دیگری بسازد.
+  - در مقابل، `backend/src/modules/quick-battle/quick-battle-question-generation.worker.ts` — SHA `f23e516b19f7b29bc299f5f9a98479d5a53a5708` از promptهای قبلی و `hasHighLexicalSimilarity` استفاده می‌کند.
+- **ریسک:** سؤال paraphrase‌شده یا سؤال هم‌معنا در زبان canonical دیگر می‌تواند از کنترل fingerprint عبور کند. فهرست fingerprintهای Match نیز بدون سقف به تمام تاریخچه rematch گسترش می‌یابد.
+- **اقدام لازم:** ارسال مجموعه bounded از promptهای قبلی، افزودن کنترل شباهت پس از تولید و حفظ recheck کامل سمت PostgreSQL؛ اندازه پنجره و سیاست cross-locale باید با آزمون تعیین شوند، نه حدس.
+
+##### GAP-SEC009-04 — عبور مسیر Category-only از Semantic Verification
+
+- **اولویت:** P2.
+- **وضعیت:** OPEN — مسیر بدون Subcategory از verifier عبور نمی‌کند.
+- **شواهد:**
+  - در `openai-responses-question-generator.adapter.ts` فراخوانی `verifySelectedTopic` فقط در شرط `if (input.subcategoryId)` انجام می‌شود.
+  - `backend/src/modules/match/category-catalog.ts` — SHA `7bbac81a589c2836e245d6cda6a2d2cdef3987c5` تعدادی از categoryهای legacy را بدون Subcategory مجاز می‌داند.
+  - همان verifier علاوه بر انطباق Topic، حفظ دانش آزموده‌شده و answer identity در تمام localized renderings را بررسی می‌کند؛ بنابراین مسیر Category-only از این کنترل معنایی نیز محروم است.
+- **ریسک:** در مسیرهای مجاز بدون Subcategory، Category echo و دستور prompt جایگزین بررسی معنایی مستقل می‌شوند؛ به‌ویژه برای Match چندزبانه، سازگاری canonical و ترجمه‌ها fail-closed اثبات نمی‌شود.
+- **اقدام لازم:** تعریف و آزمون verifier برای Category-only یا محدودکردن مسیرهای بدون Subcategory تا زمان وجود کنترل معنایی قابل‌قبول.
+
+##### GAP-SEC009-05 — ناکامل‌بودن اعتبارسنجی برخی invariantهای Question Package
+
+- **اولویت:** P2.
+- **وضعیت:** OPEN — چند invariant خروجی به‌صورت deterministic enforce نمی‌شوند.
+- **شواهد:**
+  - `backend/src/modules/match/question-validation.ts` — SHA `7ccd606dbc9a73f7d2cbd1dabccd1f57c795b9fe` یکتایی option IDها را بررسی می‌کند، اما متن گزینه‌های canonical و localized را از نظر تکراری‌بودن بررسی نمی‌کند.
+  - `backend/src/modules/match/openai-responses-question-generator.adapter.ts` — SHA `55746c7741da95cc3240b2d5909a30529e6e4196` برای `expectedAnswer` فقط non-empty بودن را بررسی می‌کند و سقف طول ندارد؛ `validateGeneratedQuestion` نیز این فیلد را مستقلاً محدود نمی‌کند. Schema فعلی برای این رشته‌ها `maxLength` تعریف نکرده است.
+- **ریسک:** گزینه‌های هم‌متن با ID متفاوت می‌توانند به‌عنوان گزینه‌های متمایز پذیرفته شوند؛ expected answer بیش‌ازحد بلند نیز می‌تواند در Question ذخیره و به Judge ارسال شود.
+- **اقدام لازم:** افزودن invariantهای deterministic برای یکتایی متن گزینه‌ها و محدودیت طول فیلدهای localized/canonical، همراه با تست‌های مثبت و منفی.
+
+##### GAP-SEC009-06 — عدم اعمال کامل انقضای Lease در AI Judge Worker
+
+- **اولویت:** P2.
+- **وضعیت:** OPEN — بررسی Lease در زمان persist با سیاست Worker تولید سؤال هم‌سطح نیست.
+- **شواهد:**
+  - `backend/src/modules/match/answer-judge.worker.ts` — SHA `63c1ad2ac8f1b789876735287553788d10e1d65d`: Lease پس از ۳۰ ثانیه stale محسوب می‌شود؛ اما `persistDecision` فقط `judgeStatus` و `judgeLeaseId` را بررسی می‌کند و timestamp را با PostgreSQL clock کنترل نمی‌کند.
+  - همان Worker در مسیر UNCERTAIN مقدار `judgeAvailableAt` را با `Date.now()` می‌سازد، در حالی که مسیر provider error از `clock_timestamp()` استفاده می‌کند.
+  - `backend/src/modules/match/answer-judge-worker.integration.spec.ts` — SHA `68d1a9f40aeda00ff06129b4358c12f4d018bf66` انقضای Lease را پس از reclaim توسط Worker دیگر آزمایش می‌کند؛ سناریوی پاسخ دیررس پس از انقضا، پیش از reclaim، آزموده نشده است.
+  - Worker مربوط به Quick Battle timestamp را هنگام persist بررسی می‌کند؛ این مقایسه فقط شاهد تفاوت پیاده‌سازی است و مالکیت GAP را به SEC004 منتقل نمی‌کند، چون Adapter/Worker اصلی Match در دامنه SEC009 قرار دارد.
+- **ریسک:** Worker قدیمی می‌تواند در فاصله انقضای Lease تا reclaim شدن توسط Worker دیگر، نتیجه دیررس را ثبت کند؛ همچنین clock skew میزبان می‌تواند زمان retry مربوط به UNCERTAIN را جابه‌جا کند.
+- **اقدام لازم:** کنترل timestamp Lease با PostgreSQL clock در persist و release، استفاده از DB clock برای retryهای UNCERTAIN و افزودن integration test برای late response پس از expiry بدون reclaim قبلی.
+
+##### GAP-SEC009-07 — Fail-closed نبودن کامل Response Envelope در AI Judge و کمبود تست مسیرهای خطا
+
+- **اولویت:** P2.
+- **وضعیت:** OPEN — یک پذیرش ناقص در کد و چند مسیر خطای بدون تست مستقیم مشاهده شد.
+- **شواهد:**
+  - `backend/src/modules/match/openai-responses-answer-judge.adapter.ts` — SHA `b46873d1042bbc3ebf9b5c85f02ed79bd81cb8d0`: شرط وضعیت Provider فقط زمانی خطا می‌دهد که `payload.status` truthy و غیر از `completed` باشد؛ در نتیجه status غایب/خالی رد نمی‌شود. Adapter تولید سؤال، برخلاف آن، دقیقاً `status === 'completed'` را الزام می‌کند.
+  - `backend/src/modules/match/openai-responses-answer-judge.adapter.spec.ts` — SHA `dde23033eaf862fc241eb255b03849504ac653bc` فقط ۹ تست Adapter دارد؛ timeout، refusal، incomplete status، empty output و invalid JSON به‌صورت مستقیم در تست Adapter پوشش داده نشده‌اند. تست malformed فعلی، ساختار نتیجه را بررسی می‌کند و جای تست malformed JSON را نمی‌گیرد.
+- **ریسک:** Envelope ناقص ممکن است با وجود خروجی ساختاریافته پذیرفته شود؛ تغییرات در مسیرهای timeout/refusal/incomplete ممکن است بدون regression test باقی بمانند.
+- **اقدام لازم:** الزام status برابر completed، اعتبارسنجی shape پاسخ و تست مستقل برای timeout، refusal، incomplete، empty output، invalid JSON و status غایب.
+
+#### مواردی که GAP جدید SEC009 نمی‌سازند
+
+- **GAP-SEC003-02:** ارزیابی واقعی AI Judge، predictionهای Provider، نمونه‌گیری نماینده، adjudication مستقل چندزبانه و locked holdout همچنان در همان شناسه باقی می‌ماند.
+- **GAP-SEC003-06 / GAP-SEC012-03:** یک نکته تکمیلی مشاهده شد: `QuestionGenerationWorker` یک‌بار `trackProviderCall` را دور کل `generator.generate` قرار می‌دهد، در حالی که Adapter در مسیر دارای Subcategory دو HTTP request مستقل (generation و verifier) اجرا می‌کند. بنابراین metric فعلی یک operation و latency ترکیبی را ثبت می‌کند، نه دو Provider request مجزا. این مورد به بررسی instrumentation در شناسه‌های موجود ارجاع می‌شود و GAP تکراری SEC009 نمی‌سازد.
+- **Provider fallback:** همچنان تصمیم باز V1 است؛ نبود fallback تا زمان تصویب سیاست محصول، GAP قطعی جدید محسوب نمی‌شود.
+- **Quick Battle:** کنترل‌های مخصوص Worker آن در SEC004 باقی می‌مانند؛ فقط تفاوت shared adapter و مسیر Match در این ممیزی بررسی شده است.
+
+#### شواهد CI و مرز تغییرات
+
+- Backend CI #1762، Run ID `52925500098`، Job ID `163855517398`، SHA `6fc8c7eca631a12dacf6d793852a5131f9ee20f0` از GitHub Actions مجدداً بررسی شد؛ تمام مراحل Backend Quality Checks، از PostgreSQL migrations و production build تا integration tests، ESLint، staging Compose/Caddy validation و image build، `success` بودند.
+- مقایسه SHA مربوط به CI تا HEAD فعلی `bacb9bf017e2e088cef44d154fa63d60e98782d0` نشان داد فایل‌های کد SEC009 بررسی‌شده پس از CI تغییر نکرده‌اند؛ تغییر کد دیگر در آن فاصله مربوط به تست هفتگی Quick Battle است. بنابراین CI #1762 شواهد معتبر همان کد SEC009 است، نه CI تازه برای این ثبت.
+- این تکمیل ممیزی Read-only است: هیچ کد، تست، تنظیمات، schema، migration یا API تغییر نکرده است. فقط این ثبت تکمیلی به دفتر روزانه افزوده شد.
+
+**نتیجه نهایی ممیزی SEC009:** ۱۴ محور ممیزی تکمیل شد. در مجموع **۷ GAP مستقل SEC009** باز هستند: GAP-SEC009-01 تا GAP-SEC009-07. هیچ‌کدام بسته نشده‌اند؛ وضعیت SEC009 همچنان **OPEN — اصلاح و پذیرش شواهدی در انتظار است**.
