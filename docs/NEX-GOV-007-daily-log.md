@@ -3145,3 +3145,12 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Android APK / Keystore #1176: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880
 - Backend CI #1761: https://github.com/iniya-studio/App-Nexira-/actions/runs/52923918894
 - Backend CI #1762: https://github.com/iniya-studio/App-Nexira-/actions/runs/52925500098
+
+### 2026-12-31 — اصلاح تفسیر Ranking و تفکیک امتیاز رتبه از امتیاز داخل مسابقه
+
+- **اصلاح ثبت 2026-12-28 درباره Ranking 1vAI:** عبارت «نتیجه برد/باخت مقابل AI به‌تنهایی معیار رتبه نیست» برداشت نادرست از تصمیم محصول بود و نباید به‌عنوان تصمیم تأییدشده مالک محصول تلقی شود. منظور از «عملکرد واقعی بازیکن» شامل نتیجه واقعی مسابقه، یعنی برد/باخت (و در صورت وقوع، مساوی) است. Ranking 1vAI باید مستقل از 1v1 و Quick Battle باقی بماند؛ جزئیات عددی و پیاده‌سازی مستقل آن همچنان تابع بررسی و تصویب فنی/محصولی است.
+- **قاعده امتیاز رتبه‌بندی در 1v1 موجود:** ممیزی `MatchSettlementService.awardRanking` نشان داد برد `+20` امتیاز Ranking، مساوی `+10` و باخت `0` تغییر امتیاز Ranking دارد. باخت معمولی موجب کسر امتیاز Ranking نمی‌شود؛ بااین‌حال نتیجه LOSS و شمارنده باخت ثبت می‌شود. این رفتار با اصل «برای باخت معمولی از بازیکن امتیاز رتبه کم نمی‌کنیم» سازگار است.
+- **تفکیک ضروری از امتیاز داخل مسابقه:** قاعده سه پاسخ‌ندادن متوالی، جریمه عمومی باخت نیست. در `RoundDeadlineWorker` برای پاسخ‌ندادن‌های متوالی یک بازیکن انسانی، به‌ترتیب `-5`، `-5` و `-10` از امتیاز داخل همان مسابقه اعمال می‌شود؛ در پاسخ‌ندادن سوم، بازیکن FORFEITED می‌شود و اگر دقیقاً یک حریف باقی مانده باشد، یک انتقال `+20` به امتیاز داخل مسابقه حریف ثبت می‌شود. این انتقال تکرارپذیر نیست و با ledger/idempotency محافظت شده است. هیچ کسر اضافی `-20` در لحظه forfeiture مجاز نیست.
+- **مرزبندی حسابداری:** امتیاز داخل مسابقه (`MatchParticipant.score` / `MatchScoreEntry`)، امتیاز رتبه‌بندی (`RankingTransaction` / `GlobalUserRanking` / `UserRanking`) و XP سه ledger جدا هستند. جریمه و انتقال مربوط به سه NO_RESPONSE، به‌خودی‌خود جریمه یا انتقال Ranking Points نیست.
+- **شواهد کد:** `backend/src/modules/match/match-settlement.service.ts` (ثابت‌های `RANKING_WIN=20` و `RANKING_DRAW=10`؛ باخت با `pointsChange=0`)؛ `backend/src/modules/match/round-deadline.worker.ts` (سه کسر و انتقال forfeit)؛ `backend/docs/docs/NEX-BE-006-synchronized-match-core.md` و `backend/docs/docs/NEX-BE-008-ai-judge-scoring-contract.md`.
+- **وضعیت:** این ثبت، تفسیر نادرست قبلی را اصلاح می‌کند و تاریخچه قبلی را حذف یا بازنویسی نمی‌کند. رفتار 1v1 در کد فعلی تأیید شد؛ سیاست مستقل Ranking 1vAI هنوز نیازمند تطبیق قرارداد، پیاده‌سازی و آزمون است. این ثبت به‌تنهایی GAP-SEC008-01 را نمی‌بندد.
