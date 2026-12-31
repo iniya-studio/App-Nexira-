@@ -793,6 +793,68 @@ describe('Question generation recovery integration', () => {
     expect(prior.sourceQuestionId).not.toBe(rematch.sourceQuestionId);
   });
 
+  it('rejects a high-similarity rewrite of a question from an exact-participant rematch', async () => {
+    const firstGuest = await prisma.guestIdentity.create({ data: {} });
+    const secondGuest = await prisma.guestIdentity.create({ data: {} });
+    guestIds.push(firstGuest.id, secondGuest.id);
+    const firstPrincipal: AuthenticatedPrincipal = {
+      principalType: PrincipalType.GUEST,
+      principalId: firstGuest.id,
+      sessionId: randomUUID(),
+    };
+    const secondPrincipal: AuthenticatedPrincipal = {
+      principalType: PrincipalType.GUEST,
+      principalId: secondGuest.id,
+      sessionId: randomUUID(),
+    };
+    const priorPrompt =
+      'Which planet is famous for its reddish appearance and is called the Red Planet?';
+    const nearDuplicatePrompt =
+      'Which planet is famous for its reddish appearance and is known as the Red Planet?';
+    const priorQuestion: GeneratedQuestion = {
+      ...sourceQuestion(priorPrompt),
+      generatorVersion: 'test-generator-v1',
+      modelVersion: 'test-model-v1',
+      generationPolicyVersion: 'test-policy-v1',
+    };
+    const prior = await createRecovery(firstPrincipal, secondPrincipal, priorQuestion);
+    await prisma.questionGenerationJob.update({
+      where: { sourceRoundId: prior.sourceRoundId },
+      data: { status: 'CANCELLED', completedAt: new Date() },
+    });
+
+    const rematch = await createRecovery(
+      firstPrincipal,
+      secondPrincipal,
+      sourceQuestion('A distinct source question for the rematch'),
+    );
+    const generator: QuestionGenerator = {
+      generate: jest.fn(async (input) =>
+        replacementQuestion(input, nearDuplicatePrompt),
+      ),
+    };
+    const worker = new QuestionGenerationWorker(prisma, generator);
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(generator.generate).toHaveBeenCalledWith(expect.objectContaining({
+      excludedQuestionPrompts: expect.arrayContaining([priorPrompt]),
+    }));
+    const job = await prisma.questionGenerationJob.findUniqueOrThrow({
+      where: { sourceRoundId: rematch.sourceRoundId },
+    });
+    expect(job).toMatchObject({
+      status: 'PENDING',
+      attempts: 1,
+      lastErrorCode: 'GENERATOR_DUPLICATE_QUESTION',
+    });
+    expect(
+      await prisma.round.count({
+        where: { matchId: rematch.matchId, roundNumber: 2 },
+      }),
+    ).toBe(0);
+  });
+
   it('prevents unauthorized readiness and refuses to start a cancelled match', async () => {
     const recovery = await createRecovery();
     const worker = new QuestionGenerationWorker(prisma, {
