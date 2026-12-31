@@ -76,7 +76,19 @@ describe('Multi-round match lifecycle integration', () => {
     input: Parameters<QuestionGenerator['generate']>[0],
     sequence: number,
   ): GeneratedQuestion => {
-    const prompt = `Lifecycle integration question ${sequence}: name the red planet.`;
+    const lifecyclePrompts = [
+      'Which world is commonly called the Red Planet?',
+      'Identify the fourth planet orbiting outward from the Sun.',
+      'Olympus Mons is located on the surface of which planet?',
+      'Phobos and Deimos are the two natural moons of which planet?',
+      'Which planet has a rusty surface rich in iron oxide?',
+      'Valles Marineris is an enormous canyon system on which planet?',
+      'NASA Perseverance is exploring the surface of which planet?',
+      'Which planet has polar caps containing frozen carbon dioxide?',
+      'Hellas Planitia is a giant impact basin found on which planet?',
+      'Which planet has a thin atmosphere composed mostly of carbon dioxide?',
+    ];
+    const prompt = `Lifecycle integration question ${sequence}: ${lifecyclePrompts[sequence - 1]}`;
     return {
       category: input.category,
       difficulty: input.difficulty,
