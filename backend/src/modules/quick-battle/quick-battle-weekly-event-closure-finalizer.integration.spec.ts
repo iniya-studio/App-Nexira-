@@ -707,7 +707,7 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
         eventId: event.id,
         userId: user.id,
         bestMatchId: match.id,
-        totalPoints: 1_250,
+        totalPoints: 1_480,
         correctAnswers: 10,
         totalElapsedMs: 12_000,
         completedAt,
@@ -716,7 +716,7 @@ describe('Quick Battle weekly event closure / result finalizer PostgreSQL integr
         expect.objectContaining({
           userId: user.id,
           bestMatchId: match.id,
-          totalPoints: 1_250,
+          totalPoints: 1_480,
           rank: 1,
         }),
       ]));
