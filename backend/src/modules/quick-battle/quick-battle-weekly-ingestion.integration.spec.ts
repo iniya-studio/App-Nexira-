@@ -216,6 +216,16 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
             idempotencyKey: 'weekly-zero-score:' + zeroScoreMatch.id + ':' + (index + 1),
           })),
         });
+        // Eligibility is captured at match start. Suspend the account after
+        // that snapshot, then complete the match before writing its immutable result.
+        await tx.user.update({
+          where: { id: user.id },
+          data: { status: UserStatus.SUSPENDED },
+        });
+        await tx.quickBattleMatch.update({
+          where: { id: zeroScoreMatch.id },
+          data: { status: QuickBattleStatus.COMPLETED, completedAt },
+        });
         await tx.quickBattleResult.create({
           data: {
             matchId: zeroScoreMatch.id,
@@ -226,14 +236,6 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
             noResponseCount: 0,
             finalizedAt: completedAt,
           },
-        });
-        await tx.user.update({
-          where: { id: user.id },
-          data: { status: UserStatus.SUSPENDED },
-        });
-        await tx.quickBattleMatch.update({
-          where: { id: zeroScoreMatch.id },
-          data: { status: QuickBattleStatus.COMPLETED, completedAt },
         });
 
         await expect(worker.runOnce(zeroScoreMatch.id)).resolves.toBe(true);
