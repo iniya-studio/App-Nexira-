@@ -63,6 +63,27 @@ describe('QuickBattleWeeklyIngestionWorker', () => {
     return { worker: new QuickBattleWeeklyIngestionWorker(prisma), prisma, tx, match };
   }
 
+  it('only selects completed registered, start-eligible, non-voided matches for weekly ingestion', async () => {
+    const { worker, prisma, tx } = setup();
+    (prisma.quickBattleMatch.findFirst as jest.Mock).mockResolvedValue(null);
+
+    await expect(worker.runOnce()).resolves.toBe(false);
+
+    expect(prisma.quickBattleMatch.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        status: QuickBattleStatus.COMPLETED,
+        completedAt: { not: null },
+        voidedAt: null,
+        userId: { not: null },
+        guestIdentityId: null,
+        weeklyRankingEligibleAtStart: true,
+      }),
+      select: { id: true },
+    }));
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.quickBattleWeeklyEntry.upsert).not.toHaveBeenCalled();
+  });
+
   it('creates the UTC event, best entry and idempotency record atomically', async () => {
     const { worker, prisma, tx } = setup();
     await expect(worker.runOnce()).resolves.toBe(true);
