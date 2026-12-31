@@ -802,8 +802,8 @@ describe('Question generation recovery integration', () => {
     const generator: QuestionGenerator = {
       generate: jest.fn(async (input) => {
         generatedInput = input;
-        // Simulate another transaction adding a question to the match history
-        // after the job context was persisted but before this worker persists output.
+        // Simulate a concurrent history mutation after the job context was
+        // persisted but before this worker persists its generated output.
         await prisma.question.update({
           where: { id: recovery.sourceQuestionId },
           data: { canonicalPrompt: lateHistoryPrompt },
