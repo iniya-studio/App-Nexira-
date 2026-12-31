@@ -475,9 +475,17 @@ export class QuestionGenerationWorker implements OnModuleInit, OnModuleDestroy {
           timeLimitSeconds: input.timeLimitSeconds,
         },
       );
+      const excludedPrompts = [
+        ...(currentExclusions.excludedQuestionPrompts ?? []),
+        ...(input.excludedQuestionPrompts ?? []),
+      ];
+      const repeatsPriorPrompt = excludedPrompts.some((prompt) =>
+        hasHighLexicalSimilarity(generated.canonicalPrompt, prompt),
+      );
       if (
         currentExclusions.excludedQuestionFingerprints.includes(fingerprint) ||
-        input.excludedQuestionFingerprints.includes(fingerprint)
+        input.excludedQuestionFingerprints.includes(fingerprint) ||
+        repeatsPriorPrompt
       ) {
         throw new QuestionGenerationError(
           'GENERATOR_DUPLICATE_QUESTION',
