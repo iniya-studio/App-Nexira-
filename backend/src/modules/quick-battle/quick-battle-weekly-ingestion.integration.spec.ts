@@ -475,6 +475,89 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
   }, 30_000);
 
 
+  it('does not ingest guest, cancelled or voided matches', async () => {
+    try {
+      await prisma.$transaction(async (tx) => {
+        const suffix = randomUUID();
+        const user = await tx.user.create({
+          data: {
+            username: 'weekly-ineligible-status-' + suffix,
+            displayName: 'Weekly Ineligible Status Integration',
+          },
+          select: { id: true },
+        });
+        const guest = await tx.guestIdentity.create({
+          data: { displayName: 'Weekly Guest ' + suffix },
+          select: { id: true },
+        });
+        const startedAt = new Date('2200-06-15T12:00:00.000Z');
+        const completedAt = new Date(startedAt.getTime() + 60_000);
+        const commonMatchData = {
+          language: 'en',
+          roundsTarget: 10,
+          currentRound: 10,
+          scoringPolicyVersion: 'legacy-weekly-policy-v0',
+          startedAt,
+          eligibilityCheckedAt: startedAt,
+          completedAt,
+        };
+
+        const matches = await Promise.all([
+          tx.quickBattleMatch.create({
+            data: {
+              ...commonMatchData,
+              userId: user.id,
+              status: QuickBattleStatus.CANCELLED,
+              weeklyRankingEligibleAtStart: true,
+            },
+            select: { id: true },
+          }),
+          tx.quickBattleMatch.create({
+            data: {
+              ...commonMatchData,
+              userId: user.id,
+              status: QuickBattleStatus.VOIDED,
+              weeklyRankingEligibleAtStart: true,
+              voidedAt: completedAt,
+              voidReason: 'TECHNICAL_FAILURE',
+            },
+            select: { id: true },
+          }),
+          tx.quickBattleMatch.create({
+            data: {
+              ...commonMatchData,
+              guestIdentityId: guest.id,
+              status: QuickBattleStatus.COMPLETED,
+              weeklyRankingEligibleAtStart: false,
+            },
+            select: { id: true },
+          }),
+        ]);
+
+        const workerPrisma = {
+          quickBattleMatch: tx.quickBattleMatch,
+          $transaction: async (callback: (client: typeof tx) => Promise<boolean>) => callback(tx),
+        } as unknown as PrismaService;
+        const worker = new QuickBattleWeeklyIngestionWorker(workerPrisma);
+
+        for (const match of matches) {
+          await expect(worker.runOnce(match.id)).resolves.toBe(false);
+        }
+
+        expect(await tx.quickBattleWeeklyProcessedMatch.count({
+          where: { matchId: { in: matches.map((match) => match.id) } },
+        })).toBe(0);
+        expect(await tx.quickBattleWeeklyEntry.count({
+          where: { userId: user.id },
+        })).toBe(0);
+
+        throw new Error(ROLLBACK_MARKER);
+      });
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== ROLLBACK_MARKER) throw error;
+    }
+  });
+
   it('assigns a match started before the boundary to the next UTC weekly event', async () => {
     try {
       await prisma.$transaction(async (tx) => {
