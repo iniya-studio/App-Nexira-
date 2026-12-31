@@ -474,4 +474,152 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
     }
   }, 30_000);
 
+
+  it('assigns a match started before the boundary to the next UTC weekly event', async () => {
+    try {
+      await prisma.$transaction(async (tx) => {
+        const suffix = randomUUID();
+        const user = await tx.user.create({
+          data: {
+            username: 'weekly-cross-boundary-' + suffix,
+            displayName: 'Weekly Cross-Boundary Integration',
+          },
+        });
+        const startedAt = new Date('2200-06-15T12:00:00.000Z');
+        const weekStart = new Date(Date.UTC(
+          startedAt.getUTCFullYear(),
+          startedAt.getUTCMonth(),
+          startedAt.getUTCDate(),
+        ));
+        weekStart.setUTCDate(weekStart.getUTCDate() - ((weekStart.getUTCDay() + 6) % 7));
+        const boundary = new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+        const nextWeekEnd = new Date(boundary.getTime() + 7 * 24 * 60 * 60 * 1000);
+        const oldEvent = await tx.quickBattleWeeklyEvent.create({
+          data: { startAt: weekStart, endAt: boundary },
+          select: { id: true },
+        });
+        const match = await tx.quickBattleMatch.create({
+          data: {
+            userId: user.id,
+            status: QuickBattleStatus.ACTIVE,
+            language: 'en',
+            roundsTarget: 10,
+            currentRound: 10,
+            scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+            startedAt,
+            weeklyRankingEligibleAtStart: true,
+            eligibilityCheckedAt: startedAt,
+          },
+          select: { id: true },
+        });
+        const questions = await Promise.all(Array.from({ length: 10 }, (_, index) =>
+          tx.question.create({
+            data: {
+              canonicalLanguage: 'en',
+              answerType: 'FREE_TEXT',
+              canonicalPrompt: 'Weekly cross-boundary ' + suffix + ' question ' + (index + 1),
+              answerKey: 'answer',
+              gradingRubric: {},
+              localized: {},
+              timeLimitSeconds: 30,
+              contentVersion: 'integration-v1',
+            },
+            select: { id: true },
+          }),
+        ));
+        const rounds = await Promise.all(questions.map((question, index) =>
+          tx.quickBattleRound.create({
+            data: {
+              matchId: match.id,
+              questionId: question.id,
+              roundNumber: index + 1,
+              category: 'general',
+              subcategoryId: 'general-knowledge',
+              difficulty: 'medium',
+              startedAt: new Date(boundary.getTime() - 60_000),
+              deadlineAt: boundary,
+              completedAt: boundary,
+            },
+            select: { id: true },
+          }),
+        ));
+        await tx.quickBattleAnswer.createMany({
+          data: rounds.map((round, index) => ({
+            matchId: match.id,
+            roundId: round.id,
+            status: AnswerStatus.ANSWERED,
+            judgeStatus: JudgeStatus.COMPLETED,
+            decision: JudgeDecision.INCORRECT,
+            elapsedMs: 1_200,
+            points: 0,
+            idempotencyKey: 'weekly-cross-boundary:' + match.id + ':' + (index + 1),
+          })),
+        });
+
+        // The match starts in the old event but is completed exactly at its
+        // exclusive endAt, so it must be ingested into the following UTC week.
+        await tx.quickBattleMatch.update({
+          where: { id: match.id },
+          data: { status: QuickBattleStatus.COMPLETED, completedAt: boundary },
+        });
+        await tx.quickBattleResult.create({
+          data: {
+            matchId: match.id,
+            scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+            totalPoints: 0,
+            correctAnswers: 0,
+            incorrectAnswers: 10,
+            noResponseCount: 0,
+            finalizedAt: boundary,
+          },
+        });
+
+        const workerPrisma = {
+          quickBattleMatch: tx.quickBattleMatch,
+          $transaction: async (callback: (client: typeof tx) => Promise<boolean>) => callback(tx),
+        } as unknown as PrismaService;
+        const worker = new QuickBattleWeeklyIngestionWorker(workerPrisma);
+        await expect(worker.runOnce(match.id)).resolves.toBe(true);
+
+        const processed = await tx.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({
+          where: { matchId: match.id },
+        });
+        const nextEvent = await tx.quickBattleWeeklyEvent.findUniqueOrThrow({
+          where: { id: processed.eventId },
+        });
+        const nextWeekEntry = await tx.quickBattleWeeklyEntry.findUniqueOrThrow({
+          where: { eventId_userId: { eventId: nextEvent.id, userId: user.id } },
+        });
+
+        expect(startedAt.getTime()).toBeLessThan(boundary.getTime());
+        expect(processed).toMatchObject({
+          matchId: match.id,
+          userId: user.id,
+          disposition: QuickBattleWeeklyMatchDisposition.ACCEPTED,
+          exclusionReason: null,
+        });
+        expect(nextEvent).toMatchObject({
+          id: processed.eventId,
+          startAt: boundary,
+          endAt: nextWeekEnd,
+        });
+        expect(nextWeekEntry).toMatchObject({
+          eventId: nextEvent.id,
+          userId: user.id,
+          bestMatchId: match.id,
+          totalPoints: 0,
+          correctAnswers: 0,
+          totalElapsedMs: 12_000,
+        });
+        expect(await tx.quickBattleWeeklyEntry.count({
+          where: { eventId: oldEvent.id, userId: user.id },
+        })).toBe(0);
+
+        throw new Error(ROLLBACK_MARKER);
+      });
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== ROLLBACK_MARKER) throw error;
+    }
+  });
+
 });
