@@ -154,6 +154,23 @@ describe('OpenAiResponsesQuestionGeneratorAdapter', () => {
 
 
 
+  it('sends excluded prior question prompts to the Provider without sending question IDs', async () => {
+    respond(structuredQuestion);
+    const priorPrompts = [
+      'Which planet is famous for its reddish appearance and is called the Red Planet?',
+    ];
+
+    await adapter.generate({
+      ...input,
+      excludedQuestionPrompts: priorPrompts,
+    });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    const providerPayload = JSON.parse(body.input[1].content[0].text);
+    expect(providerPayload.excluded_question_prompts).toEqual(priorPrompts);
+    expect(body.input[1].content[0].text).not.toContain(excludedId);
+  });
+
   it('identifies pt as Brazilian Portuguese in the live generation request', async () => {
     const brazilianQuestion = {
       ...structuredQuestion,
