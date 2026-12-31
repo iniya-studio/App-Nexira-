@@ -173,6 +173,19 @@ export function validateGeneratedQuestion(value: unknown): GeneratedQuestion {
   return validated;
 }
 
+export function hasHighLexicalSimilarity(first: string, second: string): boolean {
+  const tokens = (value: string) =>
+    new Set(value.normalize('NFKC').toLocaleLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []);
+  const left = tokens(first);
+  const right = tokens(second);
+  if (left.size < 6 || right.size < 6) return false;
+  let overlap = 0;
+  for (const token of left) if (right.has(token)) overlap += 1;
+  const minimumCoverage = overlap / Math.min(left.size, right.size);
+  const jaccard = overlap / (left.size + right.size - overlap);
+  return minimumCoverage >= 0.82 && jaccard >= 0.65;
+}
+
 export function normalizedQuestionFingerprint(question: {
   canonicalLanguage: string;
   answerType: QuestionAnswerType | string;
