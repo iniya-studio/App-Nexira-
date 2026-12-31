@@ -3054,3 +3054,60 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1762 — در حال اجرا هنگام ثبت: https://github.com/iniya-studio/App-Nexira-/actions/runs/52925500098
 - Android APK / Keystore #1176: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880
 
+
+
+### 2026-12-31 — ممیزی Read-only کد واقعی برای GAP-SEC008-01 و GAP-SEC008-04
+
+**دامنه:** بررسی settlement، persistence، Ranking API، داده‌های پاسخ/راند، AI opponent provider/worker، ایجاد job، ساعت سرور، deadline و آزمون‌های PostgreSQL در شاخه `main`. این مرحله فقط ممیزی است؛ هیچ کد، schema، migration، API یا تستی تغییر نکرد.
+
+#### GAP-SEC008-01 — Ranking مستقل 1vAI بر مبنای عملکرد واقعی
+
+- **تأیید رفتار فعلی:** در `MatchSettlementService.settleCompletedMatch`، XP برای انسان‌های هر دو حالت 1v1 و 1vAI تسویه می‌شود؛ اما مسیر Ranking فقط وقتی اجرا می‌شود که `match.mode === ONE_V_ONE`، دقیقاً دو شرکت‌کننده انسانی وجود داشته باشند و هویت‌های تکراری وجود نداشته باشد. بنابراین 1vAI فعلاً Ranking Transaction ایجاد نمی‌کند و نتیجه برد/باخت مقابل AI معیار Ranking نیست.
+- **قرارداد موجود:** `NEX-BE-010-match-progression-and-ranking-settlement-contract.md` در نسخه فعلی Ranking استاندارد را فقط برای 1v1 انسانی مجاز می‌داند و 1vAI را صرفاً XP تعریف کرده است؛ این قرارداد باید پس از تصویب سیاست جدید به‌صورت هدفمند اصلاح شود، نه اینکه invariantهای 1v1 شکسته شوند.
+- **شکاف persistence:** `GlobalUserRanking` فقط با `userId` شناسه‌گذاری می‌شود؛ `UserRanking` با `userId + seasonId`؛ و `RankingTransaction` فقط `GLOBAL/SEASON` را scope می‌کند و mode ندارد. فیلدهای wins/losses/draws نیز برای رتبه عملکردی 1vAI معنای مستقیم ندارند. بنابراین استفاده مستقیم از جداول فعلی بدون تفکیک مدل داده، جداسازی سه حالت را تضمین نمی‌کند.
+- **شکاف API:** `ProgressionController` فقط `/ranking/global` و `/ranking/seasonal/current` را ارائه می‌دهد. Frontend از قبل قرارداد routeهای مستقل `/ranking/1v1`، `/ranking/1vAI` و `/ranking/quick-battle` را در `progressionApi.js` و تست آن دارد؛ Backend هنوز read API مستقل 1vAI را ندارد.
+- **داده‌های معتبر موجود برای سنجش عملکرد:** در `Answer`، فیلدهای `status`، `judgeStatus`، `decision`، `elapsedMs`، `points` و `acceptedAt`؛ در `Round`، `voidedAt` و رابطه سؤال/درجه سختی؛ در `Match`، mode، status، roundsTarget و completedAt؛ و در `MatchParticipant`، score و اتصال انسانی/مهمان موجودند. پاسخ `NO_RESPONSE` به‌صورت رکورد صریح ذخیره می‌شود و زمان آن برابر محدودیت زمانی سؤال است؛ راند فنی با `voidedAt` قابل شناسایی است. `UserProgress` فقط XP/Level است و نباید به‌عنوان Rating یا مهارت استفاده شود.
+- **تصمیم‌های محصولی که هنوز مصوب نیستند:** فرمول عددی و نرمال‌سازی عملکرد؛ وزن دقت در برابر سرعت؛ نحوه احتساب NO_RESPONSE و پاسخ‌های داوری‌نشده/نامعتبر؛ اثر difficulty؛ cumulative در برابر average/rolling؛ حداقل تعداد نمونه؛ tie-breaker؛ واجدشرایط‌بودن Guest/حساب تبدیل‌شده؛ و global/seasonal بودن Ranking 1vAI. هیچ‌یک از این مقادیر در کد حدس زده یا ثبت نمی‌شود.
+
+#### GAP-SEC008-04 — توانایی تطبیقی AI و زمان پاسخ مستقل
+
+- **ورودی AI فعلی:** `AiOpponentAnswerInput` فقط `answerType`، متن سؤال و گزینه‌های قابل مشاهده را دارد. `AiOpponentAnswerWorker` هیچ سابقه، رتبه یا پروفایل عملکردی از بازیکن انسانی به استراتژی AI منتقل نمی‌کند. Adapter نیز از system prompt ثابت و یک مدل پیکربندی‌شده استفاده می‌کند؛ بنابراین baseline شخصی‌سازی‌شده و adaptation تدریجی فعلاً پیاده‌سازی نشده‌اند.
+- **سطح سؤال:** تنظیم اولیه 1vAI در `MatchService` روی difficulty برابر `medium` و time limit برابر 30 ثانیه است. این difficulty مربوط به سؤال مشترک بازیکن و AI است و نباید با توانایی پاسخ‌گویی AI یکی گرفته شود.
+- **زمان‌بندی فعلی:** `QuestionGenerationWorker`، `AiAnswerJob` را بدون مقدار صریح `availableAt` ایجاد می‌کند؛ migration مقدار پیش‌فرض آن را `CURRENT_TIMESTAMP` قرار داده است. Worker هر 500ms poll می‌کند و job را به‌محض رسیدن `availableAt` claim می‌کند؛ سپس provider call را آغاز می‌کند. در نتیجه هیچ تأخیر تصادفی/واقع‌گرایانه‌ی طراحی‌شده قبل از فراخوانی AI وجود ندارد.
+- **زمان معتبر و حفاظت موجود:** `acceptedAt` و `elapsedMs` هنگام ثبت پاسخ از PostgreSQL `clock_timestamp()` محاسبه می‌شوند و زمان واقعی provider call را دربرمی‌گیرند. سرعت پاسخ در scoring فعلی آستانه‌های کمتر از 3s، 5s و 7s دارد. Round lock، deadline، lease ID و fencing پاسخ دیررس/کارگر stale را مهار می‌کنند؛ این حفاظت‌ها باید در اصلاح timing حفظ شوند.
+- **آزمون‌های موجود:** تست‌های PostgreSQL برای ورودی امن provider، اجرای هم‌زمان worker، stale lease/fencing، retry محدود، مسیر Free Text از Judge و deadline/late response وجود دارند؛ تست lifecycle کامل چندراندی 1vAI نیز اجرا می‌شود. اما هیچ‌کدام adaptation بر مبنای سابقه واقعی یا زمان‌بندی متغیر مستقل از توانایی را اثبات نمی‌کنند.
+- **تصمیم‌های محصولی مصوب و باز:** baseline متعادل برای بازیکن تازه‌وارد و adaptation تدریجی پس از سابقه کافی مصوب است؛ زمان پاسخ باید متغیر و واقع‌گرایانه باشد، نه فوری و نه ثابت 5 ثانیه، و باید از سطح توانایی AI مستقل بماند. با این حال حداقل سابقه، گام/حد تغییر توانایی، منبع دقیق سیگنال مهارت، بازه/توزیع تأخیر، حداقل/حداکثر تأخیر و رفتار زمان‌بندی در برابر deadline هنوز مقدار مصوب ندارند؛ هیچ عددی بدون تصمیم محصولی اضافه نمی‌شود.
+
+#### مسیر اجرایی بعدی
+
+1. تثبیت policy عددی Ranking 1vAI و قواعد eligibility/normalization؛ سپس طراحی persistence و immutable idempotent performance ledger مستقل از 1v1 و Quick Battle.
+2. اتصال settlement فقط به Match تکمیل‌شده و Answerهای انسانی معتبر؛ محاسبه جایگاه شخصی و read API مستقل 1vAI؛ افزودن Unit/PostgreSQL tests برای zero history، NO_RESPONSE، technical void، retries/concurrency و عدم نشت داده بین modeها.
+3. تعریف پروفایل عملکردی قابل اتکا برای adaptation با baseline تازه‌وارد، حداقل نمونه و تغییر تدریجی/محدود؛ عدم ارسال شناسه یا داده شخصی غیرضروری به Provider.
+4. طراحی schedule مستقل پاسخ AI به‌صورت تصمیم server-side پایدار و ذخیره‌شده برای هر Round (با استفاده از مسیر durable job/availableAt در صورت تأیید طراحی)، محاسبه بر اساس ساعت DB، مستقل از skill profile و محفوظ در برابر retry، cancellation، deadline و stale worker.
+5. افزودن تست‌های PostgreSQL برای baseline، adaptation تدریجی، عدم جهش پس از یک نتیجه، توزیع/استقلال timing از difficulty، مرز deadline، retry/idempotency و fencing؛ سپس CI و شواهد مربوط.
+
+**وضعیت:** GAP-SEC008-01 و GAP-SEC008-04 هر دو **OPEN** می‌مانند. این ممیزی هیچ پذیرش یا بستن GAP را اعلام نمی‌کند. GAP-SEC008-02 جداگانه **OPEN — DEFERRED** باقی می‌ماند.
+
+**SHAs فایل‌های اصلی بررسی‌شده:**
+- `match-settlement.service.ts`: `d8df5fe1dd884988d494eb16317e61c2e4013597`
+- `match-settlement.service.spec.ts`: `afeb92b1a1522d246780191be8815d4e4019cc51`
+- `NEX-BE-010-match-progression-and-ranking-settlement-contract.md`: `24fa2308c447ca77d3c45afa9e5b9f41ea791eb6`
+- `schema.prisma`: `4e4368c24d9f910aab2acbad003b9853c53259a9`
+- `progression.controller.ts`: `1939931a9c2260e5cf2270420306e0b5c79c08ba`
+- `progression.service.ts`: `829e4892430e6697db21c2b2ce78090a9a2cf6c8`
+- `progressionApi.js`: `efd88f039402bc7476fc282000250f7a106bd2d4`
+- `progressionApi.test.js`: `7833a739e01844b14cacd32fb7423a8d8641c524`
+- `ai-opponent-answer.port.ts`: `d287ceaee3f72f2691cdb49705ea8f5ca5671c0b`
+- `ai-opponent-answer.worker.ts`: `a960c0480238dab6f67f2b3165b02f8d31f3cb20`
+- `ai-opponent-answer-worker.integration.spec.ts`: `a675b729ffd710b67fe381d37173bf0bc79c0d4d`
+- `openai-responses-ai-opponent.adapter.ts`: `d454c5570d4f4afe83b80f77bbe10630432167c4`
+- `openai-responses-ai-opponent.adapter.spec.ts`: `e4e9c20a85131104ca8abcc4adc90b4330be9dd8`
+- `question-generation.worker.ts`: `05ef765c7e22038a032e54d74976781f9ee2d8b4`
+- `round.service.ts`: `93b1b3b5c87df4caa266e472b24df03e32d118c1`
+- `round-deadline.worker.ts`: `1e18a25484c38038f3a2543eb4de6bb9e27889d2`
+- `scoring.policy.ts`: `6c82e4f58792b002f97e05f112d8b84d35eb3b6c`
+- `match.service.ts`: `f5f8eb6162bbd35516ed48ca74b010c15d17d3de`
+- `one-v-ai-lifecycle.integration.spec.ts`: `f5dec53ab335f21c6d2467703003464ac1ff8438`
+- `20261113000200_add_ai_opponent_answer_jobs/migration.sql`: `ea9841c0dd406e2e08d830ca0c4155a3e0953929`
+
+**مرز شواهد:** این ثبت فقط یافته‌های Read-only و وضعیت واقعی کد را مستند می‌کند؛ هیچ تست یا CI تازه‌ای ادعا نمی‌شود.
