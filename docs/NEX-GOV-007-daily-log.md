@@ -3119,3 +3119,29 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **وضعیت عددی:** زمان/بازه/توزیع دقیق و حداکثر تأخیر هنوز تصویب نشده است. پیشنهاد «تأخیر تصادفی کنترل‌شده با حدود مشخص» صرفاً پیشنهاد طراحی قبلی بوده و مصوبه عددی محسوب نمی‌شود.
 - **قید تفکیک:** زمان پاسخ باید مستقل از توانایی/سطح پاسخ‌گویی AI باقی بماند. اجرای آن باید با deadline و fencing فعلی سازگار باشد.
 - **مرز شواهد:** این یادداشت تصمیم محصولی موجود را دقیق‌تر ثبت می‌کند؛ هیچ کد، migration یا تستی تغییر نکرده و GAP-SEC008-04 باز می‌ماند.
+
+
+### 2026-12-31 — تعیین تکلیف موقت GAP-SEC008-02 و انتقال کار به سه زیر‌بخش باقی‌مانده
+
+**تصمیم مالک محصول:** GAP-SEC008-02 برای چرخه کاری فعلی **CLOSED — TEMPORARILY (موقتاً بسته)** ثبت می‌شود. این وضعیت به معنی پذیرش نهایی کل محصول یا اثبات اتصال عملیاتی به Backend مستقرشده نیست. در صورت بازگشت به دامنه Quick Battle Weekly Ranking یا فراهم‌شدن زیرساخت عملیاتی، GAP با تطبیق مجدد قرارداد NEX-QB-007 قابل بازگشایی است.
+
+- **Backend CI #1757 — success:** Run ID `52915659888`، Job ID `163823451198`، SHA `c3b0d1541c7352c530632a41e446abaef187b3eb`. آزمون PostgreSQL مربوط به Cross-Week Assignment و آزمون Historical Read Isolation موفق شدند.
+- **Android APK / Keystore #1176 — success:** Run ID `52920281880`، SHA همان `c3b0d1541c7352c530632a41e446abaef187b3eb`. Build، امضای APK و Keystore instrumentation موفق شدند. محدودیت خالی‌بودن `VITE_API_BASE_URL` و عدم اثبات اتصال به Backend مستقرشده همچنان برقرار است.
+- **Backend CI #1761 — success:** Run ID `52923918894`، SHA `d15cac74d94eeb788d4d1778f0b7686d0af5d20f`. آزمون فیلترهای eligibility در Worker موفق شد.
+- **Backend CI #1762 — success:** Run ID `52925500098`، Job ID `163855517398`، SHA `6fc8c7eca631a12dacf6d793852a5131f9ee20f0`. تمام مراحل Backend Quality Checks موفق شدند؛ از جمله Prisma، Migrationهای PostgreSQL، NestJS production build، Unit/Integration tests، ESLint، Staging Compose، Caddy metrics restriction و staging backend image build.
+- **شواهد تکمیلی #1762:** `quick-battle-weekly-ingestion.integration.spec.ts` برابر 4 passed / 4 total شد. تست `does not ingest guest, cancelled or voided matches` و تست `assigns a match started before the boundary to the next UTC weekly event` هر دو PASS شدند. در تست Finalization هم‌زمان، assertionهای جدید تأیید کردند `completedAt` قبل از مرز هفته و `finalizedAt` در/پس از مرز بوده است.
+- **مرز شواهد:** SHAهای #1757/#1176، #1761 و #1762 متفاوت‌اند و شواهد آن‌ها با هم ادغام نمی‌شوند. #1762 فقط Backend evidence است و اجرای Android تازه‌ای برای تغییرات test-only آن انجام نشد.
+- **وابستگی عملیاتی:** اتصال به Backend مستقرشده، HTTPS API origin و پذیرش end-to-end روی زیرساخت واقعی همچنان `WAITING — External Infrastructure / Provider Dependency` است؛ این انتظار مانع انتقال تمرکز توسعه به سه زیر‌بخش دیگر نیست.
+
+**اولویت‌های فعال بعدی SEC-008:**
+1. `GAP-SEC008-01` — Ranking مستقل 1vAI بر مبنای عملکرد واقعی بازیکن، نه برد/باخت مقابل AI.
+2. `GAP-SEC008-03` — اتصال API و پیاده‌سازی تعاملی سه تب مستقل 1v1، 1vAI و Quick Battle؛ هر تب باید جدول همان حالت و جایگاه شخصی را نمایش دهد.
+3. `GAP-SEC008-04` — توانایی تطبیقی AI و زمان پاسخ متغیر و واقع‌گرایانه که مستقل از سطح توانایی AI باشد و deadline/fencing را نقض نکند.
+
+**وضعیت:** GAP-SEC008-02 = `CLOSED — TEMPORARILY`; GAP-SEC008-01، GAP-SEC008-03 و GAP-SEC008-04 = `OPEN — ACTIVE WORK`.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1757: https://github.com/iniya-studio/App-Nexira-/actions/runs/52915659888
+- Android APK / Keystore #1176: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880
+- Backend CI #1761: https://github.com/iniya-studio/App-Nexira-/actions/runs/52923918894
+- Backend CI #1762: https://github.com/iniya-studio/App-Nexira-/actions/runs/52925500098
