@@ -637,7 +637,7 @@ export class QuestionGenerationWorker implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    if (input.excludedQuestionPrompts.some((prompt) =>
+    if ((input.excludedQuestionPrompts ?? []).some((prompt) =>
       hasHighLexicalSimilarity(generated.canonicalPrompt, prompt),
     )) {
       throw new QuestionGenerationError(
