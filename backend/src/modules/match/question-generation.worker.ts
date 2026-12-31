@@ -26,6 +26,7 @@ import {
 import { GeneratedQuestion } from './question.types';
 import {
   GeneratedQuestionValidationError,
+  hasHighLexicalSimilarity,
   normalizedQuestionFingerprint,
   validateGeneratedQuestion,
 } from './question-validation';
@@ -633,6 +634,15 @@ export class QuestionGenerationWorker implements OnModuleInit, OnModuleDestroy {
       throw new QuestionGenerationError(
         'GENERATOR_DUPLICATE_QUESTION',
         'Generated question repeats excluded content',
+      );
+    }
+
+    if (input.excludedQuestionPrompts.some((prompt) =>
+      hasHighLexicalSimilarity(generated.canonicalPrompt, prompt),
+    )) {
+      throw new QuestionGenerationError(
+        'GENERATOR_DUPLICATE_QUESTION',
+        'Generated question is a high-similarity rewrite of previously served content',
       );
     }
   }
