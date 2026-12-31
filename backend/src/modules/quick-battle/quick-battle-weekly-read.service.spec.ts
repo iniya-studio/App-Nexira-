@@ -118,6 +118,15 @@ describe('QuickBattleWeeklyReadService', () => {
         user: { username: 'milad-test', displayName: 'Player' },
       }],
     });
+    expect(prisma.quickBattleWeeklyEvent.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'event-closed', status: QuickBattleWeeklyEventStatus.CLOSED },
+      select: expect.objectContaining({
+        snapshot: { select: { standings: true, winnerUserIds: true, entryCount: true } },
+      }),
+    }));
+    expect(prisma.quickBattleWeeklyEntry.findUnique).not.toHaveBeenCalled();
+    expect(prisma.quickBattleWeeklyEntry.findMany).not.toHaveBeenCalled();
+    expect(prisma.quickBattleWeeklyEntry.count).not.toHaveBeenCalled();
   });
 
   it('returns the authenticated user competition rank and best-match summary', async () => {
