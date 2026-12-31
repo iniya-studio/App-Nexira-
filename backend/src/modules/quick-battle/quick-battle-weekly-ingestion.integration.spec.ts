@@ -173,11 +173,27 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
             eligibilityCheckedAt: startedAt,
           },
         });
+        // QuickBattleRound.questionId is globally unique; use dedicated
+        // question rows for this second match rather than reusing the first match's.
+        const zeroScoreQuestions = await Promise.all(Array.from({ length: 10 }, (_, index) =>
+          tx.question.create({
+            data: {
+              canonicalLanguage: 'en',
+              answerType: 'FREE_TEXT',
+              canonicalPrompt: 'Weekly zero-score integration question ' + (index + 1),
+              answerKey: 'answer',
+              gradingRubric: {},
+              localized: {},
+              timeLimitSeconds: 30,
+              contentVersion: 'integration-v1',
+            },
+          }),
+        ));
         const zeroScoreRounds = await Promise.all(Array.from({ length: 10 }, (_, index) =>
           tx.quickBattleRound.create({
             data: {
               matchId: zeroScoreMatch.id,
-              questionId: questions[index].id,
+              questionId: zeroScoreQuestions[index].id,
               roundNumber: index + 1,
               category: 'general',
               subcategoryId: 'general-knowledge',
