@@ -72,6 +72,7 @@ export async function questionGenerationInputForMatch(
           canonicalPrompt: true,
           canonicalOptions: true,
           contentFingerprint: true,
+          createdAt: true,
         },
       },
     },
@@ -87,12 +88,24 @@ export async function questionGenerationInputForMatch(
     );
   }
 
+  // Keep exact fingerprint exclusions complete, but bound prompt text sent to the Provider.
+  const excludedQuestionPrompts = [...new Set(
+    rounds
+      .flatMap(({ question }) => question?.canonicalPrompt?.trim()
+        ? [{ prompt: question.canonicalPrompt.trim(), createdAt: question.createdAt }]
+        : [])
+      .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+      .slice(0, 100)
+      .map(({ prompt }) => prompt),
+  )];
+
   return {
     ...settings,
     language,
     requiredLocales,
     excludedQuestionIds: [...excludedQuestionIds],
     excludedQuestionFingerprints: [...excludedQuestionFingerprints],
+    excludedQuestionPrompts,
   };
 }
 
