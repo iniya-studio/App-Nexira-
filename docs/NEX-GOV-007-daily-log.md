@@ -3012,3 +3012,25 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 **منبع اجرایی GitHub Actions:**
 - Backend CI #1754 (موفق): https://github.com/iniya-studio/App-Nexira-/actions/runs/52913465068
+
+
+### 2026-12-31 — ثبت شواهد Backend CI #1757 و Android APK / Keystore #1176 برای GAP-SEC008-02
+
+**دامنه:** ثبت شواهد تکمیل آزمون انتساب Cross-Week، تأیید Historical Read Isolation و اعتبارسنجی هم‌زمان Backend و بسته Android روی یک SHA.
+
+- **Commit مبنای شواهد:** `c3b0d1541c7352c530632a41e446abaef187b3eb` روی شاخه `main`. هر دو Workflow یعنی Backend CI #1757 و NEXIRA Android APK #1176 دقیقاً همین SHA را بررسی کردند.
+- **Backend CI #1757 — success:** Run ID `52915659888`، Job `Backend Quality Checks`، Job ID `163823451198`، نتیجه `success`. تمام مراحل Job از Set up تا Complete موفق شدند؛ شامل Prisma formatting/validation/generation، Migrationهای PostgreSQL، populated-database migration upgrade، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، Staging Compose، Caddy metrics restriction و staging backend image build.
+- **Cross-Week Assignment — PostgreSQL integration PASS:** فایل `quick-battle-weekly-ingestion.integration.spec.ts` با `3 passed, 3 total` اجرا شد. تست جدید `assigns a match started before the boundary to the next UTC weekly event` موفق شد: Match پیش از مرز شروع شده و دقیقاً در مرز انحصاری پایان هفته قبلی تکمیل شد؛ Worker آن را در Event هفته بعد با شروع UTC صحیح و Entry معتبر ثبت کرد و برای همان کاربر در Event قبلی Entry ایجاد نشد.
+- **Historical Read Isolation — Unit PASS:** فایل `quick-battle-weekly-read.service.spec.ts` با `5 passed, 5 total` اجرا شد. تست تاریخچه‌ی Event بسته‌شده موفق شد و assertionهای افزوده‌شده تأیید کردند Read از Event با شناسه مشخص و وضعیت CLOSED، Snapshot را انتخاب می‌کند و برای پاسخ تاریخچه به `QuickBattleWeeklyEntry.findUnique/findMany/count` مراجعه نمی‌کند.
+- **سایر تست‌های مرتبط:** Weekly Ingestion Worker برابر `17 passed, 17 total`؛ Weekly Read Integration برابر `1 passed, 1 total`؛ Closure Finalizer Integration برابر `2 passed, 2 total`؛ Closure/Ingestion Integration برابر `1 passed, 1 total`؛ Round Finalizer Integration برابر `1 passed, 1 total`؛ Closure Integration برابر `1 passed, 1 total`؛ و Closure Worker برابر `10 passed, 10 total`.
+- **NEXIRA Android APK #1176 — success:** Run ID `52920281880`، Job `Build and verify Android debug APK`، Job ID `163838461849`، همان SHA مبنا. Frontend/Match Engine tests، build وب و Android، ساخت APK، بررسی artifact و اعتبارسنجی امضای APK موفق شدند. Gradle گزارش `BUILD SUCCESSFUL` داد. Artifact با نام `NEXIRA-Android-debug`، ID `18311765670`، اندازه 28,795,521 بایت و SHA-256 بسته `089dc50a4a711d9aa2f540cfd86ecda8349846c4b7cd2c09a488e6bebfe42165` آپلود شد.
+- **ثبات هویت امضا:** گواهی APK با stable CI debug keystore تطبیق داده شد؛ Certificate SHA-256 برابر `7D851E149F289125FE9AF8855E6FF2CDFA327190D9F0188DA81EF6A49ECDD1E4` بود.
+- **Android Keystore instrumentation #1176 — success:** Job `Verify Android Keystore encrypted session storage`، Job ID `163838462341` موفق شد. آزمون‌های instrumentation مربوط به Secure Storage (۵ تست)، نگهداری Session پس از توقف فرایند و بازیابی Session پس از Restart با status code صفر و نتیجه PASS اجرا شدند؛ نصب و اجرای instrumentation روی Emulator CI بود.
+- **مرز شواهد Android:** مقدار `VITE_API_BASE_URL` در Build خالی بود؛ بنابراین این APK برای ارزیابی Build/UI و آزمون‌های محلی مناسب است، اما این Workflow اتصال عملیاتی به Backend مستقرشده، Account/Profile/Matchmaking/Quick Battle از طریق HTTPS یا پذیرش روی گوشی فیزیکی را اثبات نمی‌کند.
+- **وضعیت GAP-SEC008-02:** همچنان **OPEN** تا تکمیل تطبیق نهایی تمام معیارهای قرارداد `NEX-QB-007` و تعیین تکلیف موارد عملیاتی وابسته به Backend مستقرشده. شواهد #1757 و #1176 فقط برای SHA یکسان فوق ثبت می‌شوند و Backend/Android evidence از هم تفکیک شده‌اند.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1757 (موفق): https://github.com/iniya-studio/App-Nexira-/actions/runs/52915659888
+- NEXIRA Android APK / Keystore #1176 (موفق): https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880
+- APK artifact: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880/artifacts/18311765670
+- Android instrumentation diagnostics artifact: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880/artifacts/18312095509
