@@ -2995,3 +2995,20 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 **منبع اجرایی GitHub Actions:**
 - Backend CI #1749 (موفق): `https://github.com/iniya-studio/App-Nexira-/actions/runs/52827457093`
+
+
+### 2026-12-31 — ثبت شواهد Backend CI #1754 و اصلاح Fixture آزمون Eligibility Snapshot / Zero-Score در GAP-SEC008-02
+
+**دامنه:** ثبت نتیجه اجرای Backend CI پس از اصلاح ترتیب ساخت Fixture در آزمون PostgreSQL مربوط به Weekly Ingestion؛ تأیید پذیرش نتیجه معتبر صفرامتیازی برای کاربری که پس از شروع مسابقه Suspend شده است.
+
+- **علت شکست اجرای قبلی #1753:** در آزمون quick-battle-weekly-ingestion.integration.spec.ts، Fixture ابتدا QuickBattleResult نهایی را ایجاد می‌کرد و سپس تلاش می‌کرد وضعیت Match را به COMPLETED تغییر دهد. Trigger دیتابیس تغییر Match دارای نتیجه نهایی‌شده را با پیام Quick Battle match with a finalized result is immutable رد کرد. این شکست مربوط به ترتیب عملیات Fixture بود؛ محدودیت تغییرناپذیری دیتابیس رفتار مورد انتظار بود و نباید تضعیف می‌شد.
+- **اصلاح Fixture:** commit a2ff49574a9e7c75f9fd374dc5f957a78ae7f4f0 با پیام test(quick-battle): finalize zero-score fixture after match completion. ترتیب اصلاح‌شده: ثبت Suspend شدن کاربر پس از snapshot واجدشرایط‌بودن در زمان شروع؛ تغییر Match به COMPLETED؛ سپس ایجاد نتیجه نهایی تغییرناپذیر؛ و در پایان اجرای Worker. منطق تولیدی، Triggerها، Schema و Migrationها تغییر نکردند.
+- **بازخوانی main:** فایل backend/src/modules/quick-battle/quick-battle-weekly-ingestion.integration.spec.ts از شاخه main بازخوانی شد و ترتیب اصلاح‌شده تأیید شد. Blob SHA فایل پس از اصلاح: bcb899dcc62e3947639f13c21181237b0c0155f8.
+- **Backend CI #1754 — success:** Run ID 52913465068، Job Backend Quality Checks، Job ID 163816204847، SHA a2ff49574a9e7c75f9fd374dc5f957a78ae7f4f0، رویداد push، نتیجه success. تمام مراحل Job موفق شدند؛ شامل نصب وابستگی‌ها، Prisma formatting/validation/generation، اعمال Migrationها روی PostgreSQL CI، populated-database migration upgrade، NestJS production build، Unit و PostgreSQL Integration tests، ESLint، اعتبارسنجی Staging Compose، محدودیت Caddy metrics و ساخت staging backend image.
+- **شاهد مستقیم PostgreSQL برای تغییر این مرحله:** فایل quick-battle-weekly-ingestion.integration.spec.ts با 2 passed, 2 total اجرا شد. آزمون شامل بررسی ثبت disposition برای نتایج مستثناشده و سناریوی جدید است: کاربر در زمان شروع مسابقه واجدشرایط بوده، پس از شروع Suspend شده، مسابقه با 10 پاسخ نادرست و نتیجه معتبر صفرامتیازی تکمیل شده و Worker آن را با disposition برابر ACCEPTED و بدون exclusion reason وارد Weekly Entry کرده است؛ امتیاز صفر و زمان کل 12,000 میلی‌ثانیه نیز در Entry بررسی شد.
+- **تست‌های مرتبط در همان اجرا:** quick-battle-weekly-ingestion.worker.spec.ts با 17 passed, 17 total؛ quick-battle-weekly-read.integration.spec.ts با 1 passed, 1 total؛ quick-battle-weekly-read.service.spec.ts با 5 passed, 5 total؛ quick-battle-weekly-event-closure-finalizer.integration.spec.ts با 2 passed, 2 total؛ quick-battle-weekly-event-closure-ingestion.integration.spec.ts با 1 passed, 1 total؛ quick-battle-weekly-event-closure-round-finalizer.integration.spec.ts با 1 passed, 1 total؛ quick-battle-weekly-event-closure.integration.spec.ts با 1 passed, 1 total؛ و quick-battle-weekly-event-closure.worker.spec.ts با 10 passed, 10 total.
+- **مرز شواهد:** #1754 اصلاح ترتیب Fixture و پذیرش نتیجه صفرامتیازی با Eligibility Snapshot محفوظ را در PostgreSQL CI تأیید می‌کند. این اجرا به‌تنهایی آزمون انتساب Match تکمیل‌شده پس از مرز هفته به Event هفته بعد، پذیرش عملیاتی روی Backend مستقرشده یا پذیرش کل GAP را اثبات نمی‌کند. تغییر این مرحله Backend-only بود؛ اجرای مجدد Android APK/Keystore برای آن لازم تشخیص داده نشد.
+- **وضعیت GAP-SEC008-02:** همچنان OPEN؛ این شاهد فقط معیار مشخص Eligibility Snapshot و Zero-Score را پوشش می‌دهد و مجوز بستن GAP نیست. آزمون انتساب cross-week و سایر معیارهای باقی‌مانده باید بر اساس قرارداد پیگیری شوند.
+
+**منبع اجرایی GitHub Actions:**
+- Backend CI #1754 (موفق): https://github.com/iniya-studio/App-Nexira-/actions/runs/52913465068
