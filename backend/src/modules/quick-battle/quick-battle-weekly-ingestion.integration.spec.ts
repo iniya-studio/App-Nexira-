@@ -663,6 +663,9 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
         } as unknown as PrismaService;
         const worker = new QuickBattleWeeklyIngestionWorker(workerPrisma);
         await expect(worker.runOnce(match.id)).resolves.toBe(true);
+        // A duplicate delivery/retry for the same accepted match must not
+        // create a second ledger row or a second contribution.
+        await expect(worker.runOnce(match.id)).resolves.toBe(false);
 
         const processed = await tx.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({
           where: { matchId: match.id },
@@ -673,7 +676,15 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
         const nextWeekEntry = await tx.quickBattleWeeklyEntry.findUniqueOrThrow({
           where: { eventId_userId: { eventId: nextEvent.id, userId: user.id } },
         });
+        const [processedCount, nextWeekEntryCount, oldWeekEntryCount] = await Promise.all([
+          tx.quickBattleWeeklyProcessedMatch.count({ where: { matchId: match.id } }),
+          tx.quickBattleWeeklyEntry.count({ where: { eventId: nextEvent.id, userId: user.id } }),
+          tx.quickBattleWeeklyEntry.count({ where: { eventId: oldEvent.id, userId: user.id } }),
+        ]);
 
+        expect(processedCount).toBe(1);
+        expect(nextWeekEntryCount).toBe(1);
+        expect(oldWeekEntryCount).toBe(0);
         expect(startedAt.getTime()).toBeLessThan(boundary.getTime());
         expect(processed).toMatchObject({
           matchId: match.id,
