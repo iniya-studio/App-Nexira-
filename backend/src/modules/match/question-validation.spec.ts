@@ -1,5 +1,6 @@
 import {
   GeneratedQuestionValidationError,
+  hasHighLexicalSimilarity,
   normalizedQuestionFingerprint,
   validateGeneratedQuestion,
 } from './question-validation';
@@ -20,6 +21,21 @@ describe('generated question validation', () => {
     timeLimitSeconds: 30,
     contentVersion: 'question-content-v1',
   };
+
+  it('detects a high-overlap paraphrase using the existing Quick Battle thresholds', () => {
+    expect(hasHighLexicalSimilarity(
+      'Which planet is famous for its reddish appearance and is called the Red Planet?',
+      'Which planet is famous for its reddish appearance and is known as the Red Planet?',
+    )).toBe(true);
+  });
+
+  it('does not classify short or unrelated prompts as high lexical similarity', () => {
+    expect(hasHighLexicalSimilarity('What is Mars?', 'Which planet is Venus?')).toBe(false);
+    expect(hasHighLexicalSimilarity(
+      'Which planet is famous for its reddish appearance and is called the Red Planet?',
+      'How does photosynthesis convert sunlight into chemical energy in green plants?',
+    )).toBe(false);
+  });
 
   it('accepts a complete free-text question with a required grading concept', () => {
     expect(validateGeneratedQuestion(validFreeText)).toMatchObject(
