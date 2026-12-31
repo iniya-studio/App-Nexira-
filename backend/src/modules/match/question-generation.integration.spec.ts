@@ -793,6 +793,47 @@ describe('Question generation recovery integration', () => {
     expect(prior.sourceQuestionId).not.toBe(rematch.sourceQuestionId);
   });
 
+  it('rechecks history changed after generation context creation before persistence', async () => {
+    const recovery = await createRecovery();
+    const lateHistoryPrompt =
+      'Which planet is famous for its reddish appearance and is known as the Red Planet?';
+    let generatedInput:
+      Parameters<QuestionGenerator['generate']>[0] | undefined;
+    const generator: QuestionGenerator = {
+      generate: jest.fn(async (input) => {
+        generatedInput = input;
+        // Simulate another transaction adding a question to the match history
+        // after the job context was persisted but before this worker persists output.
+        await prisma.question.update({
+          where: { id: recovery.sourceQuestionId },
+          data: { canonicalPrompt: lateHistoryPrompt },
+        });
+        return replacementQuestion(input, lateHistoryPrompt);
+      }),
+    };
+    const worker = new QuestionGenerationWorker(prisma, generator);
+
+    await expect(worker.runOnce()).resolves.toBe(true);
+
+    expect(generatedInput?.excludedQuestionPrompts).not.toContain(
+      lateHistoryPrompt,
+    );
+    expect(
+      await prisma.questionGenerationJob.findUniqueOrThrow({
+        where: { sourceRoundId: recovery.sourceRoundId },
+      }),
+    ).toMatchObject({
+      status: 'PENDING',
+      attempts: 1,
+      lastErrorCode: 'GENERATOR_DUPLICATE_QUESTION',
+    });
+    expect(
+      await prisma.round.count({
+        where: { matchId: recovery.matchId, roundNumber: 2 },
+      }),
+    ).toBe(0);
+  });
+
   it('rejects a high-similarity rewrite of a question from an exact-participant rematch', async () => {
     const firstGuest = await prisma.guestIdentity.create({ data: {} });
     const secondGuest = await prisma.guestIdentity.create({ data: {} });
