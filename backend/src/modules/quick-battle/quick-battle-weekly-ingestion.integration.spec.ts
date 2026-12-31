@@ -3,6 +3,7 @@ import {
   JudgeDecision,
   JudgeStatus,
   QuickBattleStatus,
+  UserStatus,
   QuickBattleWeeklyMatchDisposition,
 } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -155,6 +156,86 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
           userId: user.id,
           disposition: QuickBattleWeeklyMatchDisposition.EXCLUDED,
           exclusionReason: 'SCORING_POLICY_MISMATCH',
+        });
+
+        // Eligibility is a start-time snapshot: a user suspended after an
+        // eligible match started must still receive the valid completed result.
+        const zeroScoreMatch = await tx.quickBattleMatch.create({
+          data: {
+            userId: user.id,
+            status: QuickBattleStatus.COMPLETED,
+            language: 'en',
+            roundsTarget: 10,
+            currentRound: 10,
+            scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+            startedAt,
+            weeklyRankingEligibleAtStart: true,
+            eligibilityCheckedAt: startedAt,
+            completedAt,
+          },
+        });
+        const zeroScoreRounds = await Promise.all(Array.from({ length: 10 }, (_, index) =>
+          tx.quickBattleRound.create({
+            data: {
+              matchId: zeroScoreMatch.id,
+              questionId: questions[index].id,
+              roundNumber: index + 1,
+              category: 'general',
+              subcategoryId: 'general-knowledge',
+              difficulty: 'medium',
+              startedAt,
+              deadlineAt: completedAt,
+              completedAt,
+            },
+          }),
+        ));
+        await tx.quickBattleAnswer.createMany({
+          data: zeroScoreRounds.map((round, index) => ({
+            matchId: zeroScoreMatch.id,
+            roundId: round.id,
+            status: AnswerStatus.ANSWERED,
+            judgeStatus: JudgeStatus.COMPLETED,
+            decision: JudgeDecision.INCORRECT,
+            elapsedMs: 1_200,
+            points: 0,
+            idempotencyKey: 'weekly-zero-score:' + zeroScoreMatch.id + ':' + (index + 1),
+          })),
+        });
+        await tx.quickBattleResult.create({
+          data: {
+            matchId: zeroScoreMatch.id,
+            scoringPolicyVersion: QUICK_BATTLE_SCORING_POLICY_VERSION,
+            totalPoints: 0,
+            correctAnswers: 0,
+            incorrectAnswers: 10,
+            noResponseCount: 0,
+            finalizedAt: completedAt,
+          },
+        });
+        await tx.user.update({
+          where: { id: user.id },
+          data: { status: UserStatus.SUSPENDED },
+        });
+
+        await expect(worker.runOnce(zeroScoreMatch.id)).resolves.toBe(true);
+        const zeroScoreProcessed = await tx.quickBattleWeeklyProcessedMatch.findUniqueOrThrow({
+          where: { matchId: zeroScoreMatch.id },
+        });
+        expect(zeroScoreProcessed).toMatchObject({
+          userId: user.id,
+          disposition: QuickBattleWeeklyMatchDisposition.ACCEPTED,
+          exclusionReason: null,
+        });
+        const zeroScoreEntry = await tx.quickBattleWeeklyEntry.findUniqueOrThrow({
+          where: {
+            eventId_userId: { eventId: zeroScoreProcessed.eventId, userId: user.id },
+          },
+        });
+        expect(zeroScoreEntry).toMatchObject({
+          bestMatchId: zeroScoreMatch.id,
+          totalPoints: 0,
+          correctAnswers: 0,
+          totalElapsedMs: 12_000,
         });
 
         // A row created without disposition uses ACCEPTED, preserving the meaning
