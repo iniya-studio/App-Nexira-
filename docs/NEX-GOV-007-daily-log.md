@@ -3166,3 +3166,54 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - پس از پایان SEC009 تا SEC012، SEC008 با تفکیک تصمیمات قطعی محصول، تصمیمات حل‌نشده، محدودیت‌های معماری فعلی و برنامه پیاده‌سازی مجدداً بررسی خواهد شد.
 
 **مرز این ثبت:** این تصمیم فقط ترتیب و اولویت کار را تعیین می‌کند؛ در این مرحله هیچ کد، schema، migration، API یا تستی تغییر نکرده و هیچ GAP از SEC008 بسته نشده است.
+
+### 2026-12-31 — ممیزی Read-only اولیه SEC009: AI Question Generator و AI Judge
+
+**دامنه ممیزی:** قراردادهای NEX-BE-008 و NEX-BE-009، Question Generator و Answer Judge adapter/worker، validation، PostgreSQL integration tests، AI Judge evaluation dataset/evaluator/run manifest و operational metrics/alert configuration. این ممیزی با SEC-003 (جریان 1vAI)، SEC-004 (Quick Battle) و SEC-012 (عملیات/استقرار) تطبیق داده شد تا GAP تکراری ساخته نشود.
+
+#### شواهد مثبت پیاده‌سازی و آزمون
+
+- **Question Generator:** Port مستقل و OpenAI Responses adapter با strict structured output، بررسی تنظیمات درخواست، اعتبارسنجی answer key/options/rubric، تطبیق کامل required locales، نسخه‌بندی و fingerprint محتوا وجود دارد. تست Adapter، تولید چندزبانه تا ۲۰ locale، Persian مستقیم، Brazilian Portuguese، رد locale ناقص، خروجی ناقص/refusal/HTTP/network/timeout، تنظیمات ناهماهنگ، fingerprint تکراری و اعتبارسنجی معنایی Category/Subcategory را پوشش می‌دهد.
+- **Semantic topic verification:** پس از تولید، inference جداگانه برای بررسی محتوای canonical و تمام localized renderings انجام می‌شود. فقط MATCH پذیرفته می‌شود؛ MISMATCH، UNCERTAIN و خطای verifier fail-closed هستند. این verifier از همان Provider/model و credential مربوط به Generator استفاده می‌کند؛ بنابراین مرحله inference مستقل است، اما ارزیابی مستقل از نظر Provider/model محسوب نمی‌شود و کیفیت واقعی آن هنوز با داده زنده اثبات نشده است.
+- **Durable generation/recovery:** jobهای PostgreSQL، bounded retry، lease و fencing، جلوگیری از duplicate، بررسی مجدد fingerprint و readiness-gated shared clock در قرارداد و تست‌های integration موجودند. شکست نهایی generation باعث لغو امن/technical void می‌شود و سؤال نامعتبر منتشر نمی‌شود.
+- **AI Judge:** Adapter دارای strict schema، locale authoritative، دفاع prompt-injection و محدودیت ابزار است. Worker نتیجه UNCERTAIN را تا سه تلاش unresolved نگه می‌دارد و در exhaustion آن را FAILED می‌کند؛ نتیجه نامطمئن به INCORRECT تبدیل نمی‌شود. آزمون PostgreSQL technical-void مسیر سه UNCERTAIN، جلوگیری از finalization، reversal دقیقاً یک‌بار، عدم penalty و ساخت replacement job را پوشش می‌دهد.
+- **Evaluation infrastructure:** evaluator، run-manifest validation، checksum، تطبیق split/dataset/locale/case count و metricهای accuracy/coverage/abstention/Brier/ECE و cluster bootstrap پیاده‌سازی و unit-test شده‌اند.
+- **Operational instrumentation:** کد متریک‌های provider outcome/latency و worker heartbeat، کنترل Bearer روی endpoint، Prometheus scrape config و alert rules در مخزن وجود دارند و تست واحد ثبت/خروجی متریک‌ها موجود است. این شواهد جای scrape واقعی و تحویل notification در محیط مقصد نیستند.
+
+#### GAP-SEC009-01 — ناهماهنگی default timeout تولید سؤال
+
+- **اولویت:** P2.
+- **وضعیت:** OPEN — مغایرت کد و قرارداد تأیید شد.
+- **شواهد مستقیم:**
+  - backend/src/modules/match/openai-responses-question-generator.adapter.ts: fallback مقدار QUESTION_GENERATOR_TIMEOUT_MS برابر 30000 است؛ SHA 55746c7741da95cc3240b2d5909a30529e6e4196.
+  - backend/docs/docs/NEX-BE-009-question-generation-recovery.md: default برابر ۱۲ ثانیه و بازه مجاز ۱ تا ۳۰ ثانیه تعریف شده؛ SHA 96e9b3d02145028555b14064b67e52d10f28f416.
+  - backend/.env.example: مقدار QUESTION_GENERATOR_TIMEOUT_MS=12000؛ SHA bda6cb563fd78eefee51f8d573c34ef5b768e0f0.
+  - .env.staging.example: همان مقدار ۱۲۰۰۰؛ SHA 97f17a6c80b01341c7653bcaadce37d7e9aa7288.
+  - backend/src/modules/match/openai-responses-question-generator.adapter.spec.ts: setup عادی مقدار ۱۲۰۰۰ را صریحاً تزریق می‌کند و تست مستقلی برای fallback پیش‌فرض ندارد؛ SHA 8a4ea3e6ef5cdc00c0705e2d617a4f4d67e6bdc7.
+- **اقدام لازم:** هم‌ترازکردن fallback کد با default مصوب ۱۲۰۰۰ و افزودن تستی که نبود متغیر را شبیه‌سازی و مقدار AbortSignal/timeout واقعی را بررسی کند. این تغییر باید بدون دست‌کاری timeout verifier یا retry policy انجام شود، مگر شواهد جداگانه‌ای برای آن‌ها وجود داشته باشد.
+
+#### GAP-SEC009-02 — نبود پذیرش کیفیت خروجی واقعی Question Generator
+
+- **اولویت:** P1 — کیفیت و صحت محتوای اصلی بازی.
+- **وضعیت:** OPEN — دروازه ارزیابی/شواهد زنده تعریف و اجرا نشده است؛ نقص در خروجی مدل زنده هنوز اثبات نشده.
+- **شواهد:**
+  - در backend/evaluation فقط ai-judge-v1.json وجود دارد؛ dataset آن نسخه 1.0.3 و split برابر seed_workflow است، ۱۲ case دارد و برای اعتبارسنجی workflow داوری تأیید شده، نه کیفیت Generator.
+  - تست‌های Generator از fixture/provider mock استفاده می‌کنند؛ در مخزن dataset مجزا، نمونه‌های واقعی تولیدشده، gold review، prediction/run artifact یا گزارش کیفیت Generator پیدا نشد.
+  - آزمون‌های فعلی ساختار، تطبیق locale و topic-verifier را بررسی می‌کنند، اما به‌تنهایی صحت factual، تناسب difficulty، کیفیت زبانی/فرهنگی و پایداری محتوای واقعی Provider را اثبات نمی‌کنند.
+- **اقدام لازم:** تعریف پروتکل مستقل برای نمونه‌گیری واقعی خروجی‌ها و ارزیابی انسانی/موضوعی؛ پوشش taxonomy، difficulty، answer type و localeهای V1؛ ثبت provenance/version و معیارهای پذیرش پیش از هر ادعای کیفیت. حجم نمونه و آستانه‌های عددی باید با تصمیم محصول/QA تعیین شوند و در این ممیزی حدس زده نشده‌اند.
+- **مرز عدم تکرار:** این مورد ارزیابی Question Generator است و با GAP-SEC003-02 (ارزیابی زنده AI Judge) یکی نیست.
+
+#### موارد موجود که GAP جدید SEC009 نمی‌سازند
+
+- **GAP-SEC003-02:** ارزیابی واقعی AI Judge، dataset نماینده، adjudication مستقل چندزبانه و Locked Holdout همچنان دروازه خارجی/کیفی باز است؛ زیرساخت evaluator محلی موجود است. این مورد دوباره‌کاری یا شناسه جدید SEC009 نمی‌گیرد.
+- **GAP-SEC003-06 و GAP-SEC012-03:** تحویل زنده metrics/alerts و تنظیمات استقرار در سوابق قبلی ردیابی می‌شوند. در بررسی فعلی، .env.staging.example هنوز METRICS_BEARER_TOKEN ندارد و compose.staging.yml، Prometheus/Alertmanager را provision نمی‌کند؛ این یافته به شناسه‌های موجود ارجاع می‌شود و GAP تکراری ساخته نمی‌شود.
+- **Provider fallback:** قرارداد آن را تصمیم باز V1 می‌داند؛ مسیر فعلی bounded retry و technical-void دارد. تا تصویب سیاست مالک محصول، نبود fallback به‌عنوان نقص قطعی کد طبقه‌بندی نمی‌شود.
+- **قید شواهد:** کیفیت زنده Generator/Judge، هزینه و latency Provider، پوشش واقعی ۲۰ locale و تحویل alertها با deterministic/mock tests یا CI قابل اثبات نیستند.
+
+#### شواهد CI و مرز زمانی کد
+
+- Backend CI #1762 — Run ID 52925500098، Job ID 163855517398، completed / success، SHA 6fc8c7eca631a12dacf6d793852a5131f9ee20f0. Job شامل migration روی PostgreSQL، NestJS production build، Unit/PostgreSQL integration tests، ESLint و Staging backend image build بود.
+- مقایسه commitهای 6fc8c7e... تا d1e46cf... نشان داد ۶ commit جلوتر فقط backend/src/modules/quick-battle/quick-battle-weekly-ingestion.integration.spec.ts و docs/NEX-GOV-007-daily-log.md را تغییر داده‌اند؛ فایل‌های SEC009 بررسی‌شده پس از CI #1762 تغییر نکرده‌اند. این CI شواهد موجود برای همان کد SEC009 است، نه اجرای CI جدید در این ممیزی.
+- SHAs تکمیلی: answer-judge.worker.ts = 63c1ad2ac8f1b789876735287553788d10e1d65d; answer-judge-worker.integration.spec.ts = 68d1a9f40aeda00ff06129b4358c12f4d018bf66; round-technical-void.integration.spec.ts = cb294b2e24f13b1d564219e439b10d1a3f6a768a; ai-judge-evaluation.ts = c85a23f3e70a051559eeb114c3607bca198c6ae1; ai-judge-run-manifest.ts = b727657ffb34985341a3f40167a07fe6f19a7197; ai-operational-metrics.service.ts = 3b44d111ff3b1def6e8a9c82657128558034ae35; ai-alerts.yml = 5c395bc5881299cd70ad9e3da993008085283999.
+
+**نتیجه ممیزی:** SEC009 از نظر معماری اصلی، adapterها، validation، recovery و آزمون‌های خودکار شواهد فنی قابل‌توجه و CI معتبر دارد؛ اما هنوز بسته نیست. دو مورد مستقل GAP-SEC009-01 و GAP-SEC009-02 باز ثبت می‌شوند. پذیرش زنده AI Judge و observability طبق شناسه‌های قبلی باقی می‌مانند. این مرحله Read-only بوده و هیچ کد، تنظیمات، تست یا قرارداد تغییر نکرده است.
