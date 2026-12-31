@@ -163,7 +163,7 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
         const zeroScoreMatch = await tx.quickBattleMatch.create({
           data: {
             userId: user.id,
-            status: QuickBattleStatus.COMPLETED,
+            status: QuickBattleStatus.ACTIVE,
             language: 'en',
             roundsTarget: 10,
             currentRound: 10,
@@ -171,7 +171,6 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
             startedAt,
             weeklyRankingEligibleAtStart: true,
             eligibilityCheckedAt: startedAt,
-            completedAt,
           },
         });
         const zeroScoreRounds = await Promise.all(Array.from({ length: 10 }, (_, index) =>
@@ -215,6 +214,10 @@ describe('Quick Battle weekly ingestion PostgreSQL integration', () => {
         await tx.user.update({
           where: { id: user.id },
           data: { status: UserStatus.SUSPENDED },
+        });
+        await tx.quickBattleMatch.update({
+          where: { id: zeroScoreMatch.id },
+          data: { status: QuickBattleStatus.COMPLETED, completedAt },
         });
 
         await expect(worker.runOnce(zeroScoreMatch.id)).resolves.toBe(true);
