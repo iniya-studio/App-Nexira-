@@ -59,7 +59,7 @@
 | SEC-005 | Backend و API | هر 5 زیرشکاف مستقل بسته‌شده با شواهد | GAP-SEC005-01 تا GAP-SEC005-05 در محدوده معیارهای پذیرش مستقل بسته شده‌اند؛ پذیرش APK/دستگاه واقعی و آمادگی انتشار از این وضعیت نتیجه‌گیری نمی‌شود. |
 | SEC-006 | پایگاه داده و Migrationها | **بسته‌شده با مدرک — هر 6 GAP بسته** | GAP-SEC006-01 تا GAP-SEC006-05 با Migration/تست PostgreSQL و CI؛ GAP-SEC006-06 با تکمیل مستند طراحی و Backend CI #1631 بسته شد. |
 | SEC-007 | امنیت و ذخیره‌سازی امن | تکمیل پیاده‌سازی — منتظر سرور | GAP-SEC007-02 با شواهد Android Keystore instrumentation بسته شد. اصلاح مستقل GAP-SEC007-01 در Caddy و اعتبارسنجی CI انجام شده؛ فقط آزمون HTTP عمومی/خصوصی روی محیط Staging مستقر باقی است و تا فراهم‌شدن سرور عملیاتی باز می‌ماند. |
-| SEC-008 | قراردادها و اتصال سرور | ممیزی مستقل فعال — GAP-SEC008-01 و GAP-SEC008-02 باز (P1)؛ GAP-SEC008-03 باز (P2)؛ GAP-SEC008-04 باز (P1) | تصمیم سه جدول مستقل 1v1/1vAI/Quick Battle و معیار عملکرد واقعی بازیکن در Ranking 1vAI ثبت شده است. ممیزی و تعیین سیاست‌ها ادامه دارد؛ هیچ GAP بسته نیست. |
+| SEC-008 | قراردادها و اتصال سرور | ممیزی مستقل فعال — GAP-SEC008-01 باز (P1)؛ GAP-SEC008-02 باز / معوق (P1)؛ GAP-SEC008-03 باز (P2)؛ GAP-SEC008-04 باز (P1) | تمرکز فعال روی GAP-SEC008-01 و GAP-SEC008-04؛ GAP-SEC008-02 موقتاً DEFERRED بنا به تصمیم مالک محصول و با شواهد/نقطه بازگشت محفوظ است. هیچ GAP بسته اعلام نمی‌شود. |
 | SEC-009 | تولید سؤال و داوری AI | ارزیابی‌نشده | قرارداد، Adapter و آزمون مستقل از آزمون زنده جدا شوند |
 | SEC-010 | کلاینت، رابط و تجربه کاربری | ارزیابی‌نشده | جریان‌های اصلی و پذیرش روی دستگاه بررسی شوند |
 | SEC-011 | ساخت، امضا، نصب و CI | ارزیابی‌نشده | Build، امضا، نصب واقعی و آزمون‌ها جداگانه ثبت شوند |
@@ -3034,3 +3034,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - NEXIRA Android APK / Keystore #1176 (موفق): https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880
 - APK artifact: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880/artifacts/18311765670
 - Android instrumentation diagnostics artifact: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880/artifacts/18312095509
+
+
+### 2026-12-31 — توقف موقت و ثبت وضعیت GAP-SEC008-02؛ انتقال تمرکز به GAP-SEC008-01 و GAP-SEC008-04
+
+**تصمیم اجرایی:** بنا به تصمیم مالک محصول، ادامه توسعه و تکمیل GAP-SEC008-02 فعلاً متوقف شد. این شکاف بسته نیست و با وضعیت **OPEN — DEFERRED** نگهداری می‌شود. هیچ‌یک از شواهد قبلی حذف یا بی‌اعتبار نمی‌شوند؛ بازگشت بعدی باید از همین نقطه و با تطبیق قرارداد NEX-QB-007 ادامه یابد.
+
+- **آخرین شواهد قطعی پیش از توقف:** Backend CI #1757 با Run ID `52915659888` روی commit `c3b0d1541c7352c530632a41e446abaef187b3eb` موفق شد. کاربر همچنین موفقیت NEXIRA Android APK و Keystore #1176 را روی همان SHA تأیید کرده است؛ جزئیات APK و instrumentation در رکورد پیشین همین دفتر ثبت شده‌اند.
+- **تغییرات بعد از آن شاهد مشترک:** commit `d15cac74d94eeb788d4d1778f0b7686d0af5d20f` آزمون صریح فیلتر Eligibility در Worker را اضافه کرد؛ Backend CI #1761 با Run ID `52923918894` موفق شد. این SHA با APK/Keystore #1176 یکسان نیست.
+- **آخرین commit مربوط به GAP-SEC008-02:** `6fc8c7eca631a12dacf6d793852a5131f9ee20f0`؛ شامل تقویت آزمون مرز Cross-Week در سناریوی Finalization هم‌زمان و افزودن PostgreSQL Integration برای عدم ورود Guest، CANCELLED و VOIDED به Entry/Ledger.
+- **Backend CI #1762:** Run ID `52925500098` روی SHA فوق هنگام ثبت این یادداشت هنوز `in_progress` بود؛ آخرین مشاهده، اجرای مرحله Build staging backend image بود. نتیجه نهایی این اجرا عمداً نامشخص ثبت می‌شود و نباید success/failure فرض شود. این اجرا برای پیگیری در زمان بازگشت محفوظ است.
+- **مرز شواهد:** CI #1757 و APK/Keystore #1176 شواهد موفق SHA `c3b0d1541c7352c530632a41e446abaef187b3eb` هستند؛ CI #1761 شاهد مستقل SHA `d15cac74d94eeb788d4d1778f0b7686d0af5d20f` است؛ CI #1762 مربوط به SHA `6fc8c7eca631a12dacf6d793852a5131f9ee20f0` بوده و در زمان ثبت هنوز نهایی نشده بود. این شواهد با یکدیگر ادغام یا به SHA دیگری تعمیم داده نمی‌شوند.
+- **وضعیت GAP-SEC008-02:** **OPEN — DEFERRED**. معیارهای قرارداد NEX-QB-007 و پذیرش نهایی همچنان باید در زمان بازگشت بازبینی شوند. توقف فعلی به معنی رد پیاده‌سازی‌های انجام‌شده یا بسته‌شدن شکاف نیست.
+- **تغییر اولویت کاری:** تمرکز فعال به GAP-SEC008-01 و GAP-SEC008-04 منتقل می‌شود. این تغییر اولویت، وضعیت GAP-SEC008-03 را تغییر نمی‌دهد.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1757: https://github.com/iniya-studio/App-Nexira-/actions/runs/52915659888
+- Backend CI #1761: https://github.com/iniya-studio/App-Nexira-/actions/runs/52923918894
+- Backend CI #1762 — در حال اجرا هنگام ثبت: https://github.com/iniya-studio/App-Nexira-/actions/runs/52925500098
+- Android APK / Keystore #1176: https://github.com/iniya-studio/App-Nexira-/actions/runs/52920281880
+
