@@ -133,7 +133,7 @@ describe('Question Generator evaluation dataset contract', () => {
     const unexpectedLocaleQuestion = {
       ...rawQuestion,
       localized: {
-        ...(rawQuestion.localized as Record<string, unknown>),
+        ...(rawQuestion.localized as unknown as Record<string, unknown>),
         ar: {
           prompt: 'سؤال إضافي',
           expectedAnswer: 'إجابة',
