@@ -148,7 +148,7 @@ export function NotificationsScreen({ http, language = 'en', onBack, onNavigate,
   return <main className="screen screen-frame social-screen notifications-screen nx-cinematic-scene" data-cinematic-scene="social">
     <header className="social-screen-header">
       <button className="social-back-button" type="button" onClick={onBack} aria-label={copy.back}><ArrowLeft size={19} /></button>
-      <div><span className="social-eyebrow">NEXIRA / INBOX</span><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
+      <div><span className="social-eyebrow">{copy.eyebrow}</span><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
       <span className="social-header-icon"><Bell size={21} /></span>
     </header>
 

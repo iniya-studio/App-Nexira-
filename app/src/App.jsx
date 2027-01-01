@@ -1132,7 +1132,7 @@ export default function App() {
           <span className="reference-tagline">{text.brandTagline}</span>
         </div>
         <div className="reference-header-actions">
-          <button className="reference-icon-button reference-notification-button" onClick={() => navigate('notifications')} aria-label="Notifications">
+          <button className="reference-icon-button reference-notification-button" onClick={() => navigate('notifications')} aria-label={text.social.notifications.title}>
             <img className="reference-notification-image" src="/Icon notifications bell.png" alt="" draggable="false" />
             {unreadNotificationCount > 0 && <span className="reference-notification-badge">{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>}
           </button>
@@ -1148,7 +1148,7 @@ export default function App() {
           <strong>{playerName}</strong>
           <span className="reference-level">Level {displayLevel}</span>
           <div className="reference-xp-row">
-            <span className="reference-xp-track" role="progressbar" aria-label="Level progress"
+            <span className="reference-xp-track" role="progressbar" aria-label={text.accessibility.levelProgress}
               aria-valuemin={0} aria-valuemax={100}
               aria-valuenow={Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}>
               <i style={{ width: `${Math.max(0, Math.min(100, Number(displayProgressPercent) || 0))}%` }} />
@@ -1183,7 +1183,7 @@ export default function App() {
         onPress={(event, activate) => triggerCinematicDissolve(event.currentTarget, activate, cinematicPressTimersRef.current)}
       />
 
-      <HomePromotionCarousel reducedMotion={prefersReducedMotion} />
+      <HomePromotionCarousel reducedMotion={prefersReducedMotion} language={language} />
       </div>
     </ScreenFrame>}
 

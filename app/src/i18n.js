@@ -795,8 +795,48 @@ COPY.vi = Object.freeze({
   categorySubcategories: CATEGORY_TRANSLATIONS.vi.categorySubcategories,
 });
 
+const PROMOTION_COPY_EN = Object.freeze({
+  cards: [
+    { eyebrow: 'PLAYER VS PLAYER', title: 'CHALLENGE THE WORLD', detail: 'Prove your skill in 1vs1 battles.', mark: '1 VS 1' },
+    { eyebrow: 'INTELLIGENCE MEETS COMPETITION', title: 'FACE YOUR AI RIVAL', detail: 'Test yourself against NEXIRA AI.', mark: 'AI' },
+    { eyebrow: 'NO WAITING. JUST PLAY.', title: 'JUMP INTO QUICK BATTLE', detail: 'Enter the competition instantly.', mark: 'QUICK' },
+    { eyebrow: 'THE WORLD IS WATCHING', title: 'CLIMB THE RANKS', detail: 'Earn your place on the leaderboard.', mark: 'TOP 1' },
+    { eyebrow: 'YOUR GAME. YOUR IDENTITY.', title: 'MAKE IT YOURS', detail: 'Explore your NEXIRA player experience.', mark: 'NX' },
+  ],
+});
+const PROMOTION_COPY_FA = Object.freeze({
+  cards: [
+    { eyebrow: 'بازیکن در برابر بازیکن', title: 'جهان را به چالش بکش', detail: 'مهارتت را در نبردهای یک‌به‌یک ثابت کن.', mark: '۱ در برابر ۱' },
+    { eyebrow: 'هوش در برابر رقابت', title: 'با رقیب هوشمندت روبه‌رو شو', detail: 'توانایی‌ات را در برابر هوش مصنوعی نکسیرا بسنج.', mark: 'هوش مصنوعی' },
+    { eyebrow: 'بدون انتظار، فقط بازی', title: 'وارد نبرد سریع شو', detail: 'همین حالا وارد رقابت شو.', mark: 'سریع' },
+    { eyebrow: 'جهان تماشاگر توست', title: 'در رتبه‌بندی صعود کن', detail: 'جایگاهت را در جدول رتبه‌بندی به دست بیاور.', mark: 'رتبه ۱' },
+    { eyebrow: 'بازی تو، هویت تو', title: 'بازی را شخصی‌سازی کن', detail: 'تجربه بازیکن نکسیرا را با سلیقه خودت بساز.', mark: 'NX' },
+  ],
+});
+const ACCESSIBILITY_COPY_EN = Object.freeze({
+  levelProgress: 'Level progress',
+  advertisements: 'NEXIRA advertisements',
+  carouselRole: 'carousel',
+  previousAdvertisement: 'Previous advertisement',
+  nextAdvertisement: 'Next advertisement',
+  chooseAdvertisement: 'Choose advertisement',
+  showAdvertisement: 'Show advertisement {number}',
+  advertisementPosition: 'Advertisement {current} of {total}: {title}',
+});
+const ACCESSIBILITY_COPY_FA = Object.freeze({
+  levelProgress: 'پیشرفت سطح',
+  advertisements: 'تبلیغات نکسیرا',
+  carouselRole: 'چرخانه',
+  previousAdvertisement: 'تبلیغ قبلی',
+  nextAdvertisement: 'تبلیغ بعدی',
+  chooseAdvertisement: 'انتخاب تبلیغ',
+  showAdvertisement: 'نمایش تبلیغ {number}',
+  advertisementPosition: 'تبلیغ {current} از {total}: {title}',
+});
+
 const SOCIAL_COPY_EN = Object.freeze({
   "notifications": {
+    "eyebrow": "NEXIRA / INBOX",
     "title": "Notifications",
     "subtitle": "Important updates from your NEXIRA arena",
     "all": "All",
@@ -831,6 +871,7 @@ const SOCIAL_COPY_EN = Object.freeze({
     "justNow": "Just now"
   },
   "friends": {
+    "eyebrow": "NEXIRA / COMMUNITY",
     "title": "Friends",
     "subtitle": "Find players and build your NEXIRA circle.",
     "friends": "My friends",
@@ -864,6 +905,7 @@ const SOCIAL_COPY_EN = Object.freeze({
 });
 const SOCIAL_COPY_FA = Object.freeze({
   "notifications": {
+    "eyebrow": "NEXIRA / اعلان‌ها",
     "title": "مرکز اعلان‌ها",
     "subtitle": "رویدادهای مهم حساب و مسابقه‌های تو",
     "all": "همه",
@@ -898,6 +940,7 @@ const SOCIAL_COPY_FA = Object.freeze({
     "justNow": "همین الان"
   },
   "friends": {
+    "eyebrow": "NEXIRA / جامعه",
     "title": "دوستان",
     "subtitle": "بازیکن‌ها را پیدا کن و به جمع دوستانت اضافه کن.",
     "friends": "دوستان من",
@@ -935,11 +978,11 @@ for (const locale of Object.keys(COPY)) {
     COPY[locale] = Object.freeze({ ...COPY[locale], quickBattleRegistration: COPY.en.quickBattleRegistration });
   }
 }
-COPY.en = Object.freeze({ ...COPY.en, social: SOCIAL_COPY_EN });
-COPY.fa = Object.freeze({ ...COPY.fa, social: SOCIAL_COPY_FA });
+COPY.en = Object.freeze({ ...COPY.en, social: SOCIAL_COPY_EN, promotions: PROMOTION_COPY_EN, accessibility: ACCESSIBILITY_COPY_EN });
+COPY.fa = Object.freeze({ ...COPY.fa, social: SOCIAL_COPY_FA, promotions: PROMOTION_COPY_FA, accessibility: ACCESSIBILITY_COPY_FA });
 for (const locale of Object.keys(COPY)) {
   if (locale === 'en' || locale === 'fa') continue;
-  COPY[locale] = Object.freeze({ ...COPY[locale], social: SOCIAL_COPY_EN });
+  COPY[locale] = Object.freeze({ ...COPY[locale], social: SOCIAL_COPY_EN, promotions: PROMOTION_COPY_EN, accessibility: ACCESSIBILITY_COPY_EN });
 }
 
 const LOCALIZED_COPY = Object.freeze(Object.fromEntries(Object.keys(COPY).map((locale) => {

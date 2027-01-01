@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatCopy, getCopy } from '../i18n.js';
 
-const PROMOTIONS = [
-  { eyebrow: 'PLAYER VS PLAYER', title: 'CHALLENGE THE WORLD', detail: 'Prove your skill in 1vs1 battles.', mark: '1 VS 1' },
-  { eyebrow: 'INTELLIGENCE MEETS COMPETITION', title: 'FACE YOUR AI RIVAL', detail: 'Test yourself against NEXIRA AI.', mark: 'AI' },
-  { eyebrow: 'NO WAITING. JUST PLAY.', title: 'JUMP INTO QUICK BATTLE', detail: 'Enter the competition instantly.', mark: 'QUICK' },
-  { eyebrow: 'THE WORLD IS WATCHING', title: 'CLIMB THE RANKS', detail: 'Earn your place on the leaderboard.', mark: 'TOP 1' },
-  { eyebrow: 'YOUR GAME. YOUR IDENTITY.', title: 'MAKE IT YOURS', detail: 'Explore your NEXIRA player experience.', mark: 'NX' },
-];
 const PROMOTION_INTERVAL_MS = 5200;
 const TRANSITION_MS = 900;
 
-export function HomePromotionCarousel({ reducedMotion = false }) {
+export function HomePromotionCarousel({ reducedMotion = false, language = 'en' }) {
+  const localizedCopy = getCopy(language);
+  const promotions = localizedCopy.promotions.cards;
+  const accessibility = localizedCopy.accessibility;
   const [activeIndex, setActiveIndex] = useState(0);
   const [systemReducedMotion, setSystemReducedMotion] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -36,7 +33,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
   }, []);
 
   const changeCard = useCallback((nextIndex) => {
-    const normalizedIndex = (nextIndex + PROMOTIONS.length) % PROMOTIONS.length;
+    const normalizedIndex = (nextIndex + promotions.length) % promotions.length;
     if (normalizedIndex === activeIndex || isDissolving) return;
 
     if (finishTimer.current) window.clearTimeout(finishTimer.current);
@@ -79,14 +76,14 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
     changeCard(activeIndex + (delta < 0 ? 1 : -1));
   };
 
-  const promotion = PROMOTIONS[activeIndex];
+  const promotion = promotions[activeIndex];
 
   return (
     <section
       data-promotion={activeIndex}
       className={`home-promotion-section${isDissolving ? ' is-dissolving' : ''}`}
-      aria-label="NEXIRA advertisements"
-      aria-roledescription="carousel"
+      aria-label={accessibility.advertisements}
+      aria-roledescription={accessibility.carouselRole}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -116,25 +113,25 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
       <button
         className="home-promotion-control home-promotion-control--previous"
         type="button"
-        aria-label="Previous advertisement"
+        aria-label={accessibility.previousAdvertisement}
         onClick={() => changeCard(activeIndex - 1)}
         disabled={isDissolving}
       >‹</button>
       <button
         className="home-promotion-control home-promotion-control--next"
         type="button"
-        aria-label="Next advertisement"
+        aria-label={accessibility.nextAdvertisement}
         onClick={() => changeCard(activeIndex + 1)}
         disabled={isDissolving}
       >›</button>
 
-      <div className="home-promotion-pagination" role="group" aria-label="Choose advertisement">
-        {PROMOTIONS.map((item, index) => (
+      <div className="home-promotion-pagination" role="group" aria-label={accessibility.chooseAdvertisement}>
+        {promotions.map((item, index) => (
           <button
             className={`home-promotion-dot${activeIndex === index ? ' is-active' : ''}`}
             key={item.title}
             type="button"
-            aria-label={`Show advertisement ${index + 1}`}
+            aria-label={formatCopy(accessibility.showAdvertisement, { number: index + 1 }, language)}
             aria-pressed={activeIndex === index}
             onClick={() => changeCard(index)}
             disabled={isDissolving}
@@ -142,7 +139,7 @@ export function HomePromotionCarousel({ reducedMotion = false }) {
         ))}
       </div>
       <span className="sr-only" aria-live="polite">
-        Advertisement {activeIndex + 1} of {PROMOTIONS.length}: {promotion.title}
+        {formatCopy(accessibility.advertisementPosition, { current: activeIndex + 1, total: promotions.length, title: promotion.title }, language)}
       </span>
     </section>
   );

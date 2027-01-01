@@ -28,6 +28,7 @@ const { cleanup, fireEvent, render, screen, waitFor } = await import('@testing-l
 let vite;
 let FriendsScreen;
 let NotificationsScreen;
+let HomePromotionCarousel;
 
 before(async () => {
   vite = await createServer({
@@ -37,6 +38,7 @@ before(async () => {
   });
   ({ FriendsScreen } = await vite.ssrLoadModule('/src/components/FriendsScreen.jsx'));
   ({ NotificationsScreen } = await vite.ssrLoadModule('/src/components/NotificationsScreen.jsx'));
+  ({ HomePromotionCarousel } = await vite.ssrLoadModule('/src/components/HomePromotionCarousel.jsx'));
 });
 
 afterEach(() => cleanup());
@@ -200,4 +202,49 @@ test('NotificationsScreen consumes nextCursor and appends without replacing the 
   assert.ok(calls.includes('/notifications?limit=50&cursor=notification-cursor-1'));
   assert.equal(screen.getAllByRole('article').length, 2);
   assert.equal(screen.queryByRole('button', { name: 'Load more' }), null);
+});
+
+test('FriendsScreen and NotificationsScreen render localized section labels in English and Persian', async () => {
+  for (const [language, friendsLabel, notificationsLabel] of [
+    ['en', 'NEXIRA / COMMUNITY', 'NEXIRA / INBOX'],
+    ['fa', 'NEXIRA / جامعه', 'NEXIRA / اعلان‌ها'],
+  ]) {
+    render(React.createElement(FriendsScreen, {
+      http: null,
+      language,
+      sessionState: { principal: { principalType: 'GUEST', principalId: 'guest' } },
+      onBack: () => {},
+      onNavigateProfile: () => {},
+    }));
+    assert.ok(screen.getByText(friendsLabel));
+    cleanup();
+
+    const http = {
+      get: async () => ({ notifications: [], unreadCount: 0, nextCursor: null }),
+      patch: async () => ({}),
+      post: async () => ({}),
+      delete: async () => ({}),
+    };
+    render(React.createElement(NotificationsScreen, {
+      http,
+      language,
+      onBack: () => {},
+      onNavigate: () => {},
+      onUnreadCountChange: () => {},
+    }));
+    assert.ok(await screen.findByText(notificationsLabel));
+    cleanup();
+  }
+});
+
+test('HomePromotionCarousel exposes localized Persian controls, region name and promotion copy', () => {
+  render(React.createElement(HomePromotionCarousel, { language: 'fa', reducedMotion: true }));
+  assert.ok(screen.getByRole('region', { name: 'تبلیغات نکسیرا' }));
+  assert.ok(screen.getByRole('button', { name: 'تبلیغ قبلی' }));
+  assert.ok(screen.getByRole('button', { name: 'تبلیغ بعدی' }));
+  assert.ok(screen.getByRole('group', { name: 'انتخاب تبلیغ' }));
+  assert.ok(screen.getByRole('button', { name: /نمایش تبلیغ/ }));
+  assert.ok(screen.getByText('جهان را به چالش بکش'));
+  assert.ok(screen.getByText('مهارتت را در نبردهای یک‌به‌یک ثابت کن.'));
+  assert.ok(screen.getByText(/تبلیغ 1 از 5/));
 });

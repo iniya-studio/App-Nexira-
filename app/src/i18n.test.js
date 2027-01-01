@@ -687,3 +687,35 @@ test('No non-Hindi category pack may inherit Devanagari-script text', () => {
   }
   assert.deepEqual(leaks, [], `Hindi-script text leaked into non-Hindi category packs: ${leaks.join(', ')}`);
 });
+
+test('SEC010-02 visible social and accessibility labels are centralized for every locale', async () => {
+  for (const locale of Object.keys(COPY)) {
+    const copy = getCopy(locale);
+    assert.ok(copy.social.friends.eyebrow);
+    assert.ok(copy.social.notifications.eyebrow);
+    assert.equal(copy.promotions.cards.length, 5);
+    assert.ok(copy.accessibility.levelProgress);
+    assert.ok(copy.accessibility.advertisements);
+    assert.ok(copy.accessibility.previousAdvertisement);
+    assert.ok(copy.accessibility.nextAdvertisement);
+    assert.ok(copy.accessibility.chooseAdvertisement);
+    assert.ok(copy.accessibility.showAdvertisement.includes('{number}'));
+    assert.ok(copy.accessibility.advertisementPosition.includes('{current}'));
+  }
+  assert.equal(COPY.en.social.friends.eyebrow, 'NEXIRA / COMMUNITY');
+  assert.equal(COPY.fa.social.friends.eyebrow, 'NEXIRA / جامعه');
+  assert.equal(COPY.en.accessibility.levelProgress, 'Level progress');
+  assert.equal(COPY.fa.accessibility.levelProgress, 'پیشرفت سطح');
+
+  const appSource = await readFile(new URL('./App.jsx', import.meta.url), 'utf8');
+  const friendsSource = await readFile(new URL('./components/FriendsScreen.jsx', import.meta.url), 'utf8');
+  const notificationsSource = await readFile(new URL('./components/NotificationsScreen.jsx', import.meta.url), 'utf8');
+  const carouselSource = await readFile(new URL('./components/HomePromotionCarousel.jsx', import.meta.url), 'utf8');
+  assert.match(appSource, /aria-label=\{text\.social\.notifications\.title\}/);
+  assert.match(appSource, /aria-label=\{text\.accessibility\.levelProgress\}/);
+  assert.match(appSource, /<HomePromotionCarousel[^>]*language=\{language\}/);
+  assert.doesNotMatch(friendsSource, /NEXIRA \/ COMMUNITY/);
+  assert.doesNotMatch(notificationsSource, /NEXIRA \/ INBOX/);
+  assert.doesNotMatch(carouselSource, /aria-label="(?:NEXIRA advertisements|Previous advertisement|Next advertisement|Choose advertisement)"/);
+  assert.doesNotMatch(carouselSource, /PROMOTIONS\s*=\s*\[/);
+});
