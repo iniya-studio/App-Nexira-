@@ -118,6 +118,15 @@ export type QuestionGeneratorRunManifest = {
   localeRegistryVersion: string;
   evaluatorVersion: string;
   startedAt: string;
+  locales: string[];
+  sourceBatches: string[];
+  reviewProtocolVersion: string;
+  reviewSummary: {
+    annotationCount: number;
+    annotatedCaseCount: number;
+    unannotatedCaseCount: number;
+  };
+  acceptanceCriteriaVersion: string | null;
 };
 
 const EVIDENCE_CLASSES: QuestionGeneratorEvidenceClass[] = [
@@ -521,13 +530,14 @@ export function validateQuestionGeneratorRunManifest(
     'manifestVersion', 'runId', 'datasetId', 'datasetVersion', 'evidenceClass',
     'split', 'datasetSha256', 'applicationCommit', 'generatorVersion', 'provider',
     'model', 'generationPolicyVersion', 'schemaVersion', 'localeRegistryVersion',
-    'evaluatorVersion', 'startedAt',
+    'evaluatorVersion', 'startedAt', 'locales', 'sourceBatches',
+    'reviewProtocolVersion', 'reviewSummary', 'acceptanceCriteriaVersion',
   ], 'Run manifest');
   if (manifest.manifestVersion !== 1) throw new Error('manifest.manifestVersion must be 1');
   const dataset = validateQuestionGeneratorDataset(expected.dataset);
   for (const key of ['runId', 'datasetId', 'datasetVersion', 'applicationCommit',
     'generatorVersion', 'provider', 'model', 'generationPolicyVersion',
-    'schemaVersion', 'localeRegistryVersion', 'evaluatorVersion']) {
+    'schemaVersion', 'localeRegistryVersion', 'evaluatorVersion', 'reviewProtocolVersion']) {
     requiredString(manifest[key], `manifest.${key}`, 256);
   }
   if (!/^[a-f0-9]{40}$/i.test(String(manifest.applicationCommit))) {
@@ -558,6 +568,33 @@ export function validateQuestionGeneratorRunManifest(
     throw new Error('Run manifest datasetSha256 does not match the exact dataset artifact bytes');
   }
   isoTimestamp(manifest.startedAt, 'manifest.startedAt');
+  const locales = validateLocales(manifest.locales, 'manifest.locales');
+  const expectedLocales = [...dataset.requiredLocales].sort();
+  const actualLocales = [...locales].sort();
+  if (actualLocales.length !== expectedLocales.length ||
+      actualLocales.some((locale, index) => locale !== expectedLocales[index])) {
+    throw new Error('manifest.locales must exactly match dataset locale coverage');
+  }
+  uniqueStringArray(manifest.sourceBatches, 'manifest.sourceBatches');
+  const expectedBatches = [...new Set(dataset.packages.map((item) => item.sourceBatchId))].sort();
+  const actualBatches = [...(manifest.sourceBatches as string[])].sort();
+  if (actualBatches.length !== expectedBatches.length ||
+      actualBatches.some((batch, index) => batch !== expectedBatches[index])) {
+    throw new Error('manifest.sourceBatches must exactly match dataset source batches');
+  }
+  const reviewSummary = record(manifest.reviewSummary, 'manifest.reviewSummary');
+  exactKeys(reviewSummary, ['annotationCount', 'annotatedCaseCount', 'unannotatedCaseCount'], 'manifest.reviewSummary');
+  for (const key of ['annotationCount', 'annotatedCaseCount', 'unannotatedCaseCount']) {
+    if (!Number.isSafeInteger(reviewSummary[key]) || Number(reviewSummary[key]) < 0) {
+      throw new Error('manifest.reviewSummary counts must be non-negative integers');
+    }
+  }
+  if (Number(reviewSummary.annotatedCaseCount) + Number(reviewSummary.unannotatedCaseCount) !== dataset.packages.length) {
+    throw new Error('manifest.reviewSummary case counts must sum to the dataset package count');
+  }
+  if (manifest.acceptanceCriteriaVersion !== null) {
+    requiredString(manifest.acceptanceCriteriaVersion, 'manifest.acceptanceCriteriaVersion', 128);
+  }
   return manifest as unknown as QuestionGeneratorRunManifest;
 }
 
