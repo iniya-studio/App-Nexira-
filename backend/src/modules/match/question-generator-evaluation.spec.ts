@@ -2,7 +2,9 @@ import type {
   QuestionGeneratorDataset,
   QuestionGeneratorReviewAnnotation,
 } from './question-generator-evaluation';
+import type { GeneratedQuestion } from './question.types';
 import {
+  captureQuestionGeneratorPackage,
   sha256Hex,
   summarizeQuestionGeneratorReviews,
   validateQuestionGeneratorDataset,
@@ -93,6 +95,40 @@ describe('Question Generator evaluation dataset contract', () => {
       A: 'زهره',
       B: 'مریخ',
     });
+  });
+
+  it('captures only the allowlisted question fields and validates their provenance', () => {
+    const rawQuestion = {
+      ...basePackage.question,
+      contentVersion: 'question-content-v2',
+      generatorVersion: 'question-generator-v4',
+      modelVersion: 'configured-model-id',
+      generationPolicyVersion: 'policy-v3',
+      participantEmail: 'must-not-be-captured@example.invalid',
+    } as unknown as GeneratedQuestion;
+    const captured = captureQuestionGeneratorPackage({
+      caseId: 'captured-case-001',
+      questionFamilyId: 'family-captured-001',
+      sourceBatchId: 'batch-capture-001',
+      capturedAt: '2027-01-01T11:00:00.000Z',
+      evidenceClass: 'real_development_sample',
+      sourceEnvironment: 'staging',
+      applicationCommit: 'a'.repeat(40),
+      provider: 'openai',
+      schemaVersion: 'question-schema-v1',
+      localeRegistryVersion: 'locale-registry-v1',
+      requiredLocales: ['en', 'fa'],
+      subcategoryId: 'astronomy',
+      question: rawQuestion,
+      systemSignals: {
+        structuralValidation: 'passed',
+        topicVerifier: 'passed',
+      },
+    });
+    expect(captured.provenance.model).toBe('configured-model-id');
+    expect(captured.question.localized.fa.expectedAnswer).toBe('مریخ');
+    expect(captured).not.toHaveProperty('participantEmail');
+    expect(captured.question).not.toHaveProperty('participantEmail');
   });
 
   it('accepts a free-text package with aligned canonical and localized expected answers', () => {
