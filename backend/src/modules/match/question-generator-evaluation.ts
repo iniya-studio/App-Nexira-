@@ -1182,6 +1182,7 @@ export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
     datasetArtifactSha256: artifact.datasetArtifactSha256,
     blindPacketArtifactSha256: artifact.blindPacketArtifactSha256,
     reviewerRef: artifact.reviewerRef,
+    reviewerQualificationReference: artifact.reviewerQualificationReference,
     submittedAt: artifact.submittedAt,
     responses,
   };
