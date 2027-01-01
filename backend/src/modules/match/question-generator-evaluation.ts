@@ -128,6 +128,16 @@ export type QuestionGeneratorRunManifest = {
     unannotatedCaseCount: number;
   };
   acceptanceCriteriaVersion: string | null;
+  sampleSelection: {
+    method: 'natural_distribution' | 'challenge_strata' | 'manual' | 'complete_dataset';
+    windowStart: string | null;
+    windowEnd: string | null;
+  };
+  artifacts: Array<{
+    fileName: string;
+    sha256: string;
+    kind: 'review_annotations' | 'metrics_report' | 'adjudication_log' | 'other';
+  }>;
 };
 
 const EVIDENCE_CLASSES: QuestionGeneratorEvidenceClass[] = [
@@ -559,6 +569,7 @@ export function validateQuestionGeneratorRunManifest(
     'model', 'generationPolicyVersion', 'schemaVersion', 'localeRegistryVersion',
     'evaluatorVersion', 'startedAt', 'locales', 'sourceBatches',
     'reviewProtocolVersion', 'reviewSummary', 'acceptanceCriteriaVersion',
+    'sampleSelection', 'artifacts',
   ], 'Run manifest');
   if (manifest.manifestVersion !== 1) throw new Error('manifest.manifestVersion must be 1');
   const dataset = validateQuestionGeneratorDataset(expected.dataset);
@@ -621,6 +632,34 @@ export function validateQuestionGeneratorRunManifest(
   }
   if (manifest.acceptanceCriteriaVersion !== null) {
     requiredString(manifest.acceptanceCriteriaVersion, 'manifest.acceptanceCriteriaVersion', 128);
+  }
+  const sampleSelection = record(manifest.sampleSelection, 'manifest.sampleSelection');
+  exactKeys(sampleSelection, ['method', 'windowStart', 'windowEnd'], 'manifest.sampleSelection');
+  if (!['natural_distribution', 'challenge_strata', 'manual', 'complete_dataset'].includes(String(sampleSelection.method))) {
+    throw new Error('manifest.sampleSelection.method is unsupported');
+  }
+  if (sampleSelection.windowStart !== null) isoTimestamp(sampleSelection.windowStart, 'manifest.sampleSelection.windowStart');
+  if (sampleSelection.windowEnd !== null) isoTimestamp(sampleSelection.windowEnd, 'manifest.sampleSelection.windowEnd');
+  if (sampleSelection.windowStart !== null && sampleSelection.windowEnd !== null &&
+      Date.parse(String(sampleSelection.windowStart)) > Date.parse(String(sampleSelection.windowEnd))) {
+    throw new Error('manifest.sampleSelection windowStart must not be after windowEnd');
+  }
+  if (!Array.isArray(manifest.artifacts) || manifest.artifacts.length === 0) {
+    throw new Error('manifest.artifacts must contain at least one output artifact');
+  }
+  for (const [index, rawArtifact] of manifest.artifacts.entries()) {
+    const artifact = record(rawArtifact, 'manifest.artifacts[' + index + ']');
+    exactKeys(artifact, ['fileName', 'sha256', 'kind'], 'manifest.artifacts[' + index + ']');
+    requiredString(artifact.fileName, 'manifest.artifacts[' + index + '].fileName', 255);
+    if (String(artifact.fileName).includes('/') || String(artifact.fileName).includes(String.fromCharCode(92))) {
+      throw new Error('manifest.artifacts[' + index + '].fileName must be a file name, not a path');
+    }
+    if (typeof artifact.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(artifact.sha256)) {
+      throw new Error('manifest.artifacts[' + index + '].sha256 must be a lowercase SHA-256 digest');
+    }
+    if (!['review_annotations', 'metrics_report', 'adjudication_log', 'other'].includes(String(artifact.kind))) {
+      throw new Error('manifest.artifacts[' + index + '].kind is unsupported');
+    }
   }
   return manifest as unknown as QuestionGeneratorRunManifest;
 }
