@@ -68,7 +68,6 @@ describe('Question Generator evaluation dataset contract', () => {
         },
       },
       timeLimitSeconds: 30,
-      contentFingerprint: 'b'.repeat(64),
     },
     systemSignals: {
       structuralValidation: 'passed',
@@ -180,6 +179,14 @@ describe('Question Generator evaluation dataset contract', () => {
     input.packages.push(secondPackage);
     expect(() => validateQuestionGeneratorDataset(input)).toThrow(
       'must not mix provenance configuration: model',
+    );
+  });
+
+  it('rejects a content fingerprint that does not match the canonical question', () => {
+    const input = dataset();
+    input.packages[0].question.contentFingerprint = 'b'.repeat(64);
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'must match the normalized canonical question content',
     );
   });
 
