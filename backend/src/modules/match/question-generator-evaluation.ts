@@ -140,6 +140,23 @@ export type QuestionGeneratorBlindReviewPacket = {
   }>;
 };
 
+export type QuestionGeneratorIndependentAnswerResponseArtifact = {
+  responseVersion: 1;
+  datasetArtifactSha256: string;
+  blindPacketArtifactSha256: string;
+  reviewerRef: string;
+  submittedAt: string;
+  responses: Array<{
+    caseId: string;
+    locale: string;
+    answerType: 'MULTIPLE_CHOICE' | 'FREE_TEXT';
+    selectedOptionId: string | null;
+    freeTextAnswer: string | null;
+    rationale: string;
+    evidenceReference: string | null;
+  }>;
+};
+
 export type QuestionGeneratorRunManifest = {
   manifestVersion: 1;
   runId: string;
@@ -1031,6 +1048,101 @@ export function buildQuestionGeneratorBlindReviewPacket(input: {
         localized,
       };
     }),
+  };
+}
+
+export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
+  input: unknown,
+  packet: QuestionGeneratorBlindReviewPacket,
+): QuestionGeneratorIndependentAnswerResponseArtifact {
+  const artifact = record(input, 'Independent answer response artifact');
+  exactKeys(artifact, [
+    'responseVersion', 'datasetArtifactSha256', 'blindPacketArtifactSha256',
+    'reviewerRef', 'submittedAt', 'responses',
+  ], 'Independent answer response artifact');
+  if (artifact.responseVersion !== 1) {
+    throw new Error('independentAnswer.responseVersion is unsupported');
+  }
+  if (typeof artifact.datasetArtifactSha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(artifact.datasetArtifactSha256)) {
+    throw new Error('independentAnswer.datasetArtifactSha256 must be a lowercase SHA-256 digest');
+  }
+  if (artifact.datasetArtifactSha256 !== packet.datasetArtifactSha256) {
+    throw new Error('independentAnswer.datasetArtifactSha256 must match the blind packet dataset digest');
+  }
+  if (typeof artifact.blindPacketArtifactSha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(artifact.blindPacketArtifactSha256)) {
+    throw new Error('independentAnswer.blindPacketArtifactSha256 must be a lowercase SHA-256 digest');
+  }
+  requiredString(artifact.reviewerRef, 'independentAnswer.reviewerRef', 128);
+  isoTimestamp(artifact.submittedAt, 'independentAnswer.submittedAt');
+  if (!Array.isArray(packet.packets) || packet.packets.length === 0) {
+    throw new Error('independentAnswer.packet must contain at least one case');
+  }
+  const packetCases = new Map<string, QuestionGeneratorBlindReviewPacket['packets'][number]>();
+  for (const [index, item] of packet.packets.entries()) {
+    if (packetCases.has(item.caseId)) {
+      throw new Error('independentAnswer.packet caseIds must be unique');
+    }
+    packetCases.set(item.caseId, item);
+  }
+  if (!Array.isArray(artifact.responses) || artifact.responses.length === 0) {
+    throw new Error('independentAnswer.responses must be a non-empty array');
+  }
+  const seen = new Set<string>();
+  const responses = artifact.responses.map((raw, index) => {
+    const field = `independentAnswer.responses[${index}]`;
+    const response = record(raw, field);
+    exactKeys(response, [
+      'caseId', 'locale', 'answerType', 'selectedOptionId',
+      'freeTextAnswer', 'rationale', 'evidenceReference',
+    ], field);
+    requiredString(response.caseId, `${field}.caseId`, 128);
+    const questionPacket = packetCases.get(response.caseId);
+    if (!questionPacket) throw new Error(`${field}.caseId does not exist in the blind packet`);
+    requiredString(response.locale, `${field}.locale`, 35);
+    if (!isEnabledLocale(response.locale) ||
+        !Object.prototype.hasOwnProperty.call(questionPacket.localized, response.locale)) {
+      throw new Error(`${field}.locale is not included in the blind packet case`);
+    }
+    if (response.answerType !== questionPacket.answerType) {
+      throw new Error(`${field}.answerType must match the blind packet case`);
+    }
+    const identity = JSON.stringify([response.caseId, response.locale]);
+    if (seen.has(identity)) {
+      throw new Error('independentAnswer.responses must not duplicate a case and locale');
+    }
+    seen.add(identity);
+    if (response.answerType === 'MULTIPLE_CHOICE') {
+      requiredString(response.selectedOptionId, `${field}.selectedOptionId`, 64);
+      if (response.freeTextAnswer !== null) {
+        throw new Error(`${field}.freeTextAnswer must be null for MULTIPLE_CHOICE`);
+      }
+      const optionIds = Object.keys(questionPacket.localized[response.locale].options);
+      if (!optionIds.includes(response.selectedOptionId)) {
+        throw new Error(`${field}.selectedOptionId must identify an option shown in the blind packet`);
+      }
+    } else if (response.answerType === 'FREE_TEXT') {
+      if (response.selectedOptionId !== null) {
+        throw new Error(`${field}.selectedOptionId must be null for FREE_TEXT`);
+      }
+      requiredString(response.freeTextAnswer, `${field}.freeTextAnswer`, 4000);
+    } else {
+      throw new Error(`${field}.answerType is unsupported`);
+    }
+    requiredString(response.rationale, `${field}.rationale`, 4000);
+    if (response.evidenceReference !== null) {
+      requiredString(response.evidenceReference, `${field}.evidenceReference`, 512);
+    }
+    return response as unknown as QuestionGeneratorIndependentAnswerResponseArtifact['responses'][number];
+  });
+  return {
+    responseVersion: 1,
+    datasetArtifactSha256: artifact.datasetArtifactSha256,
+    blindPacketArtifactSha256: artifact.blindPacketArtifactSha256,
+    reviewerRef: artifact.reviewerRef,
+    submittedAt: artifact.submittedAt,
+    responses,
   };
 }
 
