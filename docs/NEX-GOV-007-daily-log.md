@@ -3553,3 +3553,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - هدف، تکمیل پذیرش و بستن درست GAP است، نه بیشینه‌کردن تعداد تست‌ها یا کامل‌سازی نامحدود ابزارها.
 
 **وضعیت نهایی این ثبت:** محدوده و معیار پایان GAP-SEC009-02 تثبیت شد؛ وضعیت خود GAP همچنان **OPEN — منتظر شواهد واقعی Provider، ارزیابی مستقل و پذیرش Product/QA** است. این ثبت هیچ ادعای کیفیت واقعی Generator یا release acceptance ایجاد نمی‌کند.
+
+### 2027-01-02 — ثبت نتیجه Android APK و Keystore #1182 (SEC-010)
+
+- **Workflow:** `NEXIRA Android APK`، Run `#1182`، Run ID `53196834476`، رویداد `push` روی شاخه `main`؛ نتیجه نهایی `completed / success`، تلاش اول.
+- **Commit دقیق:** `9807dbf2af536452fa728a19b26103a29a1dbc57` — `test(ui): assert all localized carousel controls`.
+- **Job ساخت و تأیید APK:** `Build and verify Android debug APK`، Job ID `164734678968`، نتیجه `success`. مراحل Frontend و Match Engine tests، آماده‌سازی stable Android debug signing key، بررسی پیکربندی Backend API، build وب و بسته Android، بررسی ساختار APK، تطبیق هویت امضای پایدار و upload Artifact همگی موفق ثبت شدند.
+- **Job آزمون Keystore:** `Verify Android Keystore encrypted session storage`، Job ID `164734678680`، نتیجه `success`. مرحله Android Keystore instrumentation و process-restart tests موفق شد؛ upload diagnostics و cleanup نیز موفق ثبت شدند.
+- **Artifact APK:** `NEXIRA-Android-debug`، Artifact ID `18424536661`، اندازه `28,796,234 bytes`، digest بسته ZIP برابر `sha256:bc4e4cff3bc5024554efcd4f19cb5c7e410a2a97e0af244e1855ca8e06b20531`. این digest متعلق به آرشیو Artifact است و SHA-256 مستقل فایل APK محسوب نمی‌شود.
+- **Artifact تشخیصی:** `android-instrumentation-diagnostics`، Artifact ID `18424482200`، اندازه `647,108 bytes`، digest آرشیو `sha256:ca6e14ea61c61d3b90468d43d3fc33f9a319a495fb8dfefed7482f928fabf9e0`.
+- **مرز شواهد:** این Run موفقیت تست‌های frontend و Match Engine، build و بررسی APK و instrumentation مربوط به Keystore را روی SHA فوق تأیید می‌کند. این Run به‌تنهایی پذیرش UI روی گوشی واقعی، اتصال به Backend عملیاتی، یا بسته‌شدن GAPهای SEC-010 را اثبات نمی‌کند. هیچ Backend CI برای این commit در فهرست push runs ثبت نشده و با توجه به frontend-only بودن تغییر این مرحله، اجرای Backend CI جداگانه انجام نشده است.
+- **وضعیت SEC-010:** موفقیت این Run صرفاً مدرک build/test این commit است؛ GAP-SEC010-01 و GAP-SEC010-02 بدون بررسی و پذیرش مستقل همچنان باز می‌مانند.
+- **منبع اجرا:** https://github.com/iniya-studio/App-Nexira-/actions/runs/53196834476
+- **Commit:** https://github.com/iniya-studio/App-Nexira-/commit/9807dbf2af536452fa728a19b26103a29a1dbc57
+
