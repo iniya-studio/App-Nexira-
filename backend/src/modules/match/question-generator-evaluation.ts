@@ -344,6 +344,26 @@ function validatePackage(value: unknown, expectedEvidenceClass: QuestionGenerato
     }
   }
 
+  const canonicalRendering = record(localized[question.canonicalLanguage], `${field}.question.localized.${question.canonicalLanguage}`);
+  if (canonicalRendering.prompt !== question.canonicalPrompt) {
+    throw new Error(`${field}.question canonical locale prompt must match canonicalPrompt exactly`);
+  }
+  if (question.answerType === 'MULTIPLE_CHOICE') {
+    const correctOption = (question.canonicalOptions as Array<{ id: string; text: string }>)
+      .find((option) => option.id === question.answerKey);
+    if (!correctOption || canonicalRendering.expectedAnswer !== correctOption.text) {
+      throw new Error(`${field}.question canonical locale expectedAnswer must match the answer-key option`);
+    }
+    const canonicalLocalizedOptions = record(canonicalRendering.options, `${field}.question.localized.${question.canonicalLanguage}.options`);
+    for (const option of question.canonicalOptions as Array<{ id: string; text: string }>) {
+      if (canonicalLocalizedOptions[option.id] !== option.text) {
+        throw new Error(`${field}.question canonical locale options must match canonicalOptions`);
+      }
+    }
+  } else if (canonicalRendering.expectedAnswer !== question.answerKey) {
+    throw new Error(`${field}.question canonical locale expectedAnswer must match the free-text answerKey`);
+  }
+
   if (question.contentFingerprint !== undefined &&
       (typeof question.contentFingerprint !== 'string' ||
        !/^[a-f0-9]{64}$/i.test(question.contentFingerprint))) {
