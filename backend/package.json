@@ -22,7 +22,8 @@
     "ai-judge:eval": "node -r ts-node/register tools/evaluate-ai-judge.ts",
     "test:capacity": "node tools/run-quick-battle-capacity-test.js",
     "question-generator:validate": "node -r ts-node/register tools/validate-question-generator-dataset.ts",
-    "question-generator:report": "node -r ts-node/register tools/report-question-generator-reviews.ts"
+    "question-generator:report": "node -r ts-node/register tools/report-question-generator-reviews.ts",
+    "question-generator:blind-review": "node -r ts-node/register tools/export-question-generator-blind-review.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
