@@ -244,6 +244,16 @@ describe('Question Generator evaluation dataset contract', () => {
     arabicPackage.questionFamilyId = 'family-arabic-002';
     arabicPackage.requiredLocales = ['ar'];
     arabicPackage.question.canonicalLanguage = 'ar';
+    arabicPackage.question.canonicalPrompt = 'أي كوكب يُعرف بالكوكب الأحمر؟';
+    arabicPackage.question.canonicalOptions = [
+      { id: 'A', text: 'الزهرة' },
+      { id: 'B', text: 'المريخ' },
+    ];
+    arabicPackage.question.gradingRubric = {
+      requiredConcepts: ['المريخ'],
+      acceptEquivalentWording: true,
+      notes: 'تُقبل الصياغة العلمية المكافئة.',
+    };
     arabicPackage.question.localized = {
       ar: {
         prompt: 'أي كوكب يُعرف بالكوكب الأحمر؟',
