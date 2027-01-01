@@ -130,6 +130,20 @@ describe('Question Generator evaluation dataset contract', () => {
     );
   });
 
+  it('rejects canonical locale text or answer data that diverges from the canonical package', () => {
+    const promptMismatch = dataset();
+    promptMismatch.packages[0].question.localized.en.prompt = 'A different question';
+    expect(() => validateQuestionGeneratorDataset(promptMismatch)).toThrow(
+      'canonical locale prompt must match canonicalPrompt exactly',
+    );
+
+    const answerMismatch = dataset();
+    answerMismatch.packages[0].question.localized.en.expectedAnswer = 'Venus';
+    expect(() => validateQuestionGeneratorDataset(answerMismatch)).toThrow(
+      'canonical locale expectedAnswer must match the answer-key option',
+    );
+  });
+
   it('allows each package to carry its own required locale subset while the dataset declares their union', () => {
     const input = dataset();
     input.requiredLocales = ['en', 'fa', 'ar'];
@@ -294,6 +308,15 @@ describe('Question Generator evaluation dataset contract', () => {
       localeRegistryVersion: 'locale-registry-v1',
       evaluatorVersion: 'generator-evaluator-v1',
       startedAt: '2027-01-01T12:00:00.000Z',
+      locales: ['en', 'fa'],
+      sourceBatches: ['batch-local-001'],
+      reviewProtocolVersion: 'NEX-GEN-EVAL-001-v0.1.0',
+      reviewSummary: {
+        annotationCount: 0,
+        annotatedCaseCount: 0,
+        unannotatedCaseCount: 1,
+      },
+      acceptanceCriteriaVersion: null,
     };
     expect(validateQuestionGeneratorRunManifest(manifest, {
       dataset: input,
@@ -313,5 +336,12 @@ describe('Question Generator evaluation dataset contract', () => {
       dataset: input,
       datasetContent,
     })).toThrow('Run manifest provenance does not match dataset packages: model');
+    expect(() => validateQuestionGeneratorRunManifest({
+      ...manifest,
+      sourceBatches: ['unrelated-batch'],
+    }, {
+      dataset: input,
+      datasetContent,
+    })).toThrow('must exactly match dataset source batches');
   });
 });
