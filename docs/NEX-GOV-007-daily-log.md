@@ -3466,3 +3466,16 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 **منبع اجرایی:** https://github.com/iniya-studio/App-Nexira-/actions/runs/53135685815  
 **Commit تأییدشده:** https://github.com/iniya-studio/App-Nexira-/commit/385253282f1cf17cedcfd9a2b492f6629e95e2c6
+
+
+### 2027-01-01 — CLI گزارش پوشش پاسخ مستقل و Backend CI #1851 (GAP-SEC009-02)
+
+- **Commit تأییدشده روی main:** `884c8aa47f271505ef3411d68fbcc27caeec3d4d` — افزودن smoke test اجرای CLI مستقل coverage و اصلاح fixtureهای newline-delimited JSON.
+- **CLI:** `question-generator:independent-coverage` ورودی dataset، blind review packet و independent answer response را می‌خواند؛ dataset را اعتبارسنجی و packet را از dataset بازسازی می‌کند و با packet ورودی مقایسه می‌کند؛ hash بایت‌های دقیق artifactها را محاسبه می‌کند؛ گزارش پوشش پاسخ مستقل را می‌سازد و خروجی فایل را با حالت exclusive ایجاد می‌کند تا فایل موجود overwrite نشود.
+- **Backend CI #1851:** Run ID `53137155777`، Job ID `164546513363`، نتیجه `completed / success` روی SHA دقیق فوق. هر ۳۵ مرحله Job موفق شدند؛ شامل dependency install، Prisma format/validation/generate، migrations و populated-database upgrade، NestJS production build، Unit و PostgreSQL integration tests، ESLint، staging Compose/Caddy checks و staging backend image build.
+- **تست اختصاصی Generator evaluation:** `backend/src/modules/match/question-generator-evaluation.spec.ts` برابر **۲۶ از ۲۶** موفق شد. تست CLI واقعاً اجرا شد و تولید گزارش از artifactهای دقیق و رد اجرای دوم برای جلوگیری از overwrite را تأیید کرد.
+- **مرز شواهد:** CLI و گزارش پوشش صحت ساختاری/تطبیق artifactها و شمارش پوشش را پشتیبانی می‌کنند؛ صحت پاسخ، کیفیت محتوایی سؤال، صلاحیت/استقلال بازبین، ثبت زمان‌مند پیش از reveal، locked holdout یا آستانه پذیرش را اثبات نمی‌کنند. هیچ Provider output واقعی یا human gold review در این CI ارزیابی نشده است.
+- **وضعیت GAP:** `GAP-SEC009-02` همچنان **OPEN** است؛ این CI صرفاً تأیید فنی ابزار و تست‌های آفلاین است و به‌تنهایی مجوز بستن GAP یا ادعای کیفیت Generator نیست.
+
+**منبع اجرایی:** https://github.com/iniya-studio/App-Nexira-/actions/runs/53137155777  
+**Commit تأییدشده:** https://github.com/iniya-studio/App-Nexira-/commit/884c8aa47f271505ef3411d68fbcc27caeec3d4d
