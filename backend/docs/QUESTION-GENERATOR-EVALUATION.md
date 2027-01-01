@@ -260,3 +260,14 @@ Implementation: `backend/src/modules/match/question-generator-evaluation.ts`.
 5. Evaluate operational reliability, latency and cost only from actual Provider responses and approved deployment evidence.
 
 **Current state:** offline capture, dataset validation, review annotation validation/coverage summaries, manifest validation, denominator-aware report CLI, blind-review packet export, and contract tests are implemented. No real Provider output, independent human gold review, adjudicated locked holdout, approved sample size, or approved numerical threshold is available. `GAP-SEC009-02` remains **OPEN**; offline tooling and green CI are not evidence of Generator content quality or release acceptance.
+
+
+### 10.6 Independent reviewer response validation
+
+The independent-answer response artifact is validated against the exact dataset-derived blind packet. The CLI rebuilds the allowlisted packet from the supplied dataset, rejects a packet whose structure or content differs, hashes the exact packet file bytes, and requires the response artifact's `blindPacketArtifactSha256` to match that digest. The response's dataset digest must also match the exact dataset bytes. Optional validated output is created with exclusive-write semantics and is never overwritten.
+
+Command:
+
+`npm run question-generator:independent-response -- <dataset.json> <blind-review-packet.json> <independent-answer-response.json> [validated-response.json]`
+
+This is structural/provenance validation only. It does not prove reviewer identity, qualification, independence, completeness of all case/locale responses, or the truth of the submitted answer. It does not reveal or compare the answer key. The next integration step is to link validated response records to the existing review annotation/report workflow while preserving reviewer and artifact history; any answer-key comparison must occur only after the independent response has been immutably captured.
