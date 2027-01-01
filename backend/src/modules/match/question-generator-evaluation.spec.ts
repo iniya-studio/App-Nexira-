@@ -95,6 +95,31 @@ describe('Question Generator evaluation dataset contract', () => {
     });
   });
 
+  it('accepts a free-text package with aligned canonical and localized expected answers', () => {
+    const input = dataset();
+    const question = input.packages[0].question;
+    question.answerType = 'FREE_TEXT';
+    question.canonicalOptions = null;
+    question.answerKey = 'Mars';
+    question.localized.en = {
+      prompt: question.canonicalPrompt,
+      expectedAnswer: 'Mars',
+      options: {},
+      gradingRubric: rubric,
+    };
+    question.localized.fa = {
+      prompt: 'نام سیاره سرخ چیست؟',
+      expectedAnswer: 'مریخ',
+      options: {},
+      gradingRubric: {
+        requiredConcepts: ['مریخ'],
+        acceptEquivalentWording: true,
+        notes: 'پاسخ‌های علمی هم‌معنا پذیرفته شوند.',
+      },
+    };
+    expect(validateQuestionGeneratorDataset(input).packages[0].question.answerType).toBe('FREE_TEXT');
+  });
+
   it('rejects an unknown or disabled locale instead of silently normalizing it', () => {
     const input = dataset();
     input.requiredLocales = ['en', 'zh-cn'];
