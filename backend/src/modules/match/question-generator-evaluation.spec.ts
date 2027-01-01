@@ -6,6 +6,7 @@ import type {
 import type { GeneratedQuestion } from './question.types';
 import {
   buildQuestionGeneratorBlindReviewPacket,
+  buildQuestionGeneratorIndependentAnswerCoverageReport,
   validateQuestionGeneratorIndependentAnswerResponseArtifact,
   buildQuestionGeneratorReviewReport,
   captureQuestionGeneratorPackage,
@@ -257,6 +258,69 @@ describe('Question Generator evaluation dataset contract', () => {
         selectedOptionId: 'A',
       }],
     }, packet, 'e'.repeat(64))).toThrow('selectedOptionId must be null for FREE_TEXT');
+  });
+
+  it('reports independent-answer coverage without exposing answers or inferring correctness', () => {
+    const input = dataset();
+    const datasetDigest = 'a'.repeat(64);
+    const packetDigest = 'b'.repeat(64);
+    const responseArtifact = {
+      responseVersion: 1,
+      datasetArtifactSha256: datasetDigest,
+      blindPacketArtifactSha256: packetDigest,
+      reviewerRef: 'reviewer-independent-coverage',
+      submittedAt: '2027-01-01T12:00:00.000Z',
+      responses: [{
+        caseId: 'case-001',
+        locale: 'en',
+        answerType: 'MULTIPLE_CHOICE',
+        selectedOptionId: 'B',
+        freeTextAnswer: null,
+        rationale: 'The answer follows from the prompt.',
+        evidenceReference: null,
+      }],
+    };
+    const report = buildQuestionGeneratorIndependentAnswerCoverageReport({
+      dataset: input,
+      datasetArtifactSha256: datasetDigest,
+      blindPacketArtifactSha256: packetDigest,
+      responseArtifactSha256: 'c'.repeat(64),
+      responseArtifact,
+      generatedAt: '2027-01-01T13:00:00.000Z',
+    });
+    expect(report).toMatchObject({
+      reviewerRef: 'reviewer-independent-coverage',
+      expectedResponseCount: 2,
+      receivedResponseCount: 1,
+      missingResponseCount: 1,
+    });
+    expect(report.coverage).toEqual([
+      {
+        locale: 'en',
+        answerType: 'MULTIPLE_CHOICE',
+        applicableCaseCount: 1,
+        answeredCaseCount: 1,
+        missingCaseCount: 0,
+      },
+      {
+        locale: 'fa',
+        answerType: 'MULTIPLE_CHOICE',
+        applicableCaseCount: 1,
+        answeredCaseCount: 0,
+        missingCaseCount: 1,
+      },
+    ]);
+    expect(JSON.stringify(report)).not.toContain('selectedOptionId');
+    expect(JSON.stringify(report)).not.toContain('The answer follows from the prompt.');
+    expect(report.note).toContain('no correctness');
+    expect(() => buildQuestionGeneratorIndependentAnswerCoverageReport({
+      dataset: input,
+      datasetArtifactSha256: datasetDigest,
+      blindPacketArtifactSha256: 'd'.repeat(64),
+      responseArtifactSha256: 'c'.repeat(64),
+      responseArtifact,
+      generatedAt: '2027-01-01T13:00:00.000Z',
+    })).toThrow('must match the exact blind packet artifact bytes');
   });
 
   it('captures only the allowlisted question fields and validates their provenance', () => {
