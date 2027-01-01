@@ -166,6 +166,7 @@ describe('Question Generator evaluation dataset contract', () => {
       datasetArtifactSha256: 'a'.repeat(64),
       blindPacketArtifactSha256: 'b'.repeat(64),
       reviewerRef: 'reviewer-independent-001',
+      reviewerQualificationReference: 'qualification-record-test',
       submittedAt: '2027-01-01T12:00:00.000Z',
       responses: [
         {
@@ -243,6 +244,7 @@ describe('Question Generator evaluation dataset contract', () => {
       datasetArtifactSha256: 'd'.repeat(64),
       blindPacketArtifactSha256: 'e'.repeat(64),
       reviewerRef: 'reviewer-independent-002',
+      reviewerQualificationReference: 'qualification-record-test',
       submittedAt: '2027-01-01T12:30:00.000Z',
       responses: [{
         caseId: 'case-001',
@@ -255,6 +257,9 @@ describe('Question Generator evaluation dataset contract', () => {
       }],
     };
     expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet, 'e'.repeat(64))).toEqual(response);
+    expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact(
+      { ...response, reviewerQualificationReference: '' }, packet, 'e'.repeat(64),
+    )).toThrow('independentAnswer.reviewerQualificationReference');
     expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
       ...response,
       responses: [{
@@ -286,6 +291,7 @@ describe('Question Generator evaluation dataset contract', () => {
         datasetArtifactSha256: datasetDigest,
         blindPacketArtifactSha256: sha256Hex(packetBytes),
         reviewerRef: 'reviewer-cli-smoke',
+        reviewerQualificationReference: 'qualification-record-test',
         submittedAt: '2027-01-01T12:00:00.000Z',
         responses: [{
           caseId: 'case-001',
@@ -350,6 +356,7 @@ describe('Question Generator evaluation dataset contract', () => {
         datasetArtifactSha256: datasetDigest,
         blindPacketArtifactSha256: sha256Hex(packetBytes),
         reviewerRef: 'reviewer-bundle-smoke',
+        reviewerQualificationReference: 'qualification-record-test',
         submittedAt: '2027-01-01T12:00:00.000Z',
         responses: [{
           caseId: 'case-001',
@@ -409,6 +416,7 @@ describe('Question Generator evaluation dataset contract', () => {
       datasetArtifactSha256: datasetDigest,
       blindPacketArtifactSha256: packetDigest,
       reviewerRef: 'reviewer-independent-coverage',
+      reviewerQualificationReference: 'qualification-record-test',
       submittedAt: '2027-01-01T12:00:00.000Z',
       responses: [{
         caseId: 'case-001',
@@ -430,6 +438,7 @@ describe('Question Generator evaluation dataset contract', () => {
     });
     expect(report).toMatchObject({
       reviewerRef: 'reviewer-independent-coverage',
+      reviewerQualificationReference: 'qualification-record-test',
       expectedResponseCount: 2,
       receivedResponseCount: 1,
       missingResponseCount: 1,
@@ -693,7 +702,9 @@ describe('Question Generator evaluation dataset contract', () => {
     const review: QuestionGeneratorReviewAnnotation = {
       caseId: 'case-001',
       reviewerRef: 'reviewer-pseudonym-01',
+      reviewerQualificationReference: 'qualification-record-test',
       reviewerRole: 'locale_reviewer',
+      reviewerQualificationReference: 'qualification-record-test',
       dimension: 'cross_locale_semantic_equivalence',
       locale: 'fa',
       rating: 'PASS',
@@ -704,6 +715,8 @@ describe('Question Generator evaluation dataset contract', () => {
     };
     const knownIds = new Set(['case-001']);
     expect(validateQuestionGeneratorReview(review, knownIds)).toEqual(review);
+    expect(() => validateQuestionGeneratorReview({ ...review, reviewerQualificationReference: '' }, knownIds))
+      .toThrow('review.reviewerQualificationReference');
     expect(() => validateQuestionGeneratorReview({
       ...review,
       independentOfGenerator: false,
@@ -714,7 +727,9 @@ describe('Question Generator evaluation dataset contract', () => {
     const review = {
       caseId: 'unknown',
       reviewerRef: 'reviewer-01',
+      reviewerQualificationReference: 'qualification-record-test',
       reviewerRole: 'locale_reviewer',
+      reviewerQualificationReference: 'qualification-record-test',
       dimension: 'language_naturalness',
       locale: null,
       rating: 'PASS',
@@ -736,7 +751,9 @@ describe('Question Generator evaluation dataset contract', () => {
     const reviews = [{
       caseId: 'case-001',
       reviewerRef: 'expert-01',
+      reviewerQualificationReference: 'qualification-record-test',
       reviewerRole: 'subject_matter_expert',
+      reviewerQualificationReference: 'qualification-record-test',
       dimension: 'factual_correctness',
       locale: null,
       rating: 'PASS',
@@ -869,7 +886,7 @@ describe('Question Generator evaluation dataset contract', () => {
       dimension: 'factual_correctness',
       locale: null,
       reviewerRefs: ['expert-01', 'expert-02'],
-      adjudicatorRef: 'adjudicator-01',
+      adjudicatorRef: 'adjudicator-01', adjudicatorQualificationReference: 'qualification-record-adjudicator',
       rating: 'MAJOR_ISSUE',
       decidedAt: '2027-01-01T13:00:00.000Z',
       independentOfGenerator: true,
@@ -910,6 +927,13 @@ describe('Question Generator evaluation dataset contract', () => {
     expect(distractors.applicableCaseCount).toBe(1);
     expect(freeText.applicableCaseCount).toBe(0);
     expect(report.note).toContain('no content-quality score');
+    expect(() => buildQuestionGeneratorReviewReport({
+      dataset: input,
+      datasetArtifactSha256: sha256Hex(JSON.stringify(input)),
+      annotations,
+      adjudications: [{ ...adjudications[0], adjudicatorQualificationReference: '' }],
+      generatedAt: '2027-01-01T14:00:00.000Z',
+    })).toThrow('adjudication.adjudicatorQualificationReference');
   });
 
   it('keeps unresolved reviewer disagreement visible and rejects duplicate reviewer annotations', () => {
@@ -968,7 +992,7 @@ describe('Question Generator evaluation dataset contract', () => {
     ] as QuestionGeneratorReviewAnnotation[];
     const adjudication: QuestionGeneratorAdjudication = {
       caseId: 'case-001', dimension: 'factual_correctness', locale: null,
-      reviewerRefs: ['expert-01', 'expert-03'], adjudicatorRef: 'adjudicator-01',
+      reviewerRefs: ['expert-01', 'expert-03'], adjudicatorRef: 'adjudicator-01', adjudicatorQualificationReference: 'qualification-record-adjudicator',
       rating: 'MAJOR_ISSUE', decidedAt: '2027-01-01T13:00:00.000Z',
       independentOfGenerator: true, rationale: 'Resolved.', evidenceReference: null,
     };

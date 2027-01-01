@@ -111,6 +111,7 @@ export type QuestionGeneratorReviewAnnotation = {
   caseId: string;
   reviewerRef: string;
   reviewerRole: 'subject_matter_expert' | 'locale_reviewer' | 'independent_adjudicator';
+  reviewerQualificationReference: string;
   dimension: QuestionGeneratorReviewDimension;
   locale: string | null;
   rating: QuestionGeneratorReviewRating;
@@ -145,6 +146,7 @@ export type QuestionGeneratorIndependentAnswerResponseArtifact = {
   datasetArtifactSha256: string;
   blindPacketArtifactSha256: string;
   reviewerRef: string;
+  reviewerQualificationReference: string;
   submittedAt: string;
   responses: Array<{
     caseId: string;
@@ -618,12 +620,13 @@ export function validateQuestionGeneratorReview(
 ): QuestionGeneratorReviewAnnotation {
   const review = record(input, 'Review annotation');
   exactKeys(review, [
-    'caseId', 'reviewerRef', 'reviewerRole', 'dimension', 'locale', 'rating',
+    'caseId', 'reviewerRef', 'reviewerRole', 'reviewerQualificationReference', 'dimension', 'locale', 'rating',
     'reviewedAt', 'independentOfGenerator', 'rationale', 'evidenceReference',
   ], 'Review annotation');
   requiredString(review.caseId, 'review.caseId', 128);
   if (!knownCaseIds.has(review.caseId)) throw new Error('review.caseId does not exist in the dataset');
   requiredString(review.reviewerRef, 'review.reviewerRef', 128);
+  requiredString(review.reviewerQualificationReference, 'review.reviewerQualificationReference', 512);
   if (!['subject_matter_expert', 'locale_reviewer', 'independent_adjudicator'].includes(String(review.reviewerRole))) {
     throw new Error('review.reviewerRole is unsupported');
   }
@@ -814,6 +817,7 @@ export type QuestionGeneratorAdjudication = {
   locale: string | null;
   reviewerRefs: string[];
   adjudicatorRef: string;
+  adjudicatorQualificationReference: string;
   rating: Exclude<QuestionGeneratorReviewRating, 'NOT_APPLICABLE'>;
   decidedAt: string;
   independentOfGenerator: true;
@@ -862,7 +866,7 @@ export function validateQuestionGeneratorAdjudication(
   const adjudication = record(input, 'Adjudication');
   exactKeys(adjudication, [
     'caseId', 'dimension', 'locale', 'reviewerRefs', 'adjudicatorRef',
-    'rating', 'decidedAt', 'independentOfGenerator', 'rationale', 'evidenceReference',
+    'adjudicatorQualificationReference', 'rating', 'decidedAt', 'independentOfGenerator', 'rationale', 'evidenceReference',
   ], 'Adjudication');
   const dataset = validateQuestionGeneratorDataset(datasetInput);
   requiredString(adjudication.caseId, 'adjudication.caseId', 128);
@@ -890,6 +894,7 @@ export function validateQuestionGeneratorAdjudication(
     normalizedRefs.push(value);
   }
   requiredString(adjudication.adjudicatorRef, 'adjudication.adjudicatorRef', 128);
+  requiredString(adjudication.adjudicatorQualificationReference, 'adjudication.adjudicatorQualificationReference', 512);
   if (normalizedRefs.includes(String(adjudication.adjudicatorRef))) {
     throw new Error('adjudicator must be independent of the reviewers whose disagreement is resolved');
   }
@@ -1086,7 +1091,7 @@ export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
   const artifact = record(input, 'Independent answer response artifact');
   exactKeys(artifact, [
     'responseVersion', 'datasetArtifactSha256', 'blindPacketArtifactSha256',
-    'reviewerRef', 'submittedAt', 'responses',
+    'reviewerRef', 'reviewerQualificationReference', 'submittedAt', 'responses',
   ], 'Independent answer response artifact');
   if (artifact.responseVersion !== 1) {
     throw new Error('independentAnswer.responseVersion is unsupported');
@@ -1109,6 +1114,7 @@ export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
     throw new Error('independentAnswer.blindPacketArtifactSha256 must match the exact blind packet artifact bytes');
   }
   requiredString(artifact.reviewerRef, 'independentAnswer.reviewerRef', 128);
+  requiredString(artifact.reviewerQualificationReference, 'independentAnswer.reviewerQualificationReference', 512);
   isoTimestamp(artifact.submittedAt, 'independentAnswer.submittedAt');
   if (!Array.isArray(packet.packets) || packet.packets.length === 0) {
     throw new Error('independentAnswer.packet must contain at least one case');
@@ -1259,6 +1265,7 @@ export function buildQuestionGeneratorIndependentAnswerCoverageReport(input: {
     blindPacketArtifactSha256: input.blindPacketArtifactSha256,
     responseArtifactSha256: input.responseArtifactSha256,
     reviewerRef: response.reviewerRef,
+    reviewerQualificationReference: response.reviewerQualificationReference,
     submittedAt: response.submittedAt,
     expectedResponseCount,
     receivedResponseCount,

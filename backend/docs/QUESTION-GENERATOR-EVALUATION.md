@@ -229,10 +229,10 @@ Implementation: `backend/src/modules/match/question-generator-evaluation.ts`.
 
 ### 10.2 Implemented review and reproducibility contracts
 
-- Review annotations are validated against known dataset cases and the defined review dimensions/ratings. They carry pseudonymous reviewer references, role/qualification context, independence information, timestamps, rationale, and locale-review requirements.
+- Review annotations are validated against known dataset cases and the defined review dimensions/ratings. They carry pseudonymous reviewer references, reviewer role, an opaque `reviewerQualificationReference` pointing to separately retained qualification evidence, declared independence, timestamps, rationale, and locale-review requirements. The reference is not itself proof that the reviewer is qualified or independent.
 - The denominator-aware report builder emits one row for every applicable review dimension and locale. It derives the denominator from dataset packages (including answer-type applicability for distractor and free-text rubric review), and reports applicable, reviewed, and unreviewed cases; annotation and distinct-reviewer counts; annotation/case counts by rating; and disagreement/adjudication/unresolved-disagreement counts.
 - Duplicate annotations for the same case/reviewer/dimension/locale are rejected. Locale annotations must target a locale actually required by that package.
-- Adjudication records are accepted only when at least two distinct reviewers have conflicting ratings for the exact case/dimension/locale. The adjudicator must be distinct from those reviewers; the record preserves the reviewer references, final rating, timestamp, rationale, and evidence reference. The tooling records the declared independence; it cannot independently establish a person's real-world qualifications or independence.
+- Adjudication records are accepted only when at least two distinct reviewers have conflicting ratings for the exact case/dimension/locale. The adjudicator must be distinct from those reviewers; the record preserves reviewer references, final rating, timestamp, rationale, evidence reference, and an opaque `adjudicatorQualificationReference`. The tooling records declared independence and qualification-evidence references; it cannot independently establish real-world identity, qualifications, or independence.
 - Review summaries and reports are descriptive coverage/accounting outputs, not acceptance scores or release thresholds.
 - Run-manifest validation checks exact dataset identity, evidence class and split, application/generator/Provider/model/policy/schema/locale provenance, exact dataset artifact SHA-256, locale and source-batch coverage, review protocol and completion summary, sample-selection metadata, acceptance-criteria version, and output artifact names/digests.
 
@@ -270,7 +270,7 @@ Command:
 
 `npm run question-generator:independent-response -- <dataset.json> <blind-review-packet.json> <independent-answer-response.json> [validated-response.json]`
 
-This is structural/provenance validation only. It does not prove reviewer identity, qualification, independence, completeness of all case/locale responses, or the truth of the submitted answer. It does not reveal or compare the answer key. Independent responses remain distinct from review annotations; any answer-key adjudication must occur only after the independent response has been immutably captured and must be recorded as a separate, controlled decision.
+This is structural/provenance validation only. It records an opaque `reviewerQualificationReference` that must point to separately retained qualification evidence, but it does not prove reviewer identity, qualification, independence, completeness of all case/locale responses, or the truth of the submitted answer. It does not reveal or compare the answer key. Independent responses remain distinct from review annotations; any answer-key adjudication must occur only after the independent response has been immutably captured and must be recorded as a separate, controlled decision.
 
 
 ### 10.7 Independent-answer coverage report
@@ -281,7 +281,7 @@ Command:
 
 `npm run question-generator:independent-coverage -- <dataset.json> <blind-review-packet.json> <independent-answer-response.json> [coverage-report.json]`
 
-An optional output file is created exclusively and is never overwritten. Without an output path, the report is written to standard output. This report describes response coverage only; it does not compare responses with the answer key, infer correctness, establish reviewer identity/qualification/independence, or make an acceptance/release decision. The CLI must be exercised against actual artifacts before operational use.
+An optional output file is created exclusively and is never overwritten. Without an output path, the report is written to standard output. It retains the reviewer's qualification-evidence reference alongside the reviewer reference. This report describes response coverage only; it does not compare responses with the answer key, infer correctness, establish reviewer identity/qualification/independence, or make an acceptance/release decision. The CLI must be exercised against actual artifacts before operational use.
 
 
 ### 10.8 Combined evaluation evidence bundle
