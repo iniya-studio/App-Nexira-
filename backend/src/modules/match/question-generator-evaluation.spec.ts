@@ -324,6 +324,82 @@ describe('Question Generator evaluation dataset contract', () => {
     }
   });
 
+  it('bundles review and independent-answer evidence as separate, hashed tracks', () => {
+    const input = dataset();
+    const directory = mkdtempSync(join(tmpdir(), 'nexira-evaluation-bundle-'));
+    try {
+      const datasetPath = join(directory, 'dataset.json');
+      const annotationsPath = join(directory, 'annotations.json');
+      const adjudicationsPath = join(directory, 'adjudications.json');
+      const packetPath = join(directory, 'blind-packet.json');
+      const responsePath = join(directory, 'response.json');
+      const outputPath = join(directory, 'evaluation-bundle.json');
+      const datasetBytes = Buffer.from(JSON.stringify(input, null, 2) + '\n');
+      writeFileSync(datasetPath, datasetBytes);
+      writeFileSync(annotationsPath, '[]\n');
+      writeFileSync(adjudicationsPath, '[]\n');
+      const datasetDigest = sha256Hex(datasetBytes);
+      const packet = buildQuestionGeneratorBlindReviewPacket({
+        dataset: input,
+        datasetArtifactSha256: datasetDigest,
+      });
+      const packetBytes = Buffer.from(JSON.stringify(packet, null, 2) + '\n');
+      writeFileSync(packetPath, packetBytes);
+      const response = {
+        responseVersion: 1,
+        datasetArtifactSha256: datasetDigest,
+        blindPacketArtifactSha256: sha256Hex(packetBytes),
+        reviewerRef: 'reviewer-bundle-smoke',
+        submittedAt: '2027-01-01T12:00:00.000Z',
+        responses: [{
+          caseId: 'case-001',
+          locale: 'en',
+          answerType: 'MULTIPLE_CHOICE',
+          selectedOptionId: 'B',
+          freeTextAnswer: null,
+          rationale: 'Private independent reasoning must not enter the report.',
+          evidenceReference: null,
+        }],
+      };
+      writeFileSync(responsePath, JSON.stringify(response, null, 2) + '\n');
+      const cliPath = resolve(__dirname, '../../../tools/report-question-generator-evaluation-bundle.ts');
+      const args = [
+        '-r', 'ts-node/register', cliPath, datasetPath, annotationsPath,
+        adjudicationsPath, packetPath, responsePath, outputPath,
+      ];
+      const first = spawnSync(process.execPath, args, { encoding: 'utf8' });
+      expect(first.status).toBe(0);
+      const bundleText = readFileSync(outputPath, 'utf8');
+      const bundle = JSON.parse(bundleText) as {
+        bundleVersion: number;
+        review: { annotationArtifactSha256: string; report: { annotationCount: number } };
+        independentAnswers: {
+          responseArtifactSha256: string;
+          coverageReport: { expectedResponseCount: number; receivedResponseCount: number };
+        };
+        note: string;
+      };
+      expect(bundle).toMatchObject({
+        bundleVersion: 1,
+        review: {
+          annotationArtifactSha256: sha256Hex(readFileSync(annotationsPath)),
+          report: { annotationCount: 0 },
+        },
+        independentAnswers: {
+          responseArtifactSha256: sha256Hex(readFileSync(responsePath)),
+          coverageReport: { expectedResponseCount: 2, receivedResponseCount: 1 },
+        },
+      });
+      expect(bundle.note).toContain('not converted into review annotations');
+      expect(bundleText).not.toContain('Private independent reasoning');
+      const second = spawnSync(process.execPath, args, { encoding: 'utf8' });
+      expect(second.status).not.toBe(0);
+      expect(readFileSync(outputPath, 'utf8')).toBe(bundleText);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it('reports independent-answer coverage without exposing answers or inferring correctness', () => {
     const input = dataset();
     const datasetDigest = 'a'.repeat(64);
