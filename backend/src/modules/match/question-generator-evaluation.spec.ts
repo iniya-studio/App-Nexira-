@@ -1,0 +1,266 @@
+import {
+  QuestionGeneratorDataset,
+  QuestionGeneratorReviewAnnotation,
+  sha256Hex,
+  summarizeQuestionGeneratorReviews,
+  validateQuestionGeneratorDataset,
+  validateQuestionGeneratorFamilySplitIsolation,
+  validateQuestionGeneratorReview,
+  validateQuestionGeneratorRunManifest,
+} from './question-generator-evaluation';
+
+describe('Question Generator evaluation dataset contract', () => {
+  const rubric = {
+    requiredConcepts: ['mars'],
+    acceptEquivalentWording: true,
+    notes: 'Accept concise scientifically equivalent wording.',
+  };
+
+  const basePackage = {
+    caseId: 'case-001',
+    questionFamilyId: 'family-mars-001',
+    sourceBatchId: 'batch-local-001',
+    capturedAt: '2027-01-01T10:00:00.000Z',
+    evidenceClass: 'real_development_sample',
+    provenance: {
+      sourceEnvironment: 'staging',
+      applicationCommit: 'a'.repeat(40),
+      generatorVersion: 'question-generator-v4',
+      provider: 'openai',
+      model: 'configured-model-id',
+      generationPolicyVersion: 'policy-v3',
+      schemaVersion: 'question-schema-v1',
+      contentVersion: 'question-content-v2',
+      localeRegistryVersion: 'locale-registry-v1',
+    },
+    requiredLocales: ['en', 'fa'],
+    question: {
+      category: 'science',
+      subcategoryId: 'astronomy',
+      difficulty: 'medium',
+      canonicalLanguage: 'en',
+      answerType: 'MULTIPLE_CHOICE',
+      canonicalPrompt: 'Which planet is known as the Red Planet?',
+      canonicalOptions: [
+        { id: 'A', text: 'Venus' },
+        { id: 'B', text: 'Mars' },
+      ],
+      answerKey: 'B',
+      gradingRubric: rubric,
+      localized: {
+        en: {
+          prompt: 'Which planet is known as the Red Planet?',
+          expectedAnswer: 'Mars',
+          options: { A: 'Venus', B: 'Mars' },
+          gradingRubric: rubric,
+        },
+        fa: {
+          prompt: 'کدام سیاره به سیاره سرخ معروف است؟',
+          expectedAnswer: 'مریخ',
+          options: { A: 'زهره', B: 'مریخ' },
+          gradingRubric: {
+            requiredConcepts: ['مریخ'],
+            acceptEquivalentWording: true,
+            notes: 'پاسخ معادل و کوتاه پذیرفته شود.',
+          },
+        },
+      },
+      timeLimitSeconds: 30,
+      contentFingerprint: 'b'.repeat(64),
+    },
+    systemSignals: {
+      structuralValidation: 'passed',
+      topicVerifier: 'passed',
+    },
+  };
+
+  const dataset = (): QuestionGeneratorDataset => ({
+    datasetId: 'generator-dev-v1',
+    version: '1.0.0',
+    parentVersion: null,
+    evidenceClass: 'real_development_sample',
+    split: 'development',
+    createdAt: '2027-01-01T10:00:00.000Z',
+    requiredLocales: ['en', 'fa'],
+    packages: [JSON.parse(JSON.stringify(basePackage))],
+  });
+
+  it('accepts a complete real-development package with exact locale and option alignment', () => {
+    const result = validateQuestionGeneratorDataset(dataset());
+    expect(result.packages).toHaveLength(1);
+    expect(result.packages[0].question.localized.fa.options).toEqual({
+      A: 'زهره',
+      B: 'مریخ',
+    });
+  });
+
+  it('rejects an unknown or disabled locale instead of silently normalizing it', () => {
+    const input = dataset();
+    input.requiredLocales = ['en', 'zh-cn'];
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'not enabled in the backend registry',
+    );
+  });
+
+  it('rejects missing localized renderings for a required locale', () => {
+    const input = dataset();
+    delete input.packages[0].question.localized.fa;
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'must contain exactly every required locale',
+    );
+  });
+
+  it('rejects localized option IDs that do not preserve canonical identity', () => {
+    const input = dataset();
+    input.packages[0].question.localized.fa.options = { A: 'زهره', C: 'مریخ' };
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'must preserve the canonical option IDs',
+    );
+  });
+
+  it('rejects a multiple-choice answer key that is not a canonical option ID', () => {
+    const input = dataset();
+    input.packages[0].question.answerKey = 'Mars';
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'must identify exactly one canonical option ID',
+    );
+  });
+
+  it('rejects a package whose evidence class differs from its dataset', () => {
+    const input = dataset();
+    input.packages[0].evidenceClass = 'synthetic_fixture';
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'must match its dataset evidence class',
+    );
+  });
+
+  it('rejects an invalid application commit instead of recording a partial revision', () => {
+    const input = dataset();
+    input.packages[0].provenance.applicationCommit = 'short-sha';
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'full 40-character commit SHA',
+    );
+  });
+
+  it('keeps question families isolated between development and locked holdout splits', () => {
+    const development = dataset();
+    const holdout = dataset();
+    holdout.datasetId = 'generator-holdout-v1';
+    holdout.evidenceClass = 'locked_release_holdout';
+    holdout.split = 'locked_holdout';
+    holdout.packages[0].evidenceClass = 'locked_release_holdout';
+
+    expect(() => validateQuestionGeneratorFamilySplitIsolation([
+      development,
+      holdout,
+    ])).toThrow('appears in multiple dataset splits');
+  });
+
+  it('accepts a genuinely independent locale review and rejects generator-derived gold labels', () => {
+    const review: QuestionGeneratorReviewAnnotation = {
+      caseId: 'case-001',
+      reviewerRef: 'reviewer-pseudonym-01',
+      reviewerRole: 'locale_reviewer',
+      dimension: 'cross_locale_semantic_equivalence',
+      locale: 'fa',
+      rating: 'PASS',
+      reviewedAt: '2027-01-01T12:00:00.000Z',
+      independentOfGenerator: true,
+      rationale: 'Localized question preserves the same tested fact and answer identity.',
+      evidenceReference: 'review-record-001',
+    };
+    const knownIds = new Set(['case-001']);
+    expect(validateQuestionGeneratorReview(review, knownIds)).toEqual(review);
+    expect(() => validateQuestionGeneratorReview({
+      ...review,
+      independentOfGenerator: false,
+    }, knownIds)).toThrow('must be independent');
+  });
+
+  it('rejects review annotations for unknown cases and missing locale context', () => {
+    const review = {
+      caseId: 'unknown',
+      reviewerRef: 'reviewer-01',
+      reviewerRole: 'locale_reviewer',
+      dimension: 'language_naturalness',
+      locale: null,
+      rating: 'PASS',
+      reviewedAt: '2027-01-01T12:00:00.000Z',
+      independentOfGenerator: true,
+      rationale: 'Reviewed.',
+      evidenceReference: null,
+    };
+    expect(() => validateQuestionGeneratorReview(review, new Set(['case-001'])))
+      .toThrow('does not exist in the dataset');
+    expect(() => validateQuestionGeneratorReview({
+      ...review,
+      caseId: 'case-001',
+    }, new Set(['case-001']))).toThrow('require an enabled locale');
+  });
+
+  it('reports review coverage and rating counts without inventing acceptance thresholds', () => {
+    const input = dataset();
+    const reviews = [{
+      caseId: 'case-001',
+      reviewerRef: 'expert-01',
+      reviewerRole: 'subject_matter_expert',
+      dimension: 'factual_correctness',
+      locale: null,
+      rating: 'PASS',
+      reviewedAt: '2027-01-01T12:00:00.000Z',
+      independentOfGenerator: true,
+      rationale: 'Fact and answer key independently verified.',
+      evidenceReference: null,
+    }] as QuestionGeneratorReviewAnnotation[];
+
+    expect(summarizeQuestionGeneratorReviews(input, reviews)).toEqual({
+      packageCount: 1,
+      reviewedCaseCount: 1,
+      unreviewedCaseCount: 0,
+      annotationCount: 1,
+      byDimension: {
+        factual_correctness: {
+          PASS: 1,
+          MINOR_ISSUE: 0,
+          MAJOR_ISSUE: 0,
+          CRITICAL_FAILURE: 0,
+          NOT_APPLICABLE: 0,
+        },
+      },
+    });
+  });
+
+  it('validates a reproducible run manifest against exact dataset bytes', () => {
+    const input = dataset();
+    const datasetContent = JSON.stringify(input);
+    const manifest = {
+      manifestVersion: 1,
+      runId: 'run-local-001',
+      datasetId: input.datasetId,
+      datasetVersion: input.version,
+      evidenceClass: input.evidenceClass,
+      split: input.split,
+      datasetSha256: sha256Hex(datasetContent),
+      applicationCommit: 'c'.repeat(40),
+      generatorVersion: 'question-generator-v4',
+      provider: 'openai',
+      model: 'configured-model-id',
+      generationPolicyVersion: 'policy-v3',
+      schemaVersion: 'question-schema-v1',
+      localeRegistryVersion: 'locale-registry-v1',
+      evaluatorVersion: 'generator-evaluator-v1',
+      startedAt: '2027-01-01T12:00:00.000Z',
+    };
+    expect(validateQuestionGeneratorRunManifest(manifest, {
+      dataset: input,
+      datasetContent,
+    })).toEqual(manifest);
+    expect(() => validateQuestionGeneratorRunManifest({
+      ...manifest,
+      datasetSha256: 'd'.repeat(64),
+    }, {
+      dataset: input,
+      datasetContent,
+    })).toThrow('does not match the exact dataset artifact bytes');
+  });
+});
