@@ -272,14 +272,14 @@ describe('Question Generator evaluation dataset contract', () => {
       const packetPath = join(directory, 'blind-packet.json');
       const responsePath = join(directory, 'response.json');
       const outputPath = join(directory, 'coverage-report.json');
-      const datasetBytes = Buffer.from(JSON.stringify(input, null, 2) + '\\n');
+      const datasetBytes = Buffer.from(JSON.stringify(input, null, 2) + '\n');
       writeFileSync(datasetPath, datasetBytes);
       const datasetDigest = sha256Hex(datasetBytes);
       const packet = buildQuestionGeneratorBlindReviewPacket({
         dataset: input,
         datasetArtifactSha256: datasetDigest,
       });
-      const packetBytes = Buffer.from(JSON.stringify(packet, null, 2) + '\\n');
+      const packetBytes = Buffer.from(JSON.stringify(packet, null, 2) + '\n');
       writeFileSync(packetPath, packetBytes);
       const response = {
         responseVersion: 1,
@@ -297,7 +297,7 @@ describe('Question Generator evaluation dataset contract', () => {
           evidenceReference: null,
         }],
       };
-      writeFileSync(responsePath, JSON.stringify(response, null, 2) + '\\n');
+      writeFileSync(responsePath, JSON.stringify(response, null, 2) + '\n');
       const cliPath = resolve(__dirname, '../../../tools/report-question-generator-independent-coverage.ts');
       const args = ['-r', 'ts-node/register', cliPath, datasetPath, packetPath, responsePath, outputPath];
       const first = spawnSync(process.execPath, args, { encoding: 'utf8' });
