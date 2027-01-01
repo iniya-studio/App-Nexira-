@@ -1054,6 +1054,7 @@ export function buildQuestionGeneratorBlindReviewPacket(input: {
 export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
   input: unknown,
   packet: QuestionGeneratorBlindReviewPacket,
+  expectedBlindPacketArtifactSha256: string,
 ): QuestionGeneratorIndependentAnswerResponseArtifact {
   const artifact = record(input, 'Independent answer response artifact');
   exactKeys(artifact, [
@@ -1073,6 +1074,12 @@ export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
   if (typeof artifact.blindPacketArtifactSha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(artifact.blindPacketArtifactSha256)) {
     throw new Error('independentAnswer.blindPacketArtifactSha256 must be a lowercase SHA-256 digest');
+  }
+  if (!/^[a-f0-9]{64}$/.test(expectedBlindPacketArtifactSha256)) {
+    throw new Error('expectedBlindPacketArtifactSha256 must be a lowercase SHA-256 digest');
+  }
+  if (artifact.blindPacketArtifactSha256 !== expectedBlindPacketArtifactSha256) {
+    throw new Error('independentAnswer.blindPacketArtifactSha256 must match the exact blind packet artifact bytes');
   }
   requiredString(artifact.reviewerRef, 'independentAnswer.reviewerRef', 128);
   isoTimestamp(artifact.submittedAt, 'independentAnswer.submittedAt');
