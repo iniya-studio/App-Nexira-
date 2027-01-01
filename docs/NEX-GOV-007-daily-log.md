@@ -3336,3 +3336,17 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1784: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53009699180`
 - Backend CI #1786: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53026643637`
 - Android APK / Keystore #1177: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53024659436`
+
+### 2027-01-01 — آغاز بررسی شواهد و طراحی پذیرش GAP-SEC009-02
+
+**دامنه:** بررسی read-only زیرساخت موجود برای ارزیابی کیفیت واقعی AI Question Generator؛ بدون تغییر کد، dataset، معیار پذیرش یا تنظیمات Provider.
+
+- **مرجع بررسی:** مخزن اصلی `iniya-studio/App-Nexira-`، شاخه `main`، HEAD برابر `a3f017e69fa7ebde23857eb867c0e4498d0f7c07`.
+- **Dataset موجود:** فهرست واقعی `backend/evaluation/` فقط `ai-judge-v1.json` را نشان می‌دهد؛ نسخه `1.0.3`، split برابر `seed_workflow` و شامل ۱۲ case است. خود توضیح dataset آن را صرفاً برای اعتبارسنجی workflow ارزیابی AI Judge مجاز می‌داند، نه سنجش کیفیت Question Generator.
+- **زیرساخت ارزیابی موجود:** `backend/tools/evaluate-ai-judge.ts` و script مربوط در `backend/package.json` فقط `ai-judge:eval` را ارائه می‌کنند. `backend/docs/AI-JUDGE-EVALUATION.md` و `ai-judge-evaluation.ts` برای ارزیابی free-text AI Judge، predictionهای CORRECT/INCORRECT/UNCERTAIN، calibration و gold decision طراحی شده‌اند؛ این مدل ارزیابی مستقیماً معادل ارزیابی کیفیت تولید سؤال نیست.
+- **شواهد فعلی Generator:** تست‌های Adapter و Integration از provider mock/fixture استفاده می‌کنند و قرارداد ساختاری، locale coverage، settings، topic-verifier و recovery را می‌سنجند. این تست‌ها شواهد صحت مسیر نرم‌افزاری هستند، نه نمونه واقعی خروجی Provider یا داوری factual/زبانی انسانی.
+- **منابع provenance موجود در Question:** Schema فیلدهای category، difficulty، canonicalLanguage، answerType، canonical prompt/options، answerKey، gradingRubric، localized renderings، time limit، contentVersion، generatorVersion، modelVersion، generationPolicyVersion، fingerprint و createdAt را ذخیره می‌کند. این metadata می‌تواند مبنای ساخت مجموعه نمونه واقعی و manifest باشد؛ دسترسی به دیتابیس زنده یا استخراج نمونه واقعی در این بررسی انجام نشده است.
+- **دامنه فعلی محصول:** taxonomy سرور شامل ۲۳ category و ۱۱۵ subcategory است؛ registry شامل ۲۰ locale فعال V1 است. دو answer type پشتیبانی‌شده `MULTIPLE_CHOICE` و `FREE_TEXT` هستند. در Match مقدار اولیه difficulty برابر `medium` است؛ Quick Battle از EASY/MEDIUM/HARD استفاده می‌کند. این تفاوت باید در طرح نمونه‌گیری حفظ شود و نباید بدون تأیید محصول به‌صورت یکسان فرض شود.
+- **مرز verifier:** semantic topic verifier در adapter از همان Provider/model configuration استفاده می‌کند و طبق قرارداد NEX-BE-010، مستقل از Provider generation یا تضمین قطعی کیفیت چندزبانه نیست. خروجی verifier نباید به‌عنوان gold label یا داور مستقل کیفیت استفاده شود.
+- **عدم انتقال معیار:** اعداد pilot/holdout و معیارهای موجود در AI-JUDGE-EVALUATION مخصوص AI Judge هستند؛ برای Question Generator بدون تصمیم و توجیه مستقل محصول/QA قابل کپی‌کردن نیستند.
+- **نتیجه بررسی:** نبود dataset مستقل Generator، نمونه واقعی ثبت‌شده، gold review، run manifest و گزارش کیفیت Generator تأیید شد. GAP-SEC009-02 همچنان **OPEN** است. حجم نمونه و threshold عددی تعیین نشده و هیچ ادعای کیفیت واقعی/چندزبانه مطرح نمی‌شود. گام بعدی، تصویب روش نمونه‌گیری و rubric انسانی مستقل، سپس آماده‌سازی capture/manifest و اجرای ارزیابی با Provider/model واقعی است.
