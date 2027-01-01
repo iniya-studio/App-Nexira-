@@ -3479,3 +3479,22 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 
 **منبع اجرایی:** https://github.com/iniya-studio/App-Nexira-/actions/runs/53137155777  
 **Commit تأییدشده:** https://github.com/iniya-studio/App-Nexira-/commit/884c8aa47f271505ef3411d68fbcc27caeec3d4d
+
+### 2027-01-01 — هم‌ترازی شواهد Evaluation Evidence Bundle و Android APK/Keystore #1180 (GAP-SEC009-02)
+
+**Commit مبنا:** `36bb067133b7ea14996e586474d76133b6aee968` — `docs: define separate evidence bundle for generator evaluation`. هر سه اجرای زیر به همین SHA روی شاخه `main` متصل‌اند؛ در نتیجه شواهد Backend و Android از نظر commit هم‌تراز هستند.
+
+- **Backend CI #1856:** Run ID `53141607674`، Job `Backend Quality Checks` — Job ID `164560454399`، نتیجه `completed / success`. هر ۳۵ مرحله گزارش‌شده Job موفق شدند؛ شامل نصب وابستگی‌ها، Prisma format/validation/generate، Migrationها و ارتقای دیتابیس پرشده، NestJS production build، Unit و PostgreSQL integration tests، ESLint، اعتبارسنجی staging Compose و محدودیت Caddy metrics و ساخت staging backend image.
+- **تست اختصاصی Generator evaluation:** `backend/src/modules/match/question-generator-evaluation.spec.ts` برابر **۲۷ از ۲۷** موفق شد. لاگ اجرای واقعی CLI ساخت Evaluation Evidence Bundle و تست‌های جداسازی گزارش پاسخ مستقل از گزارش بازبینی انسانی، تطبیق digest و عدم افشای پاسخ/استدلال خصوصی بازبین را نشان می‌دهد. پاسخ مستقل بازبین به annotation یا برچسب PASS/FAIL صحت سؤال تبدیل نمی‌شود.
+- **Android APK #1180:** Run ID `53142844476`، Job ساخت APK برابر `164564305046`، نتیجه موفق. Frontend و Match Engine tests، آماده‌سازی کلید امضای پایدار، build، بررسی ساختار APK و تطبیق هویت امضا موفق شدند. APK با اندازه تقریبی ۲۹ MB ساخته شد و SHA-256 گواهی امضا با stable CI debug keystore تطبیق داشت: `7D851E149F289125FE9AF8855E6FF2CDFA327190D9F0188DA81EF6A49ECDD1E4`.
+- **Android Keystore verification #1180:** در همان Run، Job مستقل `Verify Android Keystore encrypted session storage` با ID `164564305426` موفق شد. لاگ instrumentation موفقیت ۵ تست `SecureStoragePluginInstrumentedTest` و دو سناریوی مستقل `persistSessionForProcessRestart` و `restoreSessionAfterProcessRestart` را ثبت می‌کند؛ تست پایه `ExampleInstrumentedTest` نیز موفق بود.
+- **Artifactها:** `NEXIRA-Android-debug`، Artifact ID `18402154515`، اندازه ZIP برابر `28,795,521 bytes`، digest آرشیو `sha256:7cfca43075d01802f0b8518694c54d9e04041c5247df2e2fa5c0b93c3c9fbce8`. Artifact تشخیصی `android-instrumentation-diagnostics`، ID `18402128723`، اندازه `634,317 bytes`، digest آرشیو `sha256:edbc55861dab11e4195a122b1eef41469b4cc5e63dabfaaec091da52916f4511`. این digestها متعلق به ZIPهای Artifact هستند و نباید به‌عنوان SHA-256 مستقل فایل APK معرفی شوند.
+- **محدودیت پیکربندی Android:** لاگ Job ساخت APK صریحاً نشان می‌دهد Repository Variable `API_BASE_URL` خالی بوده است. بنابراین این APK برای آزمون UI و بررسی ساخت/امضا قابل استفاده است، اما اتصال عملیاتی Account/Profile/Matchmaking/Quick Battle به Backend زنده از این Run اثبات نمی‌شود.
+- **مرز شواهد SEC009:** این CI و Artifactها اعتبار فنی ابزار بسته‌بندی شواهد و آزمون‌های آن را تأیید می‌کنند؛ اما وجود Provider output واقعی، کیفیت محتوایی Generator، استقلال/صلاحیت واقعی بازبین، adjudication انسانی انجام‌شده روی نمونه واقعی، Locked Holdout یا sample size/threshold مصوب را اثبات نمی‌کنند. بنابراین `GAP-SEC009-02` همچنان **OPEN** است.
+- **نتیجه هم‌ترازی:** Backend CI #1856 و هر دو Job ساخت APK و Keystore در Android Run #1180 دقیقاً روی SHA واحد فوق اجرا و موفق شده‌اند. این ثبت به معنی پذیرش فیزیکی APK روی گوشی یا تأیید اتصال Backend عملیاتی نیست.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1856: https://github.com/iniya-studio/App-Nexira-/actions/runs/53141607674
+- Android APK + Keystore verification #1180: https://github.com/iniya-studio/App-Nexira-/actions/runs/53142844476
+- Commit مبنا: https://github.com/iniya-studio/App-Nexira-/commit/36bb067133b7ea14996e586474d76133b6aee968
+
