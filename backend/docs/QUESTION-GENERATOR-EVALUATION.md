@@ -253,7 +253,7 @@ Implementation: `backend/src/modules/match/question-generator-evaluation.ts`.
 
 ### 10.5 Remaining work and evidence boundary
 
-1. Define and implement a structured reviewer-response artifact that captures independently derived answers before any answer key is revealed, then link those responses to the existing annotation/report workflow; preserve original outputs and reviewer history.
+1. Keep independently derived answers as a separate evidence track from scored review annotations. The evaluation-bundle CLI now packages both reports with artifact hashes for traceability; any later answer-key adjudication must be a distinct, controlled post-submission stage and must preserve the original response.
 2. Obtain lawful access to the exact intended Provider/model configuration before collecting real generated samples.
 3. Obtain Product/QA approval for sampling rationale, sample size, and numeric acceptance criteria; none is set by this protocol.
 4. Capture real development samples, independently review factual correctness and every required locale, then create a locked family-disjoint holdout after the candidate configuration is frozen.
@@ -270,7 +270,7 @@ Command:
 
 `npm run question-generator:independent-response -- <dataset.json> <blind-review-packet.json> <independent-answer-response.json> [validated-response.json]`
 
-This is structural/provenance validation only. It does not prove reviewer identity, qualification, independence, completeness of all case/locale responses, or the truth of the submitted answer. It does not reveal or compare the answer key. The next integration step is to link validated response records to the existing review annotation/report workflow while preserving reviewer and artifact history; any answer-key comparison must occur only after the independent response has been immutably captured.
+This is structural/provenance validation only. It does not prove reviewer identity, qualification, independence, completeness of all case/locale responses, or the truth of the submitted answer. It does not reveal or compare the answer key. Independent responses remain distinct from review annotations; any answer-key adjudication must occur only after the independent response has been immutably captured and must be recorded as a separate, controlled decision.
 
 
 ### 10.7 Independent-answer coverage report
@@ -282,3 +282,14 @@ Command:
 `npm run question-generator:independent-coverage -- <dataset.json> <blind-review-packet.json> <independent-answer-response.json> [coverage-report.json]`
 
 An optional output file is created exclusively and is never overwritten. Without an output path, the report is written to standard output. This report describes response coverage only; it does not compare responses with the answer key, infer correctness, establish reviewer identity/qualification/independence, or make an acceptance/release decision. The CLI must be exercised against actual artifacts before operational use.
+
+
+### 10.8 Combined evaluation evidence bundle
+
+The evaluation-bundle CLI packages the denominator-aware human-review report and the independent-answer coverage report into one traceable output while preserving them as separate evidence tracks. It hashes the exact dataset, annotation, adjudication, blind-packet, and response artifact bytes; rebuilds and compares the allowlisted blind packet; and includes the two existing reports without converting independent answers into review annotations, correctness labels, adjudications, acceptance decisions, or release decisions.
+
+Command:
+
+`npm run question-generator:evaluation-bundle -- <dataset.json> <review-annotations.json> <adjudications.json> <blind-review-packet.json> <independent-answer-response.json> [evaluation-bundle.json]`
+
+The optional output file is created exclusively and is never overwritten. The bundle is an evidence index/container, not a merged score. Its component reports retain their own denominators and limitations. It does not establish reviewer identity, qualification, or independence, and it does not compare independent answers with the answer key. The CLI must pass its end-to-end smoke test before operational use.
