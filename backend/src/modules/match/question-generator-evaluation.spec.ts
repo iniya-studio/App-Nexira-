@@ -4,6 +4,7 @@ import type {
 } from './question-generator-evaluation';
 import type { GeneratedQuestion } from './question.types';
 import {
+  buildQuestionGeneratorReviewReport,
   captureQuestionGeneratorPackage,
   sha256Hex,
   summarizeQuestionGeneratorReviews,
@@ -475,4 +476,152 @@ describe('Question Generator evaluation dataset contract', () => {
       datasetContent,
     })).toThrow('must be a file name, not a path');
   });
+
+  it('builds denominator-aware review coverage and accounts for adjudicated disagreements', () => {
+    const input = dataset();
+    const annotations = [
+      {
+        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert',
+        dimension: 'factual_correctness', locale: null, rating: 'PASS',
+        reviewedAt: '2027-01-01T12:00:00.000Z', independentOfGenerator: true,
+        rationale: 'Independently verified.', evidenceReference: 'source-a',
+      },
+      {
+        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert',
+        dimension: 'factual_correctness', locale: null, rating: 'MAJOR_ISSUE',
+        reviewedAt: '2027-01-01T12:05:00.000Z', independentOfGenerator: true,
+        rationale: 'Found a factual ambiguity.', evidenceReference: 'source-b',
+      },
+      {
+        caseId: 'case-001', reviewerRef: 'locale-01', reviewerRole: 'locale_reviewer',
+        dimension: 'language_naturalness', locale: 'fa', rating: 'PASS',
+        reviewedAt: '2027-01-01T12:10:00.000Z', independentOfGenerator: true,
+        rationale: 'Persian rendering is natural.', evidenceReference: null,
+      },
+    ] as QuestionGeneratorReviewAnnotation[];
+    const adjudications = [{
+      caseId: 'case-001',
+      dimension: 'factual_correctness',
+      locale: null,
+      reviewerRefs: ['expert-01', 'expert-02'],
+      adjudicatorRef: 'adjudicator-01',
+      rating: 'MAJOR_ISSUE',
+      decidedAt: '2027-01-01T13:00:00.000Z',
+      independentOfGenerator: true,
+      rationale: 'Primary source confirms a material ambiguity.',
+      evidenceReference: 'adjudication-source-01',
+    }];
+    const report = buildQuestionGeneratorReviewReport({
+      dataset: input,
+      datasetArtifactSha256: sha256Hex(JSON.stringify(input)),
+      annotations,
+      adjudications,
+      generatedAt: '2027-01-01T14:00:00.000Z',
+    });
+    const factual = report.coverage.find((row) =>
+      row.dimension === 'factual_correctness' && row.locale === null)!;
+    expect(factual).toMatchObject({
+      applicableCaseCount: 1,
+      reviewedCaseCount: 1,
+      unreviewedCaseCount: 0,
+      annotationCount: 2,
+      distinctReviewerCount: 2,
+      disagreementCaseCount: 1,
+      adjudicatedDisagreementCaseCount: 1,
+      unresolvedDisagreementCaseCount: 0,
+    });
+    expect(factual.ratings.PASS).toEqual({ annotationCount: 1, caseCount: 1 });
+    expect(factual.ratings.MAJOR_ISSUE).toEqual({ annotationCount: 1, caseCount: 1 });
+
+    const persian = report.coverage.find((row) =>
+      row.dimension === 'language_naturalness' && row.locale === 'fa')!;
+    expect(persian).toMatchObject({
+      applicableCaseCount: 1, reviewedCaseCount: 1, unreviewedCaseCount: 0,
+    });
+    const distractors = report.coverage.find((row) =>
+      row.dimension === 'multiple_choice_distractors' && row.locale === null)!;
+    const freeText = report.coverage.find((row) =>
+      row.dimension === 'free_text_rubric' && row.locale === null)!;
+    expect(distractors.applicableCaseCount).toBe(1);
+    expect(freeText.applicableCaseCount).toBe(0);
+    expect(report.note).toContain('no content-quality score');
+  });
+
+  it('keeps unresolved reviewer disagreement visible and rejects duplicate reviewer annotations', () => {
+    const input = dataset();
+    const annotations = [
+      {
+        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert',
+        dimension: 'answer_key_correctness', locale: null, rating: 'PASS',
+        reviewedAt: '2027-01-01T12:00:00.000Z', independentOfGenerator: true,
+        rationale: 'Verified.', evidenceReference: null,
+      },
+      {
+        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert',
+        dimension: 'answer_key_correctness', locale: null, rating: 'CRITICAL_FAILURE',
+        reviewedAt: '2027-01-01T12:05:00.000Z', independentOfGenerator: true,
+        rationale: 'Answer key appears incorrect.', evidenceReference: null,
+      },
+    ] as QuestionGeneratorReviewAnnotation[];
+    const report = buildQuestionGeneratorReviewReport({
+      dataset: input,
+      datasetArtifactSha256: sha256Hex(JSON.stringify(input)),
+      annotations,
+      adjudications: [],
+      generatedAt: '2027-01-01T14:00:00.000Z',
+    });
+    const row = report.coverage.find((item) =>
+      item.dimension === 'answer_key_correctness' && item.locale === null)!;
+    expect(row.disagreementCaseCount).toBe(1);
+    expect(row.adjudicatedDisagreementCaseCount).toBe(0);
+    expect(row.unresolvedDisagreementCaseCount).toBe(1);
+
+    expect(() => buildQuestionGeneratorReviewReport({
+      dataset: input,
+      datasetArtifactSha256: sha256Hex(JSON.stringify(input)),
+      annotations: [annotations[0], annotations[0]],
+      adjudications: [],
+      generatedAt: '2027-01-01T14:00:00.000Z',
+    })).toThrow('duplicate review annotation');
+  });
+
+  it('rejects adjudication unless it resolves an actual disagreement among the exact reviewers', () => {
+    const input = dataset();
+    const annotations = [
+      {
+        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert',
+        dimension: 'factual_correctness', locale: null, rating: 'PASS',
+        reviewedAt: '2027-01-01T12:00:00.000Z', independentOfGenerator: true,
+        rationale: 'Verified.', evidenceReference: null,
+      },
+      {
+        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert',
+        dimension: 'factual_correctness', locale: null, rating: 'MAJOR_ISSUE',
+        reviewedAt: '2027-01-01T12:05:00.000Z', independentOfGenerator: true,
+        rationale: 'Potential issue.', evidenceReference: null,
+      },
+    ] as QuestionGeneratorReviewAnnotation[];
+    const adjudication = {
+      caseId: 'case-001', dimension: 'factual_correctness', locale: null,
+      reviewerRefs: ['expert-01', 'expert-03'], adjudicatorRef: 'adjudicator-01',
+      rating: 'MAJOR_ISSUE', decidedAt: '2027-01-01T13:00:00.000Z',
+      independentOfGenerator: true, rationale: 'Resolved.', evidenceReference: null,
+    };
+    expect(() => buildQuestionGeneratorReviewReport({
+      dataset: input,
+      datasetArtifactSha256: sha256Hex(JSON.stringify(input)),
+      annotations,
+      adjudications: [adjudication],
+      generatedAt: '2027-01-01T14:00:00.000Z',
+    })).toThrow('must exactly match the reviewers in the disagreement');
+    expect(() => buildQuestionGeneratorReviewReport({
+      dataset: input,
+      datasetArtifactSha256: 'invalid',
+      annotations,
+      adjudications: [],
+      generatedAt: '2027-01-01T14:00:00.000Z',
+    })).toThrow('lowercase SHA-256 digest');
+  });
+
+
 });
