@@ -256,9 +256,8 @@ function validatePackage(value: unknown, expectedEvidenceClass: QuestionGenerato
   const requiredLocales = validateLocales(item.requiredLocales, `${field}.requiredLocales`);
   const expectedSorted = [...expectedLocales].sort();
   const actualSorted = [...requiredLocales].sort();
-  if (actualSorted.length !== expectedSorted.length ||
-      actualSorted.some((locale, index) => locale !== expectedSorted[index])) {
-    throw new Error(`${field}.requiredLocales must exactly match the dataset locale set`);
+  if (actualSorted.some((locale) => !expectedSorted.includes(locale))) {
+    throw new Error(`${field}.requiredLocales must be a subset of the dataset locale coverage`);
   }
 
   const question = record(item.question, `${field}.question`);
@@ -312,9 +311,10 @@ function validatePackage(value: unknown, expectedEvidenceClass: QuestionGenerato
 
   const localized = record(question.localized, `${field}.question.localized`);
   const localizedCodes = Object.keys(localized).sort();
-  if (localizedCodes.length !== expectedSorted.length ||
-      localizedCodes.some((locale, index) => locale !== expectedSorted[index])) {
-    throw new Error(`${field}.question.localized must contain exactly every required locale`);
+  const packageLocales = [...requiredLocales].sort();
+  if (localizedCodes.length !== packageLocales.length ||
+      localizedCodes.some((locale, index) => locale !== packageLocales[index])) {
+    throw new Error(`${field}.question.localized must contain exactly every package-required locale`);
   }
   for (const locale of requiredLocales) {
     const rendering = record(localized[locale], `${field}.question.localized.${locale}`);
@@ -386,6 +386,24 @@ export function validateQuestionGeneratorDataset(input: unknown): QuestionGenera
     caseIds.add(validated.caseId);
     return validated;
   });
+  const coveredLocales = [...new Set(packages.flatMap((item) => item.requiredLocales))].sort();
+  const declaredLocales = [...locales].sort();
+  if (coveredLocales.length !== declaredLocales.length ||
+      coveredLocales.some((locale, index) => locale !== declaredLocales[index])) {
+    throw new Error('dataset.requiredLocales must equal the union of package locale coverage');
+  }
+  const provenanceKeys = [
+    'applicationCommit', 'generatorVersion', 'provider', 'model',
+    'generationPolicyVersion', 'schemaVersion', 'contentVersion', 'localeRegistryVersion',
+  ] as const;
+  const baseline = packages[0].provenance;
+  for (const item of packages.slice(1)) {
+    for (const key of provenanceKeys) {
+      if (item.provenance[key] !== baseline[key]) {
+        throw new Error(`dataset packages must not mix provenance configuration: ${key}`);
+      }
+    }
+  }
   return { ...dataset, requiredLocales: locales, packages } as unknown as QuestionGeneratorDataset;
 }
 
@@ -433,8 +451,16 @@ export function validateQuestionGeneratorReview(
     if (typeof review.locale !== 'string' || !isEnabledLocale(review.locale)) {
       throw new Error('locale review dimensions require an enabled locale');
     }
-  } else if (review.locale !== null) {
-    throw new Error('non-locale review dimensions must use locale: null');
+    if (review.reviewerRole !== 'locale_reviewer' && review.reviewerRole !== 'independent_adjudicator') {
+      throw new Error('locale review dimensions require a locale reviewer or independent adjudicator');
+    }
+  } else {
+    if (review.locale !== null) {
+      throw new Error('non-locale review dimensions must use locale: null');
+    }
+    if (review.reviewerRole !== 'subject_matter_expert' && review.reviewerRole !== 'independent_adjudicator') {
+      throw new Error('subject-matter review dimensions require a subject-matter expert or independent adjudicator');
+    }
   }
   isoTimestamp(review.reviewedAt, 'review.reviewedAt');
   requiredString(review.rationale, 'review.rationale', 4000);
@@ -447,10 +473,10 @@ export function summarizeQuestionGeneratorReviews(
   annotations: QuestionGeneratorReviewAnnotation[],
 ): {
   packageCount: number;
-  reviewedCaseCount: number;
-  unreviewedCaseCount: number;
+  annotatedCaseCount: number;
+  unannotatedCaseCount: number;
   annotationCount: number;
-  byDimension: Record<string, Record<QuestionGeneratorReviewRating, number>>;
+  byDimension: Record<string, { caseCount: number } & Record<QuestionGeneratorReviewRating, number>>;
 } {
   const validated = validateQuestionGeneratorDataset(dataset);
   const knownCaseIds = new Set(validated.packages.map((item) => item.caseId));
@@ -460,14 +486,20 @@ export function summarizeQuestionGeneratorReviews(
     const annotation = validateQuestionGeneratorReview(raw, knownCaseIds);
     reviewedCases.add(annotation.caseId);
     byDimension[annotation.dimension] ??= {
+      caseCount: 0,
       PASS: 0, MINOR_ISSUE: 0, MAJOR_ISSUE: 0, CRITICAL_FAILURE: 0, NOT_APPLICABLE: 0,
     };
+    byDimension[annotation.dimension].caseCount = new Set(
+      annotations
+        .filter((item) => item.dimension === annotation.dimension)
+        .map((item) => item.caseId),
+    ).size;
     byDimension[annotation.dimension][annotation.rating] += 1;
   }
   return {
     packageCount: validated.packages.length,
-    reviewedCaseCount: reviewedCases.size,
-    unreviewedCaseCount: validated.packages.length - reviewedCases.size,
+    annotatedCaseCount: reviewedCases.size,
+    unannotatedCaseCount: validated.packages.length - reviewedCases.size,
     annotationCount: annotations.length,
     byDimension,
   };
@@ -504,6 +536,21 @@ export function validateQuestionGeneratorRunManifest(
   if (manifest.datasetId !== dataset.datasetId || manifest.datasetVersion !== dataset.version ||
       manifest.evidenceClass !== dataset.evidenceClass || manifest.split !== dataset.split) {
     throw new Error('Run manifest dataset identity/evidence class/split does not match the validated dataset');
+  }
+  const provenance = dataset.packages[0].provenance;
+  const manifestProvenance: Record<string, unknown> = {
+    applicationCommit: manifest.applicationCommit,
+    generatorVersion: manifest.generatorVersion,
+    provider: manifest.provider,
+    model: manifest.model,
+    generationPolicyVersion: manifest.generationPolicyVersion,
+    schemaVersion: manifest.schemaVersion,
+    localeRegistryVersion: manifest.localeRegistryVersion,
+  };
+  for (const key of Object.keys(manifestProvenance)) {
+    if (manifestProvenance[key] !== provenance[key as keyof typeof provenance]) {
+      throw new Error(`Run manifest provenance does not match dataset packages: ${key}`);
+    }
   }
   if (typeof manifest.datasetSha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(manifest.datasetSha256) ||
