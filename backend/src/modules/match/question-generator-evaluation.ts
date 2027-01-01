@@ -1080,7 +1080,7 @@ export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
     throw new Error('independentAnswer.packet must contain at least one case');
   }
   const packetCases = new Map<string, QuestionGeneratorBlindReviewPacket['packets'][number]>();
-  for (const [index, item] of packet.packets.entries()) {
+  for (const item of packet.packets) {
     if (packetCases.has(item.caseId)) {
       throw new Error('independentAnswer.packet caseIds must be unique');
     }
