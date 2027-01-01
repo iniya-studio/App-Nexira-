@@ -271,3 +271,14 @@ Command:
 `npm run question-generator:independent-response -- <dataset.json> <blind-review-packet.json> <independent-answer-response.json> [validated-response.json]`
 
 This is structural/provenance validation only. It does not prove reviewer identity, qualification, independence, completeness of all case/locale responses, or the truth of the submitted answer. It does not reveal or compare the answer key. The next integration step is to link validated response records to the existing review annotation/report workflow while preserving reviewer and artifact history; any answer-key comparison must occur only after the independent response has been immutably captured.
+
+
+### 10.7 Independent-answer coverage report
+
+The offline coverage-report CLI reads the exact dataset, blind-packet, and independent-response artifact bytes. It validates the dataset, rebuilds the allowlisted blind packet and rejects any supplied packet that differs, hashes the exact packet and response bytes, validates the response against the exact packet digest, and emits descriptive coverage counts by required locale and answer type. The report records all three artifact digests and reviewer reference but does not include submitted answers or rationales.
+
+Command:
+
+`npm run question-generator:independent-coverage -- <dataset.json> <blind-review-packet.json> <independent-answer-response.json> [coverage-report.json]`
+
+An optional output file is created exclusively and is never overwritten. Without an output path, the report is written to standard output. This report describes response coverage only; it does not compare responses with the answer key, infer correctness, establish reviewer identity/qualification/independence, or make an acceptance/release decision. The CLI must be exercised against actual artifacts before operational use.
