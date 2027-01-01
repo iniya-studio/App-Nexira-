@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ENABLED_LOCALES, isEnabledLocale } from '../../common/localization/locale-registry';
+import { normalizedQuestionFingerprint } from './question-validation';
 
 export type QuestionGeneratorEvidenceClass =
   | 'synthetic_fixture'
@@ -366,8 +367,14 @@ function validatePackage(value: unknown, expectedEvidenceClass: QuestionGenerato
 
   if (question.contentFingerprint !== undefined &&
       (typeof question.contentFingerprint !== 'string' ||
-       !/^[a-f0-9]{64}$/i.test(question.contentFingerprint))) {
-    throw new Error(`${field}.question.contentFingerprint must be a SHA-256 hex digest`);
+       !/^[a-f0-9]{64}$/i.test(question.contentFingerprint) ||
+       question.contentFingerprint !== normalizedQuestionFingerprint({
+         canonicalLanguage: String(question.canonicalLanguage),
+         answerType: String(question.answerType),
+         canonicalPrompt: String(question.canonicalPrompt),
+         canonicalOptions: question.canonicalOptions,
+       }))) {
+    throw new Error(`${field}.question.contentFingerprint must match the normalized canonical question content`);
   }
 
   const signals = record(item.systemSignals, `${field}.systemSignals`);
