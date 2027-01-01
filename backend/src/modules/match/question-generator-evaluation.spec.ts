@@ -129,6 +129,38 @@ describe('Question Generator evaluation dataset contract', () => {
     expect(captured.question.localized.fa.expectedAnswer).toBe('مریخ');
     expect(captured).not.toHaveProperty('participantEmail');
     expect(captured.question).not.toHaveProperty('participantEmail');
+
+    const unexpectedLocaleQuestion = {
+      ...rawQuestion,
+      localized: {
+        ...(rawQuestion.localized as Record<string, unknown>),
+        ar: {
+          prompt: 'سؤال إضافي',
+          expectedAnswer: 'إجابة',
+          options: { A: 'أ', B: 'ب' },
+          gradingRubric: rubric,
+        },
+      },
+    } as unknown as GeneratedQuestion;
+    expect(() => captureQuestionGeneratorPackage({
+      caseId: 'captured-case-002',
+      questionFamilyId: 'family-captured-002',
+      sourceBatchId: 'batch-capture-001',
+      capturedAt: '2027-01-01T11:00:00.000Z',
+      evidenceClass: 'real_development_sample',
+      sourceEnvironment: 'staging',
+      applicationCommit: 'a'.repeat(40),
+      provider: 'openai',
+      schemaVersion: 'question-schema-v1',
+      localeRegistryVersion: 'locale-registry-v1',
+      requiredLocales: ['en', 'fa'],
+      subcategoryId: 'astronomy',
+      question: unexpectedLocaleQuestion,
+      systemSignals: {
+        structuralValidation: 'passed',
+        topicVerifier: 'passed',
+      },
+    })).toThrow('must exactly match requiredLocales');
   });
 
   it('accepts a free-text package with aligned canonical and localized expected answers', () => {
