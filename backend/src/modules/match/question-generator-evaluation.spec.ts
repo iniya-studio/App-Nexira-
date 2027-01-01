@@ -349,6 +349,16 @@ describe('Question Generator evaluation dataset contract', () => {
         unannotatedCaseCount: 1,
       },
       acceptanceCriteriaVersion: null,
+      sampleSelection: {
+        method: 'complete_dataset',
+        windowStart: null,
+        windowEnd: null,
+      },
+      artifacts: [{
+        fileName: 'review-summary.json',
+        sha256: 'e'.repeat(64),
+        kind: 'metrics_report',
+      }],
     };
     expect(validateQuestionGeneratorRunManifest(manifest, {
       dataset: input,
@@ -375,5 +385,16 @@ describe('Question Generator evaluation dataset contract', () => {
       dataset: input,
       datasetContent,
     })).toThrow('must exactly match dataset source batches');
+    expect(() => validateQuestionGeneratorRunManifest({
+      ...manifest,
+      artifacts: [{
+        fileName: '../review-summary.json',
+        sha256: 'e'.repeat(64),
+        kind: 'metrics_report',
+      }],
+    }, {
+      dataset: input,
+      datasetContent,
+    })).toThrow('must be a file name, not a path');
   });
 });
