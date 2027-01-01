@@ -20,7 +20,8 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "ai-judge:eval": "node -r ts-node/register tools/evaluate-ai-judge.ts",
-    "test:capacity": "node tools/run-quick-battle-capacity-test.js"
+    "test:capacity": "node tools/run-quick-battle-capacity-test.js",
+    "question-generator:validate": "node -r ts-node/register tools/validate-question-generator-dataset.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
