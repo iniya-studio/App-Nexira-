@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { ENABLED_LOCALES, isEnabledLocale } from '../../common/localization/locale-registry';
 import { normalizedQuestionFingerprint } from './question-validation';
+import type { GeneratedQuestion } from './question.types';
 
 export type QuestionGeneratorEvidenceClass =
   | 'synthetic_fixture'
@@ -76,6 +77,23 @@ export type QuestionGeneratorPackage = {
     structuralValidation: 'passed' | 'failed' | 'not_run';
     topicVerifier: 'passed' | 'failed' | 'not_run';
   };
+};
+
+export type QuestionGeneratorCaptureInput = {
+  caseId: string;
+  questionFamilyId: string;
+  sourceBatchId: string;
+  capturedAt: string;
+  evidenceClass: QuestionGeneratorEvidenceClass;
+  sourceEnvironment: QuestionGeneratorPackage['provenance']['sourceEnvironment'];
+  applicationCommit: string;
+  provider: string;
+  schemaVersion: string;
+  localeRegistryVersion: string;
+  requiredLocales: string[];
+  subcategoryId: string | null;
+  question: GeneratedQuestion;
+  systemSignals: QuestionGeneratorPackage['systemSignals'];
 };
 
 export type QuestionGeneratorDataset = {
@@ -401,6 +419,60 @@ function expectedSplitForEvidence(evidenceClass: QuestionGeneratorEvidenceClass)
   if (evidenceClass === 'locked_release_holdout') return 'locked_holdout';
   if (evidenceClass === 'production_monitoring') return 'production_monitoring';
   return 'development';
+}
+
+export function captureQuestionGeneratorPackage(
+  input: QuestionGeneratorCaptureInput,
+): QuestionGeneratorPackage {
+  const localizedSource = record(input.question.localized, 'question.localized');
+  const localized: Record<string, QuestionGeneratorLocalizedRendering> = {};
+  for (const locale of input.requiredLocales) {
+    const rendering = record(localizedSource[locale], 'question.localized.' + locale);
+    localized[locale] = {
+      prompt: rendering.prompt as string,
+      expectedAnswer: rendering.expectedAnswer as string,
+      options: record(rendering.options, 'question.localized.' + locale + '.options') as Record<string, string>,
+      gradingRubric: record(rendering.gradingRubric, 'question.localized.' + locale + '.gradingRubric'),
+    };
+  }
+
+  const captured: QuestionGeneratorPackage = {
+    caseId: input.caseId,
+    questionFamilyId: input.questionFamilyId,
+    sourceBatchId: input.sourceBatchId,
+    capturedAt: input.capturedAt,
+    evidenceClass: input.evidenceClass,
+    provenance: {
+      sourceEnvironment: input.sourceEnvironment,
+      applicationCommit: input.applicationCommit,
+      generatorVersion: input.question.generatorVersion ?? '',
+      provider: input.provider,
+      model: input.question.modelVersion ?? '',
+      generationPolicyVersion: input.question.generationPolicyVersion ?? '',
+      schemaVersion: input.schemaVersion,
+      contentVersion: input.question.contentVersion,
+      localeRegistryVersion: input.localeRegistryVersion,
+    },
+    requiredLocales: [...input.requiredLocales],
+    question: {
+      category: input.question.category,
+      subcategoryId: input.subcategoryId,
+      difficulty: input.question.difficulty,
+      canonicalLanguage: input.question.canonicalLanguage,
+      answerType: input.question.answerType,
+      canonicalPrompt: input.question.canonicalPrompt,
+      canonicalOptions: input.question.canonicalOptions,
+      answerKey: input.question.answerKey,
+      gradingRubric: record(input.question.gradingRubric, 'question.gradingRubric'),
+      localized,
+      timeLimitSeconds: input.question.timeLimitSeconds,
+      ...(input.question.contentFingerprint
+        ? { contentFingerprint: input.question.contentFingerprint }
+        : {}),
+    },
+    systemSignals: input.systemSignals,
+  };
+  return validatePackage(captured, input.evidenceClass, input.requiredLocales, 'captured package');
 }
 
 export function validateQuestionGeneratorDataset(input: unknown): QuestionGeneratorDataset {
