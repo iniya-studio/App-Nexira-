@@ -120,6 +120,26 @@ export type QuestionGeneratorReviewAnnotation = {
   evidenceReference: string | null;
 };
 
+export type QuestionGeneratorBlindReviewPacket = {
+  packetVersion: 1;
+  datasetArtifactSha256: string;
+  packets: Array<{
+    caseId: string;
+    category: string;
+    subcategoryId: string | null;
+    difficulty: string;
+    canonicalLanguage: string;
+    answerType: 'MULTIPLE_CHOICE' | 'FREE_TEXT';
+    timeLimitSeconds: number;
+    canonicalPrompt: string;
+    canonicalOptions: Array<{ id: string; text: string }> | null;
+    localized: Record<string, {
+      prompt: string;
+      options: Record<string, string>;
+    }>;
+  }>;
+};
+
 export type QuestionGeneratorRunManifest = {
   manifestVersion: 1;
   runId: string;
@@ -970,6 +990,47 @@ export function buildQuestionGeneratorReviewReport(input: {
     adjudicationCount: adjudications.length,
     coverage,
     note: 'Descriptive review coverage and disagreement accounting only; no content-quality score, acceptance threshold, or release decision is inferred.',
+  };
+}
+
+export function buildQuestionGeneratorBlindReviewPacket(input: {
+  dataset: QuestionGeneratorDataset;
+  datasetArtifactSha256: string;
+}): QuestionGeneratorBlindReviewPacket {
+  const dataset = validateQuestionGeneratorDataset(input.dataset);
+  if (!/^[a-f0-9]{64}$/.test(input.datasetArtifactSha256)) {
+    throw new Error('blindReview.datasetArtifactSha256 must be a lowercase SHA-256 digest');
+  }
+
+  return {
+    packetVersion: 1,
+    datasetArtifactSha256: input.datasetArtifactSha256,
+    packets: dataset.packages.map((item) => {
+      const question = item.question;
+      const localized: QuestionGeneratorBlindReviewPacket['packets'][number]['localized'] = {};
+      for (const locale of item.requiredLocales) {
+        const rendering = question.localized[locale];
+        localized[locale] = {
+          prompt: rendering.prompt,
+          options: { ...rendering.options },
+        };
+      }
+      return {
+        caseId: item.caseId,
+        category: question.category,
+        subcategoryId: question.subcategoryId,
+        difficulty: question.difficulty,
+        canonicalLanguage: question.canonicalLanguage,
+        answerType: question.answerType,
+        timeLimitSeconds: question.timeLimitSeconds,
+        canonicalPrompt: question.canonicalPrompt,
+        canonicalOptions: question.canonicalOptions?.map((option) => ({
+          id: option.id,
+          text: option.text,
+        })) ?? null,
+        localized,
+      };
+    }),
   };
 }
 
