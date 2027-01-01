@@ -3433,3 +3433,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منبع اجرایی GitHub Actions:**
 - Backend CI #1834: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53132829783`
 - Commit: `https://github.com/iniya-studio/App-Nexira-/commit/e1417e0ca51392600b60dbb21a77de47117c3d84`
+
+
+### 2027-01-01 — تأیید CLI پاسخ مستقل بازبین، Backend CI #1841 و Android/Keystore #1179 (GAP-SEC009-02)
+
+**دامنه:** تأیید زنجیره اعتبارسنجی آفلاین پاسخ مستقل بازبین در برابر dataset و Blind Review Packet واقعی؛ سپس تأیید Backend CI و هر دو Job اندروید روی یک SHA واحد. هیچ Provider call، تغییر AI Judge یا تغییر منطق مسابقات در این مرحله انجام نشده است.
+
+- **توالی commitهای پیاده‌سازی روی main:** 982e9d5c503bf9872382f2f23f81e5fd287ed652 (الزام تطبیق digest مورد انتظار packet در validator)، 1f8f20fce2d21458eb78429bd4e7942f5b11406b (تست mismatch)، 39a58b41c49b0ff7f09077830dc99ef9b6d664c6 (اصلاح fixture digest تست FREE_TEXT)، 6d3702297fe481f914cc3f8a9e1ffdda0f6fbf56 (CLI اعتبارسنجی آفلاین و تطبیق دقیق packet بازسازی‌شده با artifact ورودی)، 6efac9fa143ea2e6b1c78fd6721fe235b3e7686a (npm script) و 929f95d55a3561e6b24ff4a0713e35b2784649f5 (مستندات CLI و محدودیت‌ها).
+- **Backend CI #1841:** Run ID 53134242311، Job Backend Quality Checks — Job ID 164537426658، نتیجه completed / success روی SHA 929f95d55a3561e6b24ff4a0713e35b2784649f5. تمام ۲۰ مرحله اصلی workflow و مراحل cleanup موفق شدند؛ شامل Prisma formatting/validation/generate، migration و populated-database upgrade، NestJS production build، Unit و PostgreSQL integration tests، ESLint، staging Compose/Caddy validation و staging backend image build.
+- **تست اختصاصی Generator evaluation:** backend/src/modules/match/question-generator-evaluation.spec.ts برابر **۲۴ از ۲۴** موفق شد؛ تست‌های ثبت پاسخ مستقل MCQ و FREE_TEXT، رد digest نامنطبق و اعتبارسنجی blind packet در این مجموعه سبز هستند.
+- **Android APK + Keystore #1179:** Run ID 53134745217 روی دقیقاً همان SHA 929f95d55a3561e6b24ff4a0713e35b2784649f5، نتیجه completed / success. دو Job مستقل هر دو موفق شدند:
+  - Job 164538969189 — Verify Android Keystore encrypted session storage: build instrumentation موفق؛ پنج تست SecureStoragePluginInstrumentedTest و دو سناریوی process restart (حفظ و بازیابی session) موفق شدند. android-instrumentation-diagnostics artifact ثبت شد (626,673 bytes).
+  - Job 164538969478 — Build and verify Android debug APK: Frontend و Match Engine tests، آماده‌سازی stable debug signing key، build، APK artifact verification و stable signing identity verification موفق شدند. فایل NEXIRA-Android-debug با اندازه 28,795,526 bytes تولید شد. SHA-256 گواهی امضای APK با stable CI debug keystore تطبیق داشت: 7D851E149F289125FE9AF8855E6FF2CDFA327190D9F0188DA81EF6A49ECDD1E4.
+- **Artifact provenance:** artifact NEXIRA-Android-debug، ID 18398884095، SHA-256 archive 901e9e6cac8dd6704dce4c8887111a329e12f489805a5b8ab45c8f2130d3bc41; diagnostics artifact ID 18399088374، SHA-256 916b8acc9f8e81eac38a27a2b7ff3e815b7388f47a17f3239163a597a450bfec. هر دو به run و SHA فوق متصل‌اند.
+- **محدودیت پیکربندی Android:** Job ساخت APK هشدار داد Repository Variable API_BASE_URL خالی است. بنابراین artifact برای UI testing قابل استفاده است، اما account/profile/matchmaking/Quick Battle متکی به سرور تا زمان deploy شدن backend و تنظیم HTTPS API origin قابل پذیرش end-to-end نیستند. این وضعیت به‌عنوان limitation باز ثبت می‌شود، نه شکست build یا signing.
+- **مرز شواهد و وضعیت GAP:** این نتایج صحت فنی ابزار آفلاین و build/test اندروید را روی SHA مشخص تأیید می‌کنند؛ reviewer identity/qualification/independence، ثبت مستقل و زمان‌مند پیش از reveal، کیفیت محتوایی Provider واقعی، human gold review، locked holdout، sample size/threshold مصوب و پذیرش روی گوشی واقعی را اثبات نمی‌کنند. اتصال پاسخ‌ها به annotation/report workflow نیز هنوز مرحله بعدی است. بنابراین GAP-SEC009-02 همچنان **OPEN** باقی می‌ماند و هیچ ادعای Generator quality یا release acceptance مطرح نمی‌شود.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1841: https://github.com/iniya-studio/App-Nexira-/actions/runs/53134242311
+- Android APK + Keystore #1179: https://github.com/iniya-studio/App-Nexira-/actions/runs/53134745217
+- Commit: https://github.com/iniya-studio/App-Nexira-/commit/929f95d55a3561e6b24ff4a0713e35b2784649f5
