@@ -1,4 +1,5 @@
 import type {
+  QuestionGeneratorAdjudication,
   QuestionGeneratorDataset,
   QuestionGeneratorReviewAnnotation,
 } from './question-generator-evaluation';
@@ -499,7 +500,7 @@ describe('Question Generator evaluation dataset contract', () => {
         rationale: 'Persian rendering is natural.', evidenceReference: null,
       },
     ] as QuestionGeneratorReviewAnnotation[];
-    const adjudications = [{
+    const adjudications: QuestionGeneratorAdjudication[] = [{
       caseId: 'case-001',
       dimension: 'factual_correctness',
       locale: null,
@@ -601,7 +602,7 @@ describe('Question Generator evaluation dataset contract', () => {
         rationale: 'Potential issue.', evidenceReference: null,
       },
     ] as QuestionGeneratorReviewAnnotation[];
-    const adjudication = {
+    const adjudication: QuestionGeneratorAdjudication = {
       caseId: 'case-001', dimension: 'factual_correctness', locale: null,
       reviewerRefs: ['expert-01', 'expert-03'], adjudicatorRef: 'adjudicator-01',
       rating: 'MAJOR_ISSUE', decidedAt: '2027-01-01T13:00:00.000Z',
