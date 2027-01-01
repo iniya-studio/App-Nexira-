@@ -208,6 +208,54 @@ describe('Question Generator evaluation dataset contract', () => {
     }, packet)).toThrow('locale is not included in the blind packet case');
   });
 
+  it('records a free-text independent answer without accepting an option identifier', () => {
+    const input = dataset();
+    const question = input.packages[0].question;
+    question.answerType = 'FREE_TEXT';
+    question.canonicalOptions = null;
+    question.answerKey = 'Mars';
+    question.localized.en = {
+      prompt: question.canonicalPrompt,
+      expectedAnswer: 'Mars',
+      options: {},
+      gradingRubric: rubric,
+    };
+    question.localized.fa = {
+      prompt: 'نام سیاره سرخ چیست؟',
+      expectedAnswer: 'مریخ',
+      options: {},
+      gradingRubric: rubric,
+    };
+    const packet = buildQuestionGeneratorBlindReviewPacket({
+      dataset: input,
+      datasetArtifactSha256: 'd'.repeat(64),
+    });
+    const response = {
+      responseVersion: 1,
+      datasetArtifactSha256: 'd'.repeat(64),
+      blindPacketArtifactSha256: 'e'.repeat(64),
+      reviewerRef: 'reviewer-independent-002',
+      submittedAt: '2027-01-01T12:30:00.000Z',
+      responses: [{
+        caseId: 'case-001',
+        locale: 'en',
+        answerType: 'FREE_TEXT',
+        selectedOptionId: null,
+        freeTextAnswer: 'Mars',
+        rationale: 'The answer follows from the question without seeing the answer key.',
+        evidenceReference: null,
+      }],
+    };
+    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet)).toEqual(response);
+    expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
+      ...response,
+      responses: [{
+        ...response.responses[0],
+        selectedOptionId: 'A',
+      }],
+    }, packet)).toThrow('selectedOptionId must be null for FREE_TEXT');
+  });
+
   it('captures only the allowlisted question fields and validates their provenance', () => {
     const rawQuestion = {
       ...basePackage.question,
