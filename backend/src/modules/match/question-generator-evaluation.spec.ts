@@ -702,8 +702,7 @@ describe('Question Generator evaluation dataset contract', () => {
     const review: QuestionGeneratorReviewAnnotation = {
       caseId: 'case-001',
       reviewerRef: 'reviewer-pseudonym-01',
-      reviewerQualificationReference: 'qualification-record-test',
-      reviewerRole: 'locale_reviewer',
+      reviewerRole: 'locale_reviewer', reviewerQualificationReference: 'qualification-record-test',
       reviewerQualificationReference: 'qualification-record-test',
       dimension: 'cross_locale_semantic_equivalence',
       locale: 'fa',
@@ -727,8 +726,7 @@ describe('Question Generator evaluation dataset contract', () => {
     const review = {
       caseId: 'unknown',
       reviewerRef: 'reviewer-01',
-      reviewerQualificationReference: 'qualification-record-test',
-      reviewerRole: 'locale_reviewer',
+      reviewerRole: 'locale_reviewer', reviewerQualificationReference: 'qualification-record-test',
       reviewerQualificationReference: 'qualification-record-test',
       dimension: 'language_naturalness',
       locale: null,
@@ -751,8 +749,7 @@ describe('Question Generator evaluation dataset contract', () => {
     const reviews = [{
       caseId: 'case-001',
       reviewerRef: 'expert-01',
-      reviewerQualificationReference: 'qualification-record-test',
-      reviewerRole: 'subject_matter_expert',
+      reviewerRole: 'subject_matter_expert', reviewerQualificationReference: 'qualification-record-test',
       reviewerQualificationReference: 'qualification-record-test',
       dimension: 'factual_correctness',
       locale: null,
@@ -863,19 +860,19 @@ describe('Question Generator evaluation dataset contract', () => {
     const input = dataset();
     const annotations = [
       {
-        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert',
+        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert', reviewerQualificationReference: 'qualification-record-test',
         dimension: 'factual_correctness', locale: null, rating: 'PASS',
         reviewedAt: '2027-01-01T12:00:00.000Z', independentOfGenerator: true,
         rationale: 'Independently verified.', evidenceReference: 'source-a',
       },
       {
-        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert',
+        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert', reviewerQualificationReference: 'qualification-record-test',
         dimension: 'factual_correctness', locale: null, rating: 'MAJOR_ISSUE',
         reviewedAt: '2027-01-01T12:05:00.000Z', independentOfGenerator: true,
         rationale: 'Found a factual ambiguity.', evidenceReference: 'source-b',
       },
       {
-        caseId: 'case-001', reviewerRef: 'locale-01', reviewerRole: 'locale_reviewer',
+        caseId: 'case-001', reviewerRef: 'locale-01', reviewerRole: 'locale_reviewer', reviewerQualificationReference: 'qualification-record-test',
         dimension: 'language_naturalness', locale: 'fa', rating: 'PASS',
         reviewedAt: '2027-01-01T12:10:00.000Z', independentOfGenerator: true,
         rationale: 'Persian rendering is natural.', evidenceReference: null,
@@ -940,13 +937,13 @@ describe('Question Generator evaluation dataset contract', () => {
     const input = dataset();
     const annotations = [
       {
-        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert',
+        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert', reviewerQualificationReference: 'qualification-record-test',
         dimension: 'answer_key_correctness', locale: null, rating: 'PASS',
         reviewedAt: '2027-01-01T12:00:00.000Z', independentOfGenerator: true,
         rationale: 'Verified.', evidenceReference: null,
       },
       {
-        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert',
+        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert', reviewerQualificationReference: 'qualification-record-test',
         dimension: 'answer_key_correctness', locale: null, rating: 'CRITICAL_FAILURE',
         reviewedAt: '2027-01-01T12:05:00.000Z', independentOfGenerator: true,
         rationale: 'Answer key appears incorrect.', evidenceReference: null,
@@ -978,13 +975,13 @@ describe('Question Generator evaluation dataset contract', () => {
     const input = dataset();
     const annotations = [
       {
-        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert',
+        caseId: 'case-001', reviewerRef: 'expert-01', reviewerRole: 'subject_matter_expert', reviewerQualificationReference: 'qualification-record-test',
         dimension: 'factual_correctness', locale: null, rating: 'PASS',
         reviewedAt: '2027-01-01T12:00:00.000Z', independentOfGenerator: true,
         rationale: 'Verified.', evidenceReference: null,
       },
       {
-        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert',
+        caseId: 'case-001', reviewerRef: 'expert-02', reviewerRole: 'subject_matter_expert', reviewerQualificationReference: 'qualification-record-test',
         dimension: 'factual_correctness', locale: null, rating: 'MAJOR_ISSUE',
         reviewedAt: '2027-01-01T12:05:00.000Z', independentOfGenerator: true,
         rationale: 'Potential issue.', evidenceReference: null,

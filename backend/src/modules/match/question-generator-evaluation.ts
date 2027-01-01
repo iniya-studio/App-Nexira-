@@ -178,6 +178,7 @@ export type QuestionGeneratorIndependentAnswerCoverageReport = {
   blindPacketArtifactSha256: string;
   responseArtifactSha256: string;
   reviewerRef: string;
+  reviewerQualificationReference: string;
   submittedAt: string;
   expectedResponseCount: number;
   receivedResponseCount: number;
