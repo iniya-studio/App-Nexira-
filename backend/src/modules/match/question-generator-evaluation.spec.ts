@@ -409,7 +409,7 @@ describe('Question Generator evaluation dataset contract', () => {
       evidenceClass: input.evidenceClass,
       split: input.split,
       datasetSha256: sha256Hex(datasetContent),
-      applicationCommit: 'c'.repeat(40),
+      applicationCommit: 'a'.repeat(40),
       generatorVersion: 'question-generator-v4',
       provider: 'openai',
       model: 'configured-model-id',
