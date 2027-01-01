@@ -3316,3 +3316,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - این تکمیل ممیزی Read-only است: هیچ کد، تست، تنظیمات، schema، migration یا API تغییر نکرده است. فقط این ثبت تکمیلی به دفتر روزانه افزوده شد.
 
 **نتیجه نهایی ممیزی SEC009:** ۱۴ محور ممیزی تکمیل شد. در مجموع **۷ GAP مستقل SEC009** باز هستند: GAP-SEC009-01 تا GAP-SEC009-07. هیچ‌کدام بسته نشده‌اند؛ وضعیت SEC009 همچنان **OPEN — اصلاح و پذیرش شواهدی در انتظار است**.
+
+### 2027-01-01 — تکمیل اصلاح GAP-SEC009-03 و ثبت شواهد نهایی
+
+**دامنه:** جلوگیری از تکرار سؤال در Match و exact-participant Rematch؛ شامل انتقال promptهای تاریخی به Provider، کنترل شباهت پس از تولید و بازبینی تاریخچه در تراکنش persistence. هیچ تغییر محصولی در فرمول امتیازدهی، Ranking، API عمومی یا Schema/Migration این مرحله انجام نشد.
+
+- **خط مبنای ممیزی:** `db36249012caabf126da610f861972b6470aa623`.
+- **مرجع نهایی کد:** شاخه `main`، Commit `99dec65de0e6e9552da520659324bc5cfd39e012`. مقایسه GitHub از خط مبنا تا Commit نهایی، ۱۵ Commit و ۱۰ فایل تغییرکرده را در دامنه این اصلاح نشان داد. Commit نهایی `99dec65...` فقط توضیح fixture تست race را دقیق‌تر کرد؛ منطق اجرایی تست و Worker در Commit قبلی موجود بود.
+- **تغییرات تأییدشده:** `question-generation.context.ts` promptهای canonical تاریخچه Match و exact-participant Rematch را بر اساس `createdAt` مرتب و به حداکثر ۱۰۰ prompt اخیر محدود می‌کند؛ تمام Question IDها و fingerprintها بدون این محدودیت حفظ می‌شوند. promptهای تکراری deduplicate می‌شوند و context ذخیره‌شده نیز این فیلد را parse می‌کند.
+- **کنترل پس از تولید:** `question-validation.ts` از همان معیارهای موجود Quick Battle استفاده می‌کند: حداقل ۶ token متمایز، minimum-set coverage برابر یا بیشتر از ۰٫۸۲ و Jaccard برابر یا بیشتر از ۰٫۶۵. Worker خروجی تولیدشده را با promptهای exclusions مقایسه می‌کند و duplicate را با `GENERATOR_DUPLICATE_QUESTION` رد می‌کند.
+- **کنترل رقابت/تغییر هم‌زمان تاریخچه:** درون تراکنش persistence، Worker تاریخچه فعلی را دوباره از PostgreSQL می‌خواند و fingerprintها و promptهای فعلی را همراه context ذخیره‌شده بررسی می‌کند. تست Integration نشان می‌دهد اگر تاریخچه پس از ساخته‌شدن context تغییر کند، سؤال تکراری ذخیره نمی‌شود، Job در `PENDING` با `GENERATOR_DUPLICATE_QUESTION` باقی می‌ماند و Round جایگزین ساخته نمی‌شود.
+- **شواهد تست در Backend CI #1786:** Run ID `53026643637`، Job ID `164192788880`، SHA `99dec65de0e6e9552da520659324bc5cfd39e012`، نتیجه `completed / success`. تست‌های مرتبط: `question-generation.integration.spec.ts` برابر ۱۲ از ۱۲، `question-generation.context.spec.ts` برابر ۵ از ۵، `question-validation.spec.ts` برابر ۶ از ۶ و `openai-responses-question-generator.adapter.spec.ts` برابر ۳۰ از ۳۰. تست‌های Integration شامل race تغییر تاریخچه و paraphrase در exact-participant Rematch هستند. تمام مراحل اصلی Backend CI، از PostgreSQL migrations و production build تا Unit/Integration tests، ESLint و staging image build، موفق شدند.
+- **Backend CI #1784:** Run ID `53009699180`، Job ID `164136130782`، SHA `c839eb2dd7958ac5daf81f11ad5d481387d7df5c`، نتیجه `completed / success`. این اجرا fixtureهای lifecycle را با سؤال‌های متمایز و سازگار با duplicate guard تأیید کرد. #1786 اجرای بعدی روی SHA نهایی و شامل تست race است؛ #1784 به‌عنوان شواهد همان SHA نهایی معرفی نمی‌شود.
+- **Android APK / Keystore #1177:** Run ID `53024659436`، SHA `c839eb2dd7958ac5daf81f11ad5d481387d7df5c`، هر دو Job ساخت/اعتبارسنجی APK و Android Keystore با نتیجه `success`. این شواهد به SHA فوق تعلق دارد، نه به SHA `99dec65...`. از آنجا که تغییرات بعد از `c839eb2...` در دامنه Backend test/comment بوده و کد Android/Frontend تغییر نکرده، این اجرا صرفاً به‌عنوان شواهد مستقل Android ثبت می‌شود و ادعای APK روی SHA نهایی Backend CI نیست.
+- **مرز پذیرش:** کنترل deterministic شباهت واژگانی و fingerprint برای تکرارهای هم‌زبان/دارای هم‌پوشانی بالا و recheck تاریخچه در PostgreSQL تأیید شده است. دستور Provider برای جلوگیری از تکرار معنایی بین زبان‌ها تضمین deterministic نمی‌دهد؛ ارزیابی زنده چندزبانه و سنجش کیفیت خروجی همچنان در دامنه `GAP-SEC009-02` باقی می‌ماند و به‌عنوان قابلیت اثبات‌شده این GAP ادعا نمی‌شود.
+- **نتیجه:** معیارهای پیاده‌سازی و آزمون مستقل `GAP-SEC009-03` با شواهد فوق محقق شد؛ `GAP-SEC009-03` به وضعیت **CLOSED** تغییر می‌کند. این تصمیم فقط همین GAP را می‌بندد و وضعیت سایر GAPهای SEC009 یا خود SEC009 را تغییر نمی‌دهد.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1784: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53009699180`
+- Backend CI #1786: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53026643637`
+- Android APK / Keystore #1177: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53024659436`
