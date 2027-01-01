@@ -3365,3 +3365,23 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - **نمونه‌گیری و معیارها:** دامنه ۲۳ category، ۱۱۵ subcategory، ۲۰ locale و دو answer type پوشش داده می‌شود؛ تفاوت difficulty بین Match و Quick Battle حفظ می‌شود. عمداً هیچ sample size، درصد قبولی، confidence target یا threshold عددی اختراع نشده است؛ این موارد نیازمند تصویب مستند Product/QA هستند.
 - **گام بعدی:** پیاده‌سازی offline capture/validation tooling و ساختار manifest/review/report با synthetic fixtures مشخصاً برچسب‌خورده؛ سپس اجرای ارزیابی زنده فقط پس از دسترسی قانونی به Provider/model واقعی و تصویب طرح نمونه‌گیری/threshold.
 - **نتیجه:** پروتکل نسخه `0.1.0` به‌صورت Draft آماده شد. `GAP-SEC009-02` همچنان **OPEN** است؛ هیچ خروجی واقعی، human gold review، locked holdout یا ارزیابی زنده انجام نشده و هیچ معیار کیفیتی تأیید نشده است.
+
+
+### 2027-01-01 — تکمیل ابزار آفلاین ارزیابی Question Generator و ثبت شواهد CI / Android (GAP-SEC009-02)
+
+**دامنه:** مستندسازی و ثبت شواهد پیاده‌سازی offline capture/validation برای ارزیابی AI Question Generator. این مرحله هیچ Provider call، پرداخت، استخراج داده زنده، تغییر API/Schema/DB یا ادعای کیفیت محتوای تولیدشده انجام نداد.
+
+- **مرجع مخزن:** مخزن اصلی `iniya-studio/App-Nexira-`، شاخه `main`. پیش از ثبت، HEAD شاخه برابر `ae5f0c039d65ab14c76674d2e369d7f0381e359a` بود.
+- **اصلاح تستی قبلی:** Commit `ae5f0c039d65ab14c76674d2e369d7f0381e359a` فقط فایل `backend/src/modules/match/question-generator-evaluation.spec.ts` را تغییر داد. مقدار `applicationCommit` در fixture مربوط به Run Manifest از SHA ساختگی ناسازگار `c…` به همان مقدار provenance دیتاست (`a…`) تغییر کرد. اعتبارسنجی provenance در کد production تضعیف یا تغییر داده نشد.
+- **Backend CI #1814:** Run ID `53103241205`، Job ID `164440673814`، SHA `ae5f0c039d65ab14c76674d2e369d7f0381e359a`، نتیجه `completed / success`. تمام ۱۷ مرحله اصلی Job، از PostgreSQL containers، نصب و اعتبارسنجی Prisma/migrations، production build، Unit و PostgreSQL integration tests، ESLint، staging Compose/Caddy validation تا staging image build موفق شدند. تست اختصاصی `question-generator-evaluation.spec.ts` برابر **۱۸ از ۱۸** موفق بود.
+- **Android run #1178:** Run ID `53105435805`، SHA دقیقاً همان `ae5f0c039d65ab14c76674d2e369d7f0381e359a`، نتیجه `completed / success`. این Run دو Job مستقل داشت و هر دو موفق شدند:
+  - Job `164447467361` — `Verify Android Keystore encrypted session storage`: تست‌های instrumentation ذخیره‌سازی امن (۵ مورد) و دو سناریوی process restart شامل حفظ و بازیابی session موفق شدند؛ diagnostics artifact با نام `android-instrumentation-diagnostics` و اندازه ۶۴۳٬۴۱۵ بایت ذخیره شد.
+  - Job `164447467761` — `Build and verify Android debug APK`: تست‌های Frontend و Match Engine، آماده‌سازی کلید امضای پایدار، build APK، بررسی artifact و بررسی هویت امضا موفق شدند. فایل `NEXIRA-Android-debug` با اندازه ۲۸٬۷۹۵٬۵۲۹ بایت در GitHub Actions artifact ثبت شد. گواهی APK با stable CI debug keystore تطبیق داشت؛ SHA-256 certificate برابر `7D851E149F289125FE9AF8855E6FF2CDFA327190D9F0188DA81EF6A49ECDD1E4` بود.
+- **محدودیت پیکربندی Android:** در همین Job هشدار ثبت شد که Repository Variable با نام `API_BASE_URL` خالی است؛ بنابراین این APK برای UI testing قابل استفاده است، اما account/profile/matchmaking/Quick Battle مبتنی بر سرور تا زمان deploy شدن backend و تنظیم HTTPS API origin در دسترس نخواهند بود. این هشدار با موفقیت build/signing اشتباه گرفته نمی‌شود.
+- **مستندسازی پروتکل:** فایل `backend/docs/QUESTION-GENERATOR-EVALUATION.md` در Commit `4c070f4fa105f252bde41214f46f977ec1a97f7e` به‌روزرسانی شد. وضعیت واقعی پیاده‌سازی capture allowlist، dataset/provenance/locale/family-split validation، review annotation validation و coverage summary، Run Manifest/hash validation، CLI و ۱۸ تست اختصاصی ثبت شد. مرز میان structural validation و ارزیابی واقعی کیفیت محتوا صریح‌تر شد.
+- **مرز پذیرش:** CI و Android evidence فوق به SHA `ae5f0c0…` تعلق دارند؛ Commit مستندسازی `4c070f4…` پس از آن ایجاد شده و ادعای اجرای CI یا APK روی Commit مستندسازی مطرح نمی‌شود. نصب و پذیرش روی گوشی واقعی در این مرحله انجام نشده است.
+- **نتیجه GAP:** زیرساخت آفلاین capture/validation و شواهد مهندسی آن آماده است؛ اما هیچ خروجی واقعی Provider، داوری مستقل انسانی، adjudication، locked holdout، sample size مصوب یا threshold عددی مصوب وجود ندارد. بنابراین `GAP-SEC009-02` همچنان **OPEN** می‌ماند و هیچ ادعای کیفیت واقعی Generator یا release acceptance مطرح نمی‌شود.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1814: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53103241205`
+- Android APK + Keystore verification #1178: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53105435805`
