@@ -3385,3 +3385,20 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1814: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53103241205`
 - Android APK + Keystore verification #1178: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53105435805`
+
+### 2027-01-01 — تکمیل گزارش denominator-aware بازبینی انسانی و adjudication برای Question Generator (GAP-SEC009-02)
+
+**دامنه:** افزودن گزارش پوشش بازبینی انسانی با مخرج قابل ردیابی، تفکیک موارد قابل اعمال بر اساس answer type/locale، و ثبت adjudication اختلاف نظرها؛ تمام ابزارها آفلاین هستند و هیچ Provider call یا ارزیابی کیفیت واقعی انجام نشده است.
+
+- **توالی پیاده‌سازی روی main:** Commitهای `4d20ecee9dd4ff964180e0a5f2925e57db4ca965` (قرارداد adjudication و review report)، `01ec11bffe6d1297087388a1bb074f006574bfb8` (تست‌های گزارش و اختلاف نظر)، `923e450993b672d21a94aab0fe644db460d7ad20` (CLI گزارش آفلاین)، `a9a723e2d55a32f861b5a0f5ef9a09414a6e3185` (npm script) و `c1d0f4e3be621ee914e160ac1ee6eb23ea598abf` (مستندات) ثبت شدند.
+- **علت شکست CI #1821:** Run ID `53107237767` در Job تست‌ها، فایل `question-generator-evaluation.spec.ts` را به دلیل دو خطای TypeScript `TS2322` متوقف کرد. Fixtureهای adjudication در تست، `dimension` و `rating` را به‌صورت `string` عمومی استنباط کرده بودند و با نوع محدود `QuestionGeneratorAdjudication` سازگار نبودند. خطا در کامپایل تست بود؛ نه در منطق runtime گزارش یا PostgreSQL.
+- **اصلاح محدود:** Commit `50c26de9e4bdcf540cbce06c03001dfd035091c9` فقط فایل `backend/src/modules/match/question-generator-evaluation.spec.ts` را تغییر داد؛ نوع `QuestionGeneratorAdjudication` به importهای type و هر دو fixture adjudication به‌صورت صریح اضافه شد. منطق production تغییر نکرد.
+- **Backend CI #1822:** Run ID `53108250981`، Job ID `164456175977`، SHA `50c26de9e4bdcf540cbce06c03001dfd035091c9`، نتیجه `completed / success`. تمام ۲۰ مرحله اصلی Job از PostgreSQL/migrations و production build تا Unit + PostgreSQL integration tests، ESLint، Compose/Caddy validation و staging image build موفق شدند.
+- **تست اختصاصی:** `backend/src/modules/match/question-generator-evaluation.spec.ts` برابر **۲۱ از ۲۱** موفق شد؛ شامل denominator-aware coverage، تفکیک review dimensionهای MCQ و FREE_TEXT، ثبت اختلاف نظر، adjudication موفق، رد reviewerRefs نادرست، جلوگیری از annotation تکراری و اعتبارسنجی SHA-256.
+- **محدودیت گزارش:** denominator فقط تعداد caseهای قابل اعمال در dataset را نشان می‌دهد؛ گزارش quality score، threshold قبولی، release decision یا تأیید صلاحیت واقعی reviewer تولید نمی‌کند. ادعای independence/qualification همچنان نیازمند شواهد و کنترل انسانی خارج از ابزار است.
+- **CLI آفلاین:** `npm run question-generator:report -- <dataset.json> <review-annotations.json> <adjudications.json> [report.json]`. خروجی اختیاری با حالت عدم overwrite نوشته می‌شود؛ ابزار فقط فایل‌های ورودی را می‌خواند و هیچ Provider را فراخوانی نمی‌کند.
+- **نتیجه GAP:** زیرساخت denominator-aware review/report و adjudication در CI تأیید شد؛ اما dataset واقعی Provider، بازبینی مستقل انسانی واقعی، sample size/threshold مصوب و locked holdout هنوز فراهم نیست. بنابراین `GAP-SEC009-02` همچنان **OPEN** باقی می‌ماند.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1821 (failed; TypeScript fixture typing): `https://github.com/iniya-studio/App-Nexira-/actions/runs/53107237767`
+- Backend CI #1822 (success): `https://github.com/iniya-studio/App-Nexira-/actions/runs/53108250981`
