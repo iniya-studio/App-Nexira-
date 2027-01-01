@@ -424,9 +424,16 @@ function expectedSplitForEvidence(evidenceClass: QuestionGeneratorEvidenceClass)
 export function captureQuestionGeneratorPackage(
   input: QuestionGeneratorCaptureInput,
 ): QuestionGeneratorPackage {
+  const requiredLocales = validateLocales(input.requiredLocales, 'capture.requiredLocales');
   const localizedSource = record(input.question.localized, 'question.localized');
+  const actualLocales = Object.keys(localizedSource).sort();
+  const expectedLocales = [...requiredLocales].sort();
+  if (actualLocales.length !== expectedLocales.length ||
+      actualLocales.some((locale, index) => locale !== expectedLocales[index])) {
+    throw new Error('capture question localized entries must exactly match requiredLocales');
+  }
   const localized: Record<string, QuestionGeneratorLocalizedRendering> = {};
-  for (const locale of input.requiredLocales) {
+  for (const locale of requiredLocales) {
     const rendering = record(localizedSource[locale], 'question.localized.' + locale);
     localized[locale] = {
       prompt: rendering.prompt as string,
@@ -453,7 +460,7 @@ export function captureQuestionGeneratorPackage(
       contentVersion: input.question.contentVersion,
       localeRegistryVersion: input.localeRegistryVersion,
     },
-    requiredLocales: [...input.requiredLocales],
+    requiredLocales,
     question: {
       category: input.question.category,
       subcategoryId: input.subcategoryId,
@@ -472,7 +479,7 @@ export function captureQuestionGeneratorPackage(
     },
     systemSignals: input.systemSignals,
   };
-  return validatePackage(captured, input.evidenceClass, input.requiredLocales, 'captured package');
+  return validatePackage(captured, input.evidenceClass, requiredLocales, 'captured package');
 }
 
 export function validateQuestionGeneratorDataset(input: unknown): QuestionGeneratorDataset {
