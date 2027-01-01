@@ -157,6 +157,33 @@ export type QuestionGeneratorIndependentAnswerResponseArtifact = {
   }>;
 };
 
+export type QuestionGeneratorIndependentAnswerCoverageRow = {
+  locale: string;
+  answerType: 'MULTIPLE_CHOICE' | 'FREE_TEXT';
+  applicableCaseCount: number;
+  answeredCaseCount: number;
+  missingCaseCount: number;
+};
+
+export type QuestionGeneratorIndependentAnswerCoverageReport = {
+  reportVersion: 1;
+  generatedAt: string;
+  datasetId: string;
+  datasetVersion: string;
+  evidenceClass: QuestionGeneratorEvidenceClass;
+  split: QuestionGeneratorDatasetSplit;
+  datasetArtifactSha256: string;
+  blindPacketArtifactSha256: string;
+  responseArtifactSha256: string;
+  reviewerRef: string;
+  submittedAt: string;
+  expectedResponseCount: number;
+  receivedResponseCount: number;
+  missingResponseCount: number;
+  coverage: QuestionGeneratorIndependentAnswerCoverageRow[];
+  note: string;
+};
+
 export type QuestionGeneratorRunManifest = {
   manifestVersion: 1;
   runId: string;
@@ -1150,6 +1177,97 @@ export function validateQuestionGeneratorIndependentAnswerResponseArtifact(
     reviewerRef: artifact.reviewerRef,
     submittedAt: artifact.submittedAt,
     responses,
+  };
+}
+
+export function buildQuestionGeneratorIndependentAnswerCoverageReport(input: {
+  dataset: QuestionGeneratorDataset;
+  datasetArtifactSha256: string;
+  blindPacketArtifactSha256: string;
+  responseArtifactSha256: string;
+  responseArtifact: unknown;
+  generatedAt: string;
+}): QuestionGeneratorIndependentAnswerCoverageReport {
+  const dataset = validateQuestionGeneratorDataset(input.dataset);
+  for (const [field, digest] of [
+    ['datasetArtifactSha256', input.datasetArtifactSha256],
+    ['blindPacketArtifactSha256', input.blindPacketArtifactSha256],
+    ['responseArtifactSha256', input.responseArtifactSha256],
+  ] as const) {
+    if (!/^[a-f0-9]{64}$/.test(digest)) {
+      throw new Error(`independentAnswerReport.${field} must be a lowercase SHA-256 digest`);
+    }
+  }
+  if (!/^[a-f0-9]{64}$/.test(input.datasetArtifactSha256)) {
+    throw new Error('independentAnswerReport.datasetArtifactSha256 must be a lowercase SHA-256 digest');
+  }
+  if (input.datasetArtifactSha256 !== input.datasetArtifactSha256) {
+    throw new Error('independentAnswerReport dataset digest mismatch');
+  }
+  isoTimestamp(input.generatedAt, 'independentAnswerReport.generatedAt');
+  const packet = buildQuestionGeneratorBlindReviewPacket({
+    dataset,
+    datasetArtifactSha256: input.datasetArtifactSha256,
+  });
+  const response = validateQuestionGeneratorIndependentAnswerResponseArtifact(
+    input.responseArtifact,
+    packet,
+    input.blindPacketArtifactSha256,
+  );
+  const expected = new Map<string, { locale: string; answerType: 'MULTIPLE_CHOICE' | 'FREE_TEXT' }>();
+  for (const item of dataset.packages) {
+    for (const locale of item.requiredLocales) {
+      const key = JSON.stringify([item.caseId, locale]);
+      expected.set(key, { locale, answerType: item.question.answerType });
+    }
+  }
+  const answered = new Set<string>();
+  for (const item of response.responses) {
+    const key = JSON.stringify([item.caseId, item.locale]);
+    const expectedItem = expected.get(key);
+    if (!expectedItem) {
+      throw new Error('independentAnswerReport response case and locale are not required by the dataset');
+    }
+    if (expectedItem.answerType !== item.answerType) {
+      throw new Error('independentAnswerReport response answerType does not match the dataset');
+    }
+    answered.add(key);
+  }
+  const coverage: QuestionGeneratorIndependentAnswerCoverageRow[] = [];
+  for (const locale of dataset.requiredLocales) {
+    for (const answerType of ['MULTIPLE_CHOICE', 'FREE_TEXT'] as const) {
+      const applicable = [...expected.entries()].filter(([, item]) =>
+        item.locale === locale && item.answerType === answerType);
+      if (applicable.length === 0) continue;
+      const answeredCount = applicable.filter(([key]) => answered.has(key)).length;
+      coverage.push({
+        locale,
+        answerType,
+        applicableCaseCount: applicable.length,
+        answeredCaseCount: answeredCount,
+        missingCaseCount: applicable.length - answeredCount,
+      });
+    }
+  }
+  const expectedResponseCount = expected.size;
+  const receivedResponseCount = response.responses.length;
+  return {
+    reportVersion: 1,
+    generatedAt: input.generatedAt,
+    datasetId: dataset.datasetId,
+    datasetVersion: dataset.version,
+    evidenceClass: dataset.evidenceClass,
+    split: dataset.split,
+    datasetArtifactSha256: input.datasetArtifactSha256,
+    blindPacketArtifactSha256: input.blindPacketArtifactSha256,
+    responseArtifactSha256: input.responseArtifactSha256,
+    reviewerRef: response.reviewerRef,
+    submittedAt: response.submittedAt,
+    expectedResponseCount,
+    receivedResponseCount,
+    missingResponseCount: expectedResponseCount - receivedResponseCount,
+    coverage,
+    note: 'Descriptive independent-answer coverage only; answers are not compared with the answer key and no correctness, content-quality, acceptance, or release decision is inferred.',
   };
 }
 
