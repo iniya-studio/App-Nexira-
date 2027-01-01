@@ -3402,3 +3402,18 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1821 (failed; TypeScript fixture typing): `https://github.com/iniya-studio/App-Nexira-/actions/runs/53107237767`
 - Backend CI #1822 (success): `https://github.com/iniya-studio/App-Nexira-/actions/runs/53108250981`
+
+### 2027-01-01 — ثبت تکمیل Blind Review Packet و شواهد Backend CI #1829
+
+**دامنه:** اعتبارسنجی پیاده‌سازی خروجی Blind Review Packet در ابزار ارزیابی آفلاین Question Generator؛ بدون فراخوانی Provider و بدون تغییر در رفتار AI Judge یا منطق مسابقات.
+
+- **Commit مورد ارزیابی:** `79f27b8c357793cf22aacff3ad45ab621b376814` — `docs: document blinded generator review packet export`. این commit مستندات نهایی قرارداد Blind Review Packet و CLI را ثبت کرده و مجموعه تغییرات مرحله‌ای packet روی `main` را دنبال می‌کند.
+- **Backend CI #1829:** Run ID `53109802445`، Job `Backend Quality Checks` — Job ID `164460987725`، نتیجه `success`. تمام 35 مرحله گزارش‌شده موفق شدند؛ از جمله Prisma formatting/validation/generate، Migrationهای PostgreSQL، populated-database migration upgrade، NestJS production build، unit و PostgreSQL integration tests، ESLint، staging Compose، Caddy metrics restriction و staging backend image build.
+- **تست اختصاصی Generator evaluation:** فایل `src/modules/match/question-generator-evaluation.spec.ts` با نتیجه `22 passed, 22 total` اجرا شد. این مجموعه شامل قرارداد خروجی blind packet و مرز حذف answer key / expected answer / rubric / provenance است.
+- **مرز شواهد:** این CI صحت فنی ساختار و تست‌های ابزار آفلاین را روی commit مربوطه تأیید می‌کند؛ نه کیفیت محتوایی سؤال‌های Provider واقعی، نه استقلال بازبین انسانی، نه تصویب نمونه/آستانه پذیرش و نه آمادگی انتشار Generator را.
+- **گام بعدی همان مأموریت:** طراحی و پیاده‌سازی ساختار پاسخ مستقل بازبین که پاسخ استخراج‌شده توسط بازبین را پیش از آشکارشدن answer key ثبت کند و سپس به annotation/report workflow پیوند دهد؛ حفظ تاریخچه و شناسه بازبین‌ها الزامی است. پس از آن، همان چرخه بررسی کد → یک اصلاح مشخص → تست → CI → بررسی لاگ → ثبت شواهد ادامه می‌یابد.
+- **وضعیت GAP-SEC009-02:** همچنان **OPEN**. این مرحله فقط زیرساخت آفلاین blind packet را با CI تأیید می‌کند و هیچ ادعایی درباره کیفیت Generator یا ارزیابی زنده ایجاد نمی‌کند.
+
+**منابع اجرایی GitHub Actions:**
+- Backend CI #1829: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53109802445`
+- Commit: `https://github.com/iniya-studio/App-Nexira-/commit/79f27b8c357793cf22aacff3ad45ab621b376814`
