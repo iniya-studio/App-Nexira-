@@ -3417,3 +3417,19 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 **منابع اجرایی GitHub Actions:**
 - Backend CI #1829: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53109802445`
 - Commit: `https://github.com/iniya-studio/App-Nexira-/commit/79f27b8c357793cf22aacff3ad45ab621b376814`
+
+
+### 2027-01-01 — تأیید ساختار پاسخ مستقل بازبین و Backend CI #1834 (GAP-SEC009-02)
+
+**دامنه:** تأیید قرارداد اولیه ثبت پاسخ مستقل بازبین پیش از آشکارشدن Answer Key؛ بدون Provider call، تغییر AI Judge، API، Schema یا دیتابیس.
+
+- **Commit مورد ارزیابی:** `e1417e0ca51392600b60dbb21a77de47117c3d84` — افزودن پوشش پاسخ مستقل FREE_TEXT و پاک‌سازی حلقه تست؛ این commit همراه با `e3dd6207a246dae94aa618912dec1008e84c6c61` ساختار نوع و validator پاسخ مستقل و تست‌های اولیه را روی `main` ثبت کرده است.
+- **Backend CI #1834:** Run ID `53132829783`، Job `Backend Quality Checks` — Job ID `164532988347`، نتیجه `completed / success` روی SHA `e1417e0ca51392600b60dbb21a77de47117c3d84`. تمام ۱۷ مرحله اصلی Job موفق شدند؛ شامل Prisma formatting/validation/generate، migration و populated-database upgrade، NestJS production build، Unit و PostgreSQL integration tests، ESLint، staging Compose/Caddy validation و staging backend image build.
+- **تست اختصاصی:** `backend/src/modules/match/question-generator-evaluation.spec.ts` برابر **۲۴ از ۲۴** موفق شد. دو تست جدید، اعتبارسنجی پاسخ مستقل Multiple Choice و Free Text، تطبیق dataset digest، locale و گزینه مجاز، جلوگیری از پاسخ تکراری و عدم پذیرش option ID برای Free Text را پوشش می‌دهند.
+- **مرز فعلی قرارداد:** پاسخ مستقل به‌صورت artifact جداگانه و با reviewerRef و timestamp ثبت می‌شود؛ این validator هنوز reviewer identity/qualification یا independence واقعی را اثبات نمی‌کند. همچنین مقدار `blindPacketArtifactSha256` در تابع فعلی فقط از نظر قالب SHA-256 بررسی می‌شود و تطبیق آن با بایت‌های واقعی packet باید در مرحله CLI/ورودی artifact enforce شود. پاسخ‌ها می‌توانند جزئی از case/localeهای packet باشند و کامل بودن مجموعه پاسخ‌ها در این مرحله الزام نشده است.
+- **گام بعدی همان مأموریت:** ساخت CLI آفلاین برای اعتبارسنجی پاسخ مستقل در برابر dataset و blind packet واقعی، محاسبه و تطبیق SHA-256 بایت‌های packet و تولید خروجی normalized بدون overwrite؛ سپس طراحی اتصال کنترل‌شده پاسخ‌های مستقل به annotation/report workflow، بدون افشای Answer Key پیش از ثبت پاسخ.
+- **وضعیت GAP-SEC009-02:** همچنان **OPEN**. این CI فقط صحت فنی قرارداد و تست‌های آفلاین را تأیید می‌کند؛ هیچ Provider output واقعی، human gold review، reviewer qualification، locked holdout یا معیار پذیرش مصوبی را اثبات نمی‌کند.
+
+**منبع اجرایی GitHub Actions:**
+- Backend CI #1834: `https://github.com/iniya-studio/App-Nexira-/actions/runs/53132829783`
+- Commit: `https://github.com/iniya-studio/App-Nexira-/commit/e1417e0ca51392600b60dbb21a77de47117c3d84`
