@@ -25,7 +25,8 @@
     "question-generator:report": "node -r ts-node/register tools/report-question-generator-reviews.ts",
     "question-generator:blind-review": "node -r ts-node/register tools/export-question-generator-blind-review.ts",
     "question-generator:independent-response": "node -r ts-node/register tools/validate-question-generator-independent-response.ts",
-    "question-generator:independent-coverage": "node -r ts-node/register tools/report-question-generator-independent-coverage.ts"
+    "question-generator:independent-coverage": "node -r ts-node/register tools/report-question-generator-independent-coverage.ts",
+    "question-generator:evaluation-bundle": "node -r ts-node/register tools/report-question-generator-evaluation-bundle.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
