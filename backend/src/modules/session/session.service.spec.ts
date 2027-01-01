@@ -41,7 +41,7 @@ describe('SessionService account controls', () => {
 
   it('lists only the authenticated user sessions and marks the current one', async () => {
     const createdAt = new Date('2026-11-01T00:00:00.000Z');
-    const expiresAt = new Date('2027-01-01T00:00:00.000Z');
+    const expiresAt = new Date(Date.now() + 60_000);
     prisma.userSession.findMany.mockResolvedValue([
       { id: 'current-session', createdAt, expiresAt, revokedAt: null },
     ]);
