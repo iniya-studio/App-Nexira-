@@ -1,6 +1,8 @@
-import {
+import type {
   QuestionGeneratorDataset,
   QuestionGeneratorReviewAnnotation,
+} from './question-generator-evaluation';
+import {
   sha256Hex,
   summarizeQuestionGeneratorReviews,
   validateQuestionGeneratorDataset,
@@ -104,9 +106,11 @@ describe('Question Generator evaluation dataset contract', () => {
 
   it('rejects missing localized renderings for a required locale', () => {
     const input = dataset();
-    delete (input.packages[0].question.localized as Record<string, unknown>).fa;
+    input.packages[0].question.localized = {
+      en: input.packages[0].question.localized.en,
+    };
     expect(() => validateQuestionGeneratorDataset(input)).toThrow(
-      'must contain exactly every required locale',
+      'must contain exactly every package-required locale',
     );
   });
 
