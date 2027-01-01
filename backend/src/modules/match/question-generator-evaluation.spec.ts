@@ -1,3 +1,7 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type {
   QuestionGeneratorAdjudication,
   QuestionGeneratorDataset,
@@ -258,6 +262,66 @@ describe('Question Generator evaluation dataset contract', () => {
         selectedOptionId: 'A',
       }],
     }, packet, 'e'.repeat(64))).toThrow('selectedOptionId must be null for FREE_TEXT');
+  });
+
+  it('runs the independent-answer coverage CLI against exact artifact bytes and never overwrites output', () => {
+    const input = dataset();
+    const directory = mkdtempSync(join(tmpdir(), 'nexira-independent-coverage-'));
+    try {
+      const datasetPath = join(directory, 'dataset.json');
+      const packetPath = join(directory, 'blind-packet.json');
+      const responsePath = join(directory, 'response.json');
+      const outputPath = join(directory, 'coverage-report.json');
+      const datasetBytes = Buffer.from(JSON.stringify(input, null, 2) + '\\n');
+      writeFileSync(datasetPath, datasetBytes);
+      const datasetDigest = sha256Hex(datasetBytes);
+      const packet = buildQuestionGeneratorBlindReviewPacket({
+        dataset: input,
+        datasetArtifactSha256: datasetDigest,
+      });
+      const packetBytes = Buffer.from(JSON.stringify(packet, null, 2) + '\\n');
+      writeFileSync(packetPath, packetBytes);
+      const response = {
+        responseVersion: 1,
+        datasetArtifactSha256: datasetDigest,
+        blindPacketArtifactSha256: sha256Hex(packetBytes),
+        reviewerRef: 'reviewer-cli-smoke',
+        submittedAt: '2027-01-01T12:00:00.000Z',
+        responses: [{
+          caseId: 'case-001',
+          locale: 'en',
+          answerType: 'MULTIPLE_CHOICE',
+          selectedOptionId: 'B',
+          freeTextAnswer: null,
+          rationale: 'Independent rationale.',
+          evidenceReference: null,
+        }],
+      };
+      writeFileSync(responsePath, JSON.stringify(response, null, 2) + '\\n');
+      const cliPath = resolve(__dirname, '../../../tools/report-question-generator-independent-coverage.ts');
+      const args = ['-r', 'ts-node/register', cliPath, datasetPath, packetPath, responsePath, outputPath];
+      const first = spawnSync(process.execPath, args, { encoding: 'utf8' });
+      expect(first.status).toBe(0);
+      const reportText = readFileSync(outputPath, 'utf8');
+      const report = JSON.parse(reportText) as {
+        expectedResponseCount: number;
+        receivedResponseCount: number;
+        missingResponseCount: number;
+        responseArtifactSha256: string;
+      };
+      expect(report).toMatchObject({
+        expectedResponseCount: 2,
+        receivedResponseCount: 1,
+        missingResponseCount: 1,
+        responseArtifactSha256: sha256Hex(readFileSync(responsePath)),
+      });
+      expect(reportText).not.toContain('Independent rationale.');
+      const second = spawnSync(process.execPath, args, { encoding: 'utf8' });
+      expect(second.status).not.toBe(0);
+      expect(readFileSync(outputPath, 'utf8')).toBe(reportText);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it('reports independent-answer coverage without exposing answers or inferring correctness', () => {
