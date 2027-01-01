@@ -212,14 +212,40 @@ A release decision requires:
 
 Critical factual errors, wrong answer keys, multiple defensible answers, changed answer identity across locales, or material cross-locale meaning drift must be individually investigated. Do not hide them behind aggregate pass rates. Any remediation changes the candidate configuration and must be evaluated on development data before a fresh holdout is used.
 
-## 10. Current implementation sequence
+## 10. Current implementation status
 
-The work is intentionally split so that useful engineering can proceed without external paid access:
+The offline capture and validation foundation is implemented in the backend. It prepares trustworthy evaluation artifacts without requiring a live Provider call. It does not score factual or linguistic content and does not establish Generator quality.
 
-1. **Protocol and data contract:** define case/manifest fields, evidence classes, review labels, integrity rules, and report shape. This document establishes the initial protocol draft.
-2. **Offline capture/validation tooling:** validate package shape, provenance completeness, locale coverage, stable option IDs, dataset versioning, hashes, and family-level split integrity. Tool tests may use synthetic fixtures, clearly labelled as fixtures.
-3. **Review and reporting workflow:** store independent reviewer annotations and adjudication history; produce denominator-aware reports without inventing quality results.
-4. **Live evaluation:** only after lawful Provider access and exact intended model configuration are available; capture real outputs, complete independent reviews, and execute approved sampling/holdout plan.
-5. **Release gate:** Product/QA approves thresholds and interprets results; only then can this GAP be considered for closure.
+### 10.1 Implemented capture and dataset contract
 
-**Current state:** protocol draft prepared; no real Generator sample, human gold review, live Provider run, approved sample size, or approved numerical threshold exists. `GAP-SEC009-02` remains **OPEN**.
+Implementation: `backend/src/modules/match/question-generator-evaluation.ts`.
+
+- `captureQuestionGeneratorPackage` builds an allowlisted evaluation package from the supported Question fields and provenance inputs. It does not copy arbitrary source objects or unrelated account/session fields.
+- Capture requires the localized rendering keys to match the requested locale set exactly. Package validation checks locale IDs against the enabled locale registry and validates canonical/localized content and answer-format structure.
+- Package provenance records the application commit, generator version, Provider/model identifiers, generation-policy version, schema version, content version, locale-registry version, and source environment.
+- Optional content fingerprints are checked against the normalized question fingerprint contract.
+- Dataset validation enforces the evidence-class/split pairing, non-empty package set, unique case IDs, exact locale coverage, and consistent generation provenance across all packages.
+- Family-level split isolation prevents one `questionFamilyId` from appearing in more than one dataset split. Synthetic/fixture evidence remains restricted to the development split.
+
+### 10.2 Implemented review and reproducibility contracts
+
+- Review annotations are validated against known dataset cases and the defined review dimensions/ratings. They carry pseudonymous reviewer references, role/qualification context, independence information, timestamps, rationale, and locale-review requirements.
+- Review summaries report package, annotated/unannotated case, annotation, and per-dimension rating counts. These are coverage summaries, not acceptance scores or release thresholds.
+- Run-manifest validation checks exact dataset identity, evidence class and split, application/generator/Provider/model/policy/schema/locale provenance, exact dataset artifact SHA-256, locale and source-batch coverage, review protocol and completion summary, sample-selection metadata, acceptance-criteria version, and output artifact names/digests.
+
+### 10.3 Offline CLI and tests
+
+- CLI: `backend/tools/validate-question-generator-dataset.ts`.
+- Package script: `npm run question-generator:validate -- <dataset.json>`.
+- The CLI reads a local JSON dataset, validates its structure/provenance and enabled-locale coverage, then reports the artifact SHA-256. Its output explicitly states that it makes no content-quality or human-review claim.
+- Dedicated contract tests: `backend/src/modules/match/question-generator-evaluation.spec.ts` — 18 tests. Backend CI #1814 executed this suite successfully (18 passed, 18 total).
+
+### 10.4 Remaining work and evidence boundary
+
+1. Build the operational review/adjudication and denominator-aware report workflow around real captured packages; preserve original outputs and reviewer history.
+2. Obtain lawful access to the exact intended Provider/model configuration before collecting real generated samples.
+3. Obtain Product/QA approval for sampling rationale, sample size, and numeric acceptance criteria; none is set by this protocol.
+4. Capture real development samples, independently review factual correctness and every required locale, then create a locked family-disjoint holdout after the candidate configuration is frozen.
+5. Evaluate operational reliability, latency and cost only from actual Provider responses and approved deployment evidence.
+
+**Current state:** offline capture, dataset validation, review annotation validation/coverage summaries, manifest validation, CLI, and dedicated tests are implemented. No real Provider output, independent human gold review, adjudicated locked holdout, approved sample size, or approved numerical threshold is available. `GAP-SEC009-02` remains **OPEN**; offline tooling and green CI are not evidence of Generator content quality or release acceptance.
