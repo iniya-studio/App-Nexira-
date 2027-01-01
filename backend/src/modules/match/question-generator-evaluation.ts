@@ -743,6 +743,236 @@ export function validateQuestionGeneratorRunManifest(
   return manifest as unknown as QuestionGeneratorRunManifest;
 }
 
+
+export type QuestionGeneratorAdjudication = {
+  caseId: string;
+  dimension: QuestionGeneratorReviewDimension;
+  locale: string | null;
+  reviewerRefs: string[];
+  adjudicatorRef: string;
+  rating: Exclude<QuestionGeneratorReviewRating, 'NOT_APPLICABLE'>;
+  decidedAt: string;
+  independentOfGenerator: true;
+  rationale: string;
+  evidenceReference: string | null;
+};
+
+export type QuestionGeneratorReviewReportRow = {
+  dimension: QuestionGeneratorReviewDimension;
+  locale: string | null;
+  applicableCaseCount: number;
+  reviewedCaseCount: number;
+  unreviewedCaseCount: number;
+  annotationCount: number;
+  distinctReviewerCount: number;
+  ratings: Record<QuestionGeneratorReviewRating, { annotationCount: number; caseCount: number }>;
+  disagreementCaseCount: number;
+  adjudicatedDisagreementCaseCount: number;
+  unresolvedDisagreementCaseCount: number;
+};
+
+export type QuestionGeneratorReviewReport = {
+  reportVersion: 1;
+  generatedAt: string;
+  datasetId: string;
+  datasetVersion: string;
+  evidenceClass: QuestionGeneratorEvidenceClass;
+  split: QuestionGeneratorDatasetSplit;
+  datasetArtifactSha256: string;
+  packageCount: number;
+  annotationCount: number;
+  adjudicationCount: number;
+  coverage: QuestionGeneratorReviewReportRow[];
+  note: string;
+};
+
+function reviewScopeKey(caseId: string, dimension: string, locale: string | null): string {
+  return JSON.stringify([caseId, dimension, locale]);
+}
+
+export function validateQuestionGeneratorAdjudication(
+  input: unknown,
+  datasetInput: QuestionGeneratorDataset,
+  annotationsInput: QuestionGeneratorReviewAnnotation[],
+): QuestionGeneratorAdjudication {
+  const adjudication = record(input, 'Adjudication');
+  exactKeys(adjudication, [
+    'caseId', 'dimension', 'locale', 'reviewerRefs', 'adjudicatorRef',
+    'rating', 'decidedAt', 'independentOfGenerator', 'rationale', 'evidenceReference',
+  ], 'Adjudication');
+  const dataset = validateQuestionGeneratorDataset(datasetInput);
+  requiredString(adjudication.caseId, 'adjudication.caseId', 128);
+  const questionPackage = dataset.packages.find((item) => item.caseId === adjudication.caseId);
+  if (!questionPackage) throw new Error('adjudication.caseId does not exist in the dataset');
+  if (!REVIEW_DIMENSIONS.includes(adjudication.dimension as QuestionGeneratorReviewDimension)) {
+    throw new Error('adjudication.dimension is unsupported');
+  }
+  const dimension = adjudication.dimension as QuestionGeneratorReviewDimension;
+  if (LOCALE_REVIEW_DIMENSIONS.has(dimension)) {
+    if (typeof adjudication.locale !== 'string' || !questionPackage.requiredLocales.includes(adjudication.locale)) {
+      throw new Error('locale adjudication must target a locale required by the question package');
+    }
+  } else if (adjudication.locale !== null) {
+    throw new Error('non-locale adjudications must use locale: null');
+  }
+  if (!Array.isArray(adjudication.reviewerRefs) || adjudication.reviewerRefs.length < 2) {
+    throw new Error('adjudication.reviewerRefs must contain at least two reviewers');
+  }
+  const reviewerRefs = adjudication.reviewerRefs as unknown[];
+  const normalizedRefs: string[] = [];
+  for (const [index, value] of reviewerRefs.entries()) {
+    requiredString(value, `adjudication.reviewerRefs[${index}]`, 128);
+    if (normalizedRefs.includes(value)) throw new Error('adjudication.reviewerRefs must be unique');
+    normalizedRefs.push(value);
+  }
+  requiredString(adjudication.adjudicatorRef, 'adjudication.adjudicatorRef', 128);
+  if (normalizedRefs.includes(String(adjudication.adjudicatorRef))) {
+    throw new Error('adjudicator must be independent of the reviewers whose disagreement is resolved');
+  }
+  if (!REVIEW_RATINGS.includes(adjudication.rating as QuestionGeneratorReviewRating) ||
+      adjudication.rating === 'NOT_APPLICABLE') {
+    throw new Error('adjudication.rating must be a substantive review rating');
+  }
+  if (adjudication.independentOfGenerator !== true) {
+    throw new Error('adjudication must be independent of the generator and its verifier');
+  }
+  isoTimestamp(adjudication.decidedAt, 'adjudication.decidedAt');
+  requiredString(adjudication.rationale, 'adjudication.rationale', 4000);
+  if (adjudication.evidenceReference !== null) {
+    requiredString(adjudication.evidenceReference, 'adjudication.evidenceReference', 512);
+  }
+
+  const knownCaseIds = new Set(dataset.packages.map((item) => item.caseId));
+  const scopedAnnotations = annotationsInput.map((item) =>
+    validateQuestionGeneratorReview(item, knownCaseIds))
+    .filter((item) => item.caseId === adjudication.caseId &&
+      item.dimension === dimension && item.locale === adjudication.locale);
+  const conflictingRatings = new Set(scopedAnnotations.map((item) => item.rating));
+  const expectedReviewers = [...new Set(scopedAnnotations.map((item) => item.reviewerRef))].sort();
+  const actualReviewers = [...normalizedRefs].sort();
+  if (conflictingRatings.size < 2 || expectedReviewers.length < 2) {
+    throw new Error('adjudication requires at least two independent reviewers with conflicting ratings');
+  }
+  if (actualReviewers.length !== expectedReviewers.length ||
+      actualReviewers.some((reviewer, index) => reviewer !== expectedReviewers[index])) {
+    throw new Error('adjudication.reviewerRefs must exactly match the reviewers in the disagreement');
+  }
+  return adjudication as unknown as QuestionGeneratorAdjudication;
+}
+
+export function buildQuestionGeneratorReviewReport(input: {
+  dataset: QuestionGeneratorDataset;
+  datasetArtifactSha256: string;
+  annotations: QuestionGeneratorReviewAnnotation[];
+  adjudications: QuestionGeneratorAdjudication[];
+  generatedAt: string;
+}): QuestionGeneratorReviewReport {
+  const dataset = validateQuestionGeneratorDataset(input.dataset);
+  if (!/^[a-f0-9]{64}$/.test(input.datasetArtifactSha256)) {
+    throw new Error('report.datasetArtifactSha256 must be a lowercase SHA-256 digest');
+  }
+  isoTimestamp(input.generatedAt, 'report.generatedAt');
+  const knownCaseIds = new Set(dataset.packages.map((item) => item.caseId));
+  const annotations = input.annotations.map((item) =>
+    validateQuestionGeneratorReview(item, knownCaseIds));
+  const annotationKeys = new Set<string>();
+  for (const annotation of annotations) {
+    const questionPackage = dataset.packages.find((item) => item.caseId === annotation.caseId)!;
+    if (annotation.locale !== null && !questionPackage.requiredLocales.includes(annotation.locale)) {
+      throw new Error('review.locale is not required by its question package');
+    }
+    const identity = JSON.stringify([
+      annotation.caseId, annotation.reviewerRef, annotation.dimension, annotation.locale,
+    ]);
+    if (annotationKeys.has(identity)) {
+      throw new Error('duplicate review annotation for the same case, reviewer, dimension, and locale');
+    }
+    annotationKeys.add(identity);
+  }
+
+  const adjudications = input.adjudications.map((item) =>
+    validateQuestionGeneratorAdjudication(item, dataset, annotations));
+  const adjudicationKeys = new Set<string>();
+  for (const adjudication of adjudications) {
+    const key = reviewScopeKey(adjudication.caseId, adjudication.dimension, adjudication.locale);
+    if (adjudicationKeys.has(key)) throw new Error('duplicate adjudication for the same case, dimension, and locale');
+    adjudicationKeys.add(key);
+  }
+
+  const coverage: QuestionGeneratorReviewReportRow[] = [];
+  for (const dimension of REVIEW_DIMENSIONS) {
+    const localeRows: Array<string | null> = LOCALE_REVIEW_DIMENSIONS.has(dimension)
+      ? dataset.requiredLocales
+      : [null];
+    for (const locale of localeRows) {
+      const applicablePackages = dataset.packages.filter((item) => {
+        if (dimension === 'multiple_choice_distractors' && item.question.answerType !== 'MULTIPLE_CHOICE') return false;
+        if (dimension === 'free_text_rubric' && item.question.answerType !== 'FREE_TEXT') return false;
+        if (locale !== null && !item.requiredLocales.includes(locale)) return false;
+        return true;
+      });
+      const applicableIds = new Set(applicablePackages.map((item) => item.caseId));
+      const scoped = annotations.filter((item) =>
+        item.dimension === dimension && item.locale === locale && applicableIds.has(item.caseId));
+      const reviewedIds = new Set(scoped.map((item) => item.caseId));
+      const caseRatings = new Map<string, Set<QuestionGeneratorReviewRating>>();
+      const ratingCases = new Map<QuestionGeneratorReviewRating, Set<string>>();
+      const ratings = {
+        PASS: { annotationCount: 0, caseCount: 0 },
+        MINOR_ISSUE: { annotationCount: 0, caseCount: 0 },
+        MAJOR_ISSUE: { annotationCount: 0, caseCount: 0 },
+        CRITICAL_FAILURE: { annotationCount: 0, caseCount: 0 },
+        NOT_APPLICABLE: { annotationCount: 0, caseCount: 0 },
+      };
+      const reviewers = new Set<string>();
+      for (const annotation of scoped) {
+        reviewers.add(annotation.reviewerRef);
+        ratings[annotation.rating].annotationCount += 1;
+        const ratedCases = ratingCases.get(annotation.rating) ?? new Set<string>();
+        ratedCases.add(annotation.caseId);
+        ratingCases.set(annotation.rating, ratedCases);
+        const caseRatingSet = caseRatings.get(annotation.caseId) ?? new Set<QuestionGeneratorReviewRating>();
+        caseRatingSet.add(annotation.rating);
+        caseRatings.set(annotation.caseId, caseRatingSet);
+      }
+      for (const rating of REVIEW_RATINGS) ratings[rating].caseCount = ratingCases.get(rating)?.size ?? 0;
+      const disagreements = [...caseRatings.entries()]
+        .filter(([, caseRatingSet]) => caseRatingSet.size > 1)
+        .map(([caseId]) => caseId);
+      const adjudicatedDisagreements = disagreements.filter((caseId) =>
+        adjudicationKeys.has(reviewScopeKey(caseId, dimension, locale)));
+      coverage.push({
+        dimension,
+        locale,
+        applicableCaseCount: applicablePackages.length,
+        reviewedCaseCount: reviewedIds.size,
+        unreviewedCaseCount: applicablePackages.length - reviewedIds.size,
+        annotationCount: scoped.length,
+        distinctReviewerCount: reviewers.size,
+        ratings,
+        disagreementCaseCount: disagreements.length,
+        adjudicatedDisagreementCaseCount: adjudicatedDisagreements.length,
+        unresolvedDisagreementCaseCount: disagreements.length - adjudicatedDisagreements.length,
+      });
+    }
+  }
+
+  return {
+    reportVersion: 1,
+    generatedAt: input.generatedAt,
+    datasetId: dataset.datasetId,
+    datasetVersion: dataset.version,
+    evidenceClass: dataset.evidenceClass,
+    split: dataset.split,
+    datasetArtifactSha256: input.datasetArtifactSha256,
+    packageCount: dataset.packages.length,
+    annotationCount: annotations.length,
+    adjudicationCount: adjudications.length,
+    coverage,
+    note: 'Descriptive review coverage and disagreement accounting only; no content-quality score, acceptance threshold, or release decision is inferred.',
+  };
+}
+
 export function getQuestionGeneratorLocaleRegistrySnapshot(): string[] {
   return [...ENABLED_LOCALES];
 }
