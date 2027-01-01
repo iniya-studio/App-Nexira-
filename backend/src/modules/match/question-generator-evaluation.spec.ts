@@ -6,6 +6,7 @@ import type {
 import type { GeneratedQuestion } from './question.types';
 import {
   buildQuestionGeneratorBlindReviewPacket,
+  validateQuestionGeneratorIndependentAnswerResponseArtifact,
   buildQuestionGeneratorReviewReport,
   captureQuestionGeneratorPackage,
   sha256Hex,
@@ -148,6 +149,63 @@ describe('Question Generator evaluation dataset contract', () => {
       dataset: input,
       datasetArtifactSha256: 'invalid',
     })).toThrow('lowercase SHA-256 digest');
+  });
+
+  it('validates independent answers against the blind packet before answer-key reveal', () => {
+    const packet = buildQuestionGeneratorBlindReviewPacket({
+      dataset: dataset(),
+      datasetArtifactSha256: 'a'.repeat(64),
+    });
+    const response = {
+      responseVersion: 1,
+      datasetArtifactSha256: 'a'.repeat(64),
+      blindPacketArtifactSha256: 'b'.repeat(64),
+      reviewerRef: 'reviewer-independent-001',
+      submittedAt: '2027-01-01T12:00:00.000Z',
+      responses: [
+        {
+          caseId: 'case-001',
+          locale: 'en',
+          answerType: 'MULTIPLE_CHOICE',
+          selectedOptionId: 'B',
+          freeTextAnswer: null,
+          rationale: 'The prompt describes the planet commonly called the Red Planet.',
+          evidenceReference: 'review-note-001',
+        },
+        {
+          caseId: 'case-001',
+          locale: 'fa',
+          answerType: 'MULTIPLE_CHOICE',
+          selectedOptionId: 'B',
+          freeTextAnswer: null,
+          rationale: 'متن فارسی نیز به سیاره سرخ اشاره دارد.',
+          evidenceReference: null,
+        },
+      ],
+    };
+    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet)).toEqual(response);
+    expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
+      ...response,
+      datasetArtifactSha256: 'c'.repeat(64),
+    }, packet)).toThrow('must match the blind packet dataset digest');
+    expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
+      ...response,
+      responses: [...response.responses, response.responses[0]],
+    }, packet)).toThrow('must not duplicate a case and locale');
+    expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
+      ...response,
+      responses: [{
+        ...response.responses[0],
+        selectedOptionId: 'Z',
+      }],
+    }, packet)).toThrow('must identify an option shown in the blind packet');
+    expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
+      ...response,
+      responses: [{
+        ...response.responses[0],
+        locale: 'ar',
+      }],
+    }, packet)).toThrow('locale is not included in the blind packet case');
   });
 
   it('captures only the allowlisted question fields and validates their provenance', () => {
