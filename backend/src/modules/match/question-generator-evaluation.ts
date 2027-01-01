@@ -1201,9 +1201,6 @@ export function buildQuestionGeneratorIndependentAnswerCoverageReport(input: {
   if (!/^[a-f0-9]{64}$/.test(input.datasetArtifactSha256)) {
     throw new Error('independentAnswerReport.datasetArtifactSha256 must be a lowercase SHA-256 digest');
   }
-  if (input.datasetArtifactSha256 !== input.datasetArtifactSha256) {
-    throw new Error('independentAnswerReport dataset digest mismatch');
-  }
   isoTimestamp(input.generatedAt, 'independentAnswerReport.generatedAt');
   const packet = buildQuestionGeneratorBlindReviewPacket({
     dataset,
