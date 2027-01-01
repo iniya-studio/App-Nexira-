@@ -242,15 +242,21 @@ Implementation: `backend/src/modules/match/question-generator-evaluation.ts`.
 - Package script: `npm run question-generator:validate -- <dataset.json>`.
 - Dataset validator: `npm run question-generator:validate -- <dataset.json>`. It validates structure/provenance and enabled-locale coverage, then reports the artifact SHA-256.
 - Review report: `npm run question-generator:report -- <dataset.json> <review-annotations.json> <adjudications.json> [report.json]`. It validates annotations/adjudications and emits the denominator-aware JSON report. The optional output file is created exclusively (an existing file is not overwritten).
-- Both commands are offline. The report CLI reads the exact dataset bytes for its SHA-256 identity and makes no Provider request. Its report explicitly states that it makes no content-quality score, acceptance-threshold, or release-decision claim.
-- Dedicated contract tests: `backend/src/modules/match/question-generator-evaluation.spec.ts` — 18 tests. Backend CI #1814 executed this suite successfully (18 passed, 18 total).
+- Blind review packet: `npm run question-generator:blind-review -- <dataset.json> [blind-review-packet.json]`. It validates the dataset and exports canonical/localized prompts and unmarked multiple-choice options, but deliberately omits `answerKey`, localized `expectedAnswer`, all grading rubrics, Provider/model/generator provenance, system-verifier signals, question-family IDs, and source-batch IDs. The optional output file is created exclusively.
+- The blind packet includes the correct multiple-choice option among the ordinary choices because the reviewer must independently determine the answer; it does not identify which option is keyed as correct. For FREE_TEXT it omits the expected answer entirely. Rubric-quality review must be a separate later stage after the blind independent-answer assessment, otherwise the rubric itself can leak the expected answer.
+- All three commands are offline. The report and blind-packet CLIs read the exact dataset bytes for SHA-256 identity and make no Provider request. The report makes no content-quality score, acceptance-threshold, or release-decision claim.
+- Dedicated contract tests before blind-packet work: `backend/src/modules/match/question-generator-evaluation.spec.ts` — 21 tests, verified by Backend CI #1822. The new blind-packet contract test is added separately and awaits its own CI verification.
 
-### 10.4 Remaining work and evidence boundary
+### 10.4 Blind review packet boundary
 
-1. Build the operational review/adjudication and denominator-aware report workflow around real captured packages; preserve original outputs and reviewer history.
+`buildQuestionGeneratorBlindReviewPacket` is an allowlisted projection, not a redaction pass over the original package. It copies only case reference, taxonomy/difficulty, answer type, time limit, canonical prompt/options, and required localized prompt/options. Hidden answer material and generation provenance are never serialized into the packet. The dataset artifact SHA-256 is retained for traceability. The packet does not itself collect reviewer answers or prove reviewer independence; those remain separate controlled review records.
+
+### 10.5 Remaining work and evidence boundary
+
+1. Define and implement a structured reviewer-response artifact that captures independently derived answers before any answer key is revealed, then link those responses to the existing annotation/report workflow; preserve original outputs and reviewer history.
 2. Obtain lawful access to the exact intended Provider/model configuration before collecting real generated samples.
 3. Obtain Product/QA approval for sampling rationale, sample size, and numeric acceptance criteria; none is set by this protocol.
 4. Capture real development samples, independently review factual correctness and every required locale, then create a locked family-disjoint holdout after the candidate configuration is frozen.
 5. Evaluate operational reliability, latency and cost only from actual Provider responses and approved deployment evidence.
 
-**Current state:** offline capture, dataset validation, review annotation validation/coverage summaries, manifest validation, CLI, and dedicated tests are implemented. No real Provider output, independent human gold review, adjudicated locked holdout, approved sample size, or approved numerical threshold is available. `GAP-SEC009-02` remains **OPEN**; offline tooling and green CI are not evidence of Generator content quality or release acceptance.
+**Current state:** offline capture, dataset validation, review annotation validation/coverage summaries, manifest validation, denominator-aware report CLI, blind-review packet export, and contract tests are implemented. No real Provider output, independent human gold review, adjudicated locked holdout, approved sample size, or approved numerical threshold is available. `GAP-SEC009-02` remains **OPEN**; offline tooling and green CI are not evidence of Generator content quality or release acceptance.
