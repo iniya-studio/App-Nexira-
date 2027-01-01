@@ -3453,3 +3453,16 @@ Setup، cleanup و توقف کانتینرها نیز موفق بودند.
 - Backend CI #1841: https://github.com/iniya-studio/App-Nexira-/actions/runs/53134242311
 - Android APK + Keystore #1179: https://github.com/iniya-studio/App-Nexira-/actions/runs/53134745217
 - Commit: https://github.com/iniya-studio/App-Nexira-/commit/929f95d55a3561e6b24ff4a0713e35b2784649f5
+
+
+### 2027-01-01 — تأیید گزارش پوشش پاسخ مستقل و Backend CI #1845 (GAP-SEC009-02)
+
+- **Commitهای این مرحله روی main:** `285ff6ae1226995a838e746b8a3c64671119494f` افزودن `buildQuestionGeneratorIndependentAnswerCoverageReport` و انواع گزارش؛ `ff49eb2757c4545409d1cd0e5ec598797822d1ad` حذف self-check زائد digest؛ `385253282f1cf17cedcfd9a2b492f6629e95e2c6` افزودن تست پوشش و عدم استنتاج صحت پاسخ.
+- **Backend CI #1845:** Run ID `53135685815`، Job ID `164541893255`، نتیجه `completed / success` روی SHA دقیق `385253282f1cf17cedcfd9a2b492f6629e95e2c6`. تمام مراحل اصلی workflow و cleanup موفق شدند: dependency install، Prisma format/validate/generate، migrations و populated-database upgrade، NestJS production build، Unit و PostgreSQL integration tests، ESLint، staging Compose/Caddy checks و staging backend image build.
+- **تست اختصاصی Generator evaluation:** `backend/src/modules/match/question-generator-evaluation.spec.ts` برابر **۲۵ از ۲۵** موفق شد. تست جدید تأیید می‌کند گزارش پوشش، تعداد مورد انتظار/دریافت‌شده/مفقود را برای locale و answer type تفکیک می‌کند، متن و گزینه پاسخ را افشا نمی‌کند و correctness را استنتاج نمی‌کند؛ mismatch در blind packet digest نیز رد می‌شود.
+- **مرز عملکرد گزارش فعلی:** این تابع فقط گزارش محاسباتی پوشش را می‌سازد؛ هنوز CLI خواندن artifactهای واقعی و محاسبه SHA-256 بایت‌های دقیق dataset/packet/response و نوشتن گزارش خروجی اضافه نشده است. گزارش پوشش، reviewer identity/qualification/independence یا صحت پاسخ را اثبات نمی‌کند.
+- **گام بعدی:** ساخت CLI آفلاین گزارش پوشش با hash کردن بایت‌های واقعی هر سه artifact، بازسازی و تطبیق blind packet، اعتبارسنجی پاسخ با digest دقیق packet، و خروجی امن بدون overwrite؛ سپس تست اجرای CLI و ثبت شواهد CI.
+- **وضعیت GAP:** `GAP-SEC009-02` همچنان **OPEN** است. هیچ آستانه پذیرش، کیفیت محتوایی Generator، human gold review یا استقلال بازبین از این CI نتیجه‌گیری نمی‌شود.
+
+**منبع اجرایی:** https://github.com/iniya-studio/App-Nexira-/actions/runs/53135685815  
+**Commit تأییدشده:** https://github.com/iniya-studio/App-Nexira-/commit/385253282f1cf17cedcfd9a2b492f6629e95e2c6
