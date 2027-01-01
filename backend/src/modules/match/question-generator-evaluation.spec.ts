@@ -249,14 +249,14 @@ describe('Question Generator evaluation dataset contract', () => {
         evidenceReference: null,
       }],
     };
-    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet, 'b'.repeat(64))).toEqual(response);
+    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet, 'e'.repeat(64))).toEqual(response);
     expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
       ...response,
       responses: [{
         ...response.responses[0],
         selectedOptionId: 'A',
       }],
-    }, packet, 'b'.repeat(64))).toThrow('selectedOptionId must be null for FREE_TEXT');
+    }, packet, 'e'.repeat(64))).toThrow('selectedOptionId must be null for FREE_TEXT');
   });
 
   it('captures only the allowlisted question fields and validates their provenance', () => {
