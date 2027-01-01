@@ -104,7 +104,7 @@ describe('Question Generator evaluation dataset contract', () => {
 
   it('rejects missing localized renderings for a required locale', () => {
     const input = dataset();
-    delete input.packages[0].question.localized.fa;
+    delete (input.packages[0].question.localized as Record<string, unknown>).fa;
     expect(() => validateQuestionGeneratorDataset(input)).toThrow(
       'must contain exactly every required locale',
     );
@@ -123,6 +123,45 @@ describe('Question Generator evaluation dataset contract', () => {
     input.packages[0].question.answerKey = 'Mars';
     expect(() => validateQuestionGeneratorDataset(input)).toThrow(
       'must identify exactly one canonical option ID',
+    );
+  });
+
+  it('allows each package to carry its own required locale subset while the dataset declares their union', () => {
+    const input = dataset();
+    input.requiredLocales = ['en', 'fa', 'ar'];
+    const arabicPackage = JSON.parse(JSON.stringify(basePackage));
+    arabicPackage.caseId = 'case-002';
+    arabicPackage.questionFamilyId = 'family-arabic-002';
+    arabicPackage.requiredLocales = ['ar'];
+    arabicPackage.question.canonicalLanguage = 'ar';
+    arabicPackage.question.localized = {
+      ar: {
+        prompt: 'أي كوكب يُعرف بالكوكب الأحمر؟',
+        expectedAnswer: 'المريخ',
+        options: { A: 'الزهرة', B: 'المريخ' },
+        gradingRubric: {
+          requiredConcepts: ['المريخ'],
+          acceptEquivalentWording: true,
+          notes: 'تُقبل الصياغة العلمية المكافئة.',
+        },
+      },
+    };
+    input.packages.push(arabicPackage);
+    const result = validateQuestionGeneratorDataset(input);
+    expect(result.requiredLocales).toEqual(['en', 'fa', 'ar']);
+    expect(result.packages[0].requiredLocales).toEqual(['en', 'fa']);
+    expect(result.packages[1].requiredLocales).toEqual(['ar']);
+  });
+
+  it('rejects packages from different generator/model configurations in one dataset', () => {
+    const input = dataset();
+    const secondPackage = JSON.parse(JSON.stringify(basePackage));
+    secondPackage.caseId = 'case-002';
+    secondPackage.questionFamilyId = 'family-second-002';
+    secondPackage.provenance.model = 'different-model';
+    input.packages.push(secondPackage);
+    expect(() => validateQuestionGeneratorDataset(input)).toThrow(
+      'must not mix provenance configuration: model',
     );
   });
 
@@ -215,11 +254,12 @@ describe('Question Generator evaluation dataset contract', () => {
 
     expect(summarizeQuestionGeneratorReviews(input, reviews)).toEqual({
       packageCount: 1,
-      reviewedCaseCount: 1,
-      unreviewedCaseCount: 0,
+      annotatedCaseCount: 1,
+      unannotatedCaseCount: 0,
       annotationCount: 1,
       byDimension: {
         factual_correctness: {
+          caseCount: 1,
           PASS: 1,
           MINOR_ISSUE: 0,
           MAJOR_ISSUE: 0,
@@ -262,5 +302,12 @@ describe('Question Generator evaluation dataset contract', () => {
       dataset: input,
       datasetContent,
     })).toThrow('does not match the exact dataset artifact bytes');
+    expect(() => validateQuestionGeneratorRunManifest({
+      ...manifest,
+      model: 'different-model',
+    }, {
+      dataset: input,
+      datasetContent,
+    })).toThrow('Run manifest provenance does not match dataset packages: model');
   });
 });
