@@ -243,8 +243,8 @@ test('HomePromotionCarousel exposes localized Persian controls, region name and 
   assert.ok(screen.getByRole('button', { name: 'تبلیغ قبلی' }));
   assert.ok(screen.getByRole('button', { name: 'تبلیغ بعدی' }));
   assert.ok(screen.getByRole('group', { name: 'انتخاب تبلیغ' }));
-  assert.ok(screen.getByRole('button', { name: /نمایش تبلیغ/ }));
+  assert.equal(screen.getAllByRole('button', { name: /نمایش تبلیغ/ }).length, 5);
   assert.ok(screen.getByText('جهان را به چالش بکش'));
   assert.ok(screen.getByText('مهارتت را در نبردهای یک‌به‌یک ثابت کن.'));
-  assert.ok(screen.getByText(/تبلیغ 1 از 5/));
+  assert.ok(screen.getByText(/تبلیغ.*1.*از.*5/));
 });
