@@ -480,7 +480,8 @@ export function summarizeQuestionGeneratorReviews(
 } {
   const validated = validateQuestionGeneratorDataset(dataset);
   const knownCaseIds = new Set(validated.packages.map((item) => item.caseId));
-  const byDimension: Record<string, Record<QuestionGeneratorReviewRating, number>> = {};
+  const byDimension: Record<string, { caseCount: number } & Record<QuestionGeneratorReviewRating, number>> = {};
+  const dimensionCaseIds = new Map<string, Set<string>>();
   const reviewedCases = new Set<string>();
   for (const raw of annotations) {
     const annotation = validateQuestionGeneratorReview(raw, knownCaseIds);
@@ -489,11 +490,10 @@ export function summarizeQuestionGeneratorReviews(
       caseCount: 0,
       PASS: 0, MINOR_ISSUE: 0, MAJOR_ISSUE: 0, CRITICAL_FAILURE: 0, NOT_APPLICABLE: 0,
     };
-    byDimension[annotation.dimension].caseCount = new Set(
-      annotations
-        .filter((item) => item.dimension === annotation.dimension)
-        .map((item) => item.caseId),
-    ).size;
+    const dimensionCases = dimensionCaseIds.get(annotation.dimension) ?? new Set<string>();
+    dimensionCases.add(annotation.caseId);
+    dimensionCaseIds.set(annotation.dimension, dimensionCases);
+    byDimension[annotation.dimension].caseCount = dimensionCases.size;
     byDimension[annotation.dimension][annotation.rating] += 1;
   }
   return {
