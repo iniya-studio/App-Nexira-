@@ -183,29 +183,32 @@ describe('Question Generator evaluation dataset contract', () => {
         },
       ],
     };
-    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet)).toEqual(response);
+    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet, 'b'.repeat(64))).toEqual(response);
+    expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact(
+      response, packet, 'c'.repeat(64),
+    )).toThrow('must match the exact blind packet artifact bytes');
     expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
       ...response,
       datasetArtifactSha256: 'c'.repeat(64),
-    }, packet)).toThrow('must match the blind packet dataset digest');
+    }, packet, 'b'.repeat(64))).toThrow('must match the blind packet dataset digest');
     expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
       ...response,
       responses: [...response.responses, response.responses[0]],
-    }, packet)).toThrow('must not duplicate a case and locale');
+    }, packet, 'b'.repeat(64))).toThrow('must not duplicate a case and locale');
     expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
       ...response,
       responses: [{
         ...response.responses[0],
         selectedOptionId: 'Z',
       }],
-    }, packet)).toThrow('must identify an option shown in the blind packet');
+    }, packet, 'b'.repeat(64))).toThrow('must identify an option shown in the blind packet');
     expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
       ...response,
       responses: [{
         ...response.responses[0],
         locale: 'ar',
       }],
-    }, packet)).toThrow('locale is not included in the blind packet case');
+    }, packet, 'b'.repeat(64))).toThrow('locale is not included in the blind packet case');
   });
 
   it('records a free-text independent answer without accepting an option identifier', () => {
@@ -246,14 +249,14 @@ describe('Question Generator evaluation dataset contract', () => {
         evidenceReference: null,
       }],
     };
-    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet)).toEqual(response);
+    expect(validateQuestionGeneratorIndependentAnswerResponseArtifact(response, packet, 'b'.repeat(64))).toEqual(response);
     expect(() => validateQuestionGeneratorIndependentAnswerResponseArtifact({
       ...response,
       responses: [{
         ...response.responses[0],
         selectedOptionId: 'A',
       }],
-    }, packet)).toThrow('selectedOptionId must be null for FREE_TEXT');
+    }, packet, 'b'.repeat(64))).toThrow('selectedOptionId must be null for FREE_TEXT');
   });
 
   it('captures only the allowlisted question fields and validates their provenance', () => {
