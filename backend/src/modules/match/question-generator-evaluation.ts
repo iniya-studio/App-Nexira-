@@ -1,0 +1,519 @@
+import { createHash } from 'node:crypto';
+import { ENABLED_LOCALES, isEnabledLocale } from '../../common/localization/locale-registry';
+
+export type QuestionGeneratorEvidenceClass =
+  | 'synthetic_fixture'
+  | 'real_development_sample'
+  | 'locked_release_holdout'
+  | 'production_monitoring';
+
+export type QuestionGeneratorDatasetSplit =
+  | 'development'
+  | 'locked_holdout'
+  | 'production_monitoring';
+
+export type QuestionGeneratorReviewDimension =
+  | 'factual_correctness'
+  | 'answer_key_correctness'
+  | 'single_answer_validity'
+  | 'topic_relevance'
+  | 'difficulty_fit'
+  | 'answerability'
+  | 'multiple_choice_distractors'
+  | 'free_text_rubric'
+  | 'language_naturalness'
+  | 'cross_locale_semantic_equivalence'
+  | 'novelty';
+
+export type QuestionGeneratorReviewRating =
+  | 'PASS'
+  | 'MINOR_ISSUE'
+  | 'MAJOR_ISSUE'
+  | 'CRITICAL_FAILURE'
+  | 'NOT_APPLICABLE';
+
+export type QuestionGeneratorLocalizedRendering = {
+  prompt: string;
+  expectedAnswer: string;
+  options: Record<string, string>;
+  gradingRubric: Record<string, unknown>;
+};
+
+export type QuestionGeneratorPackage = {
+  caseId: string;
+  questionFamilyId: string;
+  sourceBatchId: string;
+  capturedAt: string;
+  evidenceClass: QuestionGeneratorEvidenceClass;
+  provenance: {
+    sourceEnvironment: 'local' | 'ci' | 'staging' | 'production' | 'other';
+    applicationCommit: string;
+    generatorVersion: string;
+    provider: string;
+    model: string;
+    generationPolicyVersion: string;
+    schemaVersion: string;
+    contentVersion: string;
+    localeRegistryVersion: string;
+  };
+  requiredLocales: string[];
+  question: {
+    category: string;
+    subcategoryId: string | null;
+    difficulty: string;
+    canonicalLanguage: string;
+    answerType: 'MULTIPLE_CHOICE' | 'FREE_TEXT';
+    canonicalPrompt: string;
+    canonicalOptions: Array<{ id: string; text: string }> | null;
+    answerKey: string;
+    gradingRubric: Record<string, unknown>;
+    localized: Record<string, QuestionGeneratorLocalizedRendering>;
+    timeLimitSeconds: number;
+    contentFingerprint?: string;
+  };
+  systemSignals: {
+    structuralValidation: 'passed' | 'failed' | 'not_run';
+    topicVerifier: 'passed' | 'failed' | 'not_run';
+  };
+};
+
+export type QuestionGeneratorDataset = {
+  datasetId: string;
+  version: string;
+  parentVersion: string | null;
+  evidenceClass: QuestionGeneratorEvidenceClass;
+  split: QuestionGeneratorDatasetSplit;
+  createdAt: string;
+  requiredLocales: string[];
+  packages: QuestionGeneratorPackage[];
+};
+
+export type QuestionGeneratorReviewAnnotation = {
+  caseId: string;
+  reviewerRef: string;
+  reviewerRole: 'subject_matter_expert' | 'locale_reviewer' | 'independent_adjudicator';
+  dimension: QuestionGeneratorReviewDimension;
+  locale: string | null;
+  rating: QuestionGeneratorReviewRating;
+  reviewedAt: string;
+  independentOfGenerator: true;
+  rationale: string;
+  evidenceReference: string | null;
+};
+
+export type QuestionGeneratorRunManifest = {
+  manifestVersion: 1;
+  runId: string;
+  datasetId: string;
+  datasetVersion: string;
+  evidenceClass: QuestionGeneratorEvidenceClass;
+  split: QuestionGeneratorDatasetSplit;
+  datasetSha256: string;
+  applicationCommit: string;
+  generatorVersion: string;
+  provider: string;
+  model: string;
+  generationPolicyVersion: string;
+  schemaVersion: string;
+  localeRegistryVersion: string;
+  evaluatorVersion: string;
+  startedAt: string;
+};
+
+const EVIDENCE_CLASSES: QuestionGeneratorEvidenceClass[] = [
+  'synthetic_fixture',
+  'real_development_sample',
+  'locked_release_holdout',
+  'production_monitoring',
+];
+const DATASET_SPLITS: QuestionGeneratorDatasetSplit[] = [
+  'development',
+  'locked_holdout',
+  'production_monitoring',
+];
+const REVIEW_DIMENSIONS: QuestionGeneratorReviewDimension[] = [
+  'factual_correctness',
+  'answer_key_correctness',
+  'single_answer_validity',
+  'topic_relevance',
+  'difficulty_fit',
+  'answerability',
+  'multiple_choice_distractors',
+  'free_text_rubric',
+  'language_naturalness',
+  'cross_locale_semantic_equivalence',
+  'novelty',
+];
+const REVIEW_RATINGS: QuestionGeneratorReviewRating[] = [
+  'PASS',
+  'MINOR_ISSUE',
+  'MAJOR_ISSUE',
+  'CRITICAL_FAILURE',
+  'NOT_APPLICABLE',
+];
+const LOCALE_REVIEW_DIMENSIONS = new Set<QuestionGeneratorReviewDimension>([
+  'language_naturalness',
+  'cross_locale_semantic_equivalence',
+]);
+
+function record(value: unknown, field: string): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${field} must be an object`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function exactKeys(value: Record<string, unknown>, expected: string[], field: string): void {
+  const actual = Object.keys(value).sort();
+  const keys = [...expected].sort();
+  if (actual.length !== keys.length || actual.some((key, index) => key !== keys[index])) {
+    throw new Error(`${field} must contain exactly: ${keys.join(', ')}`);
+  }
+}
+
+function requiredString(value: unknown, field: string, maxLength = 512): asserts value is string {
+  if (typeof value !== 'string' || value.trim().length === 0 || value.length > maxLength) {
+    throw new Error(`${field} must be a non-empty string no longer than ${maxLength} characters`);
+  }
+}
+
+function isoTimestamp(value: unknown, field: string): asserts value is string {
+  requiredString(value, field, 64);
+  const pattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+  if (!pattern.test(value) || !Number.isFinite(Date.parse(value))) {
+    throw new Error(`${field} must be a valid timezone-qualified ISO-8601 timestamp`);
+  }
+}
+
+function uniqueStringArray(value: unknown, field: string): asserts value is string[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${field} must be a non-empty array`);
+  }
+  const seen = new Set<string>();
+  for (const [index, item] of value.entries()) {
+    requiredString(item, `${field}[${index}]`, 64);
+    if (seen.has(item)) throw new Error(`${field} must not contain duplicates`);
+    seen.add(item);
+  }
+}
+
+function validateLocales(value: unknown, field: string): string[] {
+  uniqueStringArray(value, field);
+  const locales = value as string[];
+  for (const locale of locales) {
+    if (!isEnabledLocale(locale)) {
+      throw new Error(`${field} contains a locale that is not enabled in the backend registry: ${locale}`);
+    }
+  }
+  return locales;
+}
+
+function validateRubric(value: unknown, field: string): Record<string, unknown> {
+  const rubric = record(value, field);
+  if (!Array.isArray(rubric.requiredConcepts) || rubric.requiredConcepts.length === 0 ||
+      rubric.requiredConcepts.some((item) => typeof item !== 'string' || !item.trim())) {
+    throw new Error(`${field}.requiredConcepts must be a non-empty array of non-empty strings`);
+  }
+  if (typeof rubric.acceptEquivalentWording !== 'boolean') {
+    throw new Error(`${field}.acceptEquivalentWording must be a boolean`);
+  }
+  requiredString(rubric.notes, `${field}.notes`, 2000);
+  return rubric;
+}
+
+function validatePackage(value: unknown, expectedEvidenceClass: QuestionGeneratorEvidenceClass,
+  expectedLocales: string[], field: string): QuestionGeneratorPackage {
+  const item = record(value, field);
+  exactKeys(item, [
+    'caseId', 'questionFamilyId', 'sourceBatchId', 'capturedAt', 'evidenceClass',
+    'provenance', 'requiredLocales', 'question', 'systemSignals',
+  ], field);
+  requiredString(item.caseId, `${field}.caseId`, 128);
+  requiredString(item.questionFamilyId, `${field}.questionFamilyId`, 128);
+  requiredString(item.sourceBatchId, `${field}.sourceBatchId`, 128);
+  isoTimestamp(item.capturedAt, `${field}.capturedAt`);
+  if (!EVIDENCE_CLASSES.includes(item.evidenceClass as QuestionGeneratorEvidenceClass) ||
+      item.evidenceClass !== expectedEvidenceClass) {
+    throw new Error(`${field}.evidenceClass must match its dataset evidence class`);
+  }
+
+  const provenance = record(item.provenance, `${field}.provenance`);
+  exactKeys(provenance, [
+    'sourceEnvironment', 'applicationCommit', 'generatorVersion', 'provider', 'model',
+    'generationPolicyVersion', 'schemaVersion', 'contentVersion', 'localeRegistryVersion',
+  ], `${field}.provenance`);
+  if (!['local', 'ci', 'staging', 'production', 'other'].includes(String(provenance.sourceEnvironment))) {
+    throw new Error(`${field}.provenance.sourceEnvironment is unsupported`);
+  }
+  for (const key of [
+    'applicationCommit', 'generatorVersion', 'provider', 'model',
+    'generationPolicyVersion', 'schemaVersion', 'contentVersion', 'localeRegistryVersion',
+  ]) requiredString(provenance[key], `${field}.provenance.${key}`, 256);
+  if (!/^[a-f0-9]{40}$/i.test(String(provenance.applicationCommit))) {
+    throw new Error(`${field}.provenance.applicationCommit must be a full 40-character commit SHA`);
+  }
+
+  const requiredLocales = validateLocales(item.requiredLocales, `${field}.requiredLocales`);
+  const expectedSorted = [...expectedLocales].sort();
+  const actualSorted = [...requiredLocales].sort();
+  if (actualSorted.length !== expectedSorted.length ||
+      actualSorted.some((locale, index) => locale !== expectedSorted[index])) {
+    throw new Error(`${field}.requiredLocales must exactly match the dataset locale set`);
+  }
+
+  const question = record(item.question, `${field}.question`);
+  const allowedQuestionKeys = [
+    'category', 'subcategoryId', 'difficulty', 'canonicalLanguage', 'answerType',
+    'canonicalPrompt', 'canonicalOptions', 'answerKey', 'gradingRubric', 'localized',
+    'timeLimitSeconds', 'contentFingerprint',
+  ];
+  const questionKeys = Object.keys(question);
+  if (questionKeys.some((key) => !allowedQuestionKeys.includes(key)) ||
+      allowedQuestionKeys.filter((key) => key !== 'contentFingerprint').some((key) => !questionKeys.includes(key))) {
+    throw new Error(`${field}.question contains missing or unsupported fields`);
+  }
+  requiredString(question.category, `${field}.question.category`, 64);
+  if (question.subcategoryId !== null) requiredString(question.subcategoryId, `${field}.question.subcategoryId`, 128);
+  requiredString(question.difficulty, `${field}.question.difficulty`, 32);
+  requiredString(question.canonicalLanguage, `${field}.question.canonicalLanguage`, 35);
+  if (!isEnabledLocale(question.canonicalLanguage) || !requiredLocales.includes(question.canonicalLanguage)) {
+    throw new Error(`${field}.question.canonicalLanguage must be included in the required enabled locales`);
+  }
+  if (question.answerType !== 'MULTIPLE_CHOICE' && question.answerType !== 'FREE_TEXT') {
+    throw new Error(`${field}.question.answerType is unsupported`);
+  }
+  requiredString(question.canonicalPrompt, `${field}.question.canonicalPrompt`, 2000);
+  requiredString(question.answerKey, `${field}.question.answerKey`, 200);
+  if (!Number.isSafeInteger(question.timeLimitSeconds) ||
+      Number(question.timeLimitSeconds) < 1 || Number(question.timeLimitSeconds) > 300) {
+    throw new Error(`${field}.question.timeLimitSeconds must be an integer from 1 to 300`);
+  }
+  validateRubric(question.gradingRubric, `${field}.question.gradingRubric`);
+
+  let optionIds: string[] = [];
+  if (question.answerType === 'MULTIPLE_CHOICE') {
+    if (!Array.isArray(question.canonicalOptions) ||
+        question.canonicalOptions.length < 2 || question.canonicalOptions.length > 8) {
+      throw new Error(`${field}.question.canonicalOptions must contain 2 to 8 options`);
+    }
+    optionIds = question.canonicalOptions.map((raw, index) => {
+      const option = record(raw, `${field}.question.canonicalOptions[${index}]`);
+      exactKeys(option, ['id', 'text'], `${field}.question.canonicalOptions[${index}]`);
+      requiredString(option.id, `${field}.question.canonicalOptions[${index}].id`, 64);
+      requiredString(option.text, `${field}.question.canonicalOptions[${index}].text`, 2000);
+      return option.id;
+    });
+    if (new Set(optionIds).size !== optionIds.length || !optionIds.includes(String(question.answerKey))) {
+      throw new Error(`${field}.question.answerKey must identify exactly one canonical option ID`);
+    }
+  } else if (question.canonicalOptions !== null) {
+    throw new Error(`${field}.question.canonicalOptions must be null for FREE_TEXT`);
+  }
+
+  const localized = record(question.localized, `${field}.question.localized`);
+  const localizedCodes = Object.keys(localized).sort();
+  if (localizedCodes.length !== expectedSorted.length ||
+      localizedCodes.some((locale, index) => locale !== expectedSorted[index])) {
+    throw new Error(`${field}.question.localized must contain exactly every required locale`);
+  }
+  for (const locale of requiredLocales) {
+    const rendering = record(localized[locale], `${field}.question.localized.${locale}`);
+    exactKeys(rendering, ['prompt', 'expectedAnswer', 'options', 'gradingRubric'],
+      `${field}.question.localized.${locale}`);
+    requiredString(rendering.prompt, `${field}.question.localized.${locale}.prompt`, 2000);
+    requiredString(rendering.expectedAnswer, `${field}.question.localized.${locale}.expectedAnswer`, 200);
+    validateRubric(rendering.gradingRubric, `${field}.question.localized.${locale}.gradingRubric`);
+    const localizedOptions = record(rendering.options, `${field}.question.localized.${locale}.options`);
+    const localizedIds = Object.keys(localizedOptions).sort();
+    const expectedIds = [...optionIds].sort();
+    if (localizedIds.length !== expectedIds.length ||
+        localizedIds.some((id, index) => id !== expectedIds[index])) {
+      throw new Error(`${field}.question.localized.${locale}.options must preserve the canonical option IDs`);
+    }
+    for (const optionId of optionIds) {
+      requiredString(localizedOptions[optionId], `${field}.question.localized.${locale}.options.${optionId}`, 2000);
+    }
+  }
+
+  if (question.contentFingerprint !== undefined &&
+      (typeof question.contentFingerprint !== 'string' ||
+       !/^[a-f0-9]{64}$/i.test(question.contentFingerprint))) {
+    throw new Error(`${field}.question.contentFingerprint must be a SHA-256 hex digest`);
+  }
+
+  const signals = record(item.systemSignals, `${field}.systemSignals`);
+  exactKeys(signals, ['structuralValidation', 'topicVerifier'], `${field}.systemSignals`);
+  for (const key of ['structuralValidation', 'topicVerifier']) {
+    if (!['passed', 'failed', 'not_run'].includes(String(signals[key]))) {
+      throw new Error(`${field}.systemSignals.${key} is unsupported`);
+    }
+  }
+  return item as unknown as QuestionGeneratorPackage;
+}
+
+function expectedSplitForEvidence(evidenceClass: QuestionGeneratorEvidenceClass): QuestionGeneratorDatasetSplit {
+  if (evidenceClass === 'locked_release_holdout') return 'locked_holdout';
+  if (evidenceClass === 'production_monitoring') return 'production_monitoring';
+  return 'development';
+}
+
+export function validateQuestionGeneratorDataset(input: unknown): QuestionGeneratorDataset {
+  const dataset = record(input, 'Dataset');
+  exactKeys(dataset, [
+    'datasetId', 'version', 'parentVersion', 'evidenceClass', 'split',
+    'createdAt', 'requiredLocales', 'packages',
+  ], 'Dataset');
+  requiredString(dataset.datasetId, 'dataset.datasetId', 128);
+  requiredString(dataset.version, 'dataset.version', 64);
+  if (dataset.parentVersion !== null) requiredString(dataset.parentVersion, 'dataset.parentVersion', 64);
+  if (!EVIDENCE_CLASSES.includes(dataset.evidenceClass as QuestionGeneratorEvidenceClass)) {
+    throw new Error('dataset.evidenceClass is unsupported');
+  }
+  if (!DATASET_SPLITS.includes(dataset.split as QuestionGeneratorDatasetSplit) ||
+      dataset.split !== expectedSplitForEvidence(dataset.evidenceClass as QuestionGeneratorEvidenceClass)) {
+    throw new Error('dataset.split does not match its evidence class');
+  }
+  isoTimestamp(dataset.createdAt, 'dataset.createdAt');
+  const locales = validateLocales(dataset.requiredLocales, 'dataset.requiredLocales');
+  if (!Array.isArray(dataset.packages) || dataset.packages.length === 0) {
+    throw new Error('dataset.packages must be a non-empty array');
+  }
+  const caseIds = new Set<string>();
+  const packages = dataset.packages.map((item, index) => {
+    const validated = validatePackage(item, dataset.evidenceClass as QuestionGeneratorEvidenceClass,
+      locales, `dataset.packages[${index}]`);
+    if (caseIds.has(validated.caseId)) throw new Error('dataset package caseIds must be unique');
+    caseIds.add(validated.caseId);
+    return validated;
+  });
+  return { ...dataset, requiredLocales: locales, packages } as unknown as QuestionGeneratorDataset;
+}
+
+export function validateQuestionGeneratorFamilySplitIsolation(
+  datasets: QuestionGeneratorDataset[],
+): void {
+  const familySplits = new Map<string, QuestionGeneratorDatasetSplit>();
+  for (const dataset of datasets) {
+    const validated = validateQuestionGeneratorDataset(dataset);
+    for (const item of validated.packages) {
+      const previous = familySplits.get(item.questionFamilyId);
+      if (previous && previous !== validated.split) {
+        throw new Error(`Question family ${item.questionFamilyId} appears in multiple dataset splits`);
+      }
+      familySplits.set(item.questionFamilyId, validated.split);
+    }
+  }
+}
+
+export function validateQuestionGeneratorReview(
+  input: unknown,
+  knownCaseIds: ReadonlySet<string>,
+): QuestionGeneratorReviewAnnotation {
+  const review = record(input, 'Review annotation');
+  exactKeys(review, [
+    'caseId', 'reviewerRef', 'reviewerRole', 'dimension', 'locale', 'rating',
+    'reviewedAt', 'independentOfGenerator', 'rationale', 'evidenceReference',
+  ], 'Review annotation');
+  requiredString(review.caseId, 'review.caseId', 128);
+  if (!knownCaseIds.has(review.caseId)) throw new Error('review.caseId does not exist in the dataset');
+  requiredString(review.reviewerRef, 'review.reviewerRef', 128);
+  if (!['subject_matter_expert', 'locale_reviewer', 'independent_adjudicator'].includes(String(review.reviewerRole))) {
+    throw new Error('review.reviewerRole is unsupported');
+  }
+  if (!REVIEW_DIMENSIONS.includes(review.dimension as QuestionGeneratorReviewDimension)) {
+    throw new Error('review.dimension is unsupported');
+  }
+  if (!REVIEW_RATINGS.includes(review.rating as QuestionGeneratorReviewRating)) {
+    throw new Error('review.rating is unsupported');
+  }
+  if (review.independentOfGenerator !== true) {
+    throw new Error('review must be independent of the generator and its verifier');
+  }
+  if (LOCALE_REVIEW_DIMENSIONS.has(review.dimension as QuestionGeneratorReviewDimension)) {
+    if (typeof review.locale !== 'string' || !isEnabledLocale(review.locale)) {
+      throw new Error('locale review dimensions require an enabled locale');
+    }
+  } else if (review.locale !== null) {
+    throw new Error('non-locale review dimensions must use locale: null');
+  }
+  isoTimestamp(review.reviewedAt, 'review.reviewedAt');
+  requiredString(review.rationale, 'review.rationale', 4000);
+  if (review.evidenceReference !== null) requiredString(review.evidenceReference, 'review.evidenceReference', 512);
+  return review as unknown as QuestionGeneratorReviewAnnotation;
+}
+
+export function summarizeQuestionGeneratorReviews(
+  dataset: QuestionGeneratorDataset,
+  annotations: QuestionGeneratorReviewAnnotation[],
+): {
+  packageCount: number;
+  reviewedCaseCount: number;
+  unreviewedCaseCount: number;
+  annotationCount: number;
+  byDimension: Record<string, Record<QuestionGeneratorReviewRating, number>>;
+} {
+  const validated = validateQuestionGeneratorDataset(dataset);
+  const knownCaseIds = new Set(validated.packages.map((item) => item.caseId));
+  const byDimension: Record<string, Record<QuestionGeneratorReviewRating, number>> = {};
+  const reviewedCases = new Set<string>();
+  for (const raw of annotations) {
+    const annotation = validateQuestionGeneratorReview(raw, knownCaseIds);
+    reviewedCases.add(annotation.caseId);
+    byDimension[annotation.dimension] ??= {
+      PASS: 0, MINOR_ISSUE: 0, MAJOR_ISSUE: 0, CRITICAL_FAILURE: 0, NOT_APPLICABLE: 0,
+    };
+    byDimension[annotation.dimension][annotation.rating] += 1;
+  }
+  return {
+    packageCount: validated.packages.length,
+    reviewedCaseCount: reviewedCases.size,
+    unreviewedCaseCount: validated.packages.length - reviewedCases.size,
+    annotationCount: annotations.length,
+    byDimension,
+  };
+}
+
+export function sha256Hex(content: string | Buffer): string {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+export function validateQuestionGeneratorRunManifest(
+  input: unknown,
+  expected: {
+    dataset: QuestionGeneratorDataset;
+    datasetContent: string | Buffer;
+  },
+): QuestionGeneratorRunManifest {
+  const manifest = record(input, 'Run manifest');
+  exactKeys(manifest, [
+    'manifestVersion', 'runId', 'datasetId', 'datasetVersion', 'evidenceClass',
+    'split', 'datasetSha256', 'applicationCommit', 'generatorVersion', 'provider',
+    'model', 'generationPolicyVersion', 'schemaVersion', 'localeRegistryVersion',
+    'evaluatorVersion', 'startedAt',
+  ], 'Run manifest');
+  if (manifest.manifestVersion !== 1) throw new Error('manifest.manifestVersion must be 1');
+  const dataset = validateQuestionGeneratorDataset(expected.dataset);
+  for (const key of ['runId', 'datasetId', 'datasetVersion', 'applicationCommit',
+    'generatorVersion', 'provider', 'model', 'generationPolicyVersion',
+    'schemaVersion', 'localeRegistryVersion', 'evaluatorVersion']) {
+    requiredString(manifest[key], `manifest.${key}`, 256);
+  }
+  if (!/^[a-f0-9]{40}$/i.test(String(manifest.applicationCommit))) {
+    throw new Error('manifest.applicationCommit must be a full 40-character commit SHA');
+  }
+  if (manifest.datasetId !== dataset.datasetId || manifest.datasetVersion !== dataset.version ||
+      manifest.evidenceClass !== dataset.evidenceClass || manifest.split !== dataset.split) {
+    throw new Error('Run manifest dataset identity/evidence class/split does not match the validated dataset');
+  }
+  if (typeof manifest.datasetSha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(manifest.datasetSha256) ||
+      manifest.datasetSha256 !== sha256Hex(expected.datasetContent)) {
+    throw new Error('Run manifest datasetSha256 does not match the exact dataset artifact bytes');
+  }
+  isoTimestamp(manifest.startedAt, 'manifest.startedAt');
+  return manifest as unknown as QuestionGeneratorRunManifest;
+}
+
+export function getQuestionGeneratorLocaleRegistrySnapshot(): string[] {
+  return [...ENABLED_LOCALES];
+}
