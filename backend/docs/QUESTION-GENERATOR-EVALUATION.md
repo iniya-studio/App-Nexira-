@@ -230,14 +230,19 @@ Implementation: `backend/src/modules/match/question-generator-evaluation.ts`.
 ### 10.2 Implemented review and reproducibility contracts
 
 - Review annotations are validated against known dataset cases and the defined review dimensions/ratings. They carry pseudonymous reviewer references, role/qualification context, independence information, timestamps, rationale, and locale-review requirements.
-- Review summaries report package, annotated/unannotated case, annotation, and per-dimension rating counts. These are coverage summaries, not acceptance scores or release thresholds.
+- The denominator-aware report builder emits one row for every applicable review dimension and locale. It derives the denominator from dataset packages (including answer-type applicability for distractor and free-text rubric review), and reports applicable, reviewed, and unreviewed cases; annotation and distinct-reviewer counts; annotation/case counts by rating; and disagreement/adjudication/unresolved-disagreement counts.
+- Duplicate annotations for the same case/reviewer/dimension/locale are rejected. Locale annotations must target a locale actually required by that package.
+- Adjudication records are accepted only when at least two distinct reviewers have conflicting ratings for the exact case/dimension/locale. The adjudicator must be distinct from those reviewers; the record preserves the reviewer references, final rating, timestamp, rationale, and evidence reference. The tooling records the declared independence; it cannot independently establish a person's real-world qualifications or independence.
+- Review summaries and reports are descriptive coverage/accounting outputs, not acceptance scores or release thresholds.
 - Run-manifest validation checks exact dataset identity, evidence class and split, application/generator/Provider/model/policy/schema/locale provenance, exact dataset artifact SHA-256, locale and source-batch coverage, review protocol and completion summary, sample-selection metadata, acceptance-criteria version, and output artifact names/digests.
 
 ### 10.3 Offline CLI and tests
 
 - CLI: `backend/tools/validate-question-generator-dataset.ts`.
 - Package script: `npm run question-generator:validate -- <dataset.json>`.
-- The CLI reads a local JSON dataset, validates its structure/provenance and enabled-locale coverage, then reports the artifact SHA-256. Its output explicitly states that it makes no content-quality or human-review claim.
+- Dataset validator: `npm run question-generator:validate -- <dataset.json>`. It validates structure/provenance and enabled-locale coverage, then reports the artifact SHA-256.
+- Review report: `npm run question-generator:report -- <dataset.json> <review-annotations.json> <adjudications.json> [report.json]`. It validates annotations/adjudications and emits the denominator-aware JSON report. The optional output file is created exclusively (an existing file is not overwritten).
+- Both commands are offline. The report CLI reads the exact dataset bytes for its SHA-256 identity and makes no Provider request. Its report explicitly states that it makes no content-quality score, acceptance-threshold, or release-decision claim.
 - Dedicated contract tests: `backend/src/modules/match/question-generator-evaluation.spec.ts` — 18 tests. Backend CI #1814 executed this suite successfully (18 passed, 18 total).
 
 ### 10.4 Remaining work and evidence boundary
