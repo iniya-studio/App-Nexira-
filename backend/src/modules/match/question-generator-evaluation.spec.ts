@@ -5,6 +5,7 @@ import type {
 } from './question-generator-evaluation';
 import type { GeneratedQuestion } from './question.types';
 import {
+  buildQuestionGeneratorBlindReviewPacket,
   buildQuestionGeneratorReviewReport,
   captureQuestionGeneratorPackage,
   sha256Hex,
@@ -97,6 +98,56 @@ describe('Question Generator evaluation dataset contract', () => {
       A: 'زهره',
       B: 'مریخ',
     });
+  });
+
+  it('exports reviewer packets without answer keys, expected answers, rubrics, or generation provenance', () => {
+    const input = dataset();
+    const freeTextPackage = JSON.parse(JSON.stringify(basePackage)) as typeof basePackage;
+    freeTextPackage.caseId = 'case-002';
+    freeTextPackage.questionFamilyId = 'family-free-text-002';
+    freeTextPackage.sourceBatchId = 'batch-free-text-002';
+    freeTextPackage.question.answerType = 'FREE_TEXT';
+    freeTextPackage.question.canonicalOptions = null;
+    freeTextPackage.question.answerKey = 'independently expected answer phrase';
+    freeTextPackage.question.gradingRubric = {
+      requiredConcepts: ['hidden concept marker'],
+      acceptEquivalentWording: true,
+      notes: 'hidden rubric marker',
+    };
+    freeTextPackage.question.localized.en.expectedAnswer = 'independently expected answer phrase';
+    freeTextPackage.question.localized.en.options = {};
+    freeTextPackage.question.localized.en.gradingRubric = freeTextPackage.question.gradingRubric;
+    freeTextPackage.question.localized.fa.expectedAnswer = 'پاسخ مورد انتظار مستقل';
+    freeTextPackage.question.localized.fa.options = {};
+    freeTextPackage.question.localized.fa.gradingRubric = freeTextPackage.question.gradingRubric;
+    input.packages.push(freeTextPackage);
+
+    const packet = buildQuestionGeneratorBlindReviewPacket({
+      dataset: input,
+      datasetArtifactSha256: 'f'.repeat(64),
+    });
+    const serialized = JSON.stringify(packet);
+    expect(packet.packets).toHaveLength(2);
+    expect(packet.packets[0].canonicalOptions).toEqual([
+      { id: 'A', text: 'Venus' }, { id: 'B', text: 'Mars' },
+    ]);
+    expect(packet.packets[1].canonicalOptions).toBeNull();
+    expect(packet.packets[1].localized.en).toEqual({
+      prompt: freeTextPackage.question.localized.en.prompt,
+      options: {},
+    });
+    for (const forbiddenField of [
+      'answerKey', 'expectedAnswer', 'gradingRubric', 'provider', 'model',
+      'generatorVersion', 'generationPolicyVersion', 'systemSignals',
+      'questionFamilyId', 'sourceBatchId',
+    ]) expect(serialized).not.toContain(forbiddenField);
+    expect(serialized).not.toContain('independently expected answer phrase');
+    expect(serialized).not.toContain('hidden concept marker');
+    expect(serialized).not.toContain('hidden rubric marker');
+    expect(() => buildQuestionGeneratorBlindReviewPacket({
+      dataset: input,
+      datasetArtifactSha256: 'invalid',
+    })).toThrow('lowercase SHA-256 digest');
   });
 
   it('captures only the allowlisted question fields and validates their provenance', () => {
