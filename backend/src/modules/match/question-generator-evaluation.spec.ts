@@ -102,7 +102,7 @@ describe('Question Generator evaluation dataset contract', () => {
 
   it('exports reviewer packets without answer keys, expected answers, rubrics, or generation provenance', () => {
     const input = dataset();
-    const freeTextPackage = JSON.parse(JSON.stringify(basePackage)) as typeof basePackage;
+    const freeTextPackage = JSON.parse(JSON.stringify(basePackage));
     freeTextPackage.caseId = 'case-002';
     freeTextPackage.questionFamilyId = 'family-free-text-002';
     freeTextPackage.sourceBatchId = 'batch-free-text-002';
